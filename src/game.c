@@ -627,10 +627,15 @@ static void clamp_player(u8 p)
         if (side_of(p) == 0) ymin = (BOT_BASE + 6) * FP; else ymax = (TOP_BASE - 1) * FP;
     }
     /* x limité à 48..208 : les sprites n'empiètent pas sur les panneaux de score */
-    if (plx[p] < 48 * FP) plx[p] = 48 * FP;
-    if (plx[p] > 208 * FP) plx[p] = 208 * FP;
-    if (ply[p] < ymin) ply[p] = ymin;
-    if (ply[p] > ymax) ply[p] = ymax;
+    /* (3.10 : une seule indexation par axe, au lieu de quatre ; appelée
+       plusieurs fois par trame et par joueur) */
+    {
+        register s16 *q = &plx[p];
+        s16 v = *q;
+        if (v < 48 * FP) *q = 48 * FP; else if (v > 208 * FP) *q = 208 * FP;
+        q = &ply[p]; v = *q;
+        if (v < ymin) *q = ymin; else if (v > ymax) *q = ymax;
+    }
 }
 
 /* ====================================================================== */
@@ -1203,7 +1208,7 @@ u8 match_tick(void)
             hit_margin = 8;
             human_update(p, pad, pressed);
         }
-        if (ms == MS_RALLY && b_live && hitter != (u8)(p & 1)) far_call(BANK_PICK, (void *)step_f, p);   /* (3.03) pas vers une balle un peu loin (play2.c) */
+        if (ms == MS_RALLY && b_live && hitter != (u8)(p & 1) && bounces < 2 && (u8)(by < NET_Y * FP) == side_of(p)) far_call(BANK_PICK, (void *)step_f, p);   /* (3.10 : balle déjà dans son camp, sinon pas d'appel ; 3.03) pas vers une balle un peu loin (play2.c) */
         if (pl_moving[p]) ++pl_walk[p];
     }
     bank_call(BANK_EXTRAS, slip_tick);   /* dérapages : glace, terre battue, sable (src/slip.s) */

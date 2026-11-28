@@ -3513,7 +3513,7 @@ console.log('Version 3.00 : service varié');
     const ds = [];
     for (let k = 0; k < 4; k++) {
       runUntil(e, () => e.peek('ms') === 0 && e.peek('sc_server') === 0 && !e.peek('cer') && !e.peek('band_hold'), 60 * 60 * 3, () => { if (e.peek('band_hold')) e.tap('A', 1, 1, 0); if (e.peek('sc_server') !== 0) e.poke('sc_server', 0); });
-      if (dirn) e.down(dirn); e.tap('A', 1, 1, 0);
+      if (dirn) e.down(dirn); e.tap('A', 1, 3, 0);   /* (3.10 : appui de 3 trames, comme un joueur ; un appui d'une seule trame peut tomber entre deux lectures de la manette quand une trame est rattrapée) */
       runUntil(e, () => e.peek('ms') === 1 && e.peekS16('bvz') <= 0, 200);
       e.tap('A', 1, 1, 0); if (dirn) e.up(dirn);
       if (runUntil(e, () => e.peek('bounces') >= 1 || e.peek('ms') === 3, 200)) ds.push(Math.abs((e.peekS16('by') >> 6) - 132));
@@ -3730,6 +3730,29 @@ console.log('Version 3.09 : drapeaux des supporters');
     res.push(`${env}/${view}:${n}/${bad}`);
   }
   check(res.every(r => { const [n, b] = r.split(':')[1].split('/').map(Number); return n > 0 && b === 0; }), `drapeaux des supporters dans le public, hors des bords (lieu/vue : affichés/au bord) ${res.join(' ')}`);
+}
+}
+if (sec('Version 3.10 : fluidité sur terre battue')) {
+console.log('Version 3.10 : fluidité sur terre battue');
+{
+  // terre battue en perspective : glissade (slip.s) et pas vers la balle
+  // (play2.c) allégés ; images rattrapées pendant l'échange (3,0 % avant,
+  // 2,1 % après ; 0,7 % sur gazon)
+  const g = boot(); toMenu(g); setOpts(g, { VIEW: 1, SURF: 0, FMT: 3, REPLAY: 0 }); g.tap('START');
+  runUntil(g, () => scr(g) === SS.PRESENT, 120); g.run(40); g.tap('A');
+  runUntil(g, () => app(g) === AS.MATCH, 300); allCpu(g);
+  const wf = g.addr('wait_frame'), mt = g.addr('match_tick'), cb = g.addr('cur_bank');
+  let late = 0, rf = 0, ticks = 0, rt = 0;
+  const cpu = g.nes.cpu, emu0 = cpu.emulate.bind(cpu);
+  cpu.emulate = function () { if (cpu.REG_PC + 1 === mt && cpu.mem[cb] === 0) ticks++; return emu0(); };
+  for (let f = 0; f < 6000 && app(g) === AS.MATCH; f++) {
+    const t0 = ticks; g.run(1);
+    if (g.peek('ms') !== 2) continue;
+    rf++; rt += ticks - t0;
+    const pc = cpu.REG_PC + 1; if (pc < wf || pc > wf + 16) late++;
+  }
+  cpu.emulate = emu0;
+  check(rf > 2000 && late * 1000 <= rf * 25 && rt * 100 >= rf * 99, `terre battue en perspective : ${late} image(s) rattrapée(s) sur ${rf} pendant l'échange (2,5 % au plus), vitesse ${(rt / rf).toFixed(3)}`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {

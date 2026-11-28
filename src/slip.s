@@ -22,7 +22,8 @@
 
 .export _slip_tick, _sl_ox, _sl_oy
 .import _plx, _ply, _ms, _cfg, _npl, _slide_t
-.importzp _frame_cnt
+.importzp _frame_cnt, tmp3
+chg = tmp3                  ; (3.10) position modifiée par la surface (temporaire du C : libre ici)
 
 CFG_CTRL = 2
 CFG_SURF = 14
@@ -37,6 +38,9 @@ sv_x:   .res 8          ; vitesse (16 bits, 1/64 px par trame)
 sv_y:   .res 8
 _sl_ox: .res 4          ; départ de la glissade (pixels, pour la trace)
 _sl_oy: .res 4
+
+.segment "ZEROPAGE"      ; (3.10 : temporaires en page zéro, plus rapides)
+tmpacc: .res 1
 kind:   .res 1          ; 0 rien, 1 terre, 2 sable, 3 glace
 dbl:    .res 1          ; IA de double (trame de mouvement)
 pi:     .res 1          ; joueur
@@ -104,6 +108,58 @@ _slip_tick:
 @single:
     lda #0
     sta evt
+    sta chg
+    ; (3.10) terre battue, cas courant traité d'un coup : sur les deux axes,
+    ; joueur immobile, ou qui court dans le même sens (ou démarre) à moins de
+    ; 4 px par trame : vitesse = déplacement, position inchangée (même
+    ; résultat que le calcul complet, sans ses copies)
+    lda kind
+    cmp #1
+    bne @full
+    ldy pi2
+    sec
+    lda _plx,y
+    sbc sp_x,y
+    sta D
+    lda _plx+1,y
+    sbc sp_x+1,y
+    sta D+1
+    lda sv_x,y
+    sta V
+    lda sv_x+1,y
+    sta V+1
+    jsr qchk
+    bcc @full
+    lda D
+    sta E
+    lda D+1
+    sta E+1
+    ldy pi2
+    sec
+    lda _ply,y
+    sbc sp_y,y
+    sta D
+    lda _ply+1,y
+    sbc sp_y+1,y
+    sta D+1
+    lda sv_y,y
+    sta V
+    lda sv_y+1,y
+    sta V+1
+    jsr qchk
+    bcc @full
+    ldy pi2
+    lda E
+    sta sv_x,y
+    lda E+1
+    sta sv_x+1,y
+    lda D
+    sta sv_y,y
+    lda D+1
+    sta sv_y+1,y
+    jsr follow_pos
+    jmp @next
+@full:
     ; --- axe x
     ldy pi2
     lda _plx,y
@@ -154,7 +210,10 @@ _slip_tick:
     sta sv_y,y
     lda V+1
     sta sv_y+1,y
+    lda chg                 ; (3.10) position inchangée : bornes déjà respectées
+    beq :+
     jsr clampxy
+:
     ; arrêt brusque ou demi-tour : poussière, éclats, trace
     lda evt
     beq @save
@@ -249,6 +308,39 @@ axis:
     sec
     rts
 @ok:
+    ; (3.10) terre battue, raccourcis au résultat identique : immobile (D et V
+    ; nuls : rien ne change) ; en mouvement dans le même sens, ou départ
+    ; arrêté (V = D, position inchangée, pas d'événement). Seuls l'arrêt et le
+    ; demi-tour lancés passent par la glissade : l'échange coûtait environ
+    ; 600 instructions de plus par trame que sur les autres surfaces
+    lda kind
+    cmp #1
+    bne @notclay
+    lda D
+    ora D+1
+    bne @cmov
+    lda V
+    ora V+1
+    bne @notclay            ; arrêt lancé : glissade
+    clc
+    rts
+@cmov:
+    lda V
+    ora V+1
+    beq @cfast
+    lda D+1
+    eor V+1
+    bmi @notclay            ; sens contraire : glissade ou demi-tour
+@cfast:
+    lda D
+    sta V
+    lda D+1
+    sta V+1
+    clc
+    rts
+@notclay:
+    lda #1
+    sta chg                 ; (la position peut changer : bornes à vérifier)
     lda kind
     cmp #3
     bne :+
@@ -418,6 +510,41 @@ axis:
     clc
     rts
 
+; (3.10) retenue à 1 si l'axe se traite sans calcul (terre battue) : D et
+; V nuls, ou |D| < 256 et (V nul ou de même sens que D)
+qchk:
+    lda D
+    ora D+1
+    bne @m
+    ; arrêt : sans vitesse, ou à moins de 16 (la glissade la ramène à 0
+    ; sans bouger le joueur ; V = D = 0)
+    jsr small0
+    lda V
+    ora V+1
+    bne @no
+    sec
+    rts
+@m:
+    lda D+1
+    beq @c1
+    cmp #$FF
+    bne @no
+@c1:
+    lda V
+    ora V+1
+    beq @yes
+    lda D+1
+    eor V+1
+    bpl @yes
+    jsr bigv                ; demi-tour lent (|V| < 48) : il suit la croix
+    bcs @no
+@yes:
+    sec
+    rts
+@no:
+    clc
+    rts
+
 ; retenue à 1 si |V| >= 48
 bigv:
     lda V+1
@@ -517,5 +644,3 @@ clampxy:
     sta _ply+1,y
 :   rts
 
-.segment "WBSS"
-tmpacc: .res 1

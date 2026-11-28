@@ -381,3 +381,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.08** : en perspective au parc, la végétation en bas à gauche ne s'abîme plus pendant l'ovation du public ; le terrain du mode d'emploi a sa ligne médiane correcte ; la marque au sol suit exactement le jugement de l'arbitre (balle dehors : un écart se voit avec la ligne ; balle bonne qui touche la ligne : la marque mord dessus) ; quand le bandeau du score monte, le joueur du bas reste entier jusqu'à ce que le bandeau le recouvre ; la goutte de sueur disparaît pendant le changement de côté.
 
 **Version 3.09** : pendant l'ovation, les drapeaux des supporters sont dans le public et ne débordent plus sur le bord gauche de l'écran.
+
+**Version 3.10** : affichage plus fluide, surtout sur terre battue en perspective (un tiers d'images sautées en moins) ; le jeu se comporte exactement comme avant.

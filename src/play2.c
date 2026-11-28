@@ -111,17 +111,23 @@ u16 __fastcall__ ai_choose_f(u16 a)
 extern u8 dive_t[4], pl_jump[4], pl_moving[4], sc_swap;
 u16 __fastcall__ step_f(u16 a)
 {
+    /* (3.10) écarts calculés en unités de position (1/64 px), sans les
+       conversions en pixels, coûteuses à chaque trame : mêmes seuils */
     u8 p = (u8)a, t = (u8)(p & 1);
-    s16 dx, dy, s;
+    s16 dx, dy;
     if (!b_vis || bounces > 1 || dive_t[p] || pl_jump[p]) return 0;
-    if ((u8)(PX(by) < NET_Y ? 1 : 0) != (u8)(t ^ sc_swap)) return 0;   /* balle dans son camp */
-    dy = PX(by) - PX(ply[p]);
-    if (dy < -40 || dy > 30) return 0;
+    if ((u8)(by < NET_Y * FP ? 1 : 0) != (u8)(t ^ sc_swap)) return 0;   /* balle dans son camp */
+    dy = by - ply[p];
+    if (dy < -40 * FP || dy >= 31 * FP) return 0;
     if ((dy < 0 && bvy < 0) || (dy > 0 && bvy > 0)) return 0;           /* elle s'éloigne */
-    dx = PX(bx) - PX(plx[p]);
-    s = dx < 0 ? -dx : dx;
-    if (s <= 16 || s > 26) return 0;                                   /* (arrêt à 15 ou 16 px : la frappe reste en extension) */
-    plx[p] += dx < 0 ? -128 : 128;
+    dx = bx - plx[p];
+    if (dx < 0) {
+        if (dx > -17 * FP || dx <= -27 * FP) return 0;                 /* (arrêt à 15 ou 16 px : la frappe reste en extension) */
+        plx[p] -= 128;
+    } else {
+        if (dx < 17 * FP || dx >= 27 * FP) return 0;
+        plx[p] += 128;
+    }
     pl_moving[p] = 1;
     return 0;
 }
