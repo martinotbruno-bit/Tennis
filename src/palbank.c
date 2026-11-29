@@ -254,10 +254,11 @@ u16 __fastcall__ near_in_f(u16 xy) { return near_in((u8)xy, (u8)(xy >> 8)); }
 /* (3.18) distance du rebond à la ligne, montrée au zoom x 2 et x 4.
    Position exacte (1/64 px, après bounce_fix) ; 1 px = 14,15 cm. La balle
    est jugée au pixel (game.c) : une balle dehors l'est d'au moins 1/64 px,
-   la distance est donc toujours d'au moins 1 cm, et une balle bonne garde
+   la distance est donc toujours d'au moins 2 mm, et une balle bonne garde
    toujours sa trace sur la ligne ou à l'intérieur.
    hl_bd : 0 rien à dire ; bits 14-15 : 1 dehors, 2 ligne touchée, 3 dedans
-   (à moins de 1 m de la ligne) ; bits 0-9 : centimètres.
+   (à moins de 1 m de la ligne) ; bits 0-9 : centimètres, ou millimètres
+   si le bit 10 est mis (moins de 1 cm : 1/64 px = 2,2 mm).
    a : bit 0 carré gauche (service), 1 service, 2 bonne, 3 filet passé. */
 #pragma bss-name(push, "SAVETAIL")      /* (fin de zone : rien de sauvegardé ne bouge) */
 u16 hl_bd, hl_sbd;
@@ -271,10 +272,11 @@ static s16 ov(s16 v, s16 lo, s16 hi)    /* dépassement de [lo, hi] (px, ligne c
     if (v >= hi) return v - hi + 1;
     return 0;
 }
-static u16 cmv(s16 d)                   /* 1/64 px vers cm (14,15 cm le px), de 1 à 999 */
-{
+static u16 cmv(s16 d)                   /* 1/64 px vers cm (14,15 cm le px), jusqu'à 999 ; */
+{                                       /* moins de 1 cm : millimètres (bit 10), de 2 à 8 mm */
     u16 p = (u16)d >> 6, c = p * 14 + ((p * 5) >> 5) + ((((u16)d & 63) * 57) >> 8);
-    return c < 1 ? 1 : c > 999 ? 999 : c;
+    if (!c) return 0x400 | (((u16)d * 566) >> 8);
+    return c > 999 ? 999 : c;
 }
 u16 __fastcall__ bdist_f(u16 a)
 {
@@ -298,11 +300,11 @@ u16 __fastcall__ bdist_f(u16 a)
     d = (s16)((r + 1) << 6) - X - LW(1); if (d < g) g = d;
     if (!(a & 2) || !top) { d = (s16)((b + 1) << 6) - Y - LW(wy); if (d < g) g = d; }
     if (!(a & 2) || top) { d = Y - (t << 6) - LW(wy); if (d < g) g = d; }
-    if (g < 0) return 0x8000;
+    if (g <= 0) return 0x8000;          /* (bord contre bord : touchée) */
     d = (s16)cmv(g);
-    return d > 99 ? 0 : 0xC000 | d;
+    return (d & 0x3FF) > 99 && !(d & 0x400) ? 0 : 0xC000 | d;
 }
-/* seconde ligne du zoom : « DE 23 CM » ou « TOUCHEE ! » (8 lettres au plus :
+/* seconde ligne du zoom : « DE 23 CM », « DE 4 MM » ou « TOUCHEE ! » (8 lettres au plus :
    une seule ligne de sprites) ; rend la longueur */
 static u8 zrow_txt(char *s)
 {
@@ -314,7 +316,7 @@ static u8 zrow_txt(char *s)
         if (c >= 100) s[n++] = (char)('0' + c / 100);
         if (c >= 10) s[n++] = (char)('0' + c / 10 % 10);
         s[n++] = (char)('0' + c % 10);
-        p = " CM";
+        p = hl_sbd & 0x400 ? " MM" : " CM";
     }
     while (*p) s[n++] = *p++;
     return n;

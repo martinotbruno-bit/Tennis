@@ -4000,13 +4000,13 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
     e.run(1);
     const c = e.peek('hl_mode') === 2 && e.peek('hl_quick') ? e.peek('hl_c') : -1;
     if (c === 26 + 40 && last !== c) {
-      const bd = e.peek16('hl_sbd'), k = bd >> 14, cm = bd & 1023, inn = e.peek('hl_sbin'), t0 = e.peek('hl_n') + 20;
+      const bd = e.peek16('hl_sbd'), k = bd >> 14, cm = bd & 1023, mm = bd & 1024, inn = e.peek('hl_sbin'), t0 = e.peek('hl_n') + 20;
       let vis = 0, ty = -1, tl = true;
       for (let i = 44; i < 52; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF) { vis++; ty = e.nes.cpu.mem[0x200 + i * 4]; if (e.nes.cpu.mem[0x201 + i * 4] < t0) tl = false; }
       const want = k === 2 ? 8 : 4 + String(cm).length;
-      const good = (inn ? k >= 2 : k === 1 && cm >= 1 && cm <= 60) && vis === want && tl && (ty === 89 || ty === 169);
+      const good = (inn ? k >= 2 : k === 1 && (cm & 1023) >= 1 && cm <= 60) && vis === want && tl && (ty === 89 || ty === 169);
       z++; if (good) ok++; if (inn) ins++; else outs++;
-      info.push(`${inn ? 'bonne' : 'dehors'} ${k === 2 ? 'ligne' : cm + ' cm'}`);
+      info.push(`${inn ? 'bonne' : 'dehors'} ${k === 2 ? 'ligne' : cm + (mm ? ' mm' : ' cm')}`);
     }
     last = c;
   }
@@ -4015,7 +4015,7 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
   // jugement au pixel (game.c, srv_box) ; échanges et services, carrés
   // visés gauche et droit
   const BR = 2, TOP = 45, BOT = 219, TS = 87 - BR, BS = 177 + BR, SL = 74 - BR, SR = 182 + BR, CL = 128 - BR, CR = 128 + BR, NET = 132;
-  const cmv = (d) => { const p = d >> 6; return Math.min(999, Math.max(1, p * 14 + ((p * 5) >> 5) + (((d & 63) * 57) >> 8))); };
+  const cmv = (d) => { const p = d >> 6, c = p * 14 + ((p * 5) >> 5) + (((d & 63) * 57) >> 8); return c ? Math.min(999, c) : 0x400 | ((d * 566) >> 8); };
   let seed = 12345; const rnd = (m) => { seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF; return seed % m; };
   let bad = 0, n = 0; const kinds = [0, 0, 0, 0];
   for (let it = 0; it < 600; it++) {
@@ -4027,12 +4027,12 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
     e.poke('bx', X & 255); e.poke('bx', X >> 8, 1); e.poke('by', Y & 255); e.poke('by', Y >> 8, 1);
     const v = fcall(e, 'bdist_f', { a, x: 0, bank: 29 }).ax, k = v >> 14; kinds[k]++;
     let good;
-    if (!inn) good = k === 1 && (v & 1023) >= 1;
+    if (!inn) good = k === 1 && (v & 1023) >= 1 && (!(v & 1024) || (v & 1023) <= 9);
     else {
       let g = Math.min(X - l * 64 - 5 * 64, (r + 1) * 64 - X - 5 * 64);
       if (!serve || !top) g = Math.min(g, (b + 1) * 64 - Y - (wy + 4) * 64);
       if (!serve || top) g = Math.min(g, Y - t * 64 - (wy + 4) * 64);
-      good = v === (g < 0 ? 0x8000 : cmv(g) > 99 ? 0 : 0xC000 | cmv(g));
+      good = v === (g <= 0 ? 0x8000 : cmv(g) > 99 && cmv(g) < 0x400 ? 0 : 0xC000 | cmv(g));
     }
     n++; if (!good) bad++;
   }
