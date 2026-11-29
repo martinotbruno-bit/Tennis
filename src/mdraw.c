@@ -30,7 +30,7 @@ extern u8 dr_ord[4], dr_xs[4], dr_ys[4];
 void draw_order(void);   /* fastmove.s */
 void match_draw(void)
 {
-    u8 i, j, k, p, party;   /* j sert aussi au saut */
+    u8 i, j, k, p, party, o;   /* j sert aussi au saut */
 #define ord dr_ord
 #define ys dr_ys
 #define xs dr_xs
@@ -63,6 +63,7 @@ void match_draw(void)
     bank_call(BANK_EXTRAS, poses_all);     /* poses et miroirs, balle du dribble, glissades */
     bank_call(BANK_SWAP, slot_tick);            /* bustes « bras caché » (joueur vu de dos) */
     if (cer) bank_call(BANK_SWAP, cer_front);   /* serviette, gourde (devant les joueurs) */
+    o = oam_i;                                  /* (3.11 : premier sprite des joueurs) */
     for (i = 0; i < npl; ++i) {
         p = ord[i];
         /* saut : hauteur (j²/16) au plus haut à l'impact, puis chute ;
@@ -82,6 +83,12 @@ void match_draw(void)
         pv_c = cfg.chr[p]; pv_front = side_of(p); pv_pose = k; pv_flip = flip_cache[p]; pj_sg = p;
         spr_person_v();                           /* palette p & 1 */
     }
+    /* (3.11) message en haut de l'écran (fin du point, du match) : les
+       sprites des joueurs du fond entièrement dans ses rangées passent
+       derrière le fond ; les lettres restent lisibles, le joueur se voit
+       entre elles (fond des rangées du message : couleur transparente) */
+    if (msg_timer && (ms == MS_DEAD || ms == MS_OVER))
+        for (i = o; i != oam_i; i += 4) if (oam_buf[i] < 16) oam_buf[i + 2] |= 0x20;
     if (cer) bank_call(BANK_SWAP, cer_draw);    /* pièce, chaises, raquette lâchée */
     bank_call(BANK_EXTRAS, match_fx);   /* ombres, poussière, arbitre, repère */
     if (party) { win_fx(); far_call(BANK_TRAIN, (void *)fw_draw, ms_timer); }

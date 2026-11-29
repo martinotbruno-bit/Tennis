@@ -229,6 +229,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 10.91 | Corrections de la version 3.08 | Parc en perspective : après un très long échange (ovation), le coin bas gauche reste vert ; mode d'emploi : la ligne médiane s'arrête à la ligne de service du bas ; option MARQUE : une balle dehors laisse une marque séparée de la ligne, une balle bonne sur la ligne une marque qui la recouvre ; bandeau qui monte : le joueur du bas reste entier jusqu'à ce que le bandeau l'atteigne ; changement de côté après un long échange : plus de goutte de sueur | ☐ |
 | 10.92 | Drapeaux (version 3.09) | Après un très long échange (ovation) : les drapeaux s'agitent sur le public, aucun ne dépasse sur la bande noire du bord gauche | ☐ |
 | 10.93 | Fluidité (version 3.10) | Terre battue, vue en perspective, long échange : déplacements et glissades fluides, glissades inchangées par rapport à la 3.09 | ☐ |
+| 10.94 | Revue complète (version 3.11) | Double : résultats aux noms des équipes ; changement de côté du 1er jeu : « - » pour le joueur qui n'a pas servi ; fin de match : « JEU, SET ET MATCH » lisible même avec un joueur devant ; affiche en format rapide : « RAPIDE 4 JEUX » entier ; réglages : flèches « < > » visibles sur MODE et SON | ☐ |
 
 ## 11. Ce qu'il faut renvoyer
 

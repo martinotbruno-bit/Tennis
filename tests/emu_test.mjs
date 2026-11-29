@@ -656,6 +656,14 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
       const bxp = e.peek16('bx') >> 6, x = Math.max(20, Math.min(230, bxp + (bxp < 128 ? 34 : -34)));   /* (34 px : il faut plonger, avec une marge pour la dérive de la balle) */
       e.poke('plx', (x << 6) & 255, 2); e.poke('plx', (x << 6) >> 8, 3);
     }
+    /* (3.11) pendant le vol du plongeon, le plongeur reste à 12 px de la
+       balle (portée de frappe) : la réussite du plongeon ne dépend plus de
+       l'enchaînement des échanges, que la moindre différence de temps de
+       calcul change */
+    if (e.peek('dive_canon') && ms === 2 && e.peek('hitter') === 0 && e.peek('b_serve') && e.peek('dive_t', 1) >= 30) {
+      const bxp = e.peek16('bx') >> 6, px = e.peek16('plx', 2) >> 6, x = bxp + (px < bxp ? -12 : 12);
+      e.poke('plx', (x << 6) & 255, 2); e.poke('plx', (x << 6) >> 8, 3);
+    }
     /* (2.74) retour en plongeon réussi : le joueur 1 est écarté, le plongeon
        gagne le point (sans dépendre du hasard du match) */
     if (e.peek('dive_canon') && ms === 2 && e.peek('hitter') === 1 && !e.peek('b_serve')) { e.poke('plx', 0, 0); e.poke('plx', (20 << 6) >> 8, 1); }
@@ -3753,6 +3761,34 @@ console.log('Version 3.10 : fluidité sur terre battue');
   }
   cpu.emulate = emu0;
   check(rf > 2000 && late * 1000 <= rf * 25 && rt * 100 >= rf * 99, `terre battue en perspective : ${late} image(s) rattrapée(s) sur ${rf} pendant l'échange (2,5 % au plus), vitesse ${(rt / rf).toFixed(3)}`);
+}
+}
+if (sec('Version 3.11 : revue complète')) {
+console.log('Version 3.11 : revue complète');
+{
+  // réglages : valeurs de 14 lettres au plus (la flèche « > » tombait sur le cadre à 15)
+  const e = boot(); toMenu(e);
+  const r = rowOf(e, O.MODE); e.poke('cursor', r); e.tap('DOWN'); e.tap('UP'); e.run(10);
+  const y = menuY(e, r), row = e.text(15, y, 17);
+  check(row.trim() === '<JOUEUR VS CPU>', `réglages : valeur entre ses flèches (« ${row.trim()} »)`);
+}
+{
+  // double : résultats aux noms des équipes ; « - » pour les premières balles d'un joueur qui n'a pas servi
+  const e = boot(); startWith(e, { MODE: MODE.P2, TYPE: 1, FMT: 3, REPLAY: 0 }); allCpu(e);
+  runUntil(e, () => app(e) !== AS.MATCH, 60 * 60 * 30);
+  runUntil(e, () => scr(e) === SS.RESULTS, 600); e.run(30);
+  const head = e.text(8, 4, 20), cols = e.text(19, 10, 11);
+  check(head.includes('VICTOIRE') && /(AL\/LE|MA\/NI)/.test(head) && cols.includes('/'), `double : résultats par équipe (« ${head.trim()} », colonnes « ${cols.trim()} »)`);
+}
+{
+  // bandeau des statistiques au changement de côté : un tiret pour le joueur qui n'a pas encore servi
+  const e = boot(); e.cerSkip = false; startWith(e, { FMT: 3, REPLAY: 0 }); allCpu(e);
+  let seen = '';
+  runUntil(e, () => seen !== '' || app(e) !== AS.MATCH, 60 * 60 * 10, () => {
+    if (e.peek('cer') === 5 && e.peek('band_pg') === 1) { const n = e.nes.ppu.vramMem, t = []; for (let c = 2; c < 30; c++) t.push(String.fromCharCode(n[0x2400 + 27 * 32 + c])); const s = t.join(''); if (s.includes('BALLES')) seen = s; }
+  });
+  const ok0 = e.peek('st_first_tot', 0) === 0 || e.peek('st_first_tot', 1) === 0;
+  check(seen && (!ok0 || seen.includes('-')) && !/ 0\x25| 0%/.test(seen), `changement de côté : premières balles sans « 0% » pour qui n'a pas servi (« ${seen.trim()} »)`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {

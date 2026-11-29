@@ -410,7 +410,32 @@ void hl_tick(void);
 
 u16 __fastcall__ serve_fb(u16 vz);   /* (play2.c, banque 29) */
 u16 __fastcall__ ai_choose_f(u16 a);  /* (3.02, play2.c) */
-u16 __fastcall__ step_f(u16 p);       /* (3.03, play2.c) */
+/* (3.03) Pas vers la balle : la frappe part jusqu'à 22 px du centre du
+   joueur, mais la raquette n'atteint qu'environ 14 px. Quand la balle arrive
+   vers lui (moins de 40 px en profondeur) et passera entre 17 et 26 px sur le
+   côté, le joueur glisse de 2 px par trame vers elle (s'arrêtant à 15 ou 16 px
+   d'écart). Ni pendant un plongeon ni en l'air. (3.11 : dans le moteur, sans
+   changement de banque : appelé à chaque trame, il coûtait cher en double ;
+   x2 : IA de double, une trame sur deux, pas de 4 px.) */
+#pragma static-locals(push, off)        /* (RAM interne pleine : locales sur la pile) */
+static void step_to(u8 p, u8 x2)
+{
+    s16 dx, dy;
+    if (!b_vis || dive_t[p] || pl_jump[p]) return;
+    dy = by - ply[p];
+    if (dy < -40 * FP || dy >= 31 * FP) return;
+    if ((dy < 0 && bvy < 0) || (dy > 0 && bvy > 0)) return;           /* elle s'éloigne */
+    dx = bx - plx[p];
+    if (dx < 0) {
+        if (dx > -17 * FP || dx <= -27 * FP) return;
+        plx[p] -= x2 ? 256 : 128;
+    } else {
+        if (dx < 17 * FP || dx >= 27 * FP) return;
+        plx[p] += x2 ? 256 : 128;
+    }
+    pl_moving[p] = 1;
+}
+#pragma static-locals(pop)
 u16 __fastcall__ venue_pal_f(u16 cond); void decor_tick(void);   /* extra2.c */             /* banque 13 (shots.c) */
 
 /* pad : directions maintenues ; btn : PAD_A ou PAD_B ; power 0..32 */
@@ -1208,7 +1233,7 @@ u8 match_tick(void)
             hit_margin = 8;
             human_update(p, pad, pressed);
         }
-        if (ms == MS_RALLY && b_live && hitter != (u8)(p & 1) && bounces < 2 && (u8)(by < NET_Y * FP) == side_of(p)) far_call(BANK_PICK, (void *)step_f, p);   /* (3.10 : balle déjà dans son camp, sinon pas d'appel ; 3.03) pas vers une balle un peu loin (play2.c) */
+        if (ms == MS_RALLY && b_live && hitter != (u8)(p & 1) && bounces < 2 && (u8)(by < NET_Y * FP) == side_of(p) && (npl != 4 || ctrl != CTRL_CPU || !((u8)(ai_tick ^ p) & 1))) step_to(p, (u8)(npl == 4 && ctrl == CTRL_CPU));   /* (3.11 : ici, sans changement de banque, IA de double une trame sur deux, pas doublé, comme ses déplacements ; 3.10 : balle déjà dans son camp ; 3.03) pas vers une balle un peu loin (play2.c) */
         if (pl_moving[p]) ++pl_walk[p];
     }
     bank_call(BANK_EXTRAS, slip_tick);   /* dérapages : glace, terre battue, sable (src/slip.s) */

@@ -118,7 +118,7 @@ static const char * const ex_name[NEX] = {
 static const char * const side_name[4] = { "COUP DROIT", "REVERS", "ALTERNE", "ALEATOIRE" };
 static const char * const speed_name[3] = { "LENTE", "MOYENNE", "RAPIDE" };
 static const char * const gspeed_name[3] = { "LENT", "NORMAL", "RAPIDE" };
-static const char * const sound_name[3] = { "MUSIQUE + SONS", "BRUITAGES SEULS", "AUCUN" };
+static const char * const sound_name[3] = { "MUSIQUE + SONS", "SONS SEULS", "AUCUN" };   /* (3.11 : « BRUITAGES SEULS », 15 lettres : la flèche « > » tombait sur le cadre) */
 static const char * const spin_name[3] = { "LIFTE", "COUPE", "LOB" };
 static const u8 count_val[3] = { 10, 20, 30 };
 
@@ -161,7 +161,7 @@ static char line[32];
 #define D_COMP  2
 #define D_CAR   3
 static const char * const dmode_name[NMODES] = {
-    "1 JOUEUR VS CPU", "2 JOUEURS", "COMPETITION", "CARRIERE", "ENTRAINEMENT", "DEMO CPU" };
+    "JOUEUR VS CPU", "2 JOUEURS", "COMPETITION", "CARRIERE", "ENTRAINEMENT", "DEMO CPU" };   /* (3.11 : « 1 JOUEUR VS CPU », 15 lettres : la flèche « > » tombait sur le cadre) */
 u16 __fastcall__ menu_f(u16 a);
 #define MENU(op, v) far_call(BANK_PICK, (void *)menu_f, (u16)(((op) << 8) | (v)))
 #define dmode() ((u8)MENU(1, 0))
@@ -910,8 +910,8 @@ static void setbreak_screen(void)
     txt_off = 0;
     set_table(7);                       /* (durée rangée 6, sets 7-9, minutes 10, lignes libres 5 et 11) */
     far_call(BANK_TRAIN, (void *)hl_time_rows, (u16)(7 | (sets_done() << 8)));   /* durées */
-    team_label(cfg.chr[0], 255, b); txt_at(19, 12, b);
-    team_label(cfg.chr[1], 255, b); txt_at(25, 12, b);
+    team_label(cfg.chr[0], cfg.doubles ? cfg.chr[2] : 255, b); txt_at(19, 12, b);   /* (3.11 : en double, les équipes) */
+    team_label(cfg.chr[1], cfg.doubles ? cfg.chr[3] : 255, b); txt_at(25, 12, b);
     stat_row(13, "POINTS GAGNES", st_points[0], st_points[1]);
     stat_row(14, "ACES", st_aces[0], st_aces[1]);
     stat_row(15, "DOUBLES FAUTES", st_dfaults[0], st_dfaults[1]);
@@ -940,7 +940,8 @@ static void results_screen(void)
     deco("RESULTAT", 0, 24);
     txt_off = 0x40;                              /* en or */
     txt_at(8, 4, "VICTOIRE DE");
-    txt_at(20, 4, chr_nm(cfg.chr[w]));
+    if (cfg.doubles) { team_label(cfg.chr[w], cfg.chr[w + 2], line); txt_at(20, 4, line); }   /* (3.11 : en double, l'équipe) */
+    else txt_at(20, 4, chr_nm(cfg.chr[w]));
     txt_off = 0;
     set_table(6);                       /* (rangées 6 à 8 : sous le titre ; rangées 2 à 4 avant, sous les lettres du titre) */
     far_call(BANK_TRAIN, (void *)hl_time_rows, (u16)(6 | (sets_done() << 8)));   /* durées : match (rangée 5), sets (rangée 9) */

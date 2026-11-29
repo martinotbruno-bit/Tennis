@@ -196,7 +196,8 @@ static void band_text(u8 t)
             i = (u8)(17 + k * 7);
             switch (band_pg) {
             case 1:
-                band_num(i, st_first_tot[k] ? (u16)(((u16)st_first_in[k] * 100) / st_first_tot[k]) : 0);
+                if (!st_first_tot[k]) { bb[i + 2] = '-'; break; }   /* (3.11 : pas encore servi : un tiret, pas « 0% ») */
+                band_num(i, (u16)(((u16)st_first_in[k] * 100) / st_first_tot[k]));
                 bb[i + 3] = (char)T_PCT;        /* « % » (aussi en perspective, tuile $FE) */
                 break;
             case 2: band_num(i, st_aces[k]); break;

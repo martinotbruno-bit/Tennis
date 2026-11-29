@@ -614,15 +614,17 @@ u16 __fastcall__ res_stats(u16 unused)
 {
     char b[6];
     (void)unused;
-    team_label(cfg.chr[0], 255, b); txt_at(19, 10, b);
-    team_label(cfg.chr[1], 255, b); txt_at(25, 10, b);
+    team_label(cfg.chr[0], cfg.doubles ? cfg.chr[2] : 255, b); txt_at(19, 10, b);   /* (3.11 : en double, les équipes) */
+    team_label(cfg.chr[1], cfg.doubles ? cfg.chr[3] : 255, b); txt_at(25, 10, b);
     st_row(11, "POINTS GAGNES", st_points[0], st_points[1]);
     st_row(12, "ACES", st_aces[0], st_aces[1]);
     st_row(13, "DOUBLES FAUTES", st_dfaults[0], st_dfaults[1]);
     st_row(14, "COUPS GAGNANTS", st_winners[0], st_winners[1]);
     st_row(15, "FAUTES", st_errors[0], st_errors[1]);
     st_row(16, "1ERES BALLES", st_pct(st_first_in[0], st_first_tot[0]), st_pct(st_first_in[1], st_first_tot[1]));
-    txt_at(22, 16, st_pc); txt_at(28, 16, st_pc);  /* (symbole après chaque pourcentage ; écran des résultats, hors match : la tuile n'y dessine pas le court) */
+    txt_at(22, 16, st_pc); txt_at(28, 16, st_pc);
+    if (!st_first_tot[0]) txt_at(21, 16, "- ");   /* (3.11 : n'a pas servi : un tiret, pas « 0% ») */
+    if (!st_first_tot[1]) txt_at(27, 16, "- ");  /* (symbole après chaque pourcentage ; écran des résultats, hors match : la tuile n'y dessine pas le court) */
     st_row(17, "SERVICES CANON", st_canon[0], st_canon[1]);
     st_row(18, "COUPS PARFAITS", st_perf[0], st_perf[1]);
     hl_vmax_row(19);

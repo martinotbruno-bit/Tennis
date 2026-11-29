@@ -181,13 +181,13 @@ void palmares_build(void)
         txt_at(3, 12, "DOUBLES FAUTES"); u16_at(22, 12, sv.dfaults);
         txt_at(3, 13, "COUPS GAGNANTS"); u16_at(22, 13, sv.winners);
         txt_at(3, 14, "FAUTES"); u16_at(22, 14, sv.errors);
-        txt_at(3, 15, "1ERES BALLES"); u16_at(22, 15, pct16(sv.fs_in, sv.fs_tot)); txt_at(27, 15, "%");
+        txt_at(3, 15, "1ERES BALLES"); if (sv.fs_tot) { u16_at(22, 15, pct16(sv.fs_in, sv.fs_tot)); txt_at(27, 15, "%"); } else txt_at(26, 15, "-");   /* (3.11 : aucun service : un tiret, pas « 0% ») */
         txt_at(3, 16, "TITRES"); u16_at(22, 16, sv.titles);
         txt_at(3, 17, "COMPETITIONS"); u16_at(22, 17, sv.comps);
         txt_at(3, 18, "RECORD ECHANGE"); u16_at(22, 18, sv.best_rally);
         txt_at(3, 19, "RECORD ACES/MATCH"); u16_at(22, 19, sv.best_aces);
         /* nombre, puis pourcentage suivi de « % » (sans ligne d'en-tête, place du record) */
-        txt_at(3, 20, "SERVICES CANON"); u16_at(17, 20, sx.ok); u16_at(22, 20, pct16(sx.ok, sx.tried)); txt_at(27, 20, "%");
+        txt_at(3, 20, "SERVICES CANON"); u16_at(17, 20, sx.ok); if (sx.tried) { u16_at(22, 20, pct16(sx.ok, sx.tried)); txt_at(27, 20, "%"); } else txt_at(26, 20, "-");
         txt_at(3, 21, "COUPS PARFAITS"); u16_at(17, 21, sx.pok); u16_at(22, 21, pct16(sx.pok, sx.ptry)); txt_at(27, 21, "%");
         bank_call(BANK_TRAIN, hl_rec_row);           /* RECORD SERVICE (highlight.c) */
     } else if (pal_page == 1) {
