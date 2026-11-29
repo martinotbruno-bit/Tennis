@@ -272,6 +272,7 @@ function playComp(type, opts, wins) {
     // victoire forcée du joueur pour parcourir la compétition
     e.poke('sc_winner', wins(matches) ? 0 : 1); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
     runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20);
+    runUntil(e, () => e.peek('ppu_mask') !== 0, 30);   // (3.16 : écran affiché avant l'appui ; sa construction prend une image de plus)
     matches++;
     e.tap('A'); e.run(40);
     skipIntro(e);
@@ -3880,6 +3881,49 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
   check(rec > 20, `retour en garde après un coup (${rec} images)`);
   check(impN > 10 && imp === impN, `simple : impact dessiné à la trame de la frappe (${imp}/${impN})`);
   check(run.size === 4, `course : les 4 images de la foulée (${[...run].join(', ')})`);
+}
+}
+if (sec('Version 3.16 : niveau CHAMPION, défis, rappel des touches')) {
+console.log('Version 3.16 : niveau CHAMPION, défis, rappel des touches');
+{
+  // 4e niveau de l'ordinateur ; affiche VS : niveau et rappel des touches
+  const e = boot(); toMenu(e); setOpts(e, { LEVEL: 3, FMT: 3, REPLAY: 0 }); e.tap('START');
+  runUntil(e, () => scr(e) === SS.PRESENT, 200); e.run(60);   // (avant l'alternance avec la fiche des joueurs, toutes les 150 images)
+  let t = ''; for (let y = 18; y < 28; y++) t += e.text(0, y, 32) + '|';
+  check(e.peek('cfg', CFG.LEVEL + 1) === 3 && t.includes('CHAMPION') && t.includes('EN JEU : A LIFTE, B COUPE'), `affiche VS : niveau CHAMPION et rappel des touches (« ${t.replace(/\0/g, ' ').replace(/ +/g, ' ').slice(0, 120)} »)`);
+  e.tap('A'); runUntil(e, () => app(e) === AS.MATCH, 120); allCpu(e);
+  check(runUntil(e, () => app(e) === AS.SCREENS, 60 * 60 * 12), 'match complet contre CHAMPION (ordinateur contre ordinateur)');
+}
+{
+  // défis : enregistrés à la fin d'un match gagné par l'équipe du joueur 1
+  // (appel direct de sv_after_match, banque 30, sur un état préparé)
+  const e = boot(); for (let i = 0; i < 30 && scr(e) !== SS.TITLE; i++) e.run(1);
+  const cpu = e.nes.cpu, c = e.addr('cfg');
+  const call = (fn, bank) => {
+    e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, bank * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, bank * 2 + 1); cpu.mem[e.addr('cur_bank')] = bank;
+    const st = cpu.toJSON(), b0 = cpu.mem[e.addr('cur_bank')];
+    const ret = 0xFFEF; cpu.push(ret >> 8); cpu.push(ret & 255); cpu.REG_ACC = 0; cpu.REG_PC = e.addr(fn) - 1;
+    for (let n = 0; n < 2e6 && cpu.REG_PC + 1 !== 0xFFF0; n++) cpu.emulate();
+    const mem = cpu.mem.slice(); cpu.fromJSON(st); cpu.mem.set(mem);   // registres et pile rendus, mémoire gardée
+    e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, b0 * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, b0 * 2 + 1); cpu.mem[e.addr('cur_bank')] = b0;
+  };
+  e.poke('sw_car', 0, 0);                       // bloc invalide : remis à zéro par le premier défi
+  cpu.mem[c + 0] = 0; cpu.mem[c + 1] = 0; cpu.mem[c + CFG.CTRL] = 0; cpu.mem[c + CFG.CTRL + 1] = 2; cpu.mem[c + CFG.LEVEL + 1] = 3;
+  cpu.mem[c + 16] = 1; e.poke('sc_winner', 0); e.poke('st_aces', 3, 0); e.poke('st_dfaults', 0, 0); e.poke('st_longest', 26);
+  e.poke('st_canon', 1, 0); e.poke('st_perf', 5, 0);
+  call('sv_after_match', 30);
+  const m = e.peek('sw_car', 9) | (e.peek('sw_car', 10) << 8);
+  check(m === 0xFF, `défis après une victoire contre le CHAMPION : 8 réussis (${m.toString(2)})`);
+  e.poke('cfg', 0, CFG.LEVEL + 1); e.poke('st_aces', 0, 0); e.poke('st_longest', 3); e.poke('st_canon', 0, 0); e.poke('st_perf', 0, 0);
+  cpu.mem[c + 1] = 1; cpu.mem[c + 16] = 3;     // double, 5 sets
+  call('sv_after_match', 30);
+  const m2 = e.peek('sw_car', 9) | (e.peek('sw_car', 10) << 8);
+  check(m2 === (0xFF | 0x100 | 0x800), `défis cumulés : double et 5 sets en plus (${m2.toString(2)})`);
+  // page DEFIS du palmarès
+  e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(40);
+  for (let k = 0; k < 3; k++) { e.tap('RIGHT'); e.run(30); }
+  let t = ''; for (let y = 5; y < 21; y++) t += e.text(0, y, 32) + '|';
+  check(e.peek('pal_page') === 3 && t.includes('DEFIS') && t.includes('BATTRE LE CHAMPION') && t.includes('10/12'), `palmarès : page DEFIS, 10 réussis sur 12 (« ${t.replace(/\0/g, ' ').replace(/ +/g, ' ').slice(0, 100)} »)`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {

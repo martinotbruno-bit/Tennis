@@ -872,7 +872,7 @@ u16 __fastcall__ srv_choose_f(u16 a)
         if ((r & 7) == 7) pad |= PAD_DOWN;                              /* court : 1 sur 8 */
         else if ((r & 3) < (lv ? 2 : 1)) pad |= PAD_UP;                 /* long : 1 sur 2 (Normal, Expert), 1 sur 4 (Facile) */
     } else {
-        btn = (u8)(lv == 2 && (r & 7) == 0 ? PAD_A : PAD_B);
+        btn = (u8)(lv >= 2 && (r & 7) == 0 ? PAD_A : PAD_B);
         pad = (u8)((r & 0x30) == 0 ? PAD_LEFT : (r & 0x30) == 0x10 ? PAD_RIGHT : 0);
         if ((r & 0xC0) == 0) pad |= PAD_DOWN;
     }

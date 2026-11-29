@@ -233,6 +233,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 10.95 | Fluidité (version 3.12) | Double en perspective sur terre battue : nettement moins de saccades qu'en 3.11 ; musiques des écrans, palettes de tous les lieux (jour, nuit, pluie) inchangées ; filet en perspective : après de nombreux contacts, toujours revenu au repos | ☐ |
 | 10.96 | Animations et fluidité (version 3.14) | Après un coup, le joueur revient genoux fléchis ; sur un lob, il recule en pas chassés face au filet ; foulées plus rapides au sprint ; au service, genoux fléchis puis extension ; en simple, geste d'impact visible au contact ; arrêt net : la tête garde 1 px d'élan un court instant ; double en perspective sur terre battue : presque plus de saccades | ☐ |
 | 10.97 | Podium et gros plans (version 3.15) | Fin de l'animation du Grand Martinot : « A : CONFERENCE DE PRESSE » apparaît sans saut ni défaut d'image ; gros plan avec confettis : toutes les lettres de la légende visibles | ☐ |
+| 10.98 | Niveau CHAMPION et défis (version 3.16) | Réglages : NIVEAU CPU propose CHAMPION, l'aide l'explique ; affiche VS : « EN JEU : A LIFTE, B COUPE » ; palmarès, page 4 : DEFIS, mis à jour après un match gagné | ☐ |
 
 ## 11. Ce qu'il faut renvoyer
 

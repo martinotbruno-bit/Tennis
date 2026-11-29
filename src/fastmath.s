@@ -1000,8 +1000,8 @@ _dive_scan:
 DT_RALLY = 2
 DT_LV    = 10                   ; cfg.level
 .segment "BANK13"
-dt_spd: .byte 74, 86, 110       ; comme ai_speed (game.c)
-dt_p:   .byte 40, 120, 220
+dt_spd: .byte 74, 86, 110, 132  ; comme ai_speed (game.c)
+dt_p:   .byte 40, 120, 220, 240
 
 ; A, X (s16) >> 6 arithmétique (PX) : tmp1 (bas), tmp2 (haut) ; utilise Y
 .macro ASR6 lo, hi

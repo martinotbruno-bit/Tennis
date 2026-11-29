@@ -57,7 +57,7 @@ u8 perfect_hit(u8 p, s16 dx)
     }
     if (cfg.ctrl[p] == CTRL_CPU) {
         /* CPU : Expert de temps en temps, Normal rarement, Facile jamais */
-        if (cfg.level[p] == 2) r = (u8)(rand8() < 40);
+        if (cfg.level[p] >= 2) r = (u8)(rand8() < 40);
         else if (cfg.level[p] == 1) r = (u8)(rand8() < 10);
     } else {
         /* bouton relâché 0 à 2 trames avant l'arrivée : 3 premières trames du

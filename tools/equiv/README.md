@@ -49,3 +49,16 @@ Ils tournent avec Node, depuis ce dossier. Ils utilisent l'émulateur des tests 
   - `v` : abaissé.
   - `<` : élan de la tête.
 - **`sheet.mjs`** : planche d'images recadrées autour d'un joueur, au format PNG.
+
+## Équilibrage (3.16)
+
+- **`lvsim.mjs`** : l'ordinateur au niveau `a` contre l'ordinateur au niveau `b`, sur `m` matchs.
+  - Les matchs se jouent en format rapide, en alternant les côtés et les surfaces.
+  - Le script donne les matchs et les points gagnés, et la longueur moyenne des échanges.
+  - Mesures de la 3.16 (part des points du niveau le plus faible) :
+
+    | Face-à-face | Points du plus faible |
+    |---|---|
+    | FACILE contre NORMAL | 38 % |
+    | NORMAL contre EXPERT | 24 % |
+    | EXPERT contre CHAMPION | 33 % |

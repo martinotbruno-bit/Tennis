@@ -8,7 +8,7 @@
 #pragma bss-name ("WBSS")      /* (RAM de cartouche, variables locales comprises : la RAM interne est pleine) */
 u8 help_o, help_v;           /* ligne (option) et valeur à expliquer */
 
-static const char * const help_s[165] = {
+static const char * const help_s[167] = {
     "LANCE LA PARTIE AVEC CES",
     "REGLAGES (OU START).",
     "VOUS CONTRE L'ORDINATEUR ;",
@@ -33,6 +33,8 @@ static const char * const help_s[165] = {
     "EQUILIBRE.",
     "ADVERSAIRE RAPIDE ET PRECIS,",
     "TRES PEU DE FAUTES.",
+    "LE NIVEAU DES CHAMPIONS :",
+    "IL ATTEINT PRESQUE TOUT.",
     "REBOND HAUT, BALLE LENTE :",
     "ON GLISSE SUR LA TERRE.",
     "REBOND BAS, BALLE QUI FUSE :",
@@ -175,8 +177,8 @@ static const char * const help_s[165] = {
     "VISE LES LIGNES, PRECIS.",
     "VARIE TOUT : AMORTIES, LOBS.",
 };
-static const u8 help_first[30] = { 0, 1, 7, 255, 255, 9, 12, 18, 25, 29, 33, 36, 37, 39, 41, 43, 52, 56, 57, 58, 59, 60, 63, 66, 68, 70, 72, 74, 76, 77 };
-static const u8 help_n[30] = { 1, 6, 2, 0, 0, 3, 6, 7, 4, 4, 3, 1, 2, 2, 2, 9, 4, 1, 1, 1, 1, 3, 3, 2, 2, 2, 2, 2, 1, 1 };
+static const u8 help_first[30] = { 0, 1, 7, 255, 255, 9, 13, 19, 26, 30, 34, 37, 38, 40, 42, 44, 53, 57, 58, 59, 60, 61, 64, 67, 69, 71, 73, 75, 77, 78 };
+static const u8 help_n[30] = { 1, 6, 2, 0, 0, 4, 6, 7, 4, 4, 3, 1, 2, 2, 2, 9, 4, 1, 1, 1, 1, 3, 3, 2, 2, 2, 2, 2, 1, 1 };
 
 /* remplit comp_l1 (28 caractères) avec la ligne r (0, 1) de l'aide */
 u8 __fastcall__ menu_help(u8 r)
@@ -186,7 +188,7 @@ u8 __fastcall__ menu_help(u8 r)
     u = ""; i = 0; k = help_first[help_o];
     if (k == 255) {             /* joueur : son style */
         if (r == 0) { t = "STYLE : "; u = style_name[char_style[help_v]]; }
-        else t = help_s[156 + char_style[help_v]];
+        else t = help_s[158 + char_style[help_v]];
     } else {
         if (help_n[help_o] > 1) k += help_v;
         t = help_s[k * 2 + r];

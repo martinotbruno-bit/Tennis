@@ -165,6 +165,7 @@ static void u16_at(u8 x, u8 y, u16 v)
 }
 static u16 pct16(u16 a, u16 b) { return b ? (u16)(((unsigned long)a * 100) / b) : 0; }
 
+void defis_build(void);
 void palmares_build(void)
 {
     u8 i;
@@ -204,6 +205,8 @@ void palmares_build(void)
             ln[0] = (char)('0' + sv.hist[i][1]); ln[1] = 'E'; ln[2] = 0;
             txt_at(24, (u8)(15 + i), sv.hist[i][1] == 1 ? "1ER" : ln);
         }
+    } else if (pal_page == 3) {
+        bank_call(BANK_PICK, defis_build);         /* (3.16) défis (palbank.c) */
     } else {
         txt_at(3, 5, "RECORDS D'ENTRAINEMENT");
         for (i = 0; i < NEX; ++i) {

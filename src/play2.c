@@ -85,7 +85,7 @@ u16 __fastcall__ ai_choose_f(u16 a)
     }
     if (lv && od < 50 && r < lobp) {
         btn = PAD_B; pad |= PAD_UP;                 /* lob sur le volleyeur */
-    } else if (lv && od > 90 && md < 70 && rand8() < (u8)(sty_drop[sty] >> (2 - lv))) {
+    } else if (lv && od > 90 && md < 70 && rand8() < (u8)(sty_drop[sty] >> (lv >= 2 ? 0 : 2 - lv))) {
         btn = PAD_B; pad |= PAD_DOWN;               /* amortie (de l'intérieur du court) */
     } else if (lv && rand8() < (u8)(od < 50 ? 90 : 20)) {
         pad |= PAD_DOWN;                            /* croisé court : passing, ou sortir l'adversaire */

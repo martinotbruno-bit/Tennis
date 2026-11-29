@@ -477,7 +477,7 @@ u8 __fastcall__ comp_level(u8 unused)
     if (c_type == CT_GROUPS && c_stage >= 3) ++lv;
     if ((c_type == CT_SEASON || c_type >= CT_GRAND) && rd_of() == nrounds() - 1) ++lv;   /* finale */
     if (lv < 0) lv = 0;
-    if (lv > 2) lv = 2;
+    if (lv > (c_lvl >= 3 ? 3 : 2)) lv = (s8)(c_lvl >= 3 ? 3 : 2);   /* (3.16 : CHAMPION choisi, les meilleurs adversaires le sont aussi) */
     return (u8)lv;
 }
 

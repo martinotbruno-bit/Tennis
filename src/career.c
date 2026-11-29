@@ -20,7 +20,7 @@ void set_msg(const char *a, const char *b, u8 t);   /* banque fixe */
 #pragma static-locals(on)
 
 extern u8 opt_val[];
-static const char * const lvl_name[3] = { "FACILE", "NORMAL", "EXPERT" };
+static const char * const lvl_name[4] = { "FACILE", "NORMAL", "EXPERT", "CHAMPION" };
 static const char * const cnd_name[4] = { "JOUR", "NUIT", "PLUIE", "CREPUSCULE" };
 static const char * const fmt_nm[4] = { "1 SET", "3 SETS", "5 SETS", "RAPIDE 4 JEUX" };
 

@@ -120,13 +120,14 @@ static const u8 surf_fric[6] = { 200, 244, 226, 236, 170, 253 };
 /* IA : vitesse (FP/trame), délai de réaction, dispersion, marge visée */
 /* vitesses (FP/trame) ; ≤ 127 car doublées en double (ai_x2) */
 /* réglages v2.3 : Normal rendu plus abordable (retour de test joueur) */
-static const u8 ai_speed[3]  = { 74, 86, 110 };
-static const u8 ai_react[3]  = { 22, 16, 6 };
-static const u8 ai_spread[3] = { 34, 26, 16 };
-static const u8 ai_margin[3] = { 28, 22, 11 };
-static const u8 ai_power[3]  = { 0, 4, 14 };
-static const u8 ai_guess[3]  = { 18, 12, 5 };    /* imprécision d'anticipation (px) */
-static const u8 ai_fault[3]  = { 3, 7, 15 };   /* faute directe : 1 frappe sur 4 / 8 / 16 */
+/* (3.16) 4e niveau, CHAMPION : plus rapide, plus précis, quasiment sans faute directe */
+static const u8 ai_speed[4]  = { 74, 86, 110, 132 };
+static const u8 ai_react[4]  = { 22, 16, 6, 2 };
+static const u8 ai_spread[4] = { 34, 26, 16, 9 };
+static const u8 ai_margin[4] = { 28, 22, 11, 8 };
+static const u8 ai_power[4]  = { 0, 4, 14, 20 };
+static const u8 ai_guess[4]  = { 18, 12, 5, 1 };    /* imprécision d'anticipation (px) */
+static const u8 ai_fault[4]  = { 3, 7, 15, 31 };   /* faute directe : 1 frappe sur 4 / 8 / 16 / 32 */
 #define HUMAN_SPEED 140
 
 /* styles de jeu (CDC 10.2), indexés par char_style[] :
@@ -600,7 +601,7 @@ static void serve_hit(u8 p, u8 pad, u8 btn, u8 quality, u8 spread)
         /* SERVICE CANON : frappe A pile au sommet du lancer (quality 0 : les
            2 trames où |vz| < 8). Le CPU Expert le réussit une fois sur deux
            quand il frappe au sommet ; Facile et Normal jamais */
-        if (!quality && (cfg.ctrl[p] != CTRL_CPU || (cfg.level[p] == 2 && (rand8() & 1)))) {
+        if (!quality && (cfg.ctrl[p] != CTRL_CPU || (cfg.level[p] >= 2 && (rand8() & 1)))) {
             srv_canon = 1; speed = 96; grav = 12;     /* +50 % */
             spread = (u8)(faults ? 6 : 1);    /* 2e balle : un peu plus risqué */
             ++st_canon[t];
@@ -779,14 +780,14 @@ static void predict(u8 p)
            il fait demi-tour vers le point de chute, pour le jouer
            après le rebond (Expert, une fois sur deux : il se fait aussi
            surprendre ; Facile et Normal restent au filet) */
-        if (iabs(PX(ply[p]) - NET_Y) < 46 && !b_serve && !(last_shot == SH_LOB && cfg.level[p] == 2 && (ai_err[p] & 1))) {
+        if (iabs(PX(ply[p]) - NET_Y) < 46 && !b_serve && !(last_shot == SH_LOB && cfg.level[p] >= 2 && (ai_err[p] & 1))) {
             pred_y = PX(ply[p]);
             if ((bvy >> 2) != 0) pred_x = PX(bx) + ((pred_y - PX(by)) * (bvx >> 2)) / (bvy >> 2);
         }
         /* CPU expert contre un lob pas trop profond : il recule et se place
            ~11 trames avant le point de chute, là où la balle passe vers 50 px
            de haut, pour la smasher en sautant */
-        if (last_shot == SH_LOB && cfg.level[p] == 2 && (ai_err[p] & 3) && iabs(land_y - NET_Y) < 76) {
+        if (last_shot == SH_LOB && cfg.level[p] >= 2 && (ai_err[p] & 3) && iabs(land_y - NET_Y) < 76) {
             pred_x = land_x - PX(bvx * 11);
             pred_y = land_y - PX(bvy * 11);
         }
@@ -858,7 +859,7 @@ static void ai_update(u8 p)
     }
     if (ms == MS_TOSS) {
         if (p == server_p() && bvz <= 0) {
-            u8 q = (u8)(rand8() % (u8)(10 - lv * 3));
+            u8 q = (u8)(lv >= 3 ? 0 : rand8() % (u8)(10 - lv * 3));   /* (CHAMPION : comme le reste de la division par 1, sans tirage) */
             /* balle de break à sauver : première balle assurée (coupée) */
             /* (3.00) service choisi par srv_choose_f (extra2.c) : effet, cible, profondeur */
             u16 c = far_call(BANK_X2, (void *)srv_choose_f, p);
@@ -913,7 +914,7 @@ static void ai_update(u8 p)
             pl_state[p] = ST_SWING;
             pl_timer[p] = 12;
             /* montée au filet après une frappe à l'intérieur du court */
-            if (npl == 2 && lv >= 1 && iabs(PX(ply[p]) - NET_Y) < 66 && (rand8() < (u8)(sty_net[sty] >> (2 - lv)) || rand8() < tac_net[t])) ai_net[p] = 1;
+            if (npl == 2 && lv >= 1 && iabs(PX(ply[p]) - NET_Y) < 66 && (rand8() < (u8)(sty_net[sty] >> (lv >= 2 ? 0 : 2 - lv)) || rand8() < tac_net[t])) ai_net[p] = 1;
             return;   /* trame de frappe : pas de calcul de déplacement */
         }
         /* plongeon : la balle passera trop loin pour l'atteindre en courant,

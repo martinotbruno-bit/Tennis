@@ -104,13 +104,13 @@ void spr_port(u8 x, u8 y, u8 base, u8 attr)
 #define NMODES       6
 
 u8 opt_val[NOPT] = { 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 2, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1 };
-static const u8 opt_max[NOPT] = { 1, NMODES, 2, NCHARS, NCHARS, 3, NSURF, NENV, 4, 4, 3, NCT, 2, 2, 2, NEX, 4, 3, 3, 3, 4, 3, 3, 2, 2, 2, 2 };   /* (O_CPART : 4 joueurs en compétition en simple) */
+static const u8 opt_max[NOPT] = { 1, NMODES, 2, NCHARS, NCHARS, 4, NSURF, NENV, 4, 4, 3, NCT, 2, 2, 2, NEX, 4, 3, 3, 3, 4, 3, 3, 2, 2, 2, 2 };   /* (O_CPART : 4 joueurs en compétition en simple) */
 static const char * const opt_label[NOPT] = {
     "COMMENCER", "MODE", "JEU", "JOUEUR 1", "JOUEUR 2", "NIVEAU CPU", "SURFACE", "LIEU",
     "CONDITIONS", "FORMAT", "RALENTIS", "COMPETITION", "JOUEURS", "ADVERSAIRES", "SURFACES",
     "EXERCICE", "COTE", "VITESSE", "EFFET", "BALLES", "JOUEUR 2", "VITESSE JEU", "SON", "FATIGUE", "VUE", "CARRIERE", "MARQUE" };
 static const char * const cond_name[4] = { "JOUR", "NUIT", "PLUIE", "CREPUSCULE" };
-static const char * const level_name[3] = { "FACILE", "NORMAL", "EXPERT" };
+static const char * const level_name[4] = { "FACILE", "NORMAL", "EXPERT", "CHAMPION" };
 static const char * const fmt_name[4] = { "1 SET", "3 SETS", "5 SETS", "RAPIDE 4 JEUX" };
 static const char * const ex_name[NEX] = {
     "FRAPPES/CIBLES", "DEPLACEMENTS", "REGULARITE", "PRECISION", "VOLEE", "SERVICE",
@@ -651,6 +651,8 @@ static void present_screen(void)
     bank_call(BANK_CAR, vs_texts);   /* noms, manette ou niveau, style, conditions ; fiche des joueurs (career.c) */
     brk_t = 0; far_call(BANK_PODIUM, (void *)vs_anim, 0);   /* (« CONTRE » : écrit par l'entrée animée) */
     txt_at(4, 27, "A : JOUER   B : RETOUR");
+    /* (3.16) rappel des touches quand un joueur humain joue */
+    if (cfg.ctrl[0] != CTRL_CPU || cfg.ctrl[1] != CTRL_CPU) txt_at(4, 26, "EN JEU : A LIFTE, B COUPE");
     ppu_on();
     if (fin) music_play(MUS_FINAL);
     else if (cfg.env == ENV_MARGAUX && music_cur != MUS_MARGAUX) music_play(MUS_MARGAUX);
@@ -1224,8 +1226,8 @@ void screens_tick(void)
         else if (v == 3) menu_screen();
         break;
     case SS_PALMARES:
-        if (pad1_new & PAD_RIGHT) { pal_page = (u8)(pal_page == 2 ? 0 : pal_page + 1); fade_skip = 1; palmares_screen(); break; }
-        if (pad1_new & PAD_LEFT) { pal_page = (u8)(pal_page == 0 ? 2 : pal_page - 1); fade_skip = 1; palmares_screen(); break; }
+        if (pad1_new & PAD_RIGHT) { pal_page = (u8)(pal_page == 3 ? 0 : pal_page + 1); fade_skip = 1; palmares_screen(); break; }
+        if (pad1_new & PAD_LEFT) { pal_page = (u8)(pal_page == 0 ? 3 : pal_page - 1); fade_skip = 1; palmares_screen(); break; }
         if (pad1_new & PAD_SELECT) {
             if (++pal_confirm == 2) { SV(sv_clear); pal_confirm = 0; fade_skip = 1; palmares_screen(); sfx_fault(); }
             else { vbuf_reset(); vbuf_text(2, 22, "SELECT ENCORE : EFFACER", 24); }
