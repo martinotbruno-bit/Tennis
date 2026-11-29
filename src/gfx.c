@@ -86,7 +86,7 @@ void pal_set_court(u8 s, u8 cond, u8 env) { pc_env = env; far_call(BANK_PICK, (v
 u8 menu_bk;
 #pragma bss-name (pop)
 /* (menu_bk_pick : screens.c) */
-/* (3.13) corps en banque 29 (palbank.c) : banque fixe pleine */
+/* (3.14) corps en banque 29 (palbank.c) : banque fixe pleine */
 void pal_menu_f(void);
 void pal_set_menu(void) { bank_call(BANK_PICK, pal_menu_f); }
 

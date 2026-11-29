@@ -215,6 +215,6 @@ extern u8 dive_t[4], dive_f[4], pl_state[4], pl_moving[4];
 extern u8 srv_canon, dive_canon;
 extern u8 ai_tick;
 #pragma zpsym("ai_tick")
-/* void dive_try(void) : en assembleur depuis la 3.13 (src/fastmath.s,
+/* void dive_try(void) : en assembleur depuis la 3.14 (src/fastmath.s,
    banque 13), même comportement au bit près */
 #pragma static-locals(on)

@@ -503,7 +503,7 @@ void crowd_tick(void)
             }
         }
     }
-    /* (3.13) cer_watch (chaises dès la fin de l'échange) : appelé par match_tick à chaque trame logique, juste avant le public */
+    /* (3.14) cer_watch (chaises dès la fin de l'échange) : appelé par match_tick à chaque trame logique, juste avant le public */
     swap_tick();       /* jeu de tuiles par phase : après le public (budget VBlank restant) */
     /* réactions */
     if (cr_react && !noise_hold) { if (cr_react == 1) sfx_ooh(); else sfx_groan(); cr_react = 0; }
@@ -668,7 +668,7 @@ void match_fx(void)
     /* ombres de tous les joueurs ; en double, quand trop de sprites
        partagent une ligne, la rotation de l'ordre des sprites (match_draw)
        évite qu'un sprite disparaisse */
-    fx_shadows();   /* (3.13) assembleur (poses.s) */
+    fx_shadows();   /* (3.14) assembleur (poses.s) */
     /* repère d'atterrissage (lent) : 30 trames après chaque frappe vers un
        joueur humain */
     if (rally_hits != fx_hits) {

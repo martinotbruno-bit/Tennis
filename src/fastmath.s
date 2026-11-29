@@ -908,7 +908,7 @@ rnd_th:
     .byte $16, $16, $16, $16, $16, $16, $16, $16, $17, $17, $17, $17, $17, $17, $17, $17
 
 ; ---------------------------------------------------------------------------
-; (3.13) u8 dive_scan(void) : boucle de prédiction de dive_try (banque 13,
+; (3.14) u8 dive_scan(void) : boucle de prédiction de dive_try (banque 13,
 ; shots.c) : la balle avance de (bvx, bvy) par trame jusqu'à être frappable
 ; en profondeur pour le joueur sh_p (ply - 14 px < y < ply + 9 px) ; rend le
 ; nombre de trames n (13 : pas avant 12 trames) et x dans dv_x. En C, près de
@@ -988,7 +988,7 @@ _dive_scan:
         rts
 
 ; ---------------------------------------------------------------------------
-; (3.13) void dive_try(void) : décision et départ du plongeon (banque 13 ;
+; (3.14) void dive_try(void) : décision et départ du plongeon (banque 13 ;
 ; ancienne version C dans shots.c, commentaires d'origine là-bas). Même
 ; ordre des tests et des appels (rand8 seulement quand la balle est hors de
 ; course mais à portée de plongeon), au bit près. En C : environ 700 cycles
@@ -1287,7 +1287,7 @@ dt_go:  ldx _sh_p
 dt_ret3: rts
 
 ; ---------------------------------------------------------------------------
-; (3.13) s16 __fastcall__ mulfrac(s16 v, u8 k) : ((v >> 3) * k) >> 5, avec
+; (3.14) s16 __fastcall__ mulfrac(s16 v, u8 k) : ((v >> 3) * k) >> 5, avec
 ; le produit tronqué à 16 bits comme en C (banque fixe ; l'ancienne version
 ; C de gamefix.c appelait la multiplication 16 x 16 générique : ~500 cycles)
 .export _mulfrac
@@ -1328,7 +1328,7 @@ _mulfrac:
         rts
 
 ; ---------------------------------------------------------------------------
-; (3.13) void bounce_fix(void) : balle ramenée au point de contact avec le
+; (3.14) void bounce_fix(void) : balle ramenée au point de contact avec le
 ; sol (banque 20 ; ancienne version C dans train.c, même calcul) :
 ; t = (-bz << 6) / -bvz (64 au plus), puis bx, by -= (v x t) >> 6.
 .export _bounce_fix
@@ -1399,7 +1399,7 @@ _bounce_fix:
         rts
 
 ; ---------------------------------------------------------------------------
-; (3.13) s16 __fastcall__ px6(s16 v) : v >> 6 arithmétique (macro PX de
+; (3.14) s16 __fastcall__ px6(s16 v) : v >> 6 arithmétique (macro PX de
 ; game.c : conversion en pixels), sans les boucles d'asrax4 + asrax2
 .export _px6
 .segment "CODE"

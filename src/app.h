@@ -59,7 +59,7 @@ void match_begin(void);            /* BANK_GAME */
 u8 match_tick(void);               /* 1 : fin du match ; 2 : fin d'un set */
 void match_resume(void);
 void match_draw(void);
-void anim_tick(void);   /* (3.13) poses.s, banque 3 : part logique des poses */
+void anim_tick(void);   /* (3.14) poses.s, banque 3 : part logique des poses */
 void screens_enter(u8 scr);        /* BANK_SCREENS */
 void screens_tick(void);
 void manual_begin(void);           /* BANK_MANUAL */

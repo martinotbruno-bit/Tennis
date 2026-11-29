@@ -986,7 +986,7 @@ _spr1:
 ; en (_meta_x, _meta_y). Tuile gauche de chaque rangée : _meta_tile, _meta_t1,
 ; _meta_t2 ; la tuile droite est la suivante.
 _spr_meta:
-    ; (3.13) voie rapide quand les 6 sprites tiennent sans reboucler (cas
+    ; (3.14) voie rapide quand les 6 sprites tiennent sans reboucler (cas
     ; courant) : déroulée, décalages fixes ; sinon la boucle d'origine
     ldx _oam_i
     cpx #233
@@ -1138,7 +1138,7 @@ spr_meta_wrap:
 ; d'une ligne, en écarte alors un différent à chaque trame (léger clignotement
 ; au lieu d'un sprite qui disparaît). On masque tout jusqu'au point de départ.
 _spr_end:
-    ; (3.13) cas courant (pas de rotation) : saut dans une suite déroulée
+    ; (3.14) cas courant (pas de rotation) : saut dans une suite déroulée
     ; d'écritures, 4 cycles par sprite au lieu de 19
     lda _spr_rot
     beq :+

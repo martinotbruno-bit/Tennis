@@ -135,7 +135,7 @@ mod3:   .byte 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1
 .endmacro
 
 _poses_all:
-    jsr anim_mv             ; (3.13) mouvement depuis l'image précédente (animation)
+    jsr anim_mv             ; (3.14) mouvement depuis l'image précédente (animation)
     lda #0
     sta _dr_on
     ; joueur au service
@@ -192,12 +192,12 @@ _poses_all:
     jmp @loop
 
 
-; (3.13) void anim_tick(void) : la part « logique » des poses, à chaque
+; (3.14) void anim_tick(void) : la part « logique » des poses, à chaque
 ; trame logique (main.c, avant le dessin), y compris les trames de
 ; rattrapage sans dessin : compteurs (split-step, impact, glissade,
 ; plongeon), vol du plongeon (il déplace le joueur), départ du split-step
 ; et du saut, puis décompte du saut (pl_jump ; la hauteur de la trame,
-; avant décompte, est gardée dans jump_d pour le dessin). Avant la 3.13,
+; avant décompte, est gardée dans jump_d pour le dessin). Avant la 3.14,
 ; tout cela n'avançait qu'aux trames dessinées : une image sautée
 ; allongeait le plongeon et le saut, et changeait la suite du point.
 ; Mêmes conditions que le dessin (match_draw) : rien sur une trame de
@@ -205,7 +205,7 @@ _poses_all:
 .export _anim_tick, _jump_d, _lean_t
 .segment "BSS"
 _jump_d: .res 4
-; (3.13) mouvement de chaque joueur, pour l'animation (affichage seulement)
+; (3.14) mouvement de chaque joueur, pour l'animation (affichage seulement)
 mv_px:   .res 4         ; position (pixels, court à plat) à l'image précédente
 mv_py:   .res 4
 run_ph:  .res 4         ; phase de la course : avance avec la distance parcourue
@@ -307,7 +307,7 @@ _anim_tick:
 @r: rts
 
 
-; (3.13) mouvement depuis l'image dessinée précédente, pour l'animation
+; (3.14) mouvement depuis l'image dessinée précédente, pour l'animation
 ; (appelé par poses_all : rien de ce qui est calculé ici n'est relu par la
 ; logique du jeu, et les trames de rattrapage sans dessin n'en paient rien) :
 ;  - cadence de la course : la phase avance avec la distance parcourue (le
@@ -811,7 +811,7 @@ choose:
     bne @tdown
     lda _bvz
     beq @srvhit
-    ; (3.13) lancer : genoux fléchis au départ de la balle, extension sur la
+    ; (3.14) lancer : genoux fléchis au départ de la balle, extension sur la
     ; pointe des pieds près du sommet (bvz : 172 au départ, -6 par trame)
     cmp #130
     bcs @tdown
@@ -832,7 +832,7 @@ choose:
     beq @swing
     jmp @notswing
 @swing:
-    ; (3.13) trame même de la frappe (dessinée en simple) : impact du frappeur
+    ; (3.14) trame même de la frappe (dessinée en simple) : impact du frappeur
     lda _hit_now
     beq :+
     cpx _hitter_p
@@ -994,7 +994,7 @@ choose:
 :   lda #P_IDLE
     rts
 @run:
-    ; (3.13) recul vers sa ligne de fond (lob), face au filet : pas chassés.
+    ; (3.14) recul vers sa ligne de fond (lob), face au filet : pas chassés.
     ; Départ : surtout en profondeur, à plus de 3/4 px par image ; il dure
     ; tant que le joueur recule encore d'au moins 3/8 px par image
     ; (hystérésis : sans elle, course et pas chassés alternaient)
@@ -1041,7 +1041,7 @@ choose:
 :   lda #P_IDLE
     rts
 @frun:
-    ; (3.13) image de course selon la distance parcourue (4 px par image)
+    ; (3.14) image de course selon la distance parcourue (4 px par image)
     lda run_ph,x
     lsr a
     lsr a
@@ -1212,7 +1212,7 @@ choose:
 :   lda #P_PREP
     rts
 @bob:
-    lda rec_t,x             ; (3.13) retour en garde après un coup
+    lda rec_t,x             ; (3.14) retour en garde après un coup
     beq :+
     lda #P_JOY | DOWN
     rts
@@ -1407,7 +1407,7 @@ _ump_draw:
 
 
 ; ---------------------------------------------------------------------------
-; (3.13) void fx_shadows(void) : ombres de tous les joueurs (match_fx,
+; (3.14) void fx_shadows(void) : ombres de tous les joueurs (match_fx,
 ; extras.c ; la boucle C, 4 appels à spr1, coûtait environ 600 cycles par
 ; image en double). Même sprite (tuile 5, palette 2), sous les pieds,
 ; décalée vers la droite ; perspective : x projeté par spr_person (psh_x),

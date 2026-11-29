@@ -541,7 +541,7 @@ extern u8 sc_swap;
    passée sous le sol ; elle a touché le sol une fraction t = bz / bvz de
    trame plus tôt (jusqu'à 3-4 px plus loin à pleine vitesse : une balle sur
    la ligne était jugée dehors). Elle y est ramenée avant d'être jugée. */
-/* bounce_fix : en assembleur depuis la 3.13 (src/fastmath.s, banque 20) */
+/* bounce_fix : en assembleur depuis la 3.14 (src/fastmath.s, banque 20) */
 /* service dans le bon carré (ligne touchée : bonne) */
 u16 __fastcall__ srv_box(u16 unused)
 {

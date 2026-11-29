@@ -37,7 +37,7 @@ void match_draw(void)
     /* trame de frappe (calcul de trajectoire coûteux) : on garde les sprites
        de la trame précédente, ce qui évite tout ralentissement ; pendant un
        ralenti, c'est rp_play qui dessine */
-    if ((hit_now && npl == 4) || ms == MS_REPLAY || hl_mode) return;   /* (3.13 : en simple, la trame de frappe est dessinée : l'impact se voit au contact) */   /* (portrait du vainqueur : la banque 15 dessine) */
+    if ((hit_now && npl == 4) || ms == MS_REPLAY || hl_mode) return;   /* (3.14 : en simple, la trame de frappe est dessinée : l'impact se voit au contact) */   /* (portrait du vainqueur : la banque 15 dessine) */
     party = win_party();
     /* tri par profondeur : le joueur le plus bas à l'écran passe devant ;
        positions à l'écran en octets (draw_order, assembleur) */

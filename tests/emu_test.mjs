@@ -3111,7 +3111,7 @@ console.log('Version 2.76 : pause');
   const l3 = e.text(7, 1, 18) + e.text(7, 2, 18) + e.text(7, 3, 18);
   check(!e.peek('paused') && !l3.includes('RALENTI') && !l3.includes('VUE') && !l3.includes('QUITTER'), `pause : lignes RALENTI, VUE, QUITTER effacées à la reprise (« ${l3.replace(/\0/g, ' ')} »)`);
   runUntil(e, () => e.peek('hit_now') === 1, 60 * 60);
-  // (3.13) START tenu 3 images, comme un vrai appui : en simple, la trame de
+  // (3.14) START tenu 3 images, comme un vrai appui : en simple, la trame de
   // frappe est dessinée et peut déborder ; la manette est lue à l'image suivante
   e.down('START'); e.run(3); e.up('START'); e.run(18);
   const v = e.nes.ppu.vramMem, edge = [14, 15].flatMap(y => [0, 1, 30, 31].map(x => v[0x2400 + y * 32 + x]));
@@ -3805,7 +3805,7 @@ console.log('Version 3.12 : fluidité du double');
   // double en perspective : calculs chauds en assembleur (trajectoire,
   // portée de frappe, hasard, bornes), appels entre banques allégés ;
   // images rattrapées pendant l'échange (réglages par défaut : terre battue,
-  // glissades) : 26 % en 3.11, 18 % en 3.12, 4 % en 3.13
+  // glissades) : 26 % en 3.11, 18 % en 3.12, 4 % en 3.14
   const g = boot(); toMenu(g); setOpts(g, { MODE: MODE.P2, TYPE: 1, VIEW: 1, FMT: 3, REPLAY: 0 }); g.tap('START');
   runUntil(g, () => scr(g) === SS.PRESENT, 120); g.run(40); g.tap('A');
   runUntil(g, () => app(g) === AS.MATCH, 300); allCpu(g);
@@ -3819,8 +3819,8 @@ console.log('Version 3.12 : fluidité du double');
   check(g.peek('npl') === 4 && rf > 2000 && late * 100 <= rf * 7, `double en perspective : ${late} image(s) rattrapée(s) sur ${rf} pendant l'échange (7 % au plus ; 22 % en 3.12)`);
 }
 }
-if (sec('Version 3.13 : double fluide, animations, logique indépendante')) {
-console.log('Version 3.13 : double fluide, animations, logique indépendante');
+if (sec('Version 3.14 : double fluide, animations, logique indépendante')) {
+console.log('Version 3.14 : double fluide, animations, logique indépendante');
 {
   // double à plat et en perspective sur moquette : presque plus d'image sautée
   for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 2]]) {

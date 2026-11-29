@@ -12,7 +12,7 @@
 #include "court.h"
 #include "gfx.h"
 #include "audio.h"
-/* (3.13) PX en appel d'une routine rapide (fastmath.s), même résultat */
+/* (3.14) PX en appel d'une routine rapide (fastmath.s), même résultat */
 s16 __fastcall__ px6(s16 v);
 #undef PX
 #define PX(v) px6((s16)(v))
@@ -1061,7 +1061,7 @@ void match_resume(void)
     bank_call(BANK_SWAP, cer_back);    /* assis aux chaises : ils repartent sur le court */
     st_t = 0;                          /* (bandeau du set : écrit à nouveau au prochain set) */
     score_recap();
-    bank_call(BANK_EXTRAS, anim_tick);   /* (3.13 : comme avant, avec le dessin) */
+    bank_call(BANK_EXTRAS, anim_tick);   /* (3.14 : comme avant, avec le dessin) */
     bank_call(BANK_MDRAW, match_draw);
     ppu_on();
 }
@@ -1073,7 +1073,7 @@ void match_begin(void)
     music_play(MUS_NONE);
     match_start();
     bank_call(BANK_SWAP, cer_entry);   /* entrée des joueurs, tirage au sort */
-    bank_call(BANK_EXTRAS, anim_tick);   /* (3.13 : comme avant, avec le dessin) */
+    bank_call(BANK_EXTRAS, anim_tick);   /* (3.14 : comme avant, avec le dessin) */
     bank_call(BANK_MDRAW, match_draw);
     ppu_on();
     sfx_whistle();
@@ -1224,7 +1224,7 @@ u8 match_tick(void)
             hit_margin = 8;
             human_update(p, pad, pressed);
         }
-        if (ms == MS_RALLY && b_live) {   /* (3.13 : comparaisons sur des octets ; en C, les deux premières passaient par tosicmp) */
+        if (ms == MS_RALLY && b_live) {   /* (3.14 : comparaisons sur des octets ; en C, les deux premières passaient par tosicmp) */
             u8 tp = (u8)(p & 1);
             if (hitter != tp && bounces < 2) {
                 u8 bh = (u8)(by < NET_Y * FP), sd = (u8)(tp ^ sc_swap);
@@ -1276,12 +1276,12 @@ u8 match_tick(void)
     if (msg_timer) { if (--msg_timer == 0) { hud_dirty = 1; if (recap_pend) score_recap(); } }
     if (hud_dirty) bank_call(BANK_EXTRAS, hud_update);
     /* public animé (après le score : le tampon VRAM est partagé) */
-    /* (3.13) chaises du changement de côté (cer.c) : décision de la logique,
+    /* (3.14) chaises du changement de côté (cer.c) : décision de la logique,
        à chaque trame (avant, dans crowd_tick, une image affichée sur deux en
        double) ; appel seulement quand il peut changer quelque chose (cer_watch
        ne fait rien d'autre) */
     if (cer == 0xFD || (cer == 0 && ms == MS_DEAD)) bank_call(BANK_SWAP, cer_watch);
-    if (npl < 4 || (frame_cnt & 1)) bank_call(BANK_EXTRAS, crowd_tick);      /* public : suit la balle, ola, réactions (double : une image sur deux ; affichage et sons seulement depuis la 3.13) */
+    if (npl < 4 || (frame_cnt & 1)) bank_call(BANK_EXTRAS, crowd_tick);      /* public : suit la balle, ola, réactions (double : une image sur deux ; affichage et sons seulement depuis la 3.14) */
     if (ms != MS_RALLY) bank_call(BANK_X2, decor_tick);     /* décor animé et ambiance du lieu, entre les échanges seulement (extra2.c) */
     /* filet qui tremble (après le score : le tampon VRAM est partagé) */
     if (net_shake) bank_call(BANK_EXTRAS, net_tick);

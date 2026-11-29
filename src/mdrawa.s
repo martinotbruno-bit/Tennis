@@ -2,7 +2,7 @@
 ; En C, cette boucle coûtait environ 2 000 cycles par trame en double ; même
 ; comportement, au bit près (vérifié par rejeu des entrées capturées en match).
 ;  - saut (smash) : hauteur j²/16 (table ; compteur décrémenté par anim_tick,
-;    poses.s, depuis la 3.13) ; j/4 gardé
+;    poses.s, depuis la 3.14) ; j/4 gardé
 ;    dans les bits 6-7 de pose_cache (ralentis), la pose dans les bits 0-4 ;
 ;  - lanceur invisible à l'entraînement (pose mémorisée, rien n'est dessiné) ;
 ;  - victoire : le vainqueur sautille (un bond toutes les 16 trames) ;
@@ -47,7 +47,7 @@ _draw_players:
         bcc :+
         rts
 :       ldx _dr_ord,y           ; X = joueur p
-        lda _jump_d,x           ; (3.13) hauteur de la trame (anim_tick)
+        lda _jump_d,x           ; (3.14) hauteur de la trame (anim_tick)
         sta dj
         asl a                   ; (j >> 2) << 6
         asl a
@@ -127,7 +127,7 @@ _draw_players:
         sta _pv_flip
         stx _pj_sg
         jsr _spr_person_v
-        ; (3.13) élan de la tête (anim_tick, poses.s) : la rangée du haut
+        ; (3.14) élan de la tête (anim_tick, poses.s) : la rangée du haut
         ; (2 premiers sprites du joueur) garde 1 px d'avance sur l'arrêt
         ldy _pj_sg
         lda _lean_t,y

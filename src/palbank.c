@@ -1,5 +1,5 @@
 /* Royal Martinot — palettes du court (3.12 : déplacées de la banque fixe,
-   pleine, dans la banque 29 (3.13) ; relais pal_set_court, gfx.c) */
+   pleine, dans la banque 29 (3.14) ; relais pal_set_court, gfx.c) */
 #include "gfx.h"
 #include "game.h"
 #include "app.h"
@@ -87,7 +87,7 @@ u16 __fastcall__ pal_court_f(u16 sc)
     return 0;
 }
 
-/* palette des menus (3.13 : déplacée de la banque fixe ; relais pal_set_menu, gfx.c) */
+/* palette des menus (3.14 : déplacée de la banque fixe ; relais pal_set_menu, gfx.c) */
 extern u8 pal_buf[32], menu_bk;
 void pal_menu_f(void)
 {

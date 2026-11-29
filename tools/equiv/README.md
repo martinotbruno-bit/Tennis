@@ -1,4 +1,4 @@
-# Outils de mesure et d'équivalence (3.12, 3.13)
+# Outils de mesure et d'équivalence (3.12, 3.14)
 
 Ces scripts servent à prouver qu'une réécriture (C vers assembleur) donne le même résultat au bit près que l'ancienne version. Ils servent aussi à mesurer la fluidité.
 
