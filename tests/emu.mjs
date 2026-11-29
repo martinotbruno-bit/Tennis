@@ -50,6 +50,49 @@ class Emu {
     const ppu = this.nes.ppu;
     this._rbg = ppu.renderBgScanline; this._rfp = ppu.renderFramePartially;
     this.rendering = true;
+    if (process.env.AUDIT) this._audit();
+  }
+  // Contrôle des règles du vrai matériel (AUDIT=1) : pendant le dessin de
+  // l'image (lignes 20 à 260 de jsnes, affichage allumé), le port VRAM
+  // ($2007), la copie des sprites ($4014) et l'accès direct aux sprites
+  // ($2003/$2004) corrompent l'image ou la mémoire vidéo sur une vraie NES
+  // (un émulateur tolérant ne montre rien). Relevés : adresse du code, état
+  // du jeu ; plus de 8 sprites sur une ligne (le 9e disparaît : rotation
+  // voulue en double, compté à part). Résumé écrit à la fin du processus.
+  _audit() {
+    const nes = this.nes, ppu = nes.ppu, mm = nes.mmap, cpu = nes.cpu, self = this;
+    const AU = (globalThis.__AUDIT ||= { v: new Map(), frames: 0, over8: 0, over8f: 0 });
+    const render = () => (ppu.f_bgVisibility || ppu.f_spVisibility) && ppu.scanline >= 20 && ppu.scanline <= 260;
+    const note = (k) => { const pc = cpu.REG_PC + 1; const sp = cpu.REG_SP & 255; const ret = ((cpu.mem[0x100 | ((sp + 2) & 255)] << 8) | cpu.mem[0x100 | ((sp + 1) & 255)]) + 1; const key = k + ' pc=' + pc.toString(16) + ' appel=' + ret.toString(16) + ' bank=' + (self.labels['_cur_bank'] !== undefined ? cpu.mem[self.labels['_cur_bank']] : '?') + ' app=' + cpu.mem[self.appAddr] + ' scr=' + cpu.mem[self.scrAddr] + (process.env.AUDIT_LINES ? ' ligne=' + ppu.scanline : ''); AU.v.set(key, (AU.v.get(key) || 0) + 1); };
+    const w0 = mm.regWrite.bind(mm), l0 = mm.load.bind(mm);
+    mm.regWrite = function (a, v) {
+      if ((a === 0x2007 || a === 0x4014 || a === 0x2003 || a === 0x2004) && render()) note('écriture $' + a.toString(16) + ' pendant le dessin');
+      return w0(a, v);
+    };
+    mm.load = function (a) {
+      if (a >= 0x2000 && a < 0x4000 && (a & 7) === 7 && render()) note('lecture $2007 pendant le dessin');
+      return l0(a);
+    };
+    const f0 = nes.frame.bind(nes);
+    nes.frame = function () {
+      const r = f0(); AU.frames++;
+      if (ppu.f_spVisibility) {
+        const cnt = new Uint8Array(240), m = ppu.spriteMem, tall = ppu.f_spriteSize ? 16 : 8;
+        for (let i = 0; i < 64; i++) { const y = m[i * 4] + 1; if (y >= 240) continue; for (let k = 0; k < tall && y + k < 240; k++) cnt[y + k]++; }
+        let o = 0; for (let y = 0; y < 240; y++) if (cnt[y] > 8) o++;
+        if (o) { AU.over8f++; AU.over8 += o; const k = '>8 sprites : app=' + cpu.mem[self.appAddr] + ' scr=' + cpu.mem[self.scrAddr] + (self.labels['_cer'] !== undefined ? ' cer=' + cpu.mem[self.labels['_cer']] : '') + (self.labels['_npl'] !== undefined ? ' npl=' + cpu.mem[self.labels['_npl']] : '') + ' rot=' + (self.labels['_spr_rot'] !== undefined ? (cpu.mem[self.labels['_spr_rot']] ? 1 : 0) : '?'); if (!AU.v.has(k)) { let ex = ''; for (let y = 0; y < 240 && !ex; y++) if (cnt[y] > 8) { const l = []; for (let i = 0; i < 64; i++) { const yy = m[i * 4] + 1; if (yy <= y && y < yy + tall) l.push(m[i * 4 + 3] + ':' + m[i * 4 + 1].toString(16)); } ex = ' | ligne ' + y + ' : ' + l.join(' '); } AU.ex = AU.ex || new Map(); AU.ex.set(k, ex); } AU.v.set(k, (AU.v.get(k) || 0) + 1); }
+      }
+      return r;
+    };
+    if (!globalThis.__AUDIT_HOOK) {
+      globalThis.__AUDIT_HOOK = true;
+      process.on('exit', () => {
+        const fs2 = fs, out = process.env.AUDIT;
+        const lines = [`trames ${AU.frames} ; images avec plus de 8 sprites sur une ligne : ${AU.over8f} (${AU.over8} lignes)`];
+        for (const [k, n] of [...AU.v].sort((a, b) => b[1] - a[1])) lines.push(n + '\t' + k + ((AU.ex && AU.ex.get(k)) || ''));
+        fs2.appendFileSync(out === '1' ? 'audit.txt' : out, lines.join('\n') + '\n');
+      });
+    }
   }
   // Dessin de l'image : coupé, l'émulation va ~1,5 fois plus vite (le décor
   // n'est plus dessiné pixel par pixel). Le jeu n'en dépend pas : il ne lit

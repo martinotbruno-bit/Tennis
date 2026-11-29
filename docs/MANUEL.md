@@ -389,3 +389,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.12** : le jeu est nettement plus fluide en double (environ deux fois moins d'images sautées) et un peu plus en simple, sans rien changer à la façon de jouer de l'ordinateur ; le filet en perspective ne reste plus parfois dessiné « secoué » après un point.
 
 **Version 3.14** : les joueurs bougent de façon plus naturelle : ils reviennent en position d'attente, genoux fléchis, après chaque coup ; ils reculent en pas chassés pour aller chercher un lob ; leurs foulées suivent leur vitesse ; au service, ils fléchissent les genoux au lancer puis s'étirent vers la balle ; en simple, le geste d'impact se voit à l'instant du contact ; la tête garde un léger élan quand on s'arrête net. Le double est maintenant presque toujours parfaitement fluide.
+
+**Version 3.15** : le podium du Grand Martinot et les légendes des gros plans s'affichent proprement sur une vraie console (une écriture d'écran mal placée et une lettre qui pouvait disparaître ont été corrigées).

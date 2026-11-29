@@ -49,6 +49,7 @@ u8 cu_sav[25];
    cartouche, refaits depuis la bibliothèque à chaque compétition */
 #pragma bss-name(push, "SAVETAIL")      /* (en fin de zone : ne décale aucune adresse sauvegardée) */
 u8 cu_x[24];
+char *tl_out;                           /* (3.15) relais de team_label */
 #pragma bss-name(pop)
 u8 * __fastcall__ cu_slot(u8 k) { return k < 2 ? cu_sav + CU_SLOT(k) : cu_x + (k - 2) * 12; }
 #pragma static-locals(push, off)
@@ -173,7 +174,7 @@ void clear_screen(void)
 /* Tuiles des personnages en CHR-RAM : tenue normale (copie de la banque 2)
  * ou « au naturel » (banque 6). Rendu coupé uniquement. */
 u8 nude_unlocked;       /* mode nudiste débloqué (victoire en compétition) */
-static u8 chr_nude;
+u8 chr_nude;                     /* (3.15 : lu par palbank.c) */
 
 void chr_copy(u8 bank, const u8 *src, u16 dst, u16 len)
 {
@@ -208,19 +209,9 @@ void bank_read(u8 bank, void *dst, const void *src, u16 n)
 /* tuiles prêtées au match (arbitre : tuiles de la coupe ; en perspective,
    tuiles du court) : dessin d'origine, rendu coupé */
 void swap_restore(void);           /* banque 3 (extras.c) */
-void chr_borrow_restore(void)
-{
-    persp = 0;
-    bank_call(BANK_EXTRAS, swap_restore);   /* célébrations, tenues normales (si besoin) */
-    /* 2 : seules les tuiles des menus ont changé ($60-$FB) : il suffit de
-       rétablir le logo ($CE-$FB), le reste est réécrit par chaque menu */
-    if (bg_dirty == 2) chr_copy(BANK_CHR, chr_data + 0xCE0, 0x0CE0, 0x320);
-    else if (bg_dirty) chr_copy(BANK_CHR, chr_data, 0x0000, 4096);
-    bg_dirty = 0;
-    chr_copy(BANK_CHR, chr_data + 0x1000 + ((u16)trophy_tile << 4), 0x1000 + ((u16)trophy_tile << 4), 64);
-    chr_copy(BANK_CHR, chr_data + 0x1000 + (11 << 4), 0x1000 + (11 << 4), 48);   /* arbitre (princesse au court Margaux) */
-    chr_copy(BANK_CHR, chr_data + 0x1000 + (4 << 4), 0x1000 + (4 << 4), 80);     /* goutte et éclaboussure (animations des lieux, extra2.c) */
-}
+/* (3.15) corps en banque 29 (palbank.c, chr_borrow_f) */
+void chr_borrow_f(void);
+void chr_borrow_restore(void) { bank_call(BANK_PICK, chr_borrow_f); }
 
 /* motifs d'origine (banque 2) dans toute la CHR-RAM, rendu coupé : après le
    podium, qui fabrique ses tuiles agrandies à la place d'autres */
@@ -236,33 +227,15 @@ void people_dirty(void) { chr_nude = 0xFE; }
 
 /* (spr_port : screens.c) */
 
-void people_tiles(u8 nude)
-{
-    if (nude == chr_nude) return;
-    if (!nude && chr_nude == 0xFE) {          /* seulement les tuiles des portraits et vignettes */
-        chr_copy(BANK_CHR, chr_data + 0x1100, 0x1100, 992);
-    } else if (nude) {
-        chr_copy(BANK_NUDE, nude_people, 0x1100, people_bytes);
-    } else {
-        chr_copy(BANK_CHR, chr_data + 0x1100, 0x1100, people_bytes);
-    }
-    chr_nude = nude;
-}
+/* (3.15) corps en banque 29 (palbank.c, people_tiles_f) */
+u16 __fastcall__ people_tiles_f(u16 nude);
+void people_tiles(u8 nude) { far_call(BANK_PICK, (void *)people_tiles_f, nude); }
 
-/* Nom d'équipe : « ALEX » en simple, « AL/MA » en double (b = 255 : simple) */
-void team_label(u8 a, u8 b, char *out)
-{
-    const char *n = chr_nm(a);
-    u8 k;
-    if (b == 255) { for (k = 0; k < 5; ++k) out[k] = n[k]; if (out[4] <= ' ') out[4] = 0; out[5] = 0; return; }   /* (2.98 : 5 lettres) */
-    /* 2 lettres par joueur ; nom long (MARGAUX) : première et dernière
-       lettres (« MX »), pour ne pas se confondre avec MAYA (« MA ») */
-    for (k = 3; n[k + 1] > ' '; ++k) ;
-    out[0] = n[0]; out[1] = k > 3 ? n[k] : n[1]; out[2] = '/';
-    n = chr_nm(b);
-    for (k = 3; n[k + 1] > ' '; ++k) ;
-    out[3] = n[0]; out[4] = k > 3 ? n[k] : n[1]; out[5] = 0;
-}
+/* Nom d'équipe : « ALEX » en simple, « AL/MA » en double (b = 255 :
+   simple). (3.15) corps en banque 29 (palbank.c, team_label_f) : banque
+   fixe libérée ; a et b passent dans l'argument, out par tl_out */
+u16 __fastcall__ team_label_f(u16 ab);
+void team_label(u8 a, u8 b, char *out) { tl_out = out; far_call(BANK_PICK, (void *)team_label_f, (u16)(a | ((u16)b << 8))); }
 
 /* Noms des compétitions (banque fixe : lus par les écrans et le palmarès) */
 /* comp_name : banque des écrans (screens.c) ; le podium a sa copie */

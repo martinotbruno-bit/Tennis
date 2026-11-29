@@ -105,3 +105,61 @@ void pal_menu_f(void)
     pal_dirty = 1;
 }
 
+
+/* ---------------------------------------------------------------------- */
+/* (3.15) déplacés de la banque fixe (gfx.c, relais du même nom) : nom
+   d'équipe, tuiles des personnages, tuiles prêtées au match */
+#include "assets.h"
+extern char *tl_out;
+extern u8 chr_nude, bg_dirty;
+extern const u8 nude_people[];
+void swap_restore(void);
+#pragma static-locals(push, off)   /* (variables sur la pile du C : RAM de cartouche pleine) */
+/* Nom d'équipe : « ALEX » en simple, « AL/MA » en double (b = 255 : simple) */
+u16 __fastcall__ team_label_f(u16 ab)
+{
+    u8 a = (u8)ab, b = (u8)(ab >> 8);
+    char *out = tl_out;
+    const char *n = chr_nm(a);
+    u8 k;
+    if (b == 255) { for (k = 0; k < 5; ++k) out[k] = n[k]; if (out[4] <= ' ') out[4] = 0; out[5] = 0; return 0; }   /* (2.98 : 5 lettres) */
+    /* 2 lettres par joueur ; nom long (MARGAUX) : première et dernière
+       lettres (« MX »), pour ne pas se confondre avec MAYA (« MA ») */
+    for (k = 3; n[k + 1] > ' '; ++k) ;
+    out[0] = n[0]; out[1] = k > 3 ? n[k] : n[1]; out[2] = '/';
+    n = chr_nm(b);
+    for (k = 3; n[k + 1] > ' '; ++k) ;
+    out[3] = n[0]; out[4] = k > 3 ? n[k] : n[1]; out[5] = 0;
+    return 0;
+}
+
+
+u16 __fastcall__ people_tiles_f(u16 nv)
+{
+    u8 nude = (u8)nv;
+    if (nude == chr_nude) return 0;
+    if (!nude && chr_nude == 0xFE) {          /* seulement les tuiles des portraits et vignettes */
+        chr_copy(BANK_CHR, chr_data + 0x1100, 0x1100, 992);
+    } else if (nude) {
+        chr_copy(BANK_NUDE, nude_people, 0x1100, people_bytes);
+    } else {
+        chr_copy(BANK_CHR, chr_data + 0x1100, 0x1100, people_bytes);
+    }
+    chr_nude = nude;
+    return 0;
+}
+
+void chr_borrow_f(void)
+{
+    persp = 0;
+    bank_call(BANK_EXTRAS, swap_restore);   /* célébrations, tenues normales (si besoin) */
+    /* 2 : seules les tuiles des menus ont changé ($60-$FB) : il suffit de
+       rétablir le logo ($CE-$FB), le reste est réécrit par chaque menu */
+    if (bg_dirty == 2) chr_copy(BANK_CHR, chr_data + 0xCE0, 0x0CE0, 0x320);
+    else if (bg_dirty) chr_copy(BANK_CHR, chr_data, 0x0000, 4096);
+    bg_dirty = 0;
+    chr_copy(BANK_CHR, chr_data + 0x1000 + ((u16)trophy_tile << 4), 0x1000 + ((u16)trophy_tile << 4), 64);
+    chr_copy(BANK_CHR, chr_data + 0x1000 + (11 << 4), 0x1000 + (11 << 4), 48);   /* arbitre (princesse au court Margaux) */
+    chr_copy(BANK_CHR, chr_data + 0x1000 + (4 << 4), 0x1000 + (4 << 4), 80);     /* goutte et éclaboussure (animations des lieux, extra2.c) */
+}
+#pragma static-locals(pop)

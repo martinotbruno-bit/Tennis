@@ -4,6 +4,9 @@ import fs from 'fs';
 import { Emu } from './emu.mjs';
 
 const ARGS = process.argv.slice(2);
+// (3.15) contrôle des règles du vrai matériel pendant toute la suite (emu.mjs) :
+// aucune écriture VRAM, copie ou accès aux sprites pendant le dessin de l'image
+process.env.AUDIT ||= '/dev/null';
 const rom = ARGS.find(a => !a.startsWith('--')) ?? '../build/royal_martinot.nes';
 // Sélection des sections (voir tests/run_tests.mjs) :
 //   --only=bande,plongeon   sections dont le nom contient l'un de ces mots
@@ -3889,6 +3892,10 @@ console.log('Compensation 50 Hz (PAL)');
 }
 secEnd();
 if (LIST) process.exit(0);
+if (globalThis.__AUDIT && passes + fails > 0) {
+  const bad = [...globalThis.__AUDIT.v].filter(([k]) => !k.startsWith('>8'));
+  check(bad.length === 0, `matériel : aucune écriture vidéo ni copie de sprites pendant le dessin de l'image (${globalThis.__AUDIT.frames} images contrôlées)` + (bad.length ? ' : ' + bad.slice(0, 3).map(([k, n]) => n + ' × ' + k).join(' ; ') : ''));
+}
 console.log(`\n${passes} vérifications réussies, ${fails} échec(s) ; pile contrôlée ${spChecks} fois`);
 untilSave();
 process.exit(fails ? 1 : 0);

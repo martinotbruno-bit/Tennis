@@ -352,7 +352,7 @@ static void gm_tick(void)
             far_call(BANK_TRAIN, (void *)fw_draw, (u8)(130 - ((t - 480) % 130)));
             fw_sound((u8)(130 - ((t - 480) % 130)));
         }
-        if (t == G_END) txt_c(28, "A : CONFERENCE DE PRESSE");
+        if (t == G_END) vbuf_text(4, 28, "A : CONFERENCE DE PRESSE", 24);   /* (3.15 : par le tampon du VBlank ; txt_at écrivait pendant le rendu) */
         spr_end();
         return;
     }
