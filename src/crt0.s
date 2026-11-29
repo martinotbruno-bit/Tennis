@@ -986,6 +986,85 @@ _spr1:
 ; en (_meta_x, _meta_y). Tuile gauche de chaque rangée : _meta_tile, _meta_t1,
 ; _meta_t2 ; la tuile droite est la suivante.
 _spr_meta:
+    ; (3.13) voie rapide quand les 6 sprites tiennent sans reboucler (cas
+    ; courant) : déroulée, décalages fixes ; sinon la boucle d'origine
+    ldx _oam_i
+    cpx #233
+    bcc :+
+    jmp spr_meta_wrap
+:
+    lda _meta_attr
+    sta _oam_buf+2,x
+    sta _oam_buf+6,x
+    sta _oam_buf+10,x
+    sta _oam_buf+14,x
+    sta _oam_buf+18,x
+    sta _oam_buf+22,x
+    and #$40
+    bne @mf
+    lda _meta_tile
+    sta _oam_buf+1,x
+    clc
+    adc #1
+    sta _oam_buf+5,x
+    lda _meta_t1
+    sta _oam_buf+9,x
+    clc
+    adc #1
+    sta _oam_buf+13,x
+    lda _meta_t2
+    sta _oam_buf+17,x
+    clc
+    adc #1
+    sta _oam_buf+21,x
+    jmp @mp
+@mf:
+    lda _meta_tile
+    sta _oam_buf+5,x
+    clc
+    adc #1
+    sta _oam_buf+1,x
+    lda _meta_t1
+    sta _oam_buf+13,x
+    clc
+    adc #1
+    sta _oam_buf+9,x
+    lda _meta_t2
+    sta _oam_buf+21,x
+    clc
+    adc #1
+    sta _oam_buf+17,x
+@mp:
+    lda _meta_x
+    sta _oam_buf+3,x
+    sta _oam_buf+11,x
+    sta _oam_buf+19,x
+    clc
+    adc #8
+    sta _oam_buf+7,x
+    sta _oam_buf+15,x
+    sta _oam_buf+23,x
+    ldy _meta_y
+    dey                 ; le PPU affiche les sprites une ligne plus bas
+    tya
+    sta _oam_buf,x
+    sta _oam_buf+4,x
+    clc
+    adc #8
+    sta _oam_buf+8,x
+    sta _oam_buf+12,x
+    clc
+    adc #8
+    sta _oam_buf+16,x
+    sta _oam_buf+20,x
+    lda _meta_t2
+    sta _meta_t1        ; (comme la boucle)
+    txa
+    clc
+    adc #24
+    sta _oam_i
+    rts
+spr_meta_wrap:
     ; deux sprites par rangée, écrits l'un après l'autre : l'index X reboucle
     ; naturellement sur 256 octets (nécessaire avec la rotation des sprites)
     ldx _oam_i
@@ -1059,6 +1138,31 @@ _spr_meta:
 ; d'une ligne, en écarte alors un différent à chaque trame (léger clignotement
 ; au lieu d'un sprite qui disparaît). On masque tout jusqu'au point de départ.
 _spr_end:
+    ; (3.13) cas courant (pas de rotation) : saut dans une suite déroulée
+    ; d'écritures, 4 cycles par sprite au lieu de 19
+    lda _spr_rot
+    beq :+
+    jmp spr_end_slow
+:
+    lda _oam_i
+    lsr a
+    lsr a
+    sta tmp1
+    asl a
+    adc tmp1            ; 3 octets par écriture (retenue nulle)
+    adc #<spr_clr
+    sta ptr1
+    lda #>spr_clr
+    adc #0
+    sta ptr1+1
+    lda #$FF
+    jmp (ptr1)
+spr_clr:
+.repeat 64, I
+    sta _oam_buf+I*4
+.endrepeat
+    rts
+spr_end_slow:
     ldx _oam_i
     lda #$FF
 @h: sta _oam_buf,x

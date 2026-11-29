@@ -215,62 +215,6 @@ extern u8 dive_t[4], dive_f[4], pl_state[4], pl_moving[4];
 extern u8 srv_canon, dive_canon;
 extern u8 ai_tick;
 #pragma zpsym("ai_tick")
-void dive_try(void)
-{
-    static const u8 ai_spd[3] = { 74, 86, 110 };     /* comme ai_speed (game.c) */
-    static const u8 dive_p[3] = { 40, 120, 220 };
-    /* boucle de prédiction en page zéro (variables register : rapides et
-       sans RAM fixe) ; appelée à chaque trame pour l'ordinateur quand la
-       balle arrive loin de lui, elle coûtait près de 4 000 cycles sur la
-       pile C */
-    register s16 x, y, py;
-    u8 p = sh_p, n, lv, ok = 0;
-    s16 d, a, run, reach;
-    u8 cn;
-    sh_short = 0;
-    if (ms != MS_RALLY || !b_live || hitter == (u8)(p & 1) || bounces > 1 || dive_t[p] || pl_jump[p]) return;
-    if ((b_serve && bounces == 0) || bz > 36 * FP) return;
-    if (sh_pad == 0xFF && ((ai_tick ^ p) & (npl == 4 ? 3 : 1))) return;   /* ordinateur : une trame sur deux (sur quatre en double) ; (3.12) trames de la logique (ai_tick) et non affichées : une image sautée changeait la décision */
-    cn = (u8)(srv_canon && b_serve);    /* retour d'un service canon */
-    x = bx; y = by; py = ply[p];
-    /* balle encore loin en profondeur (plus de 13 trames à 4 px) : rien à
-       décider, sans parcourir la boucle */
-    if (y > py + 56 * FP || y < py - 60 * FP) return;
-    /* balle qui s'éloigne du joueur (pas encore à portée) : elle n'y
-       arrivera pas, inutile de suivre sa course */
-    if ((y <= py - 14 * FP && bvy <= 0) || (y >= py + 9 * FP && bvy >= 0)) return;
-    for (n = 0; ; ++n) {
-        if (n > 12) return;
-        if (y > py - 14 * FP && y < py + 9 * FP) break; /* frappable en profondeur (can_hit) */
-        x += bvx; y += bvy;
-    }
-    d = PX(x) - PX(plx[p]);
-    a = d < 0 ? -d : d;
-    if (sh_pad != 0xFF) {
-        /* humain, au lâcher du bouton : bien placé (la balle passera à portée,
-           en comptant le pas glissé pendant le geste), frappe normale ; trop
-           loin (jusqu'à 45 px), plongeon */
-        ok = (u8)(a > (s16)(22 + (n >> 1)) && a < (cn ? 54 : 46));   /* (service canon : allonge de dernière chance ; 3.03 : portée 22) */
-    } else {
-        lv = cfg.level[p];
-        /* balle qui va sortir (pas encore rebondi) : on la laisse */
-        if (bounces == 0) {
-            s16 l = cfg.doubles ? IN_DL : IN_SL, r = cfg.doubles ? IN_DR : IN_SR;
-            if (land_x < l || land_x > r || land_y < IN_TOP || land_y > IN_BOT) return;
-        }
-        run = (s16)(22 + (((u16)ai_spd[lv] * n * 3) >> 8));
-        reach = (s16)(n > 2 ? 24 + (n - 2) * 3 : 24);
-        if (reach > 42) reach = 42;
-        if (cn) reach += 8;             /* service canon : plongeon de dernière chance */
-        ok = (u8)(a > run && a <= reach && rand8() < (cn ? 250 : dive_p[lv]));
-    }
-    if (!ok) return;
-    if (cn) dive_canon = (u8)(p + 1);   /* (highlight.c : « PLONGEON ! », gros plan s'il gagne le point) */
-    dive_t[p] = 42;
-    dive_f[p] = (u8)(d < 0);
-    pl_state[p] = 0;                /* ST_IDLE */
-    pl_moving[p] = 0;
-    sfx_swing();
-    sh_short = 1;
-}
+/* void dive_try(void) : en assembleur depuis la 3.13 (src/fastmath.s,
+   banque 13), même comportement au bit près */
 #pragma static-locals(on)

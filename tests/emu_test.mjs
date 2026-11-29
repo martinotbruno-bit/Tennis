@@ -3111,7 +3111,9 @@ console.log('Version 2.76 : pause');
   const l3 = e.text(7, 1, 18) + e.text(7, 2, 18) + e.text(7, 3, 18);
   check(!e.peek('paused') && !l3.includes('RALENTI') && !l3.includes('VUE') && !l3.includes('QUITTER'), `pause : lignes RALENTI, VUE, QUITTER effacées à la reprise (« ${l3.replace(/\0/g, ' ')} »)`);
   runUntil(e, () => e.peek('hit_now') === 1, 60 * 60);
-  e.down('START'); e.run(1); e.up('START'); e.run(20);
+  // (3.13) START tenu 3 images, comme un vrai appui : en simple, la trame de
+  // frappe est dessinée et peut déborder ; la manette est lue à l'image suivante
+  e.down('START'); e.run(3); e.up('START'); e.run(18);
   const v = e.nes.ppu.vramMem, edge = [14, 15].flatMap(y => [0, 1, 30, 31].map(x => v[0x2400 + y * 32 + x]));
   let over = 0;
   for (let i = 0; i < 64; i++) { const y = e.peek('oam_buf', i * 4); if (y >= 88 && y < 144) over++; }
@@ -3803,7 +3805,7 @@ console.log('Version 3.12 : fluidité du double');
   // double en perspective : calculs chauds en assembleur (trajectoire,
   // portée de frappe, hasard, bornes), appels entre banques allégés ;
   // images rattrapées pendant l'échange (réglages par défaut : terre battue,
-  // glissades) : 26 % en 3.11, 18 % en 3.12
+  // glissades) : 26 % en 3.11, 18 % en 3.12, 4 % en 3.13
   const g = boot(); toMenu(g); setOpts(g, { MODE: MODE.P2, TYPE: 1, VIEW: 1, FMT: 3, REPLAY: 0 }); g.tap('START');
   runUntil(g, () => scr(g) === SS.PRESENT, 120); g.run(40); g.tap('A');
   runUntil(g, () => app(g) === AS.MATCH, 300); allCpu(g);
@@ -3814,7 +3816,67 @@ console.log('Version 3.12 : fluidité du double');
     if (g.peek('ms') !== 2) continue;
     rf++; const pc = cpu.REG_PC + 1; if (pc < wf || pc > wf + 16) late++;
   }
-  check(g.peek('npl') === 4 && rf > 2000 && late * 100 <= rf * 22, `double en perspective : ${late} image(s) rattrapée(s) sur ${rf} pendant l'échange (22 % au plus)`);
+  check(g.peek('npl') === 4 && rf > 2000 && late * 100 <= rf * 7, `double en perspective : ${late} image(s) rattrapée(s) sur ${rf} pendant l'échange (7 % au plus ; 22 % en 3.12)`);
+}
+}
+if (sec('Version 3.13 : double fluide, animations, logique indépendante')) {
+console.log('Version 3.13 : double fluide, animations, logique indépendante');
+{
+  // double à plat et en perspective sur moquette : presque plus d'image sautée
+  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 2]]) {
+    const g = boot(); toMenu(g); setOpts(g, { MODE: MODE.P2, TYPE: 1, VIEW: view, SURF: surf, FMT: 3, REPLAY: 0 }); g.tap('START');
+    runUntil(g, () => scr(g) === SS.PRESENT, 120); g.run(40); g.tap('A');
+    runUntil(g, () => app(g) === AS.MATCH, 300); allCpu(g);
+    const wf = g.addr('wait_frame'), cpu = g.nes.cpu;
+    let late = 0, rf = 0;
+    for (let f = 0; f < 5000 && app(g) === AS.MATCH; f++) {
+      g.run(1);
+      if (g.peek('ms') !== 2) continue;
+      rf++; const pc = cpu.REG_PC + 1; if (pc < wf || pc > wf + 16) late++;
+    }
+    check(rf > 1500 && late * 100 <= rf * lim, `double ${view ? 'en perspective' : 'à plat'} (moquette) : ${late} image(s) rattrapée(s) sur ${rf} (${lim} % au plus)`);
+  }
+}
+{
+  // trame de rattrapage (sans dessin) : les minuteries des poses avancent
+  // quand même (anim_tick) : saut et plongeon durent le même nombre de
+  // trames logiques qu'une image soit sautée ou non (avant : la trame sans
+  // dessin ne les décomptait pas, et la partie changeait)
+  const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
+  runUntil(e, () => e.peek('ms') === 2 && !e.peek('hit_now'), 3000);
+  let ok = 0, n = 0;
+  for (let k = 0; k < 150 && app(e) === AS.MATCH; k++) {
+    e.run(3);
+    if (e.peek('ms') !== 2 || e.peek('hl_mode') || e.peek('pl_jump', 1) || e.peek('dive_t', 1)) continue;
+    e.poke('pl_jump', 9, 1);
+    e.poke('fc_last', (e.peek('frame_cnt') - 1) & 255);   // la trame suivante est en retard : une trame logique de plus, sans dessin
+    const t0 = e.peek('ai_tick'); e.run(1); const dt = (e.peek('ai_tick') - t0) & 255;
+    if (dt !== 2 || e.peek('hit_now')) continue;
+    n++; if (e.peek('pl_jump', 1) === 7 && e.peek('jump_d', 1) === 8) ok++;
+  }
+  check(n >= 3 && ok === n, `saut décompté à chaque trame logique, rattrapage compris (${ok}/${n})`);
+}
+{
+  // animations : service (genoux fléchis puis extension), retour en garde
+  // après un coup, impact dessiné à la trame même de la frappe en simple
+  const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
+  let srvDown = 0, srvLift = 0, rec = 0, imp = 0, impN = 0, run = new Set();
+  const IMP = new Set([12, 23, 13, 26, 14, 10, 21]);   // (21 : frappe en plongeon, le corps tendu)
+  for (let f = 0; f < 9000 && app(e) === AS.MATCH; f++) {
+    e.run(1);
+    for (let p = 0; p < 2; p++) {
+      const q = e.peek('pose_now', p);
+      if ((q & 31) === 5 && (q & 64) && e.peek('pl_state', p) === 3) srvDown++;
+      if ((q & 31) === 5 && (q & 32) && e.peek('pl_state', p) === 3) srvLift++;
+      if (q === (6 | 64) && e.peek('ms') === 2) rec++;
+      if ([1, 2, 19, 20].includes(q & 31)) run.add(q & 31);
+    }
+    if (e.peek('hit_now') && !e.peek('b_serve') && e.peek('ms') === 2) { impN++; if (IMP.has(e.peek('pose_now', e.peek('hitter_p')) & 31)) imp++; }
+  }
+  check(srvDown > 10 && srvLift > 10, `service : genoux fléchis au lancer (${srvDown}), extension près du sommet (${srvLift})`);
+  check(rec > 20, `retour en garde après un coup (${rec} images)`);
+  check(impN > 10 && imp === impN, `simple : impact dessiné à la trame de la frappe (${imp}/${impN})`);
+  check(run.size === 4, `course : les 4 images de la foulée (${[...run].join(', ')})`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {

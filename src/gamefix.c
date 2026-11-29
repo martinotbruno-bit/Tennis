@@ -14,7 +14,7 @@ u8 ump_arm;              /* 1 : faute ou balle dehors, l'arbitre tend le bras */
 
 extern u8 b_netcord;
 
-s16 mulfrac(s16 v, u8 k) { return (s16)(((v >> 3) * (s16)k) >> 5); }
+/* mulfrac : en assembleur (src/fastmath.s, 3.13) */
 
 /* iabs : en assembleur (src/fastmath.s, 3.12) */
 

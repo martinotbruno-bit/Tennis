@@ -12,6 +12,10 @@
 #include "court.h"
 #include "gfx.h"
 #include "audio.h"
+/* (3.13) PX en appel d'une routine rapide (fastmath.s), même résultat */
+s16 __fastcall__ px6(s16 v);
+#undef PX
+#define PX(v) px6((s16)(v))
 
 #pragma static-locals(on)
 
@@ -71,6 +75,7 @@ void lob_cap(void);                /* banque fixe (gamefix.c) */
 extern u8 band_hold;
 #pragma zpsym("band_hold")
 void match_fx(void);
+void cer_watch(void);   /* cer.c, banque 13 */
 u8 hit_margin;          /* (lu et réglé aussi par shot_select : angle du croisé court) */
 static s16 pcache_x[4], pcache_y[4];   /* prédictions IA en cache */
 s8 ai_err[4];                          /* erreur d'anticipation tirée à chaque frappe */
@@ -1056,6 +1061,7 @@ void match_resume(void)
     bank_call(BANK_SWAP, cer_back);    /* assis aux chaises : ils repartent sur le court */
     st_t = 0;                          /* (bandeau du set : écrit à nouveau au prochain set) */
     score_recap();
+    bank_call(BANK_EXTRAS, anim_tick);   /* (3.13 : comme avant, avec le dessin) */
     bank_call(BANK_MDRAW, match_draw);
     ppu_on();
 }
@@ -1067,6 +1073,7 @@ void match_begin(void)
     music_play(MUS_NONE);
     match_start();
     bank_call(BANK_SWAP, cer_entry);   /* entrée des joueurs, tirage au sort */
+    bank_call(BANK_EXTRAS, anim_tick);   /* (3.13 : comme avant, avec le dessin) */
     bank_call(BANK_MDRAW, match_draw);
     ppu_on();
     sfx_whistle();
@@ -1217,7 +1224,14 @@ u8 match_tick(void)
             hit_margin = 8;
             human_update(p, pad, pressed);
         }
-        if (ms == MS_RALLY && b_live && hitter != (u8)(p & 1) && bounces < 2 && (u8)(by < NET_Y * FP) == side_of(p) && (npl != 4 || ctrl != CTRL_CPU || !((u8)(ai_tick ^ p) & 1))) step_to(p, (u8)(npl == 4 && ctrl == CTRL_CPU));   /* (3.11 : ici, sans changement de banque, IA de double une trame sur deux, pas doublé, comme ses déplacements ; 3.10 : balle déjà dans son camp ; 3.03) pas vers une balle un peu loin (play2.c) */
+        if (ms == MS_RALLY && b_live) {   /* (3.13 : comparaisons sur des octets ; en C, les deux premières passaient par tosicmp) */
+            u8 tp = (u8)(p & 1);
+            if (hitter != tp && bounces < 2) {
+                u8 bh = (u8)(by < NET_Y * FP), sd = (u8)(tp ^ sc_swap);
+                if (bh == sd && (npl != 4 || ctrl != CTRL_CPU || !((u8)(ai_tick ^ p) & 1))) step_to(p, (u8)(npl == 4 && ctrl == CTRL_CPU));
+            }
+        }
+        /* (3.11 : ici, sans changement de banque, IA de double une trame sur deux, pas doublé, comme ses déplacements ; 3.10 : balle déjà dans son camp ; 3.03) pas vers une balle un peu loin (play2.c) */
         if (pl_moving[p]) ++pl_walk[p];
     }
     bank_call(BANK_EXTRAS, slip_tick);   /* dérapages : glace, terre battue, sable (src/slip.s) */
@@ -1262,7 +1276,12 @@ u8 match_tick(void)
     if (msg_timer) { if (--msg_timer == 0) { hud_dirty = 1; if (recap_pend) score_recap(); } }
     if (hud_dirty) bank_call(BANK_EXTRAS, hud_update);
     /* public animé (après le score : le tampon VRAM est partagé) */
-    if (npl < 4 || (frame_cnt & 1)) bank_call(BANK_EXTRAS, crowd_tick);      /* public : suit la balle, ola, réactions (double : une trame sur deux) */
+    /* (3.13) chaises du changement de côté (cer.c) : décision de la logique,
+       à chaque trame (avant, dans crowd_tick, une image affichée sur deux en
+       double) ; appel seulement quand il peut changer quelque chose (cer_watch
+       ne fait rien d'autre) */
+    if (cer == 0xFD || (cer == 0 && ms == MS_DEAD)) bank_call(BANK_SWAP, cer_watch);
+    if (npl < 4 || (frame_cnt & 1)) bank_call(BANK_EXTRAS, crowd_tick);      /* public : suit la balle, ola, réactions (double : une image sur deux ; affichage et sons seulement depuis la 3.13) */
     if (ms != MS_RALLY) bank_call(BANK_X2, decor_tick);     /* décor animé et ambiance du lieu, entre les échanges seulement (extra2.c) */
     /* filet qui tremble (après le score : le tampon VRAM est partagé) */
     if (net_shake) bank_call(BANK_EXTRAS, net_tick);

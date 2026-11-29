@@ -31,18 +31,25 @@ function run(e, cap, map) {
   // banque
   const cb = e.labels['_cur_bank']; e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, cap.bank * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, cap.bank * 2 + 1); m[cb] = cap.bank;
   e.nes.ppu.f_nmiOnVblank = 0; cpu.nmiPending = false; cpu.nmiRaised = false; cpu.nmiImmediate = false;
+  if (map && A.pre) { const pb = +A.prebank; e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, pb * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, pb * 2 + 1); m[cb] = pb;
+    cpu.REG_SP = 0xF0; const r0 = SENT - 1; m[0x100 | cpu.REG_SP] = r0 >> 8; cpu.REG_SP--; m[0x100 | cpu.REG_SP] = r0 & 255; cpu.REG_SP--; cpu.REG_PC = addrOf(e, A.pre) - 1; let k = 0; while (cpu.REG_PC + 1 !== SENT) { cpu.emulate(); if (++k > 3e6) throw new Error('boucle pre'); }
+    e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, cap.bank * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, cap.bank * 2 + 1); m[cb] = cap.bank; }
   cpu.REG_SP = 0xF0; const ret = SENT - 1; m[0x100 | cpu.REG_SP] = ret >> 8; cpu.REG_SP--; m[0x100 | cpu.REG_SP] = ret & 255; cpu.REG_SP--;
   cpu.REG_ACC = cap.a; cpu.REG_X = cap.x; cpu.REG_Y = cap.y; cpu.REG_PC = addrOf(e, A.f) - 1;
   let n = 0, cyc = 0; while (cpu.REG_PC + 1 !== SENT) { cyc += cpu.emulate(); if (++n > 3e6) throw new Error('boucle'); }
   // sortie dans la disposition de référence
   const out = {}; for (const [nm, v, sz] of ranges) { if (skip.has(nm)) continue; const d = e.labels[nm]; if (d === undefined) continue; const b = []; for (let k = 0; k < sz; k++) b.push(m[d + k]); out[nm] = b.join(','); }
+  { const o = e.labels['_oam_buf'], b = []; for (let k = 0; k < 256; k++) b.push(m[o + k]); out.__oam = b.join(','); }
   if (!A.void) out.__ret = cpu.REG_ACC + ',' + cpu.REG_X; out.__sp = m[spN] + ',' + m[spN + 1];
   return { out, cyc };
 }
-let bad = 0, ca = 0, cb2 = 0; const diffNames = new Map();
+let bad = 0, ca = 0, cb2 = 0, LA = [], LB = []; const diffNames = new Map();
 for (const cap of caps) {
-  const x = run(ra, cap, false), y = run(rb, cap, true); ca += x.cyc; cb2 += y.cyc;
+  const x = run(ra, cap, false), y = run(rb, cap, true); ca += x.cyc; cb2 += y.cyc; if (A.cnt && String(x.out[A.cnt]).startsWith(A.cv || "1")) globalThis.NC = (globalThis.NC||0)+1; LA.push(x.cyc); LB.push(y.cyc);
   const d = Object.keys(x.out).filter(k => x.out[k] !== y.out[k] && !/^\.?M[0-9A-F]{4}$|^\.?L[0-9A-F]{4}$/.test(k));
   if (d.length) { bad++; for (const k of d) diffNames.set(k, (diffNames.get(k) || 0) + 1); if (bad <= 3) console.log('écart', d.slice(0, 8).map(k => `${k}: ${x.out[k]} / ${y.out[k]}`).join(' ; '), 'A=' + cap.a, (A.show || '').split(',').filter(Boolean).map(k => k + '=' + x.out[k]).join(' ')); }
 }
 console.log(`${A.f} : ${caps.length} rejeux, ${bad} écart(s) ; cycles moyens ${(ca / caps.length).toFixed(0)} -> ${(cb2 / caps.length).toFixed(0)}` + (bad ? ' ; variables : ' + [...diffNames].slice(0, 12).map(([k, v]) => k + '×' + v).join(' ') : ''));
+
+{ const q=(L)=>{const s=[...L].sort((a,b)=>a-b);return `méd ${s[s.length>>1]} p90 ${s[Math.floor(s.length*.9)]} max ${s[s.length-1]}`}; console.log('réf', q(LA), '| nouv', q(LB)); }
+if (A.cnt) console.log(A.cnt, "=", A.cv||1, ":", globalThis.NC||0);

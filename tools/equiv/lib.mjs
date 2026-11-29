@@ -1,5 +1,5 @@
 import { Emu } from '../../tests/emu.mjs';
-export const ROM = '/home/user/Tennis/build/royal_martinot.nes';
+export const ROM = '../../build/royal_martinot.nes';
 export const O = { MODE: 1, TYPE: 2, P1: 3, P2: 4, LEVEL: 5, SURF: 6, ENV: 7, COND: 8, FMT: 9, REPLAY: 10, COMP: 11, CSIZE: 12, CPROG: 13, CVAR: 14, EX: 15, SIDE: 16, SPEED: 17, SPIN: 18, COUNT: 19, CPART: 20, GSPEED: 21, SOUND: 22, FATIG: 23, VIEW: 24, CAREER: 25 };
 export function boot() { const e = new Emu(ROM); e.run(40); e.tap('START', 1, 1, 0); e.run(4); e.tap('START', 1, 1, 0); e.run(40); return e; }
 export function toMenu(e) { for (let i = 0; i < 30 && e.peek('scr_state') !== 0; i++) e.run(1); e.tap('START'); for (let n = 0; n < 60 && e.peek('scr_state') !== 1; n++) e.run(1); e.run(10); }

@@ -906,3 +906,516 @@ rnd_th:
     .byte $11, $11, $11, $11, $11, $11, $11, $11, $10, $10, $10, $10, $10, $10, $10, $10
     .byte $15, $15, $15, $15, $15, $15, $15, $15, $14, $14, $14, $14, $14, $14, $14, $14
     .byte $16, $16, $16, $16, $16, $16, $16, $16, $17, $17, $17, $17, $17, $17, $17, $17
+
+; ---------------------------------------------------------------------------
+; (3.13) u8 dive_scan(void) : boucle de prédiction de dive_try (banque 13,
+; shots.c) : la balle avance de (bvx, bvy) par trame jusqu'à être frappable
+; en profondeur pour le joueur sh_p (ply - 14 px < y < ply + 9 px) ; rend le
+; nombre de trames n (13 : pas avant 12 trames) et x dans dv_x. En C, près de
+; 150 cycles par trame prédite.
+.export _dive_scan
+.import _sh_p
+; (temporaires de page zéro de launch, libres pendant dive_try)
+_dv_x = q16
+dv_y  = m16
+dv_lo = p16
+dv_hi = zn
+.segment "BANK13"
+_dive_scan:
+        lda _sh_p
+        asl a
+        tay
+        lda _ply,y
+        sec
+        sbc #<(14*64)
+        sta dv_lo
+        lda _ply+1,y
+        sbc #>(14*64)
+        sta dv_lo+1
+        lda _ply,y
+        clc
+        adc #<(9*64)
+        sta dv_hi
+        lda _ply+1,y
+        adc #>(9*64)
+        sta dv_hi+1
+        lda _bx
+        sta _dv_x
+        lda _bx+1
+        sta _dv_x+1
+        lda _by
+        sta dv_y
+        lda _by+1
+        sta dv_y+1
+        ldx #0
+@l:     lda dv_lo               ; lo < y ?
+        cmp dv_y
+        lda dv_lo+1
+        sbc dv_y+1
+        bvc :+
+        eor #$80
+:       bpl @no
+        lda dv_y                ; y < hi ?
+        cmp dv_hi
+        lda dv_y+1
+        sbc dv_hi+1
+        bvc :+
+        eor #$80
+:       bmi @hit
+@no:    cpx #12
+        beq @fail
+        inx
+        lda _dv_x
+        clc
+        adc _bvx
+        sta _dv_x
+        lda _dv_x+1
+        adc _bvx+1
+        sta _dv_x+1
+        lda dv_y
+        clc
+        adc _bvy
+        sta dv_y
+        lda dv_y+1
+        adc _bvy+1
+        sta dv_y+1
+        jmp @l
+@hit:   txa
+        ldx #0
+        rts
+@fail:  lda #13
+        ldx #0
+        rts
+
+; ---------------------------------------------------------------------------
+; (3.13) void dive_try(void) : décision et départ du plongeon (banque 13 ;
+; ancienne version C dans shots.c, commentaires d'origine là-bas). Même
+; ordre des tests et des appels (rand8 seulement quand la balle est hors de
+; course mais à portée de plongeon), au bit près. En C : environ 700 cycles
+; pour ne rien faire, jusqu'à 7 500 avec la prédiction.
+.export _dive_try
+.import _b_live, _sh_short, _sh_pad, _npl, _dive_t, _dive_f, _pl_jump
+.import _srv_canon, _dive_canon, _pl_state, _pl_moving, _sfx_swing
+.importzp _ai_tick
+DT_RALLY = 2
+DT_LV    = 10                   ; cfg.level
+.segment "BANK13"
+dt_spd: .byte 74, 86, 110       ; comme ai_speed (game.c)
+dt_p:   .byte 40, 120, 220
+
+; A, X (s16) >> 6 arithmétique (PX) : tmp1 (bas), tmp2 (haut) ; utilise Y
+.macro ASR6 lo, hi
+        lda hi
+        sta tmp1
+        ldy #0
+        cmp #$80
+        bcc :+
+        dey
+:       sty tmp2
+        lda lo
+        asl a
+        rol tmp1
+        rol tmp2
+        asl a
+        rol tmp1
+        rol tmp2
+.endmacro
+; signé : bmi si a < b (16 bits)
+.macro SLT16 a1, b1
+        lda a1
+        cmp b1
+        lda a1+1
+        sbc b1+1
+        bvc :+
+        eor #$80
+:
+.endmacro
+; tmp : ply[p] + k (16 bits) dans dst
+.macro PLYK dst, k
+        lda _ply,y
+        clc
+        adc #<(k)
+        sta dst
+        lda _ply+1,y
+        adc #>(k)
+        sta dst+1
+.endmacro
+
+dt_ret: rts
+_dive_try:
+        lda #0
+        sta _sh_short
+        lda _ms
+        cmp #DT_RALLY
+        bne dt_ret
+        lda _b_live
+        beq dt_ret
+        ldx _sh_p
+        txa
+        and #1
+        cmp _hitter
+        beq dt_ret
+        lda _bounces
+        cmp #2
+        bcs dt_ret
+        lda _dive_t,x
+        bne dt_ret
+        lda _pl_jump,x
+        bne dt_ret
+        lda _b_serve
+        beq :+
+        lda _bounces
+        beq dt_ret
+:       lda #<(36*64)           ; bz > 36 px
+        cmp _bz
+        lda #>(36*64)
+        sbc _bz+1
+        bvc :+
+        eor #$80
+:       bmi dt_ret
+        lda _sh_pad
+        cmp #$FF
+        bne dt_hum
+        ldy #1
+        lda _npl
+        cmp #4
+        bne :+
+        ldy #3
+:       sty tmp1
+        txa
+        eor _ai_tick
+        and tmp1
+        bne dt_ret
+        jmp dt_hum
+dt_r0:  rts
+dt_hum:   lda #0                  ; cn : retour d'un service canon
+        ldy _srv_canon
+        beq :+
+        ldy _b_serve
+        beq :+
+        lda #1
+:       sta tmp4
+        txa
+        asl a
+        tay                     ; Y = 2p
+        PLYK ptr1, 56*64        ; y > py + 56 px : loin
+        SLT16 ptr1, _by
+        bmi dt_r0
+        PLYK ptr1, -60*64       ; y < py - 60 px
+        SLT16 _by, ptr1
+        bmi dt_r0
+        PLYK ptr1, -14*64       ; y <= py - 14 px et bvy <= 0 : s'éloigne
+        SLT16 ptr1, _by
+        bmi :+
+        lda _bvy+1
+        bmi dt_r0
+        ora _bvy
+        beq dt_r0
+:       PLYK ptr1, 9*64         ; y >= py + 9 px et bvy >= 0
+        SLT16 _by, ptr1
+        bmi :+
+        lda _bvy+1
+        bmi :+
+        rts
+:       jsr _dive_scan
+        cmp #13
+        bcc :+
+        rts
+:
+        sta tmp3                ; n
+        ; d = PX(x) - PX(plx[p]) ; a = |d|
+        ASR6 _dv_x, _dv_x+1
+        lda tmp1
+        sta ptr2
+        lda tmp2
+        sta ptr2+1
+        lda _sh_p
+        asl a
+        tay
+        lda _plx,y
+        sta ptr1
+        lda _plx+1,y
+        sta ptr1+1
+        ASR6 ptr1, ptr1+1
+        lda ptr2
+        sec
+        sbc tmp1
+        sta ptr2                ; d
+        lda ptr2+1
+        sbc tmp2
+        sta ptr2+1
+        bpl :+
+        lda #0                  ; |d|
+        sec
+        sbc ptr2
+        sta ptr3
+        lda #0
+        sbc ptr2+1
+        jmp :++
+:       lda ptr2
+        sta ptr3
+        lda ptr2+1
+:       bne dt_ret2             ; |d| >= 256 : ni course ni plongeon
+        ldx _sh_p
+        lda _sh_pad
+        cmp #$FF
+        beq dt_cpu
+        ; humain : 22 + n/2 < a < (cn ? 54 : 46)
+        lda tmp3
+        lsr a
+        clc
+        adc #22
+        cmp ptr3
+        bcs dt_ret2
+        lda #46
+        ldy tmp4
+        beq :+
+        lda #54
+:       cmp ptr3
+        bcc dt_ret2
+        beq dt_ret2
+        jmp dt_go
+dt_ret2: rts
+dt_cpu:   lda _cfg+DT_LV,x
+        sta ptr4                ; lv
+        lda _bounces            ; balle qui va sortir : on la laisse
+        bne dt_in
+        ldy #<(52)
+        lda #<(204)
+        ldx _cfg+CFG_DOUBLES
+        bne :+
+        ldy #<(72)
+        lda #<(184)
+:       sty ptr1
+        sta ptr1+1
+        lda _land_x+1
+        bne dt_r1             ; < 0 ou > 255
+        lda _land_x
+        cmp ptr1
+        bcc dt_r1
+        lda ptr1+1
+        cmp _land_x
+        bcc dt_r1
+        lda _land_y+1
+        bne dt_r1
+        lda _land_y
+        cmp #45
+        bcc dt_r1
+        cmp #219+1
+        bcs dt_r1
+        jmp dt_in
+dt_r1:  rts
+dt_in:    ; run = 22 + ((ai_spd[lv] * n * 3) >> 8)
+        ldy ptr4
+        lda dt_spd,y
+        sta ptr1                ; v
+        lda #0
+        sta ptr1+1
+        sta sreg
+        sta sreg+1              ; produit v * 3n (16 bits)
+        lda tmp3
+        sta ptr4+1
+        asl a
+        adc ptr4+1              ; 3n (36 au plus)
+        sta ptr4+1
+dt_mul:   lsr ptr4+1
+        bcc :+
+        lda sreg
+        clc
+        adc ptr1
+        sta sreg
+        lda sreg+1
+        adc ptr1+1
+        sta sreg+1
+:       asl ptr1
+        rol ptr1+1
+        lda ptr4+1
+        bne dt_mul
+        lda sreg+1
+        clc
+        adc #22
+        cmp ptr3                ; a > run ?
+        bcs dt_ret3
+        ; reach = n > 2 ? 24 + 3 (n - 2) : 24 ; 42 au plus ; + 8 (canon)
+        lda #24
+        ldy tmp3
+        cpy #3
+        bcc :+
+        tya
+        sta ptr1
+        asl a
+        adc ptr1                ; 3n
+        clc
+        adc #18                 ; 24 + 3n - 6
+        cmp #43
+        bcc :+
+        lda #42
+:       ldy tmp4
+        beq :+
+        clc
+        adc #8
+:       cmp ptr3                ; a <= reach ?
+        bcc dt_ret3
+        jsr _rand8
+        ldy tmp4
+        beq :+
+        cmp #250
+        bcs dt_ret3
+        jmp dt_go
+:       ldy ptr4
+        cmp dt_p,y
+        bcs dt_ret3
+dt_go:  ldx _sh_p
+        lda tmp4
+        beq :+
+        inx
+        stx _dive_canon
+        dex
+:       lda #42
+        sta _dive_t,x
+        lda ptr2+1              ; d < 0
+        asl a
+        lda #0
+        rol a
+        sta _dive_f,x
+        lda #0
+        sta _pl_state,x
+        sta _pl_moving,x
+        jsr _sfx_swing
+        lda #1
+        sta _sh_short
+dt_ret3: rts
+
+; ---------------------------------------------------------------------------
+; (3.13) s16 __fastcall__ mulfrac(s16 v, u8 k) : ((v >> 3) * k) >> 5, avec
+; le produit tronqué à 16 bits comme en C (banque fixe ; l'ancienne version
+; C de gamefix.c appelait la multiplication 16 x 16 générique : ~500 cycles)
+.export _mulfrac
+.segment "CODE"
+_mulfrac:
+        tax                     ; X = k
+        ldy #0
+        lda (sp),y
+        sta m16
+        iny
+        lda (sp),y
+        cmp #$80                ; v >> 3 (arithmétique)
+        ror a
+        ror m16
+        cmp #$80
+        ror a
+        ror m16
+        cmp #$80
+        ror a
+        ror m16
+        sta m16+1
+        jsr mul16x8
+        lda sp                  ; v dépilé
+        clc
+        adc #2
+        sta sp
+        bcc :+
+        inc sp+1
+:       lda p16+1               ; >> 5 (arithmétique)
+        ldy #5
+:       cmp #$80
+        ror a
+        ror p16
+        dey
+        bne :-
+        tax
+        lda p16
+        rts
+
+; ---------------------------------------------------------------------------
+; (3.13) void bounce_fix(void) : balle ramenée au point de contact avec le
+; sol (banque 20 ; ancienne version C dans train.c, même calcul) :
+; t = (-bz << 6) / -bvz (64 au plus), puis bx, by -= (v x t) >> 6.
+.export _bounce_fix
+.segment "BANK20"
+_bounce_fix:
+        lda _bz+1
+        bmi :+
+        rts
+:       lda _bvz+1
+        bmi :+
+        rts
+:
+        sec                     ; NUM = (-bz) << 6 (16 bits)
+        lda #0
+        sbc _bz
+        sta NUM
+        lda #0
+        sbc _bz+1
+        ldx #6
+:       asl NUM
+        rol a
+        dex
+        bne :-
+        sta NUM+1
+        sec                     ; DIV = -bvz
+        lda #0
+        sbc _bvz
+        sta DIV
+        lda #0
+        sbc _bvz+1
+        sta DIV+1
+        jsr udiv16
+        lda q16+1
+        bne @t64
+        lda q16
+        cmp #65
+        bcc :+
+@t64:   lda #64
+:       sta tmp3                ; t
+        lda _bvx
+        sta m16
+        lda _bvx+1
+        sta m16+1
+        ldx tmp3
+        jsr mul16x8
+        ASR6 p16, p16+1
+        sec
+        lda _bx
+        sbc tmp1
+        sta _bx
+        lda _bx+1
+        sbc tmp2
+        sta _bx+1
+        lda _bvy
+        sta m16
+        lda _bvy+1
+        sta m16+1
+        ldx tmp3
+        jsr mul16x8
+        ASR6 p16, p16+1
+        sec
+        lda _by
+        sbc tmp1
+        sta _by
+        lda _by+1
+        sbc tmp2
+        sta _by+1
+        rts
+
+; ---------------------------------------------------------------------------
+; (3.13) s16 __fastcall__ px6(s16 v) : v >> 6 arithmétique (macro PX de
+; game.c : conversion en pixels), sans les boucles d'asrax4 + asrax2
+.export _px6
+.segment "CODE"
+_px6:
+        stx tmp1
+        ldy #0
+        cpx #$80
+        bcc :+
+        dey
+:       sty tmp2
+        asl a
+        rol tmp1
+        rol tmp2
+        asl a
+        rol tmp1
+        rol tmp2
+        lda tmp1
+        ldx tmp2
+        rts

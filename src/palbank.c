@@ -1,5 +1,5 @@
 /* Royal Martinot — palettes du court (3.12 : déplacées de la banque fixe,
-   pleine, dans la banque 22 ; relais pal_set_court, gfx.c) */
+   pleine, dans la banque 29 (3.13) ; relais pal_set_court, gfx.c) */
 #include "gfx.h"
 #include "game.h"
 #include "app.h"
@@ -86,3 +86,22 @@ u16 __fastcall__ pal_court_f(u16 sc)
     pal_dirty = 1;
     return 0;
 }
+
+/* palette des menus (3.13 : déplacée de la banque fixe ; relais pal_set_menu, gfx.c) */
+extern u8 pal_buf[32], menu_bk;
+void pal_menu_f(void)
+{
+    /* fond vert sombre (gazon) ; ombre du texte noire (couleur 1), texte surligné
+       (couleur 2), texte (couleur 3) : 0 blanc, 1 libellés bleu pâle (surlignés
+       en or), 2 valeurs jaunes (surlignées en blanc), 3 or (titres, filets) */
+    static const u8 mp[16] = { 0x0A, 0x0F, 0x28, 0x30,  0x0A, 0x0F, 0x28, 0x3C,
+                               0x0A, 0x0F, 0x30, 0x28,  0x0A, 0x07, 0x38, 0x28 };
+    u8 i;
+    for (i = 0; i < 16; ++i) pal_buf[i] = (i & 3) ? mp[i] : menu_bk;
+    if (menu_bk == 0x07) pal_buf[13] = 0x0F;          /* fond terre battue : ombre de l'or en noir */
+    pal_buf[16 + 8] = 0x0F; pal_buf[16 + 9] = 0x38; pal_buf[16 + 10] = 0x00; pal_buf[16 + 11] = 0x30;
+    pal_buf[16 + 12] = 0x0F; pal_buf[16 + 13] = 0x30; pal_buf[16 + 14] = 0x21; pal_buf[16 + 15] = 0x28;
+    pal_buf[16] = pal_buf[20] = menu_bk;
+    pal_dirty = 1;
+}
+

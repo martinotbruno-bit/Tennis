@@ -77,7 +77,7 @@ const char * const env_name[NENV] = { "STADE", "CLUB ", "SALLE", "CLUB NUDISTE",
    (palbank.c) ; la banque fixe, pleine, garde ce relais */
 u8 pc_env;
 u16 __fastcall__ pal_court_f(u16 sc);
-void pal_set_court(u8 s, u8 cond, u8 env) { pc_env = env; far_call(BANK_MDRAW, (void *)pal_court_f, (u16)(s | (cond << 8))); }
+void pal_set_court(u8 s, u8 cond, u8 env) { pc_env = env; far_call(BANK_PICK, (void *)pal_court_f, (u16)(s | (cond << 8))); }
 
 /* fond des menus : tiré au hasard à l'allumage parmi les
    couleurs des surfaces (terre battue, gazon, dur, moquette), comme le fond
@@ -86,21 +86,9 @@ void pal_set_court(u8 s, u8 cond, u8 env) { pc_env = env; far_call(BANK_MDRAW, (
 u8 menu_bk;
 #pragma bss-name (pop)
 /* (menu_bk_pick : screens.c) */
-void pal_set_menu(void)
-{
-    /* fond vert sombre (gazon) ; ombre du texte noire (couleur 1), texte surligné
-       (couleur 2), texte (couleur 3) : 0 blanc, 1 libellés bleu pâle (surlignés
-       en or), 2 valeurs jaunes (surlignées en blanc), 3 or (titres, filets) */
-    static const u8 mp[16] = { 0x0A, 0x0F, 0x28, 0x30,  0x0A, 0x0F, 0x28, 0x3C,
-                               0x0A, 0x0F, 0x30, 0x28,  0x0A, 0x07, 0x38, 0x28 };
-    u8 i;
-    for (i = 0; i < 16; ++i) pal_buf[i] = (i & 3) ? mp[i] : menu_bk;
-    if (menu_bk == 0x07) pal_buf[13] = 0x0F;          /* fond terre battue : ombre de l'or en noir */
-    pal_buf[16 + 8] = 0x0F; pal_buf[16 + 9] = 0x38; pal_buf[16 + 10] = 0x00; pal_buf[16 + 11] = 0x30;
-    pal_buf[16 + 12] = 0x0F; pal_buf[16 + 13] = 0x30; pal_buf[16 + 14] = 0x21; pal_buf[16 + 15] = 0x28;
-    pal_buf[16] = pal_buf[20] = menu_bk;
-    pal_dirty = 1;
-}
+/* (3.13) corps en banque 29 (palbank.c) : banque fixe pleine */
+void pal_menu_f(void);
+void pal_set_menu(void) { bank_call(BANK_PICK, pal_menu_f); }
 
 void pal_set_player(u8 slot, u8 c)
 {

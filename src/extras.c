@@ -503,7 +503,7 @@ void crowd_tick(void)
             }
         }
     }
-    bank_call(BANK_SWAP, cer_watch);   /* chaises dès la fin de l'échange (changement de côté) */
+    /* (3.13) cer_watch (chaises dès la fin de l'échange) : appelé par match_tick à chaque trame logique, juste avant le public */
     swap_tick();       /* jeu de tuiles par phase : après le public (budget VBlank restant) */
     /* réactions */
     if (cr_react && !noise_hold) { if (cr_react == 1) sfx_ooh(); else sfx_groan(); cr_react = 0; }
@@ -639,6 +639,7 @@ static void pj(u8 x, u8 y)
 
 extern u8 mk_on, mk_x, mk_y;              /* (3.05) marque au sol (play2.c) */
 extern u8 band_vis;                       /* (highlight.c) */
+void fx_shadows(void);
 void match_fx(void)
 {
     u8 i, j;
@@ -667,13 +668,7 @@ void match_fx(void)
     /* ombres de tous les joueurs ; en double, quand trop de sprites
        partagent une ligne, la rotation de l'ordre des sprites (match_draw)
        évite qu'un sprite disparaisse */
-    for (i = 0; i < npl; ++i) {
-        if (cfg.mode == GM_TRAIN && i == 1 && cfg.ex != EX_STATIC) continue;   /* lanceur invisible */
-        /* perspective : x projeté par spr_person, y du sol lu dans la table */
-        /* (positions à l'écran déjà calculées par draw_order, match_draw) */
-        if (persp) { qx = psh_x[i]; qy = proj_ram[dr_ys[i]]; } else { qx = dr_xs[i]; qy = dr_ys[i]; }
-        spr1((u8)(qx - 3), qy, 5, 2);   /* sous les pieds, décalée vers la droite */
-    }
+    fx_shadows();   /* (3.13) assembleur (poses.s) */
     /* repère d'atterrissage (lent) : 30 trames après chaque frappe vers un
        joueur humain */
     if (rally_hits != fx_hits) {

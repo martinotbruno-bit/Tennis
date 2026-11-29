@@ -73,7 +73,10 @@ static void logic_tick(void)
         set_bank(BANK_GAME);
         r = match_tick();
         if (r) { go_req = GO_SCREEN; go_arg = (u8)(r == 2 ? SCR_SETBREAK : SCR_AFTER_MATCH); }
-        else if (!no_draw) bank_call(BANK_MDRAW, match_draw);   /* (banque 22) */   /* trame logique ajoutée : pas de dessin */
+        else {
+            bank_call(BANK_EXTRAS, anim_tick);   /* (3.13) minuteries des poses, plongeon, saut : à chaque trame logique (poses.s) */
+            if (!no_draw) bank_call(BANK_MDRAW, match_draw);   /* (banque 22) */   /* trame logique ajoutée : pas de dessin */
+        }
         break;
     case AS_INTRO:
         set_bank(BANK_INTRO);

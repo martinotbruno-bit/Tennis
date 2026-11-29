@@ -18,7 +18,8 @@
 .import _last_shot, _ms, _ms_timer, _bx, _by, _bz, _bvy, _bvz, _plx, _ply
 .import _bounces, _sc_winner, _sc_server, _sc_swap, _srv_slot, _cfg, _npl
 .import _end_reason, _ump_arm, _tired, _pending_winner, _sfx_bounce
-.importzp _frame_cnt, tmp1, tmp2, _oam_i
+.importzp _frame_cnt, tmp1, tmp2, ptr1, ptr2, _oam_i
+.import _hit_now, _hl_mode, _dr_xs, _dr_ys
 .import _oam_buf, _ball_base, _proj, _sl_ox, _sl_oy, _ice_tile
 .import _pose_set, _pose_fb, _swap_on, _pl_btn, _pose_force
 .importzp _persp, _proj_x, _proj_y
@@ -134,6 +135,7 @@ mod3:   .byte 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1
 .endmacro
 
 _poses_all:
+    jsr anim_mv             ; (3.13) mouvement depuis l'image précédente (animation)
     lda #0
     sta _dr_on
     ; joueur au service
@@ -162,59 +164,6 @@ _poses_all:
     sta pt
     lda _pl_state,x
     sta pst
-    ; compteurs
-    lda ss_t,x
-    beq :+
-    dec ss_t,x
-:   lda imp_t,x
-    beq :+
-    dec imp_t,x
-:   lda _slide_t,x
-    beq :+
-    dec _slide_t,x
-:   lda _dive_t,x
-    beq :+
-    dec _dive_t,x
-    jsr dive_step           ; plongeon : élan, vol, réception, au sol, relevé
-:
-    ; nouvelle frappe : impact pour le frappeur, split-step pour l'adversaire
-    lda _rally_hits
-    cmp ss_hits,x
-    bne :+
-    jmp @norc
-:   sta ss_hits,x
-    lda _hitter_p
-    cmp pp
-    bne @notme
-    lda _rally_hits
-    beq @norc
-    lda _b_serve
-    beq @imp
-    lda #$FF                ; service : accompagnement normal
-    sta imp_k,x
-    bne @norc
-@imp:
-    lda #5
-    sta imp_t,x
-    lda _last_shot
-    sta imp_k,x
-    jmp @norc
-@notme:
-    lda _ms
-    cmp #MS_RALLY
-    bne @norc
-    lda _hitter
-    cmp pt
-    beq @norc
-    lda pst
-    ora _pl_moving,x
-    ora _pl_jump,x
-    bne @norc
-    lda #14
-    sta ss_t,x
-    lda #7
-    sta _pl_jump,x
-@norc:
     ; en double, chaque joueur est recalculé une trame sur deux (les
     ; compteurs avancent à chaque trame) : moitié moins de calcul
     lda _npl
@@ -241,6 +190,298 @@ _poses_all:
     ldx pp
     inx
     jmp @loop
+
+
+; (3.13) void anim_tick(void) : la part « logique » des poses, à chaque
+; trame logique (main.c, avant le dessin), y compris les trames de
+; rattrapage sans dessin : compteurs (split-step, impact, glissade,
+; plongeon), vol du plongeon (il déplace le joueur), départ du split-step
+; et du saut, puis décompte du saut (pl_jump ; la hauteur de la trame,
+; avant décompte, est gardée dans jump_d pour le dessin). Avant la 3.13,
+; tout cela n'avançait qu'aux trames dessinées : une image sautée
+; allongeait le plongeon et le saut, et changeait la suite du point.
+; Mêmes conditions que le dessin (match_draw) : rien sur une trame de
+; frappe, pendant le ralenti ni pendant un gros plan.
+.export _anim_tick, _jump_d, _lean_t
+.segment "BSS"
+_jump_d: .res 4
+; (3.13) mouvement de chaque joueur, pour l'animation (affichage seulement)
+mv_px:   .res 4         ; position (pixels, court à plat) à l'image précédente
+mv_py:   .res 4
+run_ph:  .res 4         ; phase de la course : avance avec la distance parcourue
+rec_t:   .res 4         ; retour en garde après un coup (trames)
+vfx:     .res 4         ; vitesse lissée (1/8 px par trame, signée)
+vfy:     .res 4
+_lean_t: .res 4         ; élan de la tête : trames restantes (bits 0-6), sens (bit 7 : gauche)
+mv_k:    .res 1         ; 1 en double (une image sur deux par joueur)
+bk_s:    .res 4         ; recul en pas chassés en cours (hystérésis)
+.segment "BANK3"
+anim_r:
+    rts
+_anim_tick:
+    lda _hit_now
+    bne anim_r
+    lda _ms
+    cmp #5                  ; MS_REPLAY
+    beq anim_r
+    lda _hl_mode
+    bne anim_r
+    ldx #0
+@loop:
+    cpx _npl
+    bcc :+
+    jmp @jd
+:
+    stx pp
+    txa
+    and #1
+    sta pt
+    lda _pl_state,x
+    sta pst
+    ; compteurs
+    lda ss_t,x
+    beq :+
+    dec ss_t,x
+:   lda imp_t,x
+    beq :+
+    dec imp_t,x
+:   lda _slide_t,x
+    beq :+
+    dec _slide_t,x
+:   lda _dive_t,x
+    beq :+
+    dec _dive_t,x
+    jsr dive_step           ; plongeon : élan, vol, réception, au sol, relevé
+:
+    ; nouvelle frappe : impact pour le frappeur, split-step pour l'adversaire
+    lda _rally_hits
+    cmp ss_hits,x
+    bne :+
+    jmp @next
+:   sta ss_hits,x
+    lda _hitter_p
+    cmp pp
+    bne @notme
+    lda _rally_hits
+    beq @next
+    lda _b_serve
+    beq @imp
+    lda #$FF                ; service : accompagnement normal
+    sta imp_k,x
+    bne @next
+@imp:
+    lda #5
+    sta imp_t,x
+    lda _last_shot
+    sta imp_k,x
+    jmp @next
+@notme:
+    lda _ms
+    cmp #MS_RALLY
+    bne @next
+    lda _hitter
+    cmp pt
+    beq @next
+    lda pst
+    ora _pl_moving,x
+    ora _pl_jump,x
+    bne @next
+    lda #14
+    sta ss_t,x
+    lda #7
+    sta _pl_jump,x
+@next:
+    ldx pp
+    inx
+    jmp @loop
+@jd:
+    ldx #0
+:   cpx _npl
+    bcs @r
+    lda _pl_jump,x
+    sta _jump_d,x
+    beq :+
+    dec _pl_jump,x
+:   inx
+    jmp :--
+@r: rts
+
+
+; (3.13) mouvement depuis l'image dessinée précédente, pour l'animation
+; (appelé par poses_all : rien de ce qui est calculé ici n'est relu par la
+; logique du jeu, et les trames de rattrapage sans dessin n'en paient rien) :
+;  - cadence de la course : la phase avance avec la distance parcourue (le
+;    plus grand des deux axes, 4 px par image) : foulées rapides au sprint,
+;    plus lentes au replacement (avant : une image toutes les 4 trames) ;
+;  - vitesses lissées (moyenne sur deux images) : recul en pas chassés ;
+;  - élan de la tête : arrêt net ou demi-tour après une course latérale
+;    (plus d'1 px par image) : la rangée de la tête garde 1 px d'avance
+;    pendant 6 images (draw_players, mdrawa.s) ;
+;  - retour en garde : 8 trames genoux fléchis à la fin d'un coup.
+; A (s8) / 2, arithmétique
+.macro HALF
+    cmp #$80
+    ror a
+.endmacro
+; A = |A| (s8)
+.macro ABS8
+    bpl :+
+    eor #$FF
+    clc
+    adc #1
+:
+.endmacro
+
+anim_mv:
+    ; double : chaque joueur une image sur deux (comme le choix des poses) ;
+    ; écarts sur deux images, échelles divisées par deux (mv_k)
+    ldy #0
+    lda _npl
+    cmp #4
+    bne :+
+    iny
+:   sty mv_k
+    ldx #0
+@l: cpx _npl
+    bcc :+
+    rts
+:   lda mv_k
+    beq :+
+    txa
+    eor _frame_cnt
+    and #1
+    beq :+
+    jmp @nx
+:   lda _pl_state,x         ; retour en garde : 9 pendant le coup, puis 8 images
+    cmp #ST_SWING
+    bne :+
+    lda #9
+    ldy mv_k
+    beq @r9
+    lda #5
+@r9:sta rec_t,x
+:   lda rec_t,x
+    beq :+
+    dec rec_t,x
+:   ; écarts depuis l'image précédente (pixels, positions de draw_order) ;
+    ; plus de 15 px : mise en place, comptée nulle
+    lda _dr_xs,x
+    sec
+    sbc mv_px,x
+    sta ptr1
+    clc
+    adc #15
+    cmp #31
+    bcc :+
+    lda #0
+    sta ptr1
+:   lda _dr_xs,x
+    sta mv_px,x
+    lda _dr_ys,x
+    sec
+    sbc mv_py,x
+    sta ptr1+1
+    clc
+    adc #15
+    cmp #31
+    bcc :+
+    lda #0
+    sta ptr1+1
+:   lda _dr_ys,x
+    sta mv_py,x
+    ; immobile, vitesses nulles, pas d'élan : rien à mettre à jour
+    lda ptr1
+    ora ptr1+1
+    ora vfx,x
+    ora vfy,x
+    ora _lean_t,x
+    bne :+
+    jmp @nx
+:   ; cadence : phase += 6 x le plus grand écart (4 px par image de course)
+    lda ptr1
+    ABS8
+    sta ptr2
+    lda ptr1+1
+    ABS8
+    cmp ptr2
+    bcs :+
+    lda ptr2
+:   sta ptr2                ; m (15 au plus)
+    asl a
+    asl a
+    asl a
+    sec
+    sbc ptr2                ; 7 m : 1 px par image -> une image de course toutes les 4,6
+    ldy mv_k                ; (double : l'écart couvre deux images, 7 m / 2)
+    beq :+
+    lsr a
+:   clc
+    adc run_ph,x
+    sta run_ph,x
+    ; vitesses lissées (1/8 px par image) : v = v / 2 + écart x 4
+    lda vfx,x
+    sta ptr2                ; (ancienne vitesse x, pour l'élan)
+    HALF
+    sta ptr2+1
+    lda ptr1
+    asl a
+    ldy mv_k
+    bne :+
+    asl a
+:   clc
+    adc ptr2+1
+    sta vfx,x
+    lda vfy,x
+    HALF
+    sta ptr2+1
+    lda ptr1+1
+    asl a
+    ldy mv_k
+    bne :+
+    asl a
+:   clc
+    adc ptr2+1
+    sta vfy,x
+    ; élan de la tête
+    lda _lean_t,x
+    and #$7F
+    beq @nl
+    dec _lean_t,x
+    jmp @nx
+@nl:
+    lda ptr2                ; |ancienne| >= 8 (1 px par image) ?
+    ABS8
+    cmp #8
+    bcc @nx
+    lda vfx,x               ; nouvelle : arrêt (presque nulle sur les deux
+    ABS8                    ; axes), ou demi-tour (sens contraire)
+    cmp #3
+    bcs @rev
+    lda vfy,x
+    ABS8
+    cmp #3
+    bcc @lean
+@rev:
+    lda vfx,x
+    eor ptr2
+    bpl @nx
+    lda vfx,x               ; (demi-tour franc, pas un simple ralenti)
+    ABS8
+    cmp #3
+    bcc @nx
+@lean:
+    lda #6                  ; (double : 3 mises à jour, 6 images)
+    ldy mv_k
+    beq :+
+    lda #3
+:   sta ptr2+1
+    lda ptr2
+    and #$80
+    ora ptr2+1
+    sta _lean_t,x
+@nx:
+    inx
+    jmp @l
 
 ; balle qui rebondit avant le service et poussière des glissades (sprites
 ; écrits avant ceux des joueurs : devant eux)
@@ -567,9 +808,21 @@ choose:
     bne @nottoss
     lda _bvz+1
     bmi @srvhit
-    ora _bvz
+    bne @tdown
+    lda _bvz
     beq @srvhit
-    lda #P_SERVE
+    ; (3.13) lancer : genoux fléchis au départ de la balle, extension sur la
+    ; pointe des pieds près du sommet (bvz : 172 au départ, -6 par trame)
+    cmp #130
+    bcs @tdown
+    cmp #40
+    bcs :+
+    lda #P_SERVE | LIFT
+    rts
+:   lda #P_SERVE
+    rts
+@tdown:
+    lda #P_SERVE | DOWN
     rts
 @srvhit:
     lda #P_SRVHIT
@@ -579,8 +832,19 @@ choose:
     beq @swing
     jmp @notswing
 @swing:
-    lda imp_t,x
+    ; (3.13) trame même de la frappe (dessinée en simple) : impact du frappeur
+    lda _hit_now
+    beq :+
+    cpx _hitter_p
+    bne :+
+    lda _b_serve
+    bne :+
+    lda _last_shot
+    sta imp_k,x
+    jmp @kimp
+:   lda imp_t,x
     beq @noimp
+@kimp:
     ; impact : geste propre au coup
     lda imp_k,x
     cmp #SH_VOLLEY
@@ -636,7 +900,8 @@ choose:
     beq @shot
     lda _hitter
     cmp pt
-    beq @srvhit
+    bne @shot
+    jmp @srvhit
 @shot:
     jsr calcd
     lda dxs
@@ -700,7 +965,9 @@ choose:
     rts
 @notcharge:
     lda _pl_moving,x
-    beq @still
+    bne :+
+    jmp @still
+:
     ; pas chassés : la balle arrive et elle est tout près
     lda _ms
     cmp #MS_RALLY
@@ -727,7 +994,58 @@ choose:
 :   lda #P_IDLE
     rts
 @run:
-    lda _pl_walk,x
+    ; (3.13) recul vers sa ligne de fond (lob), face au filet : pas chassés.
+    ; Départ : surtout en profondeur, à plus de 3/4 px par image ; il dure
+    ; tant que le joueur recule encore d'au moins 3/8 px par image
+    ; (hystérésis : sans elle, course et pas chassés alternaient)
+    lda _ms
+    cmp #MS_RALLY
+    bne @nbk
+    lda pt
+    eor _sc_swap            ; côté : 0 bas (recule vers le bas : vy > 0), 1 haut
+    beq :+
+    lda vfy,x
+    eor #$FF                ; (haut : recule vers le haut, vy < 0)
+    clc
+    adc #1
+    jmp :++
+:   lda vfy,x
+:   bmi @nbk                ; vers le filet
+    sta tmp1                ; recul (positif)
+    lda bk_s,x
+    beq :+
+    lda tmp1
+    cmp #3
+    bcs @back
+    bcc @nbk
+:   lda tmp1
+    cmp #6
+    bcc @nbk
+    lda vfx,x
+    ABS8
+    cmp tmp1
+    bcs @nbk
+    lda #1
+    sta bk_s,x
+    bne @back
+@nbk:
+    lda #0
+    sta bk_s,x
+    jmp @frun
+@back:
+    lda run_ph,x
+    and #32
+    beq :+
+    lda #P_JOY
+    rts
+:   lda #P_IDLE
+    rts
+@frun:
+    ; (3.13) image de course selon la distance parcourue (4 px par image)
+    lda run_ph,x
+    lsr a
+    lsr a
+    lsr a
     lsr a
     lsr a
     and #3
@@ -894,7 +1212,11 @@ choose:
 :   lda #P_PREP
     rts
 @bob:
-    txa
+    lda rec_t,x             ; (3.13) retour en garde après un coup
+    beq :+
+    lda #P_JOY | DOWN
+    rts
+:   txa
     asl a
     asl a
     asl a
@@ -1083,3 +1405,58 @@ _ump_draw:
     stx _oam_i
     rts
 
+
+; ---------------------------------------------------------------------------
+; (3.13) void fx_shadows(void) : ombres de tous les joueurs (match_fx,
+; extras.c ; la boucle C, 4 appels à spr1, coûtait environ 600 cycles par
+; image en double). Même sprite (tuile 5, palette 2), sous les pieds,
+; décalée vers la droite ; perspective : x projeté par spr_person (psh_x),
+; y du sol lu dans la table de projection. Lanceur invisible à
+; l'entraînement : pas d'ombre.
+.export _fx_shadows
+.import _psh_x, _proj_ram
+.segment "BANK3"
+_fx_shadows:
+    ldx #0
+@l: cpx _npl
+    bcc :+
+    rts
+:   lda _cfg+CFG_MODE
+    cmp #1                  ; GM_TRAIN
+    bne @v
+    cpx #1
+    bne @v
+    lda _cfg+21             ; cfg.ex
+    cmp #6                  ; EX_STATIC
+    bne @nx
+@v: lda _persp
+    beq @flat
+    lda _psh_x,x
+    sta tmp1
+    ldy _dr_ys,x
+    lda _proj_ram,y
+    jmp @put
+@flat:
+    lda _dr_xs,x
+    sta tmp1
+    lda _dr_ys,x
+@put:
+    ldy _oam_i
+    sec
+    sbc #1                  ; (comme spr1 : une ligne plus haut)
+    sta _oam_buf,y
+    lda #5
+    sta _oam_buf+1,y
+    lda #2
+    sta _oam_buf+2,y
+    lda tmp1
+    sec
+    sbc #3
+    sta _oam_buf+3,y
+    tya
+    clc
+    adc #4
+    sta _oam_i
+@nx:
+    inx
+    jmp @l
