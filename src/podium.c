@@ -37,6 +37,7 @@ u16 __fastcall__ pod_extra_tick(u16 t);
 #define T_VL     0xAE          /* ligne blanche verticale */
 #define T_CTL    0xAF          /* coin haut-gauche */
 #define T_CTR    0xB0          /* coin haut-droite */
+#define T_ALT    0xB3          /* (3.17) poses de rechange du ou des vainqueurs : $B3..$E2 (48 tuiles) */
 #define S_CUP    0x10          /* coupe agrandie : 16 tuiles de sprites */
 #define S_THIRD  0x20          /* 3e (double) : 24 tuiles de sprites */
 
@@ -59,6 +60,9 @@ u8 pod_buf[144];
 #define out (pod_buf + 16)
 #define at (pod_buf + 80)
 static u8 cup_t, fw_c, third_c;
+#pragma bss-name(push, "SAVETAIL")      /* (3.17 : fin de zone, rien de sauvegardé ne bouge) */
+static u8 win_x, win_p;                /* (3.17) colonne du vainqueur (agrandi) ; pose affichée : 0 repos, 1 poing, 2 bras levés */
+#pragma bss-name(pop)
 #pragma bss-name(pop)
 
 /* un quartet de pixels doublé : chaque bit devient 2 bits */
@@ -414,15 +418,23 @@ void podium_build(void)
 
     /* joueurs agrandis : vainqueur(s) bras levés, les autres au repos */
     if (c_dbl) {
-        big_person(c_pl[0], POSE_JOY, 0x0000, T_PLAYER);
-        big_person(c_pl2[0], POSE_JOY, 0x0000, T_PLAYER + 24);
+        /* (3.17) les deux vainqueurs : au repos, puis bras levés avec la coupe */
+        big_person(c_pl[0], POSE_IDLE, 0x0000, T_PLAYER);
+        big_person(c_pl2[0], POSE_IDLE, 0x0000, T_PLAYER + 24);
+        big_person(c_pl[0], POSE_JOY, 0x0000, T_ALT);
+        big_person(c_pl2[0], POSE_JOY, 0x0000, T_ALT + 24);
         big_person(c_pl[c_pod[1]], POSE_IDLE, 0x0000, T_PLAYER + 48);
         big_person(third_c, POSE_IDLE, 0x1000, S_THIRD);
         put_big((u8)(x1 + 1), 12, T_PLAYER, 1);
         put_big((u8)(x1 + 5), 12, T_PLAYER + 24, 2);
         put_big((u8)(x2 + 1), 14, T_PLAYER + 48, 3);
     } else {
-        big_person(c_pl[0], POSE_JOY, 0x0000, T_PLAYER);
+        /* (3.17) le vainqueur : au repos d'abord, puis le poing serré quand
+           la médaille d'or arrive, les bras levés avec la coupe (poses de
+           rechange en T_ALT, échangées dans le plan pendant le VBlank) */
+        big_person(c_pl[0], POSE_IDLE, 0x0000, T_PLAYER);
+        big_person(c_pl[0], POSE_FIST, 0x0000, T_ALT);
+        big_person(c_pl[0], POSE_JOY, 0x0000, T_ALT + 24);
         big_person(c_pl[c_pod[1]], POSE_IDLE, 0x0000, T_PLAYER + 24);
         big_person(c_pl[c_pod[2]], POSE_IDLE, 0x0000, T_PLAYER + 48);
         put_big((u8)(x1 + 1), 12, T_PLAYER, 1);
@@ -433,6 +445,7 @@ void podium_build(void)
     for (i = 0; i < 4; ++i)
         dbl_tile((u16)(0x1000 + ((u16)(u8)(trophy_tile + i) << 4)), (u16)(0x1000 + ((u16)(u8)(S_CUP + i * 4) << 4)));
 
+    win_x = (u8)(x1 + 1); win_p = 0;
     label(x2, 6, c_pod[1]);
     label(x1, wc, 0);
     label(x3, 6, c_pod[2]);
@@ -453,8 +466,10 @@ void podium_build(void)
     for (i = 0; i < 11; ++i) b[i] = "TROPHEES : "[i];
     num2(b + 11, c_trophies); b[13] = 0;
     if (b[11] == ' ') { b[11] = b[12]; b[12] = 0; }   /* (2.98 : « TROPHEES : 3 », sans double espace) */
-    txt_c(6, b);                        /* (3.17 : une rangée d'écart, les lignes ne se touchent plus) */
-    if (pod_new) txt_c(7, "MODE NUDISTE DEBLOQUE !");   /* (au-dessus de la coupe : rangée 7) */
+    /* (3.17 : une rangée d'écart, les lignes ne se touchent plus ; le
+       premier titre débloque le club nudiste : ce message à la place du
+       nombre de trophées, qui vaut 1) */
+    txt_c(6, pod_new ? "MODE NUDISTE DEBLOQUE !" : b);
     txt_c(28, "A : RETOUR AU TITRE");
 
     vram_adr(0x23C0);
@@ -541,6 +556,25 @@ static void medal_tick(void)
    feux d'artifice (blancs, jaunes ; 62-63 la plaque du finaliste), 20-29 les confettis (hauteur, par addition), 30-53 le 3e
    (écrit une seule fois). */
 extern u8 fw_o2;                /* train.c */
+/* (3.17) pose du vainqueur agrandi : ses 24 tuiles du plan remplacées par
+   celles d'une autre pose (6 rangées de 4 tuiles, par le tampon du VBlank :
+   42 octets) ; en double, les deux vainqueurs côte à côte (2 x 4 tuiles par
+   rangée). k : 0 repos, 1 poing serré (simple), 2 bras levés */
+#pragma static-locals(push, off)
+static void win_pose(u8 k)
+{
+    u8 row[8];
+    u8 r, c, t, n = (u8)(c_dbl ? 8 : 4);
+    if (k == win_p || vram_len) return;                 /* (tampon pris : à la trame suivante) */
+    t = k == 0 ? T_PLAYER : c_dbl ? T_ALT : (u8)(k == 1 ? T_ALT : T_ALT + 24);
+    for (r = 0; r < 6; ++r) {
+        for (c = 0; c < n; ++c)
+            row[c] = (u8)(t + (c >> 2) * 24 + ((r >> 1) * 2 + ((c & 3) >> 1)) * 4 + (r & 1) * 2 + (c & 1));
+        vbuf_raw(NTADR(win_x, 12 + r), row, n);
+    }
+    win_p = k;
+}
+#pragma static-locals(pop)
 void podium_sprites(void)
 {
     u8 i, o, cy, y;
@@ -550,8 +584,12 @@ void podium_sprites(void)
     if (medals) {
         if (pod_t == 1) for (i = 0; i < 64; ++i) oam_buf[i * 4] = 0xFF;
         medal_tick();
+        /* (3.17) médaille d'or au cou : le vainqueur serre le poing (simple) */
+        if (!c_dbl && pod_t >= 185 && pod_t < MED_T0) win_pose(1);
         if (pod_t < MED_T0) return;
     }
+    /* (3.17) la coupe dans les mains : bras levés */
+    if (cup_t) win_pose(2);
     if (cup_t == 0) {
         /* première trame : tout masqué, puis coupe, confettis et 3e en place */
         for (i = 0; i < (u8)(medals ? 30 : 64); ++i) oam_buf[i * 4] = 0xFF;   /* (le 3e et les médailles restent) */

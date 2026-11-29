@@ -1226,7 +1226,7 @@ POSES = [  # (jambes, bras) — l'ordre est repris dans src/gfx.c
     ('wide', 'bimpact'),  # 23 impact du revers à deux mains
     ('wide', 'bfollow'),  # 24 fin du revers à deux mains
     ('wide', 'bslice'),   # 25 revers coupé à une main (armé)
-    ('wide', 'bimpact'),  # 26 volée de revers (même geste que l'impact à deux mains)
+    ('runA', 'follow'),   # 26 (3.18) pas de réception après le service (la volée de revers, identique à l'impact à deux mains, reprend la 23)
     ('kneel', 'ready'),   # 27 un genou à terre (relevé du plongeon), dessiné 4 px plus bas
     ('stand', 'shake'),   # 28 poignée de main au filet (fin du match)
     ('kneel', 'victory'), # 29 victoire à genoux, poings levés (balle de match), 4 px plus bas

@@ -321,7 +321,7 @@ static void title_screen(void)
     screen_begin();
     set_attr_rows(0, 7, 2);
     draw_logo(2);
-    bank_call(BANK_PODIUM, title_court);      /* court en perspective (rangées 8-13), sous la balle */
+    bank_call(BANK_PICK, title_court);      /* court en perspective (rangées 8-13), sous la balle */
     txt_at(6, 7, "GRAND SLAM PRESTIGE");
     for (i = 0; i < 4; ++i) {
         vram_adr(NTADR(14, 8 + i));

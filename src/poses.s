@@ -51,7 +51,7 @@ P_BPREP = 22
 P_BIMPACT = 23
 P_BFOLLOW = 24
 P_BSLICE = 25
-P_BVOLLEY = 26
+P_SRVSTEP = 26          ; (3.18) pas de réception après le service (ancienne volée de revers, identique à 23)
 P_KNEEL = 27
 P_SHAKE = 28
 P_VICTORY = 29
@@ -867,7 +867,7 @@ choose:
 @volley:
     ldy _pl_flip,x
     beq :+
-    lda #P_BVOLLEY          ; volée de revers, deux mains
+    lda #P_BIMPACT          ; volée de revers, deux mains (le même geste que l'impact ; 3.18 : la pose 26 est le pas de réception du service)
     rts
 :   lda #P_VOLLEY
     rts
@@ -880,6 +880,11 @@ choose:
     bcs @armed
     ; accompagnement
     lda imp_k,x
+    cmp #$FF                ; (3.18) service : fin du geste en faisant un pas dans le court
+    bne :+
+    lda #P_SRVSTEP
+    rts
+:   lda imp_k,x
     cmp #SH_LOB
     beq @srvhit             ; la raquette finit vers le ciel
     cmp #SH_DROP

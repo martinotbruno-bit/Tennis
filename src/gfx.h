@@ -74,7 +74,7 @@ void __fastcall__ spr_ball(u8 x, s16 sy, u8 shy, u8 zpx);   /* sprp.s */
 #define POSE_BIMPACT 23  /* impact du revers à deux mains */
 #define POSE_BFOLLOW 24  /* fin du revers à deux mains */
 #define POSE_BSLICE 25   /* revers coupé à une main (armé) */
-#define POSE_BVOLLEY 26  /* volée de revers */
+#define POSE_SRVSTEP 26  /* (3.18) pas de réception après le service (la volée de revers reprend POSE_BIMPACT) */
 #define POSE_KNEEL  27   /* un genou à terre (relevé du plongeon) : dessinée 4 px plus bas */
 #define POSE_SHAKE  28   /* poignée de main (jeu F) */
 #define POSE_VICTORY 29  /* victoire à genoux, poings levés (jeu F), 4 px plus bas */

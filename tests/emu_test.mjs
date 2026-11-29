@@ -3967,6 +3967,29 @@ console.log('Version 3.17 : ralenti des services limites, palmarès, podium');
   check(r[0] !== '' && r[1] === '' && r[2] !== '' && r[3] === '' && r[4].startsWith('TROPHEES'), `podium : titre, VAINQUEUR, TROPHEES sur des rangées espacées (« ${r.join(' | ')} »)`);
 }
 }
+if (sec('Version 3.18 : podium animé, pas de réception du service')) {
+console.log('Version 3.18 : podium animé, pas de réception du service');
+{
+  // podium : le vainqueur agrandi change de pose (tuiles du plan) : repos,
+  // poing serré à la médaille d'or, bras levés avec la coupe
+  const { e } = playComp(0, {}, () => true);
+  const wx = e.peek('win_x'), nt = () => e.nes.ppu.vramMem[0x2000 + 12 * 32 + wx];
+  const seen = new Set();
+  for (let f = 0; f < 600; f++) { e.run(1); seen.add(e.peek('win_p') * 1000 + nt()); }
+  const poses = new Set([...seen].map(v => Math.floor(v / 1000)));
+  check(poses.has(0) && poses.has(1) && poses.has(2) && e.peek('win_p') === 2 && nt() >= 0xB3, `podium : vainqueur au repos, poing serré, puis bras levés avec la coupe (poses ${[...poses].join(', ')}, tuile ${nt().toString(16)})`);
+}
+{
+  // service : après la frappe, un pas dans le court (pose 26)
+  const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
+  let step = 0, srv = 0, prev = [0, 0];
+  for (let f = 0; f < 6000 && app(e) === AS.MATCH; f++) {
+    e.run(1);
+    for (let p = 0; p < 2; p++) { const q = e.peek('pose_now', p) & 31; if (q === 10 && prev[p] !== 10) srv++; if (q === 26 && prev[p] !== 26) step++; prev[p] = q; }
+  }
+  check(srv > 10 && step >= srv - 2, `service : pas de réception après la frappe (${step} pas pour ${srv} services)`);
+}
+}
 if (sec('Compensation 50 Hz (PAL)')) {
 console.log('Compensation 50 Hz (PAL)');
 {
