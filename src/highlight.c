@@ -457,7 +457,10 @@ void hl_check(void)
     if (!hl_fresh(hl_sbf)) hl_sbok = 0;
 }
 extern u8 hit_jump;
-u16 __fastcall__ near_in_f(u16 xy);     /* palbank.c, banque 29 (3.17) */
+u16 __fastcall__ zrow_ld_f(u16 ad);     /* palbank.c, banque 29 (3.18) : seconde ligne du zoom (distance) */
+u16 __fastcall__ zrow_dr_f(u16 a);
+u16 __fastcall__ hl_name_f(u16 w);     /* (3.18) titres : soleil, ramasseuse, champion */
+extern u16 hl_bd, hl_sbd;
 /* fin de point : hl_w gagnant, hl_ptxt titre */
 void hl_select(void)
 {
@@ -465,7 +468,7 @@ void hl_select(void)
     const char *txt = hl_ptxt;
     hl_sok = (u8)((hl_hv >> hl_w) & 1);
     hl_si = hl_hi[hl_w]; hl_sp = hl_hp[hl_w]; hl_sk = hl_hk[hl_w]; hl_sf = hl_hf[hl_w]; hl_sbf = hl_bf;
-    hl_sbok = hl_bok; hl_sbi = hl_bi; hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin;
+    hl_sbok = hl_bok; hl_sbi = hl_bi; hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbd = hl_bd;
     if (hl_sok && hl_sk == 1 && hit_jump) { rp_pending = 1; crowd_big |= 1; }   /* smash sauté gagnant : toujours au ralenti, standing ovation */
     if (rally_hits >= 12) crowd_big |= 1;                  /* (très long échange : standing ovation) */
     if (hl_sok && hl_cdv[hl_w] && hl_sk == 4) {     /* plongeon gagnant sur un canon : ralenti et gros plan */
@@ -492,7 +495,8 @@ static u8 hl_t, hl_c, hl_n, hl_shake;
 static s16 hl_cam;
 static u8 hl_rx, hl_ry;                        /* point visé (zoom), à l'écran */
 static u8 hl_bk;                               /* couleur de fond du court */
-static const char *zl;                         /* titre du zoom : BONNE ou DEHORS */
+static const char *zl;                         /* titre du zoom : DEHORS, LIGNE (touchée) ou DEDANS */
+static const char *const zt[4] = { "", "DEHORS !", "LIGNE", "DEDANS" };
 #pragma bss-name(pop)
 
 /* tampons du zoom : zone libre de la RAM sauvegardée, après les blocs
@@ -900,7 +904,7 @@ static void zoom_build(void)
             /* quart affiché q : quart source selon les miroirs */
             u8 s = (u8)(((hf ? 1 : 0) ^ (q & 1)) | (((vf ? 2 : 0) ^ (q & 2))));
             u16 x = (u16)zb_sx[k] * 2 + (q & 1) * 8, y = (u16)zb_sy[k] * 2 + (q >> 1) * 8;
-            if (id[s] == 0xFF || x > 248 || y > 230 || oam_i >= 208) continue;   /* (52 à 63 : trace et titre) */
+            if (id[s] == 0xFF || x > 248 || y > 230 || oam_i >= (hl_sbd ? 176 : 208)) continue;   /* (52 à 63 : trace et titre ; 44 à 51 : distance) */
             spr1((u8)x, (u8)y, id[s], zb_sa[k]);
         }
     }
@@ -911,6 +915,7 @@ static void zoom_build(void)
         if ((u8)zl[i] > ' ' && (u8)zl[i] < 0x60)
             chr_copy(BANK_CHR, chr_data + ((u16)(u8)zl[i] << 4), (u16)(next + 4 + i) << 4, 16);
     lbl_n = i; lbl_brk = 0xFF;
+    far_call(BANK_PICK, (void *)zrow_ld_f, (u16)(next + 20) << 4);
     spr_end();
     ctrl_swap = 0x18;
     scroll_x = 0; scroll_y = 0; scroll_nt = 0;
@@ -1004,6 +1009,7 @@ static void zoom4_build(void)
     for (j = 0; zl[j]; ++j)
         if ((u8)zl[j] > ' ' && (u8)zl[j] < 0x60)
             chr_copy(BANK_CHR, chr_data + ((u16)(u8)zl[j] << 4), 0x1000 + ((u16)(4 + j) << 4), 16);
+    far_call(BANK_PICK, (void *)zrow_ld_f, 0x1000 + (20 << 4));
     ctrl_swap = 0;                      /* (fond en $0000, sprites en $1000 : comme d'habitude) */
     scroll_x = 0; scroll_y = 0; scroll_nt = 1;
     flash(hl_bk);
@@ -1059,6 +1065,7 @@ static void zoom_tick(void)
             oam_buf[ob + k * 4 + 2] = 2; oam_buf[ob + k * 4 + 3] = x;
             ++k;
         }
+        if (hl_c > 24) far_call(BANK_PICK, (void *)zrow_dr_f, (u16)(hl_n + 20) | ((u16)ly << 8));   /* (3.18) « DE 23 CM », « TOUCHEE ! » */
     }
     if (hl_c >= (hl_quick ? Z4 + 48 : 80)) {
         back_to_court();
@@ -1156,8 +1163,7 @@ static void kid_tick(void)
     u8 k;
     s16 sx;
     if (hl_t == 0) {
-        static const char nm[] = "LES BALLES";   /* (deux lignes : 8 sprites par ligne au plus) */
-        for (k = 0; (hl_txt[k] = nm[k]) != 0; ++k) ;
+        far_call(BANK_PICK, (void *)hl_name_f, 1);   /* « LES BALLES » */
         if (band_vis) { split_stop(); band_vis = 0; }
         flash(0x30);
     }
@@ -1193,8 +1199,7 @@ u16 __fastcall__ champ_tick(u16 a)
 {
     u8 i;
     if (a & 0x100) {
-        static const char nm[] = "CHAMPION";       /* (8 lettres : une ligne, sur le sol) */
-        for (i = 0; (hl_txt[i] = nm[i]) != 0; ++i) ;
+        far_call(BANK_PICK, (void *)hl_name_f, 2);   /* « CHAMPION » */
         hl_t = 0; hl_sp = 0;
         flash(0x30);
         return 0;
@@ -1235,11 +1240,7 @@ static void sun_tick(void)
 {
     u8 k;
     if (hl_t == 0) {
-        static const char * const nm[3] = { "SOLEIL COUCHANT", "SOLEIL ROUGE", "LA NUIT TOMBE" };
-        const char *t;
-        k = (u8)far_call(BANK_SUN, (void *)sun_calc_f, 0);
-        t = nm[k ? k - 1 : 0];
-        for (k = 0; (hl_txt[k] = t[k]) != 0; ++k) ;
+        far_call(BANK_PICK, (void *)hl_name_f, 0);   /* (3.18 : titres en banque 29) */
         if (band_vis) { split_stop(); band_vis = 0; }
         flash(0x0F);
     }
@@ -1288,7 +1289,7 @@ void hl_tick(void)
         /* point visé : le rebond, à l'écran (projeté en perspective) ; texte */
         hl_rx = hl_sbx; hl_ry = hl_sby;
         if (persp) { proj2(hl_sbx, hl_sby); hl_rx = proj_x; hl_ry = proj_y; }   /* (réticule, sur l'image en perspective) */
-        zl = !hl_sbin ? "DEHORS !" : far_call(BANK_PICK, (void *)near_in_f, (u16)(hl_sbx | (hl_sby << 8))) ? "BONNE !" : "";   /* (« BONNE ! » seulement près de la ligne) */
+        zl = hl_sbd ? zt[hl_sbd >> 14] : hl_sbin ? zt[0] : zt[1];   /* (3.18 : titre selon la distance à la ligne, palbank.c) */
     }
     if (hl_mode == 1) closeup_tick(); else zoom_tick();
     if (!hl_mode) hl_t = 0;

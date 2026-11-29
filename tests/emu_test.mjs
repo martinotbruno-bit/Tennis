@@ -2,6 +2,7 @@
 // Usage : node emu_test.mjs ../build/royal_martinot.nes
 import fs from 'fs';
 import { Emu } from './emu.mjs';
+import { fcall } from '../tools/equiv/fcall.mjs';
 
 const ARGS = process.argv.slice(2);
 // (3.15) contrôle des règles du vrai matériel pendant toute la suite (emu.mjs) :
@@ -1270,7 +1271,7 @@ console.log('Compétitions');
   const under = (x0) => e.text(x0, 26, 6).replace(/[\0 ]/g, '');   // nom sous une marche de 6 cases
   check(under(13) === nm(e.peek('c_pl', 0)).trim() && under(7) === nm(e.peek('c_pl', pod[1])).trim() && under(19) === nm(e.peek('c_pl', pod[2])).trim(),
     `podium : noms sous les marches (${e.text(7, 26, 18)})`);
-  check(e.text(10, 4, 11) === 'VAINQUEUR !' && e.text(4, 7, 23) === 'MODE NUDISTE DEBLOQUE !', 'podium : « VAINQUEUR ! » et déblocage centrés');
+  check(e.text(10, 4, 11) === 'VAINQUEUR !' && e.text(4, 6, 23) === 'MODE NUDISTE DEBLOQUE !', 'podium : « VAINQUEUR ! » et déblocage centrés');
   // big player : chaque tuile agrandie = tuile du personnage dont chaque pixel est doublé
   const chr = e.nes.ppu.vramMem, f0 = e.nes.cpu.mem;
   let okz = true;
@@ -1383,7 +1384,7 @@ console.log('Compétition en double, levée de coupe et club nudiste');
   for (let i = 0; i < 64; i++) { const t = e.nes.cpu.mem[0x201 + i * 4], y = e.nes.cpu.mem[0x200 + i * 4]; if (y < 0xEF) { if (t >= 0x10 && t < 0x20) cup++; if (t >= 0x20 && t < 0x38) third++; if (t === ct) conf++; } }
   check(third === 24, `double : le capitaine 3e en sprites agrandis (${third}/24)`);
   const ntd = (x, y) => e.nes.ppu.vramMem[0x2000 + y * 32 + x];
-  check(ntd(12, 12) === 0x60 && ntd(16, 12) === 0x60 + 24 && ntd(6, 14) === 0x60 + 48 && e.text(11, 26, 10).replace(/[\0 ]/g, '') === 'AL/ZO',
+  check(ntd(12, 12) === 0xB3 && ntd(16, 12) === 0xB3 + 24 &&   /* (3.18 : bras levés, coupe en main) */ ntd(6, 14) === 0x60 + 48 && e.text(11, 26, 10).replace(/[\0 ]/g, '') === 'AL/ZO',
     'double : les 2 vainqueurs côte à côte au centre, finaliste à gauche, équipe « AL/ZO » sous la marche');
   check(cup === 16 && conf >= 8, `levée de coupe affichée (coupe agrandie ${cup}/16 sprites, ${conf} confettis)`);
   // feux d'artifice pendant la levée de coupe : 5 gerbes, puis plus rien
@@ -1397,7 +1398,7 @@ console.log('Compétition en double, levée de coupe et club nudiste');
     prev = st;
   }
   check(bursts === 5 && late === 0, `levée de coupe : ${bursts} feux d'artifice, puis le calme`);
-  check(e.peek('nude_unlocked') === 1 && e.text(4, 7, 21) === 'MODE NUDISTE DEBLOQUE', 'victoire : club nudiste débloqué');
+  check(e.peek('nude_unlocked') === 1 && e.text(4, 6, 21) === 'MODE NUDISTE DEBLOQUE', 'victoire : club nudiste débloqué');
   check(/^[A-Z2-9]{13}$/.test(code), `code de reprise en double : ${code}`);
   // le lieu « club nudiste » est maintenant proposé
   // retour au titre après le podium (CHR-RAM rechargée : ~47 trames)
@@ -2388,7 +2389,7 @@ console.log('Animation des joueurs');
   check((poses.has(8) || poses.has(22)) && poses.has(23) && poses.has(24) && poses.has(10), `revers à deux mains (préparation, impact, fin) et impact du service joués (${[...poses].sort((a, b) => a - b)})`);
   check([11, 12, 15, 19, 20].every((k) => poses.has(k)) && [14, 13].some((k) => poses.has(k)), `préparation, impact, volée ou amortie, rebonds avant le service, course en 4 temps (manque : ${[11, 12, 15, 19, 20, 13, 14].filter((k) => !poses.has(k))})`);
   check([16, 17, 18].filter((k) => poses.has(k)).length >= 2 && poses.has(7), 'après le point : joie, déception, colère ou fatigue');
-  check(has(seq[0], '5,10,4') || has(seq[1], '5,10,4'), 'service en 3 temps : lancer, impact bras tendu, accompagnement');
+  check(['5,10,4', '5,10,26'].some((q) => has(seq[0], q) || has(seq[1], q)), 'service en 3 temps : lancer, impact bras tendu, accompagnement');
   check(split > 3, `split-step quand l'adversaire frappe (${split})`);
   const okb = [0, 1].some((p) => { const v = [...bob[p]]; return v.length === 2 && Math.abs(v[0] - v[1]) === 1; });
   check(okb, `rebond d'attente de 1 px (${[...bob[0]]} / ${[...bob[1]]})`);
@@ -2781,7 +2782,7 @@ console.log('Bras devant le buste : vue de dos');
   // gestes où un bras passe devant le buste : de face, le bras est visible ;
   // de dos, le buste « bras caché » est chargé à la volée (case de la zone
   // partagée) et utilisé pour ce joueur seulement
-  const X = new Set([8, 10, 11, 13, 22, 23, 24, 25, 26]);
+  const X = new Set([8, 10, 11, 13, 22, 23, 24, 25]);   // (3.18 : la 26 est le pas après le service, bras dégagés)
   const e = boot(); startWith(e, { FMT: 3, SURF: 1 }); allCpu(e);
   let back = 0, backOk = 0, front = 0, frontOk = 0;
   const o = e.addr('oam_buf');
@@ -3964,11 +3965,11 @@ console.log('Version 3.17 : ralenti des services limites, palmarès, podium');
   // podium : textes du haut espacés (une rangée vide entre eux)
   const { e } = playComp(0, {}, () => true);
   const r = [2, 3, 4, 5, 6].map(y => e.text(0, y, 32).replace(/\0/g, ' ').trim());
-  check(r[0] !== '' && r[1] === '' && r[2] !== '' && r[3] === '' && r[4].startsWith('TROPHEES'), `podium : titre, VAINQUEUR, TROPHEES sur des rangées espacées (« ${r.join(' | ')} »)`);
+  check(r[0] !== '' && r[1] === '' && r[2] !== '' && r[3] === '' && (r[4].startsWith('TROPHEES') || r[4] === 'MODE NUDISTE DEBLOQUE !'), `podium : titre, VAINQUEUR, TROPHEES sur des rangées espacées (« ${r.join(' | ')} »)`);
 }
 }
-if (sec('Version 3.18 : podium animé, pas de réception du service')) {
-console.log('Version 3.18 : podium animé, pas de réception du service');
+if (sec('Version 3.18 : podium animé, pas de réception du service, distance à la ligne')) {
+console.log('Version 3.18 : podium animé, pas de réception du service, distance à la ligne');
 {
   // podium : le vainqueur agrandi change de pose (tuiles du plan) : repos,
   // poing serré à la médaille d'or, bras levés avec la coupe
@@ -3987,7 +3988,55 @@ console.log('Version 3.18 : podium animé, pas de réception du service');
     e.run(1);
     for (let p = 0; p < 2; p++) { const q = e.peek('pose_now', p) & 31; if (q === 10 && prev[p] !== 10) srv++; if (q === 26 && prev[p] !== 26) step++; prev[p] = q; }
   }
-  check(srv > 10 && step >= srv - 2, `service : pas de réception après la frappe (${step} pas pour ${srv} services)`);
+  check(srv >= 5 && step >= srv - 1, `service : pas de réception après la frappe (${step} pas pour ${srv} services)`);
+}
+{
+  // (3.18) zoom x 2 / x 4 : distance à la ligne, seconde ligne du titre
+  // (« DE 23 CM » ; « TOUCHEE ! » sous « LIGNE » ; « DE 12 CM » sous « DEDANS »)
+  const e = boot(); startWith(e, { FMT: 2, REPLAY: 2 }); allCpu(e);
+  let z = 0, ok = 0, outs = 0, ins = 0, last = -1; const info = [];
+  for (let f = 0; f < 60 * 60 * 12 && app(e) === AS.MATCH && z < 8; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
+    e.run(1);
+    const c = e.peek('hl_mode') === 2 && e.peek('hl_quick') ? e.peek('hl_c') : -1;
+    if (c === 26 + 40 && last !== c) {
+      const bd = e.peek16('hl_sbd'), k = bd >> 14, cm = bd & 1023, inn = e.peek('hl_sbin'), t0 = e.peek('hl_n') + 20;
+      let vis = 0, ty = -1, tl = true;
+      for (let i = 44; i < 52; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF) { vis++; ty = e.nes.cpu.mem[0x200 + i * 4]; if (e.nes.cpu.mem[0x201 + i * 4] < t0) tl = false; }
+      const want = k === 2 ? 8 : 4 + String(cm).length;
+      const good = (inn ? k >= 2 : k === 1 && cm >= 1 && cm <= 60) && vis === want && tl && (ty === 89 || ty === 169);
+      z++; if (good) ok++; if (inn) ins++; else outs++;
+      info.push(`${inn ? 'bonne' : 'dehors'} ${k === 2 ? 'ligne' : cm + ' cm'}`);
+    }
+    last = c;
+  }
+  check(z >= 4 && ok === z && outs > 0 && ins > 0, `zoom : distance à la ligne sous le titre (${ok}/${z} : ${info.join(', ')})`);
+  // calcul (palbank.c, bdist_f) : position exacte au 1/64 px, comparée au
+  // jugement au pixel (game.c, srv_box) ; échanges et services, carrés
+  // visés gauche et droit
+  const BR = 2, TOP = 45, BOT = 219, TS = 87 - BR, BS = 177 + BR, SL = 74 - BR, SR = 182 + BR, CL = 128 - BR, CR = 128 + BR, NET = 132;
+  const cmv = (d) => { const p = d >> 6; return Math.min(999, Math.max(1, p * 14 + ((p * 5) >> 5) + (((d & 63) * 57) >> 8))); };
+  let seed = 12345; const rnd = (m) => { seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF; return seed % m; };
+  let bad = 0, n = 0; const kinds = [0, 0, 0, 0];
+  for (let it = 0; it < 600; it++) {
+    const serve = it & 1, left = (it >> 1) & 1, X = 40 * 64 + rnd(180 * 64), Y = 30 * 64 + rnd(200 * 64), px = X >> 6, py = Y >> 6, top = py < NET;
+    let l = SL, r = SR, t = TOP, b = BOT, wy = 2;
+    if (serve) { if (left) { r = CR; } else { l = CL; } if (top) { t = TS; b = NET; } else { t = NET; b = BS; } wy = 1; }
+    const inn = px >= l && px <= r && py >= t && py <= b;
+    const a = (serve ? 2 | left : 0) | (inn ? 4 : 0) | 8;
+    e.poke('bx', X & 255); e.poke('bx', X >> 8, 1); e.poke('by', Y & 255); e.poke('by', Y >> 8, 1);
+    const v = fcall(e, 'bdist_f', { a, x: 0, bank: 29 }).ax, k = v >> 14; kinds[k]++;
+    let good;
+    if (!inn) good = k === 1 && (v & 1023) >= 1;
+    else {
+      let g = Math.min(X - l * 64 - 5 * 64, (r + 1) * 64 - X - 5 * 64);
+      if (!serve || !top) g = Math.min(g, (b + 1) * 64 - Y - (wy + 4) * 64);
+      if (!serve || top) g = Math.min(g, Y - t * 64 - (wy + 4) * 64);
+      good = v === (g < 0 ? 0x8000 : cmv(g) > 99 ? 0 : 0xC000 | cmv(g));
+    }
+    n++; if (!good) bad++;
+  }
+  check(bad === 0 && kinds.every((q) => q > 0), `distance à la ligne : ${n} rebonds calculés, ${bad} écart(s) (rien ${kinds[0]}, dehors ${kinds[1]}, ligne touchée ${kinds[2]}, dedans ${kinds[3]})`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {

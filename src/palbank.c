@@ -191,7 +191,7 @@ void defis_build(void)
 #include "game_int.h"
 #include "court.h"
 extern u8 hl_bx, hl_by, hl_bin, hl_bok, hl_sok, hl_sbok, hl_sbi, hl_sbx, hl_sby, hl_sbin, hl_bi, hl_quick, rp_pending;
-extern u16 hl_bf, hl_sbf;
+extern u16 hl_bf, hl_sbf, hl_bd, hl_sbd;
 extern u8 b_serve;
 #pragma static-locals(push, off)
 /* balle dehors de peu : le point s'arrête sur une balle d'échange
@@ -245,11 +245,105 @@ void hl_out(void)
     }
 lim:
     hl_sok = 0;                         /* pas de gros plan */
-    hl_sbok = 1; hl_sbi = hl_bi; hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbf = hl_bf;
+    hl_sbok = 1; hl_sbi = hl_bi; hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbf = hl_bf; hl_sbd = hl_bd;
     hl_quick = 1; rp_pending = 1;
 }
 #pragma static-locals(pop)
 u16 __fastcall__ near_in_f(u16 xy) { return near_in((u8)xy, (u8)(xy >> 8)); }
+
+/* (3.18) distance du rebond à la ligne, montrée au zoom x 2 et x 4.
+   Position exacte (1/64 px, après bounce_fix) ; 1 px = 14,15 cm. La balle
+   est jugée au pixel (game.c) : une balle dehors l'est d'au moins 1/64 px,
+   la distance est donc toujours d'au moins 1 cm, et une balle bonne garde
+   toujours sa trace sur la ligne ou à l'intérieur.
+   hl_bd : 0 rien à dire ; bits 14-15 : 1 dehors, 2 ligne touchée, 3 dedans
+   (à moins de 1 m de la ligne) ; bits 0-9 : centimètres.
+   a : bit 0 carré gauche (service), 1 service, 2 bonne, 3 filet passé. */
+#pragma bss-name(push, "SAVETAIL")      /* (fin de zone : rien de sauvegardé ne bouge) */
+u16 hl_bd, hl_sbd;
+#pragma bss-name(pop)
+#pragma static-locals(push, off)
+#define LW(w) (((w) + 2 * BALL_R) << 6)  /* bord de la balle sur le bord intérieur de la ligne (épaisseur w) */
+static s16 ov(s16 v, s16 lo, s16 hi)    /* dépassement de [lo, hi] (px, ligne comprise), en 1/64 px */
+{
+    lo <<= 6; hi = (s16)((hi + 1) << 6);
+    if (v < lo) return lo - v;
+    if (v >= hi) return v - hi + 1;
+    return 0;
+}
+static u16 cmv(s16 d)                   /* 1/64 px vers cm (14,15 cm le px), de 1 à 999 */
+{
+    u16 p = (u16)d >> 6, c = p * 14 + ((p * 5) >> 5) + ((((u16)d & 63) * 57) >> 8);
+    return c < 1 ? 1 : c > 999 ? 999 : c;
+}
+u16 __fastcall__ bdist_f(u16 a)
+{
+    s16 X = bx, Y = by, d, g, l, r, t, b;
+    u8 top = (u8)(PX(by) < NET_Y), wy = 2;
+    if (a & 2) {                        /* service : le carré visé (lignes de 1 px) */
+        if (a & 1) { l = IN_SL; r = IN_CR; } else { l = IN_CL; r = IN_SR; }
+        if (top) { t = IN_TSRV; b = NET_Y; } else { t = NET_Y; b = IN_BSRV; }
+        wy = 1;
+    } else {
+        l = cfg.doubles ? IN_DL : IN_SL; r = cfg.doubles ? IN_DR : IN_SR;
+        t = IN_TOP; b = IN_BOT;
+    }
+    if (!(a & 4)) {                     /* dehors : écart entre le bord de la balle et la ligne */
+        if (!(a & 8)) return 0;         /* (filet : pas de ligne) */
+        d = ov(X, l, r); g = ov(Y, t, b); if (g > d) d = g;
+        return d ? 0x4000 | cmv(d) : 0;
+    }
+    /* bonne : la ligne la plus proche, touchée ou non */
+    g = X - (l << 6) - LW(1);
+    d = (s16)((r + 1) << 6) - X - LW(1); if (d < g) g = d;
+    if (!(a & 2) || !top) { d = (s16)((b + 1) << 6) - Y - LW(wy); if (d < g) g = d; }
+    if (!(a & 2) || top) { d = Y - (t << 6) - LW(wy); if (d < g) g = d; }
+    if (g < 0) return 0x8000;
+    d = (s16)cmv(g);
+    return d > 99 ? 0 : 0xC000 | d;
+}
+/* seconde ligne du zoom : « DE 23 CM » ou « TOUCHEE ! » (8 lettres au plus :
+   une seule ligne de sprites) ; rend la longueur */
+static u8 zrow_txt(char *s)
+{
+    u8 n = 0, k = (u8)(hl_sbd >> 14);
+    u16 c = hl_sbd & 0x3FF;
+    const char *p = "TOUCHEE !";
+    if (k != 2) {
+        s[n++] = 'D'; s[n++] = 'E'; s[n++] = ' ';
+        if (c >= 100) s[n++] = (char)('0' + c / 100);
+        if (c >= 10) s[n++] = (char)('0' + c / 10 % 10);
+        s[n++] = (char)('0' + c % 10);
+        p = " CM";
+    }
+    while (*p) s[n++] = *p++;
+    return n;
+}
+u16 __fastcall__ zrow_ld_f(u16 ad)      /* tuiles des lettres, à partir de l'adresse ad */
+{
+    char s[10];
+    u8 n, i;
+    if (!hl_sbd) return 0;
+    n = zrow_txt(s);
+    for (i = 0; i < n; ++i, ad += 16)
+        if (s[i] != ' ') chr_copy(BANK_CHR, chr_data + ((u16)(u8)s[i] << 4), ad, 16);
+    return 0;
+}
+u16 __fastcall__ zrow_dr_f(u16 a)       /* sprites 44 à 51, sous le titre : a = tuile | ligne du titre << 8 */
+{
+    char s[10];
+    u8 n, i, k = 176, x, t = (u8)a, y = (u8)((a >> 8) + 10);
+    if (!hl_sbd) return 0;
+    n = zrow_txt(s);
+    x = (u8)(128 - n * 4);
+    for (i = 0; i < n; ++i, x += 8) {
+        if (s[i] == ' ') continue;
+        oam_buf[k] = y; oam_buf[k + 1] = (u8)(t + i); oam_buf[k + 2] = 2; oam_buf[k + 3] = x;
+        k += 4;
+    }
+    return 0;
+}
+#pragma static-locals(pop)
 
 /* (3.17) déplacé de menuart.c (banque 8 pleine) */
 #include "app.h"
@@ -265,4 +359,21 @@ void title_court(void)
     chr_copy(BANK_SWAP, menu_court_map, NTADR(0, 8), 192);
     vram_adr(0x23C0 + 3 * 8);
     for (i = 0; i < 8; ++i) vram_put(0xFA);
+}
+
+/* (3.18, déplacé de highlight.c : banque 15 pleine) titres des plans :
+   w = 0 coucher de soleil (selon la phase), 1 ramasseuse (deux lignes :
+   8 sprites par ligne au plus), 2 champion (une ligne, sur le sol) */
+extern char hl_txt[16];
+u16 __fastcall__ sun_calc_f(u16 u);
+u16 __fastcall__ hl_name_f(u16 w)
+{
+    static const char * const nm[5] = { "SOLEIL COUCHANT", "SOLEIL ROUGE", "LA NUIT TOMBE", "LES BALLES", "CHAMPION" };
+    const char *t;
+    u8 k;
+    if (w) k = (u8)(w + 2);
+    else { k = (u8)far_call(BANK_SUN, (void *)sun_calc_f, 0); if (k) --k; }
+    t = nm[k];
+    for (k = 0; (hl_txt[k] = t[k]) != 0; ++k) ;
+    return 0;
 }

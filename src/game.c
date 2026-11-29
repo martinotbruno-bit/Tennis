@@ -269,6 +269,8 @@ u16 __fastcall__ bounce_f(u16 f);   /* rebond : son (extra2.c) */
 u16 __fastcall__ hit_snd_f(u16 w);  /* impact : son (extra2.c) */
 static u8 in_service_box(void) { return (u8)far_call(BANK_TRAIN, (void *)srv_box, 0); }
 
+u16 __fastcall__ bdist_f(u16 a);   /* (3.18, palbank.c) */
+extern u16 hl_bd;
 static void ball_bounce(void)
 {
     u8 half, recv = (u8)(hitter ^ 1);
@@ -296,6 +298,7 @@ static void ball_bounce(void)
         /* repère du ralenti : premier rebond de cette balle */
         hl_bi = rp_head; hl_bf = rp_seq; hl_bx = (u8)x; hl_by = (u8)y; hl_bok = 1;
         hl_bin = (u8)(half == side_of(recv) && (b_serve ? in_service_box() : !(x < l || x > r || y < IN_TOP || y > IN_BOT)));
+        hl_bd = far_call(BANK_PICK, (void *)bdist_f, (u16)((b_serve ? 2 | ((side_of(hitter) == 0) == (rules_ad_side() == 0)) : 0) | (hl_bin << 2) | ((half == side_of(recv)) << 3)));   /* (3.18) distance à la ligne, pour le zoom */
         if (half != side_of(recv)) {
             /* la balle n'a pas passé le filet */
             if (b_serve) { serve_fault("FILET"); return; }
