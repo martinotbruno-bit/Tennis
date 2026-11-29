@@ -453,8 +453,8 @@ void podium_build(void)
     for (i = 0; i < 11; ++i) b[i] = "TROPHEES : "[i];
     num2(b + 11, c_trophies); b[13] = 0;
     if (b[11] == ' ') { b[11] = b[12]; b[12] = 0; }   /* (2.98 : « TROPHEES : 3 », sans double espace) */
-    txt_c(5, b);
-    if (pod_new) txt_c(7, "MODE NUDISTE DEBLOQUE !");
+    txt_c(6, b);                        /* (3.17 : une rangée d'écart, les lignes ne se touchent plus) */
+    if (pod_new) txt_c(7, "MODE NUDISTE DEBLOQUE !");   /* (au-dessus de la coupe : rangée 7) */
     txt_c(28, "A : RETOUR AU TITRE");
 
     vram_adr(0x23C0);
@@ -567,13 +567,24 @@ void podium_sprites(void)
     /* la coupe monte des mains au-dessus de la tête, puis oscille */
     if (cup_t < 24) cy = 80;
     else if (cup_t < 54) cy = (u8)(80 - ((cup_t - 24) >> 1));
-    else cy = (u8)(65 + (((frame_cnt >> 3) & 1) ? 1 : 0));
+    else {
+        /* (3.17) la coupe est brandie à nouveau toutes les 2 secondes :
+           elle monte de 6 px et redescend en 24 trames, le public répond */
+        y = (u8)(pod_t & 127);
+        if (y < 24) { cy = (u8)(65 - (y < 12 ? y : 24 - y) / 2); if (y == 0) sfx_crowd(4); }
+        else cy = (u8)(65 + (((frame_cnt >> 3) & 1) ? 1 : 0));
+    }
     for (i = 0; i < 16; ++i) oam_buf[i * 4] = (u8)(cy + (i >> 2) * 8 - 1);
     /* feux d'artifice pendant que la coupe est brandie (5 fusées, ~4 s) */
     oam_buf[64] = oam_buf[68] = oam_buf[72] = oam_buf[76] = 0xFF;
     oam_buf[240] = oam_buf[244] = 0xFF;   /* (étincelles jaunes ; 62-63 : la plaque du finaliste) */
     if (cup_t == 24) fw_c = 131;
-    if (cup_t >= 24 && cup_t < 233) {             /* arrêt après la 5e gerbe, avant une 6e fusée */
+    /* (3.17) puis une salve toutes les 512 trames (~8,5 s), tant que la
+       cérémonie dure ; flashs des photographes pendant toute la fête */
+    if (cup_t == 255 && (pod_t & 511) == 0) fw_c = 131;
+    if (cup_t > 30 && (u8)(pod_t * 37) < 5) fl_t = 2;
+    if (fl_t) { --fl_t; pal_buf[0] = fl_t ? 0x30 : pal_sv[0]; pal_dirty = 1; }
+    if ((cup_t >= 24 && cup_t < 233) || (cup_t == 255 && (pod_t & 511) < 209)) {   /* arrêt après la 5e gerbe, avant une 6e fusée */
         if (--fw_c == 0) fw_c = 130;
         fw_sound(fw_c);
         oam_i = 64; fw_o2 = 240;

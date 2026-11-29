@@ -220,7 +220,7 @@ static void point_over(u8 winner, u8 reason)
     }
     if (rally_hits >= 12) { set_msg("QUEL ECHANGE !", "", 70); sfx_crowd(7); crowd_timer = 64; rp_pending = 1; HL_SELECT(winner, msg1); }
     hl_quick = 0;                   /* (repère du point précédent oublié) */
-    bank_call(BANK_X2, hl_out);     /* balle limite (dehors de peu, bonne sur la ligne) : zoom rapide (highlight.c) */
+    bank_call(BANK_PICK, hl_out);     /* balle limite (dehors de peu, bonne sur la ligne) : zoom rapide (highlight.c) */
     far_call(BANK_PICK, (void *)mk_set_f, 0);   /* (3.05) marque au sol d'une balle près d'une ligne (play2.c) */
     /* ralenti SIMPLE : seulement les balles proches de la ligne,
        dedans ou dehors (hl_out les a retenues) */

@@ -58,41 +58,7 @@ void hl_ace_msg(void)
    récapitulatif du score */
 extern u8 hl_bx, hl_by, hl_bin, hl_bok, hl_sok, hl_sbok, hl_sbi, hl_sbx, hl_sby, hl_sbin, hl_bi, hl_quick, rp_pending;
 extern u16 hl_bf, hl_sbf;
-/* balle dehors de peu : le point s'arrête sur une balle d'échange
-   tombée à 3 px de la ligne ou moins ; ralenti court (12 trames avant le
-   rebond, rp_start), sans gros plan, droit au zoom x 2 sur l'impact
-   (« DEHORS ! », 50 trames au lieu de 80), puis fin du ralenti. Appelé par
-   point_over (faute adverse). */
-extern u8 hit_jump;
-extern u8 b_serve;
-#pragma static-locals(push, off)        /* (pile : la RAM de travail est pleine) */
-/* balle bonne sur la ligne ou à 2 px à l'intérieur du point où elle la
-   touche encore : distance à la ligne la plus proche, 4 px au plus */
-static u8 near_in(s16 x, s16 y)
-{
-    s16 d, l = cfg.doubles ? IN_DL : IN_SL, r = cfg.doubles ? IN_DR : IN_SR;
-    d = x - l; if (r - x < d) d = r - x;
-    if (y - IN_TOP < d) d = y - IN_TOP;
-    if (IN_BOT - y < d) d = IN_BOT - y;
-    return (u8)(d <= 4);
-}
-void hl_out(void)
-{
-    s16 x = hl_bx, y = hl_by, d = 0, l, r;
-    if (!hl_bok || b_serve || !cfg.replays || cfg.demo) return;   /* (prioritaire sur le ralenti complet) */
-    l = cfg.doubles ? IN_DL : IN_SL; r = cfg.doubles ? IN_DR : IN_SR;   /* (ligne comprise) */
-    if (hl_bin) {
-        if (!near_in(x, y)) return;
-    } else {
-        if (x < l) d = l - x; else if (x > r) d = x - r;
-        if (y < IN_TOP) d += IN_TOP - y; else if (y > IN_BOT) d += y - IN_BOT;
-        if (d == 0 || d > 3) return;
-    }
-    hl_sok = 0;                         /* pas de gros plan */
-    hl_sbok = 1; hl_sbi = hl_bi; hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbf = hl_bf;
-    hl_quick = 1; rp_pending = 1;
-}
-#pragma static-locals(pop)
+/* hl_out, near_in, srv_near : en banque 29 depuis la 3.17 (palbank.c) */
 
 extern u8 recap_pend;
 void team_name(u8 t, char *out);   /* gamefix.c */
@@ -121,7 +87,7 @@ void score_recap(void)
 }
 
 
-u16 __fastcall__ near_in_f(u16 xy) { return near_in((u8)xy, (u8)(xy >> 8)); }
+
 
 /* trace de la balle des zooms (highlight.c) : l'empreinte exacte de
    la balle jugée, disque de 2 px du court ; voir le commentaire de

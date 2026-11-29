@@ -172,10 +172,15 @@ void palmares_build(void)
     u16 t;
     char *ln = deco_str;
     if (pal_page == 0) {
-        txt_at(3, 5, "MATCHS        SIMPLE DOUBLE");
-        txt_at(3, 6, "JOUES"); u16_at(15, 6, sv.played[0]); u16_at(22, 6, sv.played[1]);
-        txt_at(3, 7, "GAGNES"); u16_at(15, 7, sv.won[0]); u16_at(22, 7, sv.won[1]);
-        txt_at(3, 8, "PERDUS"); u16_at(15, 8, (u16)(sv.played[0] - sv.won[0])); u16_at(22, 8, (u16)(sv.played[1] - sv.won[1]));
+        /* (3.17) simple et double en lignes, colonnes alignées sur leurs
+           titres ; les totaux qui suivent (tous les matchs) ont leur titre :
+           ils ne se lisent plus comme la colonne DOUBLE */
+        txt_at(3, 5, "MATCHS  JOUES GAGNES PERDUS");
+        for (i = 0; i < 2; ++i) {
+            txt_at(3, (u8)(6 + i), i ? "DOUBLE" : "SIMPLE");
+            u16_at(11, (u8)(6 + i), sv.played[i]); u16_at(18, (u8)(6 + i), sv.won[i]); u16_at(25, (u8)(6 + i), (u16)(sv.played[i] - sv.won[i]));
+        }
+        txt_at(3, 8, "TOUS LES MATCHS :");
         txt_at(3, 9, "POINTS GAGNES"); u16_at(22, 9, sv.pts_w);
         txt_at(3, 10, "POINTS PERDUS"); u16_at(22, 10, sv.pts_l);
         txt_at(3, 11, "ACES"); u16_at(22, 11, sv.aces);

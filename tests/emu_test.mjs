@@ -1105,7 +1105,7 @@ console.log('Revanche et palmarès');
   const lit = (st) => runUntil(e, () => scr(e) === st && e.peek('ppu_mask') !== 0 && e.peek('fade_lvl') === 0, 120);
   e.tap('B'); lit(SS.MENU); e.tap('B'); lit(SS.TITLE);
   e.tap('DOWN'); e.tap('DOWN'); e.tap('A'); lit(SS.PALMARES); e.run(2);
-  check(scr(e) === SS.PALMARES && e.text(3, 6, 5) === 'JOUES', 'écran palmarès');
+  check(scr(e) === SS.PALMARES && e.text(3, 6, 6) === 'SIMPLE' && e.text(11, 5, 5) === 'JOUES', 'écran palmarès');
   e.tap('RIGHT'); e.run(8); e.tap('RIGHT'); e.run(8);
   check(e.text(3, 5, 12) === "RECORDS D'EN", "page des records d'entraînement");
 }
@@ -3924,6 +3924,47 @@ console.log('Version 3.16 : niveau CHAMPION, défis, rappel des touches');
   for (let k = 0; k < 3; k++) { e.tap('RIGHT'); e.run(30); }
   let t = ''; for (let y = 5; y < 21; y++) t += e.text(0, y, 32) + '|';
   check(e.peek('pal_page') === 3 && t.includes('DEFIS') && t.includes('BATTRE LE CHAMPION') && t.includes('10/12'), `palmarès : page DEFIS, 10 réussis sur 12 (« ${t.replace(/\0/g, ' ').replace(/ +/g, ' ').slice(0, 100)} »)`);
+}
+}
+if (sec('Version 3.17 : ralenti des services limites, palmarès, podium')) {
+console.log('Version 3.17 : ralenti des services limites, palmarès, podium');
+{
+  // service près d'une ligne du carré : le zoom rapide (x 2 puis x 4), comme
+  // les balles d'échange ; loin des lignes : rien (appel direct de hl_out)
+  const e = boot(); for (let i = 0; i < 30 && scr(e) !== SS.TITLE; i++) e.run(1);
+  const cpu = e.nes.cpu, c = e.addr('cfg');
+  const call = (fn, bank) => {
+    const st = cpu.toJSON(), b0 = cpu.mem[e.addr('cur_bank')];
+    e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, bank * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, bank * 2 + 1); cpu.mem[e.addr('cur_bank')] = bank;
+    const ret = 0xFFEF; cpu.push(ret >> 8); cpu.push(ret & 255); cpu.REG_ACC = 0; cpu.REG_PC = e.addr(fn) - 1;
+    for (let n = 0; n < 2e6 && cpu.REG_PC + 1 !== 0xFFF0; n++) cpu.emulate();
+    const mem = cpu.mem.slice(); cpu.fromJSON(st); cpu.mem.set(mem);
+    e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, b0 * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, b0 * 2 + 1); cpu.mem[e.addr('cur_bank')] = b0;
+  };
+  const tryServe = (x, y, inn, rep) => {
+    cpu.mem[c + 1] = 0; cpu.mem[c + CFG.REPLAYS] = rep; cpu.mem[c + 20] = 0;   // simple, ralenti, pas de démonstration
+    e.poke('hl_bok', 1); e.poke('b_serve', 1); e.poke('hl_bx', x); e.poke('hl_by', y); e.poke('hl_bin', inn);
+    e.poke('hl_quick', 0); e.poke('hl_sok', 1); e.poke('hl_sbok', 0);
+    call('hl_out', 29);
+    return e.peek('hl_quick') === 1 && e.peek('hl_sok') === 0 && e.peek('hl_sbok') === 1;
+  };
+  check(tryServe(100, 177, 1, 1) && tryServe(100, 177, 1, 2), 'service bon à 2 px de la ligne de service : zoom rapide (ralenti complet et simple)');
+  check(!tryServe(100, 150, 1, 1), 'service bon loin des lignes : pas de zoom rapide');
+  check(tryServe(100, 181, 0, 1) && tryServe(131, 160, 0, 1), 'service dehors de peu (ligne de service, ligne médiane) : zoom rapide');
+  check(!tryServe(100, 190, 0, 1), 'service nettement dehors : pas de zoom rapide');
+}
+{
+  // palmarès : simple et double en lignes, les totaux sous leur titre
+  const e = boot(); for (let i = 0; i < 30 && scr(e) !== SS.TITLE; i++) e.run(1);
+  e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(40);
+  const t = [5, 6, 7, 8].map(y => e.text(0, y, 32).replace(/\0/g, ' ').trim());
+  check(t[0].startsWith('MATCHS  JOUES GAGNES PERDUS') && t[1].startsWith('SIMPLE') && t[2].startsWith('DOUBLE') && t[3] === 'TOUS LES MATCHS :', `palmarès : tableau simple / double, totaux titrés (« ${t.join(' | ')} »)`);
+}
+{
+  // podium : textes du haut espacés (une rangée vide entre eux)
+  const { e } = playComp(0, {}, () => true);
+  const r = [2, 3, 4, 5, 6].map(y => e.text(0, y, 32).replace(/\0/g, ' ').trim());
+  check(r[0] !== '' && r[1] === '' && r[2] !== '' && r[3] === '' && r[4].startsWith('TROPHEES'), `podium : titre, VAINQUEUR, TROPHEES sur des rangées espacées (« ${r.join(' | ')} »)`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {

@@ -457,7 +457,7 @@ void hl_check(void)
     if (!hl_fresh(hl_sbf)) hl_sbok = 0;
 }
 extern u8 hit_jump;
-u16 __fastcall__ near_in_f(u16 xy);     /* extra2.c */
+u16 __fastcall__ near_in_f(u16 xy);     /* palbank.c, banque 29 (3.17) */
 /* fin de point : hl_w gagnant, hl_ptxt titre */
 void hl_select(void)
 {
@@ -1288,7 +1288,7 @@ void hl_tick(void)
         /* point visé : le rebond, à l'écran (projeté en perspective) ; texte */
         hl_rx = hl_sbx; hl_ry = hl_sby;
         if (persp) { proj2(hl_sbx, hl_sby); hl_rx = proj_x; hl_ry = proj_y; }   /* (réticule, sur l'image en perspective) */
-        zl = !hl_sbin ? "DEHORS !" : far_call(BANK_X2, (void *)near_in_f, (u16)(hl_sbx | (hl_sby << 8))) ? "BONNE !" : "";   /* (« BONNE ! » seulement près de la ligne) */
+        zl = !hl_sbin ? "DEHORS !" : far_call(BANK_PICK, (void *)near_in_f, (u16)(hl_sbx | (hl_sby << 8))) ? "BONNE !" : "";   /* (« BONNE ! » seulement près de la ligne) */
     }
     if (hl_mode == 1) closeup_tick(); else zoom_tick();
     if (!hl_mode) hl_t = 0;

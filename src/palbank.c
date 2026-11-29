@@ -185,3 +185,68 @@ void defis_build(void)
     txt_at(3, 20, "REUSSIS :"); txt_at(13, 20, b);
 }
 #pragma static-locals(pop)
+
+/* ---------------------------------------------------------------------- */
+/* (3.17) balles limites (déplacées de extra2.c, banque 30 pleine) */
+#include "game_int.h"
+#include "court.h"
+extern u8 hl_bx, hl_by, hl_bin, hl_bok, hl_sok, hl_sbok, hl_sbi, hl_sbx, hl_sby, hl_sbin, hl_bi, hl_quick, rp_pending;
+extern u16 hl_bf, hl_sbf;
+extern u8 b_serve;
+#pragma static-locals(push, off)
+/* balle dehors de peu : le point s'arrête sur une balle d'échange
+   tombée à 3 px de la ligne ou moins ; ralenti court (12 trames avant le
+   rebond, rp_start), sans gros plan, droit au zoom x 2 sur l'impact
+   (« DEHORS ! », 50 trames au lieu de 80), puis fin du ralenti. Appelé par
+   point_over (faute adverse). */
+/* balle bonne sur la ligne ou à 2 px à l'intérieur du point où elle la
+   touche encore : distance à la ligne la plus proche, 4 px au plus */
+static u8 near_in(s16 x, s16 y)
+{
+    s16 d, l = cfg.doubles ? IN_DL : IN_SL, r = cfg.doubles ? IN_DR : IN_SR;
+    d = x - l; if (r - x < d) d = r - x;
+    if (y - IN_TOP < d) d = y - IN_TOP;
+    if (IN_BOT - y < d) d = IN_BOT - y;
+    return (u8)(d <= 4);
+}
+/* (3.17) service : balle près d'une ligne du carré de service (ligne de
+   service, ligne médiane, ligne de côté du simple) ; bonne : à 4 px au plus
+   du bord ; dehors : à 3 px au plus (dans le mauvais carré : de la ligne
+   médiane). Le filet n'est pas une ligne. */
+static u8 srv_near(s16 x, s16 y)
+{
+    s16 d, top = y < NET_Y, l, r;
+    if (hl_bin) {
+        if (x < CENTER_X) { l = IN_SL; r = IN_CR; } else { l = IN_CL; r = IN_SR; }
+        d = x - l; if (r - x < d) d = r - x;
+        if (top) { if (y - IN_TSRV < d) d = y - IN_TSRV; }
+        else if (IN_BSRV - y < d) d = IN_BSRV - y;
+        return (u8)(d <= 4);
+    }
+    d = 0;
+    if (x < IN_SL) d = IN_SL - x; else if (x > IN_SR) d = x - IN_SR;
+    if (top) { if (y < IN_TSRV) d += IN_TSRV - y; }
+    else if (y > IN_BSRV) d += y - IN_BSRV;
+    if (d == 0) d = x < CENTER_X ? CENTER_X - x : x - CENTER_X;   /* (dans le carré voisin) */
+    return (u8)(d <= 3);
+}
+void hl_out(void)
+{
+    s16 x = hl_bx, y = hl_by, d = 0, l, r;
+    if (!hl_bok || !cfg.replays || cfg.demo) return;   /* (prioritaire sur le ralenti complet) */
+    if (b_serve) { if (!srv_near(x, y)) return; goto lim; }   /* (3.17 : services aussi, lignes du carré) */
+    l = cfg.doubles ? IN_DL : IN_SL; r = cfg.doubles ? IN_DR : IN_SR;   /* (ligne comprise) */
+    if (hl_bin) {
+        if (!near_in(x, y)) return;
+    } else {
+        if (x < l) d = l - x; else if (x > r) d = x - r;
+        if (y < IN_TOP) d += IN_TOP - y; else if (y > IN_BOT) d += y - IN_BOT;
+        if (d == 0 || d > 3) return;
+    }
+lim:
+    hl_sok = 0;                         /* pas de gros plan */
+    hl_sbok = 1; hl_sbi = hl_bi; hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbf = hl_bf;
+    hl_quick = 1; rp_pending = 1;
+}
+#pragma static-locals(pop)
+u16 __fastcall__ near_in_f(u16 xy) { return near_in((u8)xy, (u8)(xy >> 8)); }
