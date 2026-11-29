@@ -1056,8 +1056,9 @@ static void zoom_tick(void)
             oam_buf[ob + k * 4 + 3] = (u8)(zx + d - 8 + ((k & 1) << 3));
         }
     }
-    if (hl_c > 10) {
-        /* titre sur une partie unie du court, loin du point visé */
+    if (hl_c > (hl_quick ? Z4 + 6 : 10)) {
+        /* titre sur une partie unie du court, loin du point visé (3.18 : zoom
+           rapide, seulement sur l'image x 4) */
         u8 x = (u8)(128 - lbl_n * 4), ly = (u8)(zy > 120 ? 79 : 159);
         for (i = 0, k = 4; zl[i] && k < 12; ++i, x += 8) {
             if (zl[i] == ' ') continue;
@@ -1065,9 +1066,9 @@ static void zoom_tick(void)
             oam_buf[ob + k * 4 + 2] = 2; oam_buf[ob + k * 4 + 3] = x;
             ++k;
         }
-        if (hl_c > 24) far_call(BANK_PICK, (void *)zrow_dr_f, (u16)(hl_n + 20) | ((u16)ly << 8));   /* (3.18) « DE 23 CM », « TOUCHEE ! » */
+        if (hl_c > (hl_quick ? Z4 + 16 : 24)) far_call(BANK_PICK, (void *)zrow_dr_f, (u16)(hl_n + 20) | ((u16)ly << 8));   /* (3.18) « DE 23 CM », « TOUCHEE ! » */
     }
-    if (hl_c >= (hl_quick ? Z4 + 48 : 80)) {
+    if (hl_c >= (hl_quick ? Z4 + 72 : 80)) {   /* (3.18 : x 4 tenu plus longtemps, le temps de lire) */
         back_to_court();
         if (hl_quick) { hl_quick = 0; rp_done = 1; }   /* dehors de peu : le ralenti s'arrête là */
     }

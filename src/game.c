@@ -99,6 +99,11 @@ u8 srv_slot[2];                 /* double : quel partenaire sert pour l'équipe 
 #define ST_IDLE   0
 #define ST_CHARGE 1
 #define ST_SWING  2
+#pragma bss-name(push, "SAVETAIL")      /* (fin de zone : rien de sauvegardé ne bouge) */
+u8 srv_stp;                          /* (3.18) trames du pas dans le court après le service */
+#pragma bss-name(pop)
+#define SRV_STEP_T 20                  /* (3.18) pas après le service : 20 trames, */
+#define SRV_STEP_V 28                  /* 28/64 px par trame (8,75 px, 1,2 m) */
 #define ST_TOSS   3
 
 /* ---------------- balle ----------------------------------------------- */
@@ -527,6 +532,7 @@ static void place_for_serve(void)
     u8 ad = rules_ad_side();
     u8 left = (u8)((ss == 0) == (ad == 0));     /* carré visé à gauche ? */
     u8 i;
+    srv_stp = 0;
     bank_call(BANK_EXTRAS, ai_tactic);          /* tactique du CPU selon le score */
     plx[sp] = (left ? CENTER_X + 22 : CENTER_X - 22) * FP;
     far_call(BANK_X2, (void *)srv_pick_f, (u16)(sp | (left << 8)));   /* (2.97) place variée du serveur ordinateur (extra2.c) */
@@ -637,6 +643,7 @@ static void serve_hit(u8 p, u8 pad, u8 btn, u8 quality, u8 spread)
     ms = MS_RALLY;
     pl_state[p] = ST_SWING;
     pl_timer[p] = 12;
+    srv_stp = SRV_STEP_T;            /* (3.18) puis un pas dans le court */
     if (srv_canon) { sfx_canon(); set_msg("SERVICE CANON", "", 50); }
     else far_call(BANK_X2, (void *)hit_snd_f, (u16)((btn == PAD_B ? 1 : 3) | (8 << 8)));   /* service */
     ai_delay[t ^ 1] = ai_react[cfg.level[t ^ 1]];
@@ -1209,6 +1216,17 @@ u8 match_tick(void)
                (élan, vol, puis 3 trames au sol, raquette tendue) */
             if (dive_t[p] >= 30 && can_hit(p)) dive_hit(p);
             pl_moving[p] = 0;
+            continue;
+        }
+        if (srv_stp && p == hitter_p) {
+            /* (3.18) après le service : quelques pas vers le filet (environ
+               1,2 m), comme les joueurs qui entrent dans le court en
+               retombant ; ni IA ni manette pendant ce temps (la balle
+               s'éloigne), le geste du service se termine */
+            --srv_stp;
+            ply[p] += side_of(p & 1) ? SRV_STEP_V : -SRV_STEP_V;
+            if (pl_state[p] == ST_SWING && --pl_timer[p] == 0) pl_state[p] = ST_IDLE;
+            pl_moving[p] = 1; ++pl_walk[p];
             continue;
         }
         if (ctrl == CTRL_CPU) {

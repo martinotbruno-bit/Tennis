@@ -193,63 +193,30 @@ void defis_build(void)
 extern u8 hl_bx, hl_by, hl_bin, hl_bok, hl_sok, hl_sbok, hl_sbi, hl_sbx, hl_sby, hl_sbin, hl_bi, hl_quick, rp_pending;
 extern u16 hl_bf, hl_sbf, hl_bd, hl_sbd;
 extern u8 b_serve;
+/* balle limite : le point s'arrête, ralenti court (12 trames avant le
+   rebond, rp_start), sans gros plan, droit au zoom x 2 puis x 4 sur
+   l'impact, puis fin du ralenti. Appelé par point_over. (3.18 : selon la
+   distance exacte du rebond à la ligne, hl_bd, celle qui s'affiche ; avant,
+   au pixel près : 3 px dehors, 4 px dedans, et la ligne de fond, plus
+   épaisse, n'était pas toujours prise.) Échanges et services pareil :
+   dehors de 30 cm au plus ; bonne si elle touche la ligne ou tombe à
+   moins de 10 cm. */
+#define LIM_OUT 30
+#define LIM_IN  10
 #pragma static-locals(push, off)
-/* balle dehors de peu : le point s'arrête sur une balle d'échange
-   tombée à 3 px de la ligne ou moins ; ralenti court (12 trames avant le
-   rebond, rp_start), sans gros plan, droit au zoom x 2 sur l'impact
-   (« DEHORS ! », 50 trames au lieu de 80), puis fin du ralenti. Appelé par
-   point_over (faute adverse). */
-/* balle bonne sur la ligne ou à 2 px à l'intérieur du point où elle la
-   touche encore : distance à la ligne la plus proche, 4 px au plus */
-static u8 near_in(s16 x, s16 y)
-{
-    s16 d, l = cfg.doubles ? IN_DL : IN_SL, r = cfg.doubles ? IN_DR : IN_SR;
-    d = x - l; if (r - x < d) d = r - x;
-    if (y - IN_TOP < d) d = y - IN_TOP;
-    if (IN_BOT - y < d) d = IN_BOT - y;
-    return (u8)(d <= 4);
-}
-/* (3.17) service : balle près d'une ligne du carré de service (ligne de
-   service, ligne médiane, ligne de côté du simple) ; bonne : à 4 px au plus
-   du bord ; dehors : à 3 px au plus (dans le mauvais carré : de la ligne
-   médiane). Le filet n'est pas une ligne. */
-static u8 srv_near(s16 x, s16 y)
-{
-    s16 d, top = y < NET_Y, l, r;
-    if (hl_bin) {
-        if (x < CENTER_X) { l = IN_SL; r = IN_CR; } else { l = IN_CL; r = IN_SR; }
-        d = x - l; if (r - x < d) d = r - x;
-        if (top) { if (y - IN_TSRV < d) d = y - IN_TSRV; }
-        else if (IN_BSRV - y < d) d = IN_BSRV - y;
-        return (u8)(d <= 4);
-    }
-    d = 0;
-    if (x < IN_SL) d = IN_SL - x; else if (x > IN_SR) d = x - IN_SR;
-    if (top) { if (y < IN_TSRV) d += IN_TSRV - y; }
-    else if (y > IN_BSRV) d += y - IN_BSRV;
-    if (d == 0) d = x < CENTER_X ? CENTER_X - x : x - CENTER_X;   /* (dans le carré voisin) */
-    return (u8)(d <= 3);
-}
 void hl_out(void)
 {
-    s16 x = hl_bx, y = hl_by, d = 0, l, r;
+    u8 k = (u8)(hl_bd >> 14), mm = (u8)((hl_bd & 0x400) != 0);
+    u16 v = hl_bd & 0x3FF;
     if (!hl_bok || !cfg.replays || cfg.demo) return;   /* (prioritaire sur le ralenti complet) */
-    if (b_serve) { if (!srv_near(x, y)) return; goto lim; }   /* (3.17 : services aussi, lignes du carré) */
-    l = cfg.doubles ? IN_DL : IN_SL; r = cfg.doubles ? IN_DR : IN_SR;   /* (ligne comprise) */
-    if (hl_bin) {
-        if (!near_in(x, y)) return;
-    } else {
-        if (x < l) d = l - x; else if (x > r) d = x - r;
-        if (y < IN_TOP) d += IN_TOP - y; else if (y > IN_BOT) d += y - IN_BOT;
-        if (d == 0 || d > 3) return;
-    }
-lim:
+    if (k == 1) { if (!mm && v > LIM_OUT) return; }
+    else if (k == 3) { if (!mm && v >= LIM_IN) return; }
+    else if (k != 2) return;
     hl_sok = 0;                         /* pas de gros plan */
     hl_sbok = 1; hl_sbi = hl_bi; hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbf = hl_bf; hl_sbd = hl_bd;
     hl_quick = 1; rp_pending = 1;
 }
 #pragma static-locals(pop)
-u16 __fastcall__ near_in_f(u16 xy) { return near_in((u8)xy, (u8)(xy >> 8)); }
 
 /* (3.18) distance du rebond à la ligne, montrée au zoom x 2 et x 4.
    Position exacte (1/64 px, après bounce_fix) ; 1 px = 14,15 cm. La balle

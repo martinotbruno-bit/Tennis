@@ -3934,16 +3934,24 @@ console.log('Version 3.17 : ralenti des services limites, palmarès, podium');
   // les balles d'échange ; loin des lignes : rien (appel direct de hl_out)
   const e = boot(); for (let i = 0; i < 30 && scr(e) !== SS.TITLE; i++) e.run(1);
   const cpu = e.nes.cpu, c = e.addr('cfg');
-  const call = (fn, bank) => {
+  const call = (fn, bank, a = 0) => {
     const st = cpu.toJSON(), b0 = cpu.mem[e.addr('cur_bank')];
     e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, bank * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, bank * 2 + 1); cpu.mem[e.addr('cur_bank')] = bank;
-    const ret = 0xFFEF; cpu.push(ret >> 8); cpu.push(ret & 255); cpu.REG_ACC = 0; cpu.REG_PC = e.addr(fn) - 1;
+    const ret = 0xFFEF; cpu.push(ret >> 8); cpu.push(ret & 255); cpu.REG_ACC = a & 255; cpu.REG_X = a >> 8; cpu.REG_PC = e.addr(fn) - 1;
     for (let n = 0; n < 2e6 && cpu.REG_PC + 1 !== 0xFFF0; n++) cpu.emulate();
+    const ax = cpu.REG_ACC | (cpu.REG_X << 8);
     const mem = cpu.mem.slice(); cpu.fromJSON(st); cpu.mem.set(mem);
     e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, b0 * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, b0 * 2 + 1); cpu.mem[e.addr('cur_bank')] = b0;
+    return ax;
   };
+  // (3.18) le déclenchement suit la distance calculée au rebond (bdist_f) :
+  // balle au centre du pixel, service du bas vers le carré gauche
   const tryServe = (x, y, inn, rep) => {
     cpu.mem[c + 1] = 0; cpu.mem[c + CFG.REPLAYS] = rep; cpu.mem[c + 20] = 0;   // simple, ralenti, pas de démonstration
+    const X = x * 64 + 32, Y = y * 64 + 32;
+    e.poke('bx', X & 255); e.poke('bx', X >> 8, 1); e.poke('by', Y & 255); e.poke('by', Y >> 8, 1);
+    const bd = call('bdist_f', 29, 1 | 2 | (inn ? 4 : 0) | 8);
+    e.poke('hl_bd', bd & 255); e.poke('hl_bd', bd >> 8, 1);
     e.poke('hl_bok', 1); e.poke('b_serve', 1); e.poke('hl_bx', x); e.poke('hl_by', y); e.poke('hl_bin', inn);
     e.poke('hl_quick', 0); e.poke('hl_sok', 1); e.poke('hl_sbok', 0);
     call('hl_out', 29);
@@ -3953,6 +3961,8 @@ console.log('Version 3.17 : ralenti des services limites, palmarès, podium');
   check(!tryServe(100, 150, 1, 1), 'service bon loin des lignes : pas de zoom rapide');
   check(tryServe(100, 181, 0, 1) && tryServe(131, 160, 0, 1), 'service dehors de peu (ligne de service, ligne médiane) : zoom rapide');
   check(!tryServe(100, 190, 0, 1), 'service nettement dehors : pas de zoom rapide');
+  check(tryServe(100, 181, 0, 1) && !tryServe(100, 182, 0, 1), '(3.18) service dehors : zoom jusqu\'à 30 cm (21 cm : oui ; 35 cm : non)');
+  check(tryServe(100, 174, 1, 1) && !tryServe(100, 173, 1, 1), '(3.18) service bon sans toucher la ligne : zoom à moins de 10 cm (7 cm : oui ; 21 cm : non)');
 }
 {
   // palmarès : simple et double en lignes, les totaux sous leur titre
@@ -3983,34 +3993,41 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
 {
   // service : après la frappe, un pas dans le court (pose 26)
   const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
-  let step = 0, srv = 0, prev = [0, 0];
+  // (3.18b) et le serveur avance vraiment vers le filet (environ 8 px, 1,2 m)
+  let step = 0, srv = 0, prev = [0, 0], st0 = 0, y0 = 0, sp = 0, moved = 0; const dys = [];
   for (let f = 0; f < 6000 && app(e) === AS.MATCH; f++) {
     e.run(1);
     for (let p = 0; p < 2; p++) { const q = e.peek('pose_now', p) & 31; if (q === 10 && prev[p] !== 10) srv++; if (q === 26 && prev[p] !== 26) step++; prev[p] = q; }
+    const st = e.peek('srv_stp');
+    if (st && !st0) { sp = e.peek('hitter_p'); y0 = e.peekS16('ply', sp * 2); }
+    if (!st && st0) { const dy = Math.abs(e.peekS16('ply', sp * 2) - y0) / 64, towards = (e.peekS16('ply', sp * 2) - y0) * (y0 < 132 * 64 ? 1 : -1) > 0; dys.push(dy.toFixed(1)); if (towards && dy >= 7) moved++; }
+    st0 = st;
   }
-  check(srv >= 5 && step >= srv - 1, `service : pas de réception après la frappe (${step} pas pour ${srv} services)`);
+  check(srv >= 5 && step >= srv - 1 && moved >= dys.length - 1 && dys.length >= 5, `service : pas dans le court après la frappe (${step} poses de pas pour ${srv} services ; ${moved}/${dys.length} serveurs avancés vers le filet : ${dys.join(', ')} px)`);
 }
 {
   // (3.18) zoom x 2 / x 4 : distance à la ligne, seconde ligne du titre
   // (« DE 23 CM » ; « TOUCHEE ! » sous « LIGNE » ; « DE 12 CM » sous « DEDANS »)
   const e = boot(); startWith(e, { FMT: 2, REPLAY: 2 }); allCpu(e);
-  let z = 0, ok = 0, outs = 0, ins = 0, last = -1; const info = [];
+  let z = 0, ok = 0, outs = 0, ins = 0, last = -1, x2n = 0, x2txt = 0; const info = [];
   for (let f = 0; f < 60 * 60 * 12 && app(e) === AS.MATCH && z < 8; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
     e.run(1);
     const c = e.peek('hl_mode') === 2 && e.peek('hl_quick') ? e.peek('hl_c') : -1;
+    if (c === 20 && last !== c) { x2n++; for (let i = 44; i < 64; i++) if (i >= 44 && (i < 52 || i >= 56) && e.nes.cpu.mem[0x200 + i * 4] < 0xEF) { x2txt++; break; } }   /* (3.18b : x 2 sans texte) */
     if (c === 26 + 40 && last !== c) {
       const bd = e.peek16('hl_sbd'), k = bd >> 14, cm = bd & 1023, mm = bd & 1024, inn = e.peek('hl_sbin'), t0 = e.peek('hl_n') + 20;
       let vis = 0, ty = -1, tl = true;
       for (let i = 44; i < 52; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF) { vis++; ty = e.nes.cpu.mem[0x200 + i * 4]; if (e.nes.cpu.mem[0x201 + i * 4] < t0) tl = false; }
       const want = k === 2 ? 8 : 4 + String(cm).length;
-      const good = (inn ? k >= 2 : k === 1 && (cm & 1023) >= 1 && cm <= 60) && vis === want && tl && (ty === 89 || ty === 169);
+      const good = (inn ? k === 2 || (k === 3 && (mm || cm < 10)) : k === 1 && cm >= 1 && (mm || cm <= 30))   /* (3.18 : règles du déclenchement) */ && vis === want && tl && (ty === 89 || ty === 169);
       z++; if (good) ok++; if (inn) ins++; else outs++;
       info.push(`${inn ? 'bonne' : 'dehors'} ${k === 2 ? 'ligne' : cm + (mm ? ' mm' : ' cm')}`);
     }
     last = c;
   }
   check(z >= 4 && ok === z && outs > 0 && ins > 0, `zoom : distance à la ligne sous le titre (${ok}/${z} : ${info.join(', ')})`);
+  check(x2n >= 4 && x2txt === 0, `zoom rapide : texte seulement sur l'image x 4 (${x2txt} image(s) x 2 avec texte sur ${x2n})`);
   // calcul (palbank.c, bdist_f) : position exacte au 1/64 px, comparée au
   // jugement au pixel (game.c, srv_box) ; échanges et services, carrés
   // visés gauche et droit
