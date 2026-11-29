@@ -236,6 +236,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 10.98 | Niveau CHAMPION et défis (version 3.16) | Réglages : NIVEAU CPU propose CHAMPION, l'aide l'explique ; affiche VS : « EN JEU : A LIFTE, B COUPE » ; palmarès, page 4 : DEFIS, mis à jour après un match gagné | ☐ |
 | 10.99 | Ralenti, palmarès, podium (version 3.17) | Ace près de la ligne : zoom x 2 puis x 4 ; palmarès page 1 : tableau SIMPLE / DOUBLE, puis TOUS LES MATCHS ; podium : textes espacés, coupe brandie toutes les 2 s, feux d'artifice et flashs | ☐ |
 | 11.00 | Distance à la ligne, podium, service (version 3.18) | Balle dehors de peu : « DEHORS ! » puis « DE xx CM » (ou MM) sous le titre au zoom ; balle sur la ligne : « LIGNE / TOUCHEE ! » ; podium : poing serré à la médaille, bras levés avec la coupe ; après le service, un pas dans le court | ☐ |
+| 11.01 | Service, zoom rapide (version 3.18b) | Après le service, le joueur avance d'un pas dans le court ; zoom rapide : rien d'écrit en x 2, titre et distance en x 4 ; pas de zoom sur une balle dehors de plus de 30 cm | ☐ |
 
 ## 11. Ce qu'il faut renvoyer
 
