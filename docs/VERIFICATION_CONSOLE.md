@@ -230,6 +230,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 10.92 | Drapeaux (version 3.09) | Après un très long échange (ovation) : les drapeaux s'agitent sur le public, aucun ne dépasse sur la bande noire du bord gauche | ☐ |
 | 10.93 | Fluidité (version 3.10) | Terre battue, vue en perspective, long échange : déplacements et glissades fluides, glissades inchangées par rapport à la 3.09 | ☐ |
 | 10.94 | Revue complète (version 3.11) | Double : résultats aux noms des équipes ; changement de côté du 1er jeu : « - » pour le joueur qui n'a pas servi ; fin de match : « JEU, SET ET MATCH » lisible même avec un joueur devant ; affiche en format rapide : « RAPIDE 4 JEUX » entier ; réglages : flèches « < > » visibles sur MODE et SON | ☐ |
+| 10.95 | Fluidité (version 3.12) | Double en perspective sur terre battue : nettement moins de saccades qu'en 3.11 ; musiques des écrans, palettes de tous les lieux (jour, nuit, pluie) inchangées ; filet en perspective : après de nombreux contacts, toujours revenu au repos | ☐ |
 
 ## 11. Ce qu'il faut renvoyer
 

@@ -1,0 +1,88 @@
+/* Royal Martinot — palettes du court (3.12 : déplacées de la banque fixe,
+   pleine, dans la banque 22 ; relais pal_set_court, gfx.c) */
+#include "gfx.h"
+#include "game.h"
+#include "app.h"
+extern u8 pc_env;
+static const u8 surf_pal[NSURF + 1][4] = {
+    /* couleurs choisies pour se distinguer des 5 teintes de peau, des tenues
+       et des cheveux, de jour, de nuit et sous la pluie (tools/contrast.py) */
+    { 0x05, 0x26, 0x30, 0x0F },   /* terre battue : brique clair, abords lie-de-vin */
+    { 0x1A, 0x2A, 0x30, 0x0F },   /* gazon : vert clair, abords vert */
+    { 0x02, 0x12, 0x30, 0x0F },   /* dur : bleu, abords bleu nuit */
+    { 0x03, 0x13, 0x30, 0x0F },   /* moquette : violet, abords violet sombre */
+    { 0x38, 0x28, 0x16, 0x0F },   /* plage : sable jaune, abords de sable pâle (le bleu de la mer ne collait pas) */
+    { 0x12, 0x21, 0x30, 0x0F },   /* glace : bleu ciel, abords bleu */
+    { 0x14, 0x25, 0x30, 0x0F },   /* court Margaux : rose bonbon, abords prune */
+};
+/* palette 2 (bords du court) selon le lieu */
+/* couleur de la balle par court (vérifiée par tools/contrast.py) : jaune de
+   vraie balle de tennis ($28, la teinte NES la plus proche) partout où elle
+   se voit bien ; sur le sable jaune de la plage, couleur approchante la plus
+   lisible : vert-jaune vif ($2A) */
+static const u8 ball_col[NSURF + 1] = { 0x28, 0x28, 0x28, 0x28, 0x2A, 0x28, 0x28 };
+
+static const u8 env_pal[NENV][3] = {
+    { 0x37, 0x16, 0x0F },     /* stade : peau, gradins rouges, cheveux et rambarde noirs */
+    { 0x1A, 0x09, 0x07 },     /* club : haies, arbres, troncs */
+    { 0x00, 0x2A, 0x0F },     /* salle : murs, panneaux, projecteurs */
+    { 0x1A, 0x27, 0x07 },     /* club nudiste : herbe, peau, cheveux/chapeaux/serviettes */
+    { 0x35, 0x24, 0x30 },     /* court Margaux : rose pâle, coeurs, fleurs et étoiles */
+    { 0x10, 0x00, 0x16 },     /* château : pierre, joints, bannières et flammes */
+    { 0x19, 0x27, 0x07 },     /* parc (décor du club) : herbe, feuilles d'automne, troncs */
+};
+
+static u8 darken(u8 c)
+{
+    /* un cran plus sombre, sans jamais tomber au noir : le noir est la couleur
+       des cheveux et des raquettes, qui doivent rester visibles */
+    if (c == 0x0F || c == 0x30) return c;
+    return (c >= 0x10) ? (u8)(c - 0x10) : c;
+}
+
+u16 __fastcall__ pal_court_f(u16 sc)
+{
+    u8 s = (u8)sc, cond = (u8)(sc >> 8), env = pc_env;
+    /* court Margaux : toujours rose, quelle que soit la surface (qui garde
+       son rebond) */
+    const u8 *p = surf_pal[env == ENV_MARGAUX ? NSURF : s];
+    const u8 *e = env_pal[env];
+    u8 i;
+    pal_buf[0] = p[0]; pal_buf[1] = p[1]; pal_buf[2] = p[2]; pal_buf[3] = p[3];
+    pal_buf[4] = p[0]; pal_buf[5] = 0x0F; pal_buf[6] = 0x00; pal_buf[7] = 0x30;  /* score */
+    pal_buf[8] = p[0]; pal_buf[9] = e[0]; pal_buf[10] = e[1]; pal_buf[11] = e[2]; /* bords */
+    /* palette 3 du décor : chaise d'arbitre et spectateurs du club, de la
+       salle, du château et du parc ; peau beige $37 (le jaune $28 tirait sur
+       le vert, surtout avec certaines palettes d'émulateur) */
+    pal_buf[12] = p[0]; pal_buf[13] = 0x0F; pal_buf[14] = 0x37; pal_buf[15] = 0x30;
+    /* sprites : 0/1 joueurs (définis à part), 2 balle, 3 effets */
+    pal_buf[16 + 8] = p[0];
+    /* balle jaune pâle, sauf sur le sable jaune de la plage : blanche */
+    /* sprites, palette 2 : arbitre (peau beige $37 : le jaune pâle $38 tirait
+       sur le vert), ombres, poussière */
+    pal_buf[16 + 9] = 0x37; pal_buf[16 + 10] = 0x0F; pal_buf[16 + 11] = 0x30;
+    /* effets : 1 couleur de la balle (selon le court), 2 bleu (pluie,
+       sueur), 3 blanc (couture de la balle, étoiles) */
+    pal_buf[16 + 12] = p[0]; pal_buf[16 + 13] = ball_col[env == ENV_MARGAUX ? NSURF : s]; pal_buf[16 + 14] = 0x21; pal_buf[16 + 15] = 0x30;
+    if (env == ENV_MARGAUX) pal_buf[16 + 11] = 0x25;   /* robe rose de la princesse arbitre (et reflet de la balle, cœurs du décor : 2.80) */
+    if (env == ENV_NUDE) pal_buf[16 + 11] = 0x37;      /* club nudiste : l'arbitre aussi est nu (chemise couleur peau) */
+    if (cond == 2) {
+        /* pluie : ciel couvert, couleurs ternies */
+        pal_buf[0] = darken(pal_buf[0]);
+        for (i = 4; i < 16; i += 4) pal_buf[i] = pal_buf[0];
+        pal_buf[1] = darken(pal_buf[1]);
+        pal_buf[16 + 8] = pal_buf[16 + 12] = pal_buf[0];
+        pal_buf[16 + 14] = 0x31;   /* gouttes et éclaboussures bleu clair */
+    }
+    if (cond == 1) {
+        /* match de nuit : décors assombris (sans noir), court éclairé */
+        pal_buf[0] = darken(pal_buf[0]);
+        for (i = 4; i < 16; i += 4) pal_buf[i] = pal_buf[0];
+        pal_buf[10] = darken(pal_buf[10]); pal_buf[11] = darken(pal_buf[11]); pal_buf[9] = darken(pal_buf[9]);
+        if (env == ENV_CASTLE) pal_buf[10] = 0x0F;   /* joints noirs : la pierre ($00) garde son relief */
+        pal_buf[16 + 8] = pal_buf[16 + 12] = pal_buf[0];
+    }
+    pal_buf[16] = pal_buf[20] = pal_buf[0];
+    pal_dirty = 1;
+    return 0;
+}

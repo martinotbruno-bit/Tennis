@@ -385,3 +385,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.10** : affichage plus fluide, surtout sur terre battue en perspective (un tiers d'images sautées en moins) ; le jeu se comporte exactement comme avant.
 
 **Version 3.11** : revue complète du jeu. En double, l'écran des résultats nomme les équipes ; un joueur qui n'a pas encore servi a « - » en premières balles (et non 0 %) ; « JEU, SET ET MATCH » reste lisible quand un joueur passe devant ; l'affiche indique « RAPIDE 4 JEUX » en entier ; réglages : MODE « JOUEUR VS CPU », SON « SONS SEULS » ; le double est un peu plus fluide.
+
+**Version 3.12** : le jeu est nettement plus fluide en double (environ deux fois moins d'images sautées) et un peu plus en simple, sans rien changer à la façon de jouer de l'ordinateur ; le filet en perspective ne reste plus parfois dessiné « secoué » après un point.

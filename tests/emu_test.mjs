@@ -3471,17 +3471,23 @@ console.log('Version 2.98 : filet et salle en perspective');
   // tuiles ne laisse plus de tuile « secouée » jusqu'au contact suivant
   const e = boot(); startWith(e, { FMT: 3, VIEW: 1, ENV: 0, REPLAY: 0 }); allCpu(e); e.run(60);
   const vm = e.nes.ppu.vramMem, nt = (x, y) => vm[0x2000 + y * 32 + x];
-  const set = new Set(); for (let y = 14; y < 18; y++) for (let x = 6; x < 26; x++) set.add(nt(x, y));
-  const ref = {}; for (const t of set) ref[t] = vm.slice(t * 16, t * 16 + 16).join();
+  const all = new Set(); for (let y = 14; y < 18; y++) for (let x = 6; x < 26; x++) all.add(nt(x, y));
+  const ref = {}; for (const t of all) ref[t] = vm.slice(t * 16, t * 16 + 16).join();
+  /* (3.12) seulement les tuiles que le filet redessine (repérées en le
+     secouant une fois) : les petits spectateurs voisins, qui suivent la
+     balle du regard, changeaient aussi et faisaient échouer le test au gré
+     du déroulé du match */
+  const set = new Set(), rb = e.nes.rom.rom[16], pa = e.addr('persp_net') - 0x8000, pn = (rb[pa] | (rb[pa + 1] << 8)) - 0x8000;   /* (lieu 0 : stade ; banque 16) */
+  for (let k = 0; k < rb[pn]; k++) { const t = rb[pn + 1 + k * 33]; if (all.has(t)) set.add(t); }
   let seed = 7, run = 0, worst = 0;
-  for (let f = 0; f < 60 * 60 * 2 && app(e) === AS.MATCH; f++) {
+  for (let f = 0; f < 60 * 60 * 2 && app(e) === AS.MATCH && !e.peek('sc_over') && e.peek('ms') !== 4; f++) {   /* (3.12 : jusqu'à la fin du match ; la fête redessine aussi ces tuiles) */
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
     if (seed % 97 === 0) { e.poke('net_shake', 14); run = 0; }   /* (durée comptée depuis le dernier contact) */
     e.run(1);
     const d = [...set].some(t => vm.slice(t * 16, t * 16 + 16).join() !== ref[t]);
     run = d ? run + 1 : 0; worst = Math.max(worst, run);
   }
-  check(worst > 0 && worst <= 40, `filet en perspective : tuiles secouées revenues au repos en ${worst} trames au plus`);
+  check(set.size >= 4 && worst > 0 && worst <= 40, `filet en perspective : ${set.size} tuiles du filet, revenues au repos en ${worst} trames au plus`);
 }
 {
   // (3.04) salle en perspective : tribune pleine jusqu'à la rambarde, comme
@@ -3789,6 +3795,26 @@ console.log('Version 3.11 : revue complète');
   });
   const ok0 = e.peek('st_first_tot', 0) === 0 || e.peek('st_first_tot', 1) === 0;
   check(seen && (!ok0 || seen.includes('-')) && !/ 0\x25| 0%/.test(seen), `changement de côté : premières balles sans « 0% » pour qui n'a pas servi (« ${seen.trim()} »)`);
+}
+}
+if (sec('Version 3.12 : fluidité du double')) {
+console.log('Version 3.12 : fluidité du double');
+{
+  // double en perspective : calculs chauds en assembleur (trajectoire,
+  // portée de frappe, hasard, bornes), appels entre banques allégés ;
+  // images rattrapées pendant l'échange (réglages par défaut : terre battue,
+  // glissades) : 26 % en 3.11, 18 % en 3.12
+  const g = boot(); toMenu(g); setOpts(g, { MODE: MODE.P2, TYPE: 1, VIEW: 1, FMT: 3, REPLAY: 0 }); g.tap('START');
+  runUntil(g, () => scr(g) === SS.PRESENT, 120); g.run(40); g.tap('A');
+  runUntil(g, () => app(g) === AS.MATCH, 300); allCpu(g);
+  const wf = g.addr('wait_frame'), cpu = g.nes.cpu;
+  let late = 0, rf = 0;
+  for (let f = 0; f < 6000 && app(g) === AS.MATCH; f++) {
+    g.run(1);
+    if (g.peek('ms') !== 2) continue;
+    rf++; const pc = cpu.REG_PC + 1; if (pc < wf || pc > wf + 16) late++;
+  }
+  check(g.peek('npl') === 4 && rf > 2000 && late * 100 <= rf * 22, `double en perspective : ${late} image(s) rattrapée(s) sur ${rf} pendant l'échange (22 % au plus)`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {

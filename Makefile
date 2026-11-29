@@ -18,7 +18,7 @@ BANK6 = assets_nude assets_gm2 assets_tz6 assets_nz6
 BANK7 = intro teaser assets_tz7 assets_nz7
 BANK8 = podium menuart assets_menu8
 BANK9 = credits assets_tz9 assets_nz9
-BANK10 = music_data assets_tz10 assets_vs assets_nz10
+BANK10 = music_data musbank assets_tz10 assets_vs assets_nz10
 BANK11 = assets_persp assets_nz11
 BANK12 = assets_courts12 assets_tz12 assets_menu12 assets_nz12
 BANK13 = assets_swap shots cer assets_menu
@@ -30,7 +30,7 @@ BANK18 = rules assets_tz18 assets_nz18
 BANK19 = career assets_nz19
 BANK20 = fly assets_tz20 train
 BANK21 = assets_tz21 assets_nz21
-BANK22 = sunset mdraw assets_sun
+BANK22 = sunset mdraw palbank assets_sun
 BANK23 = assets_sun23 assets_nz23
 BANK24 = assets_sun24 assets_nz24
 BANK25 = assets_sun25 assets_nz25
@@ -40,7 +40,7 @@ BANK28 = assets_tz28 assets_nz28
 BANK29 = pick assets_port play2
 BANK30 = extra2
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC)))
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o
 
 all: $(ROM)
 
@@ -117,6 +117,8 @@ $(BUILD)/poses.o: src/poses.s | $(BUILD)
 $(BUILD)/slip.o: src/slip.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/slip.s
 
+$(BUILD)/fastmath.o: src/fastmath.s | $(BUILD)
+	$(CA65) -t nes -g -o $@ src/fastmath.s
 $(BUILD)/fastmove.o: src/fastmove.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/fastmove.s
 

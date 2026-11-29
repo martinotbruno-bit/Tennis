@@ -22,7 +22,7 @@
 
 .export _slip_tick, _sl_ox, _sl_oy
 .import _plx, _ply, _ms, _cfg, _npl, _slide_t
-.importzp _frame_cnt, tmp3
+.importzp _ai_tick, tmp3
 chg = tmp3                  ; (3.10) position modifiée par la surface (temporaire du C : libre ici)
 
 CFG_CTRL = 2
@@ -99,9 +99,9 @@ _slip_tick:
     lda _cfg+CFG_CTRL,x
     cmp #CTRL_CPU
     bne @single
-    lda _frame_cnt
-    eor pi
-    and #1
+    lda _ai_tick            ; (3.12 : compteur de la logique, comme l'IA ; frame_cnt,
+    eor pi                  ; celui des images affichées, se décalait d'elle quand une
+    and #1                  ; image sautait)
     beq :+
     jmp @next               ; trame de repos : rien ne bouge
 :   inc dbl

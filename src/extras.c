@@ -62,7 +62,12 @@ void hud_update(void)
 {
     static char line[6];
     u8 t, x;
-    vbuf_reset();
+    /* (3.12) la file des écritures du VBlank n'est plus vidée : après une
+       image sautée, elle contient celles de la trame de rattrapage (filet en
+       perspective, public, décor), qui étaient perdues (tuiles du filet
+       restées « secouées »). Le panneau, mis à jour en premier dans la
+       trame, attend simplement la suivante (hud_dirty reste à 1). */
+    if (vram_len) return;
     if (!paused && pause_cur == 4) {                /* (2.98) reprise : lignes de la pause effacées d'abord (tampon du VBlank limité), le HUD normal à la trame suivante */
         vbuf_text(7, 1, "", 18); vbuf_text(7, 2, "", 18); vbuf_text(7, 3, "", 18);
         pause_cur = 0;

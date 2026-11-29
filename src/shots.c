@@ -213,6 +213,8 @@ void shot_select(void)
 extern u8 dive_t[4], dive_f[4], pl_state[4], pl_moving[4];
 #pragma static-locals(off)          /* RAM interne pleine : variables sur la pile */
 extern u8 srv_canon, dive_canon;
+extern u8 ai_tick;
+#pragma zpsym("ai_tick")
 void dive_try(void)
 {
     static const u8 ai_spd[3] = { 74, 86, 110 };     /* comme ai_speed (game.c) */
@@ -228,7 +230,7 @@ void dive_try(void)
     sh_short = 0;
     if (ms != MS_RALLY || !b_live || hitter == (u8)(p & 1) || bounces > 1 || dive_t[p] || pl_jump[p]) return;
     if ((b_serve && bounces == 0) || bz > 36 * FP) return;
-    if (sh_pad == 0xFF && ((frame_cnt ^ p) & (npl == 4 ? 3 : 1))) return;   /* ordinateur : une trame sur deux (sur quatre en double) */
+    if (sh_pad == 0xFF && ((ai_tick ^ p) & (npl == 4 ? 3 : 1))) return;   /* ordinateur : une trame sur deux (sur quatre en double) ; (3.12) trames de la logique (ai_tick) et non affichées : une image sautée changeait la décision */
     cn = (u8)(srv_canon && b_serve);    /* retour d'un service canon */
     x = bx; y = by; py = ply[p];
     /* balle encore loin en profondeur (plus de 13 trames à 4 px) : rien à

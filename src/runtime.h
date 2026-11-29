@@ -71,8 +71,20 @@ void spr_meta(void);
 extern u8 cur_bank;
 #pragma zpsym("cur_bank")
 void __fastcall__ set_bank(u8 bank);
-void __fastcall__ bank_call(u8 bank, void (*fn)(void));
+void __fastcall__ bank_call(u8 bank, void (*fn)(void));   /* (crt0.s : pour l'assembleur) */
 u16 __fastcall__ far_call(u8 bank, void *fn, u16 arg);
+/* (3.12) depuis le C : banque et fonction par la page zéro (fastmath.s),
+   sans passer par la pile du C. L'argument de far_call est évalué après :
+   il ne doit pas lui-même appeler bank_call ou far_call. */
+extern u8 bc_bank, fc_bank;
+extern void *fc_fn;
+#pragma zpsym("bc_bank")
+#pragma zpsym("fc_bank")
+#pragma zpsym("fc_fn")
+void __fastcall__ bank_call1(void (*fn)(void));
+u16 __fastcall__ far_call1(u16 arg);
+#define bank_call(b, f) (bc_bank = (u8)(b), bank_call1(f))
+#define far_call(b, f, a) (fc_bank = (u8)(b), fc_fn = (void *)(f), far_call1((u16)(a)))
 void spr_end(void);
 void wait_frame(void);
 void pad_poll(void);

@@ -642,26 +642,10 @@ static void serve_hit(u8 p, u8 pad, u8 btn, u8 quality, u8 spread)
 /* déplacement vers (tx, ty) : en assembleur, banque fixe (src/fastmove.s) */
 void move_toward(u8 p, s16 tx, s16 ty, u8 speed);
 
-static void clamp_player(u8 p)
-{
-    s16 ymin, ymax;
-    if (side_of(p) == 0) { ymin = (NET_Y + 10) * FP; ymax = 228 * FP; }
-    else { ymin = 30 * FP; ymax = (NET_Y - 6) * FP; }
-    if (ms == MS_SERVE && p == server_p()) {
-        /* le serveur reste derrière sa ligne de fond */
-        if (side_of(p) == 0) ymin = (BOT_BASE + 6) * FP; else ymax = (TOP_BASE - 1) * FP;
-    }
-    /* x limité à 48..208 : les sprites n'empiètent pas sur les panneaux de score */
-    /* (3.10 : une seule indexation par axe, au lieu de quatre ; appelée
-       plusieurs fois par trame et par joueur) */
-    {
-        register s16 *q = &plx[p];
-        s16 v = *q;
-        if (v < 48 * FP) *q = 48 * FP; else if (v > 208 * FP) *q = 208 * FP;
-        q = &ply[p]; v = *q;
-        if (v < ymin) *q = ymin; else if (v > ymax) *q = ymax;
-    }
-}
+/* clamp_player : bornes du joueur (x de 48 à 208 px, y de son côté du
+   filet, serveur derrière sa ligne de fond pendant la mise en place) ; en
+   assembleur depuis la 3.12 (fastmath.s) */
+void __fastcall__ clamp_player(u8 p);
 
 /* ====================================================================== */
 /* Plongeon : une balle qui arrive trop loin sur le côté     */

@@ -1,0 +1,908 @@
+; Royal Martinot — calculs chauds du moteur en assembleur (banque fixe), 3.12.
+; Résultats identiques au bit près aux versions en C qu'ils remplacent
+; (gamefix.c), vérifiés en appelant les deux versions sur des milliers
+; d'entrées tirées au hasard :
+;   - launch : trajectoire d'une frappe (≈ 5 200 cycles en C) ;
+;   - rnd_spread : écart aléatoire (le C faisait un modulo sur 16 bits).
+; Les divisions et multiplications génériques du C sont remplacées par des
+; routines à la taille exacte des opérandes (16/8, 8x8, 16x8).
+
+.export _launch, _rnd_spread, rnd_tl, rnd_th, _can_hit, _bank_call1, _far_call1, _iabs, _clamp_player
+.exportzp _bc_bank, _fc_bank, _fc_fn
+.import _set_bank
+.importzp _cur_bank
+.import _bx, _by, _bz, _bvx, _bvy, _bvz, _bgrav, _bounces, _b_live, _b_netcord
+.import _land_x, _land_y, _rand8
+.import _ms, _hitter, _b_serve, _sc_swap, _plx, _ply, _cfg, _sc_server, _srv_slot
+.importzp sp, ptr1, ptr2, ptr3, ptr4, tmp1, tmp2, tmp3, tmp4, sreg
+
+NET_Y = 132
+ZN_MIN = 160            ; ((NET_H + 3) * FP) >> 2
+
+; temporaires (page zéro du C, libres pendant ces routines : pas d'appel au C)
+TX    = ptr1            ; cible x (16 bits)
+TY    = ptr2            ; cible y
+NUM   = ptr3            ; dividende / produit
+DIV   = ptr4            ; diviseur 16 bits / facteur
+T     = tmp1            ; durée (trames)
+GRAV  = tmp2
+FRAC  = sreg            ; fraction du trajet au filet (16 bits)
+TRIES = tmp3
+TN    = tmp4
+
+.segment "ZEROPAGE"
+q16:  .res 2            ; quotient
+m16:  .res 2            ; multiplicande
+p16:  .res 2            ; produit
+zn:   .res 2
+neg:  .res 1
+p1v:  .res 2            ; premier terme de la hauteur au filet
+_bc_bank: .res 1        ; banque de bank_call (macro, runtime.h)
+_fc_bank: .res 1        ; banque de far_call
+_fc_fn:   .res 2        ; fonction appelée (bank_call, far_call)
+fc_arg:   .res 2        ; argument puis résultat de far_call
+
+.segment "CODE"
+
+; ---------------------------------------------------------------------------
+; void __fastcall__ launch(s16 tx, s16 ty, u8 T, u8 grav)
+; pile du C : (sp) T, (sp+1) ty, (sp+3) tx ; A = grav
+_launch:
+    sta GRAV
+    ldy #0
+    lda (sp),y
+    sta T
+    iny
+    lda (sp),y
+    sta TY
+    iny
+    lda (sp),y
+    sta TY+1
+    iny
+    lda (sp),y
+    sta TX
+    iny
+    lda (sp),y
+    sta TX+1
+    ; (5 octets d'arguments retirés de la pile du C)
+    lda sp
+    clc
+    adc #5
+    sta sp
+    bcc :+
+    inc sp+1
+:
+    ; frac = 0 ; m16 = PX(by) = by >> 6 (arithmétique)
+    lda #0
+    sta FRAC
+    sta FRAC+1
+    lda _by
+    sta m16
+    lda _by+1
+    sta m16+1
+    ldx #6
+@px:
+    lda m16+1
+    cmp #$80
+    ror m16+1
+    ror m16
+    dex
+    bne @px
+    ; n (NUM) = NET_Y - PX(by)
+    sec
+    lda #<NET_Y
+    sbc m16
+    sta NUM
+    lda #>NET_Y
+    sbc m16+1
+    sta NUM+1
+    ; d (DIV) = ty - PX(by)
+    sec
+    lda TY
+    sbc m16
+    sta DIV
+    lda TY+1
+    sbc m16+1
+    sta DIV+1
+    ; (n < 0) == (d < 0) && d != 0
+    lda NUM+1
+    eor DIV+1
+    bmi @nofrac
+    lda DIV
+    ora DIV+1
+    beq @nofrac
+    lda NUM+1
+    bpl @pos
+    ; n = -n ; d = -d
+    sec
+    lda #0
+    sbc NUM
+    sta NUM
+    lda #0
+    sbc NUM+1
+    sta NUM+1
+    sec
+    lda #0
+    sbc DIV
+    sta DIV
+    lda #0
+    sbc DIV+1
+    sta DIV+1
+@pos:
+    ; frac = ((u16)n << 8) / (u16)d
+    lda NUM
+    sta NUM+1
+    lda #0
+    sta NUM
+    jsr udiv16          ; q16 = NUM / DIV
+    lda q16
+    sta FRAC
+    lda q16+1
+    sta FRAC+1
+@nofrac:
+    ; p1 = (((u16)bz >> 4) * (256 - frac)) >> 6 : ne dépend pas de T,
+    ; calculé une fois avant la boucle (frac de 1 à 255 ; sinon inutile)
+    lda FRAC+1
+    bne @nop1
+    lda FRAC
+    beq @nop1
+    lda _bz
+    sta m16
+    lda _bz+1
+    lsr a
+    ror m16
+    lsr a
+    ror m16
+    lsr a
+    ror m16
+    lsr a
+    ror m16
+    sta m16+1
+    sec
+    lda #0
+    sbc FRAC
+    tax
+    jsr mul16x8
+    ldx #6
+@sh6:
+    lsr p16+1
+    ror p16
+    dex
+    bne @sh6
+    lda p16
+    sta p1v
+    lda p16+1
+    sta p1v+1
+@nop1:
+    ; boucle : tries < 5 && frac && frac < 256
+    lda #0
+    sta TRIES
+@loop:
+    lda TRIES
+    cmp #5
+    bcc :+
+    jmp @done
+:   lda FRAC+1
+    beq :+
+    jmp @done           ; frac >= 256
+:   lda FRAC
+    bne :+
+    jmp @done           ; frac == 0
+:
+    ; tn = (frac * T) >> 8
+    lda FRAC
+    ldx T
+    jsr mul8            ; p16 = A * X
+    lda p16+1
+    sta TN
+    lda p1v
+    sta zn
+    lda p1v+1
+    sta zn+1
+    ; p2 = (((u16)grav * tn) >> 3) * (u16)(T - tn)
+    lda GRAV
+    ldx TN
+    jsr mul8
+    ldx #3
+@sh3:
+    lsr p16+1
+    ror p16
+    dex
+    bne @sh3
+    lda p16
+    sta m16
+    lda p16+1
+    sta m16+1
+    sec
+    lda T
+    sbc TN
+    tax
+    jsr mul16x8
+    ; zn = p1 + p2
+    clc
+    lda zn
+    adc p16
+    sta zn
+    lda zn+1
+    adc p16+1
+    sta zn+1
+    ; zn >= ZN_MIN (signé) : fin
+    lda zn
+    cmp #<ZN_MIN
+    lda zn+1
+    sbc #>ZN_MIN
+    bvc :+
+    eor #$80
+:   bpl @done
+    ; T = (u8)(T + (T >> 3) + 3)
+    lda T
+    lsr a
+    lsr a
+    lsr a
+    sec                 ; (+ 1, puis + 2)
+    adc T
+    clc
+    adc #2
+    sta T
+    inc TRIES
+    jmp @loop
+@done:
+    ; bvz = (s16)(((u16)grav * T) >> 1) - bz / T
+    lda _bz
+    sta NUM
+    lda _bz+1
+    sta NUM+1
+    jsr sdiv8           ; q16 = NUM / T (signé, vers zéro)
+    lda GRAV
+    ldx T
+    jsr mul8
+    lsr p16+1
+    ror p16
+    sec
+    lda p16
+    sbc q16
+    sta _bvz
+    lda p16+1
+    sbc q16+1
+    sta _bvz+1
+    ; bvx = (tx * 64 - bx) / T
+    lda TX
+    sta NUM
+    lda TX+1
+    sta NUM+1
+    jsr shl6
+    sec
+    lda NUM
+    sbc _bx
+    sta NUM
+    lda NUM+1
+    sbc _bx+1
+    sta NUM+1
+    jsr sdiv8
+    lda q16
+    sta _bvx
+    lda q16+1
+    sta _bvx+1
+    ; bvy = (ty * 64 - by) / T
+    lda TY
+    sta NUM
+    lda TY+1
+    sta NUM+1
+    jsr shl6
+    sec
+    lda NUM
+    sbc _by
+    sta NUM
+    lda NUM+1
+    sbc _by+1
+    sta NUM+1
+    jsr sdiv8
+    lda q16
+    sta _bvy
+    lda q16+1
+    sta _bvy+1
+    ; état de la balle
+    lda GRAV
+    sta _bgrav
+    lda TX
+    sta _land_x
+    lda TX+1
+    sta _land_x+1
+    lda TY
+    sta _land_y
+    lda TY+1
+    sta _land_y+1
+    lda #0
+    sta _bounces
+    sta _b_netcord
+    lda #1
+    sta _b_live
+    rts
+
+; NUM <<= 6
+shl6:
+    ldx #6
+:   asl NUM
+    rol NUM+1
+    dex
+    bne :-
+    rts
+
+; p16 = A * X (8 x 8 -> 16)
+mul8:
+    sta m16
+    lda #0
+    sta m16+1
+; p16 = m16 * X (16 x 8 -> 16 bits bas) ; s'arrête dès que le
+; multiplicateur n'a plus de bit à 1
+mul16x8:
+    lda #0
+    sta p16
+    sta p16+1
+    txa
+    beq @z
+@m:
+    lsr a
+    tax
+    bcc :+
+    clc
+    lda p16
+    adc m16
+    sta p16
+    lda p16+1
+    adc m16+1
+    sta p16+1
+:   asl m16
+    rol m16+1
+    txa
+    bne @m
+@z:
+    rts
+
+; q16 = NUM / DIV (16 / 16 non signés), DIV non nul
+udiv16:
+    lda #0
+    sta p16             ; reste
+    sta p16+1
+    ldx #16
+@d:
+    asl NUM
+    rol NUM+1
+    rol p16
+    rol p16+1
+    sec
+    lda p16
+    sbc DIV
+    tay
+    lda p16+1
+    sbc DIV+1
+    bcc :+
+    sta p16+1
+    sty p16
+    inc NUM             ; (bit du quotient)
+:   dex
+    bne @d
+    lda NUM
+    sta q16
+    lda NUM+1
+    sta q16+1
+    rts
+
+; q16 = NUM / T (NUM signé 16 bits, T de 1 à 255), troncature vers zéro
+sdiv8:
+    lda NUM+1
+    sta neg
+    bpl :+
+    sec
+    lda #0
+    sbc NUM
+    sta NUM
+    lda #0
+    sbc NUM+1
+    sta NUM+1
+:   lda NUM+1           ; octet haut plus petit que T : quotient haut nul,
+    cmp T               ; 8 tours seulement, le reste part de l'octet haut
+    bcs @full
+    ldx NUM             ; (octet bas en haut, octet bas à zéro : ses bits
+    stx NUM+1           ; passent dans le reste ; le quotient se forme
+    ldx #0              ; dans l'octet bas, l'octet haut finit à zéro)
+    stx NUM
+    ldx #8
+    bne @d
+@full:
+    lda #0              ; reste (9 bits : retenue)
+    ldx #16
+@d:
+    asl NUM
+    rol NUM+1
+    rol a
+    bcs @sub            ; reste >= 256 : toujours >= T
+    cmp T
+    bcc @no
+@sub:
+    sbc T
+    inc NUM
+@no:
+    dex
+    bne @d
+    lda neg
+    bpl @p
+    sec
+    lda #0
+    sbc NUM
+    sta q16
+    lda #0
+    sbc NUM+1
+    sta q16+1
+    rts
+@p:
+    lda NUM
+    sta q16
+    lda NUM+1
+    sta q16+1
+    rts
+
+; ---------------------------------------------------------------------------
+; s8 __fastcall__ rnd_spread(u8 spread) : rand8() % (2 spread + 1) - spread
+; (0 si spread = 0) ; X = extension du signe, comme le C
+_rnd_spread:
+    cmp #0
+    bne :+
+    tax
+    rts
+:   sta tmp3            ; spread
+    asl a
+    clc
+    adc #1              ; k = (u8)(2 spread + 1)
+    sta tmp4
+    jsr _rand8          ; (A ; tmp3 et tmp4 ne sont pas touchés par rand8)
+    ; A % k (8 bits)
+    ldx #8
+    sta tmp2
+    lda #0
+@d:
+    asl tmp2
+    rol a
+    bcs @s
+    cmp tmp4
+    bcc @n
+@s:
+    sbc tmp4
+@n:
+    dex
+    bne @d
+    ; (s16)(reste) - spread, puis octet bas et signe
+    sec
+    sbc tmp3
+    ldx #0
+    cmp #$80
+    bcc :+
+    dex
+:   rts
+
+
+; ---------------------------------------------------------------------------
+; u8 __fastcall__ can_hit(u8 p) : le joueur p peut-il frapper la balle ?
+; (même logique que l'ancienne version en C, gamefix.c ; positions en
+; pixels : PX(v) = v >> 6, décalage arithmétique)
+MS_RALLY = 2
+CTRL_CPU = 2
+CFG_CTRL = 2
+CFG_LEVEL = 10
+CP    = tmp1            ; joueur
+CP2   = tmp2            ; joueur x 2
+PXL   = ptr1            ; résultat de px (16 bits)
+PXB   = ptr2            ; PX(by)
+
+; PXL = (s16)(A:X) >> 6  (A octet bas, X octet haut)
+px6:
+    sta PXL
+    stx PXL+1
+    txa
+    asl a               ; (retenue : signe)
+    lda #0
+    adc #$FF            ; signe : $00 si positif, $FF si négatif
+    eor #$FF
+    sta tmp3
+    ; (S:haut:bas) << 2, puis (S:haut) = résultat
+    asl PXL
+    rol PXL+1
+    rol tmp3
+    asl PXL
+    rol PXL+1
+    rol tmp3
+    lda PXL+1
+    sta PXL
+    lda tmp3
+    sta PXL+1
+    rts
+
+_can_hit:
+    sta CP
+    asl a
+    sta CP2
+    ; ms == MS_RALLY && b_live && hitter != t
+    lda _ms
+    cmp #MS_RALLY
+    bne @na
+    lda _b_live
+    beq @na
+    lda CP
+    and #1
+    cmp _hitter
+    beq @na
+    ; bounces <= 1
+    lda _bounces
+    cmp #2
+    bcs @na
+    ; camp de la balle : (PX(by) < NET_Y) == (t ^ sc_swap)
+    lda _by
+    ldx _by+1
+    jsr px6
+    lda PXL
+    sta PXB
+    lda PXL+1
+    sta PXB+1
+    lda PXB
+    cmp #<NET_Y
+    lda PXB+1
+    sbc #>NET_Y
+    bvc :+
+    eor #$80
+:   asl a               ; retenue : 1 si PX(by) < NET_Y
+    lda #0
+    rol a
+    sta tmp4
+    lda CP
+    and #1
+    eor _sc_swap
+    cmp tmp4
+    bne @na
+    ; service : seulement après le rebond
+    lda _b_serve
+    beq :+
+    lda _bounces
+    beq @na
+:
+    ; dy = PX(by) - PX(ply[p]) dans [-15, 10]
+    ldy CP2
+    lda _ply,y
+    ldx _ply+1,y
+    jsr px6
+    sec
+    lda PXB
+    sbc PXL
+    tax
+    lda PXB+1
+    sbc PXL+1
+    ; (A:X) = dy
+    bmi @dyneg
+    bne @na             ; >= 256
+    cpx #11
+    bcs @na
+    bcc @dx
+@dyneg:
+    cmp #$FF
+    bne @na
+    cpx #<(-15)
+    bcs @dx
+@na:
+    lda #0
+    tax
+    rts
+@dx:
+    ; dx = PX(bx) - PX(plx[p]) dans [-22, 22]
+    ldy CP2
+    lda _plx,y
+    ldx _plx+1,y
+    jsr px6
+    lda PXL
+    sta PXB             ; (PXB : PX(plx[p]))
+    lda PXL+1
+    sta PXB+1
+    lda _bx
+    ldx _bx+1
+    jsr px6
+    sec
+    lda PXL
+    sbc PXB
+    tax
+    lda PXL+1
+    sbc PXB+1
+    bmi @dxneg
+    bne @nb
+    cpx #23
+    bcs @nb
+    bcc @z
+@dxneg:
+    cmp #$FF
+    bne @nb
+    cpx #<(-22)
+    bcs @z
+@nb:
+    lda #0
+    tax
+    rts
+@z:
+    ; balle haute : bz > 40 x 64
+    lda #<(40 * 64)
+    cmp _bz
+    lda #>(40 * 64)
+    sbc _bz+1
+    bvc :+
+    eor #$80
+:   bpl @yes            ; 2560 - bz >= 0 : bz <= 2560
+    ; bz > 62 x 64 : trop haute
+    lda #<(62 * 64)
+    cmp _bz
+    lda #>(62 * 64)
+    sbc _bz+1
+    bvc :+
+    eor #$80
+:   bmi @no
+    lda _bounces
+    bne @yes
+    ; avant le rebond (smash sauté) : |PX(ply[p]) - NET_Y| <= 70
+    ldy CP2
+    lda _ply,y
+    ldx _ply+1,y
+    jsr px6
+    sec
+    lda PXL
+    sbc #<NET_Y
+    tax
+    lda PXL+1
+    sbc #>NET_Y
+    bpl :+
+    ; négatif : on prend l'opposé
+    sta tmp3
+    txa
+    eor #$FF
+    clc
+    adc #1
+    tax
+    lda tmp3
+    eor #$FF
+    adc #0
+:   bne @no             ; >= 256
+    cpx #71
+    bcs @no
+    ; ordinateur : seulement au niveau expert
+    ldy CP
+    lda _cfg+CFG_CTRL,y
+    cmp #CTRL_CPU
+    bne @yes
+    lda _cfg+CFG_LEVEL,y
+    cmp #2
+    bne @no
+@yes:
+    lda #1
+    ldx #0
+    rts
+@no:
+    lda #0
+    tax
+    rts
+
+
+; ---------------------------------------------------------------------------
+; (3.12) appels d'une autre banque : la banque et la fonction passent par la
+; page zéro (macros bank_call et far_call, runtime.h) au lieu de la pile du
+; C : une quarantaine de cycles de moins par appel (une dizaine par trame)
+; void __fastcall__ bank_call1(void (*fn)(void)) ; banque dans bc_bank
+_bank_call1:
+    sta _fc_fn
+    stx _fc_fn+1
+    lda _cur_bank
+    pha
+    lda _bc_bank
+    jsr _set_bank
+    jsr @go
+    pla
+    jmp _set_bank
+@go:
+    jmp (_fc_fn)
+
+; u16 __fastcall__ far_call1(u16 arg) ; banque dans fc_bank, fonction dans fc_fn
+_far_call1:
+    sta fc_arg
+    stx fc_arg+1
+    lda _cur_bank
+    pha
+    lda _fc_bank
+    jsr _set_bank
+    lda fc_arg
+    ldx fc_arg+1
+    jsr @go
+    sta fc_arg
+    stx fc_arg+1
+    pla
+    jsr _set_bank
+    lda fc_arg
+    ldx fc_arg+1
+    rts
+@go:
+    jmp (_fc_fn)
+
+; s16 __fastcall__ iabs(s16 v)
+_iabs:
+    cpx #$80
+    bcc @p
+    eor #$FF
+    clc
+    adc #1
+    pha
+    txa
+    eor #$FF
+    adc #0
+    tax
+    pla
+@p:
+    rts
+
+
+; ---------------------------------------------------------------------------
+; void __fastcall__ clamp_player(u8 p) : bornes du joueur p ; le serveur
+; reste derrière sa ligne pendant la mise en place
+; (même calcul que clamp_player en C, game.c) : x de 48 à 208 px ; y de
+; son côté du filet ; positions en 1/64 de pixel
+MS_SERVE = 0
+CFG_DOUBLES = 1
+CL_YMIN = ptr1
+CL_YMAX = ptr2
+.macro SCMP_LT addr, val        ; N à 1 si (s16)addr,y < val
+    lda addr,y
+    cmp #<(val)
+    lda addr+1,y
+    sbc #>(val)
+    bvc :+
+    eor #$80
+:
+.endmacro
+_clamp_player:
+    sta tmp1
+    ; serveur pendant la mise en place : ms == MS_SERVE et p == server_p()
+    ; (server_p : sc_server, plus 2 x srv_slot[sc_server] en double)
+    ldx #0
+    lda _ms
+    cmp #MS_SERVE
+    bne @nsrv
+    ldy _sc_server
+    lda _cfg+CFG_DOUBLES
+    beq :+
+    lda _srv_slot,y
+    asl a
+:   clc
+    adc _sc_server
+    cmp tmp1
+    bne @nsrv
+    ldx #1
+@nsrv:
+    stx tmp2
+    lda tmp1
+    asl a
+    tay
+    ; x : 48 à 208 px
+    SCMP_LT _plx, 48 * 64
+    bpl @xhi
+    lda #<(48 * 64)
+    sta _plx,y
+    lda #>(48 * 64)
+    sta _plx+1,y
+    jmp @y
+@xhi:
+    lda #<(208 * 64)            ; 208 x 64 - plx < 0 : trop à droite
+    cmp _plx,y
+    lda #>(208 * 64)
+    sbc _plx+1,y
+    bvc :+
+    eor #$80
+:   bpl @y
+    lda #<(208 * 64)
+    sta _plx,y
+    lda #>(208 * 64)
+    sta _plx+1,y
+@y:
+    ; côté : (p & 1) ^ sc_swap ; 0 en bas
+    lda tmp1
+    and #1
+    eor _sc_swap
+    bne @top
+    lda #<((NET_Y + 10) * 64)
+    sta CL_YMIN
+    lda #>((NET_Y + 10) * 64)
+    sta CL_YMIN+1
+    lda #<(228 * 64)
+    sta CL_YMAX
+    lda #>(228 * 64)
+    sta CL_YMAX+1
+    lda tmp2
+    beq @clampy
+    lda #<(222 * 64)            ; serveur : derrière sa ligne de fond (BOT_BASE + 6)
+    sta CL_YMIN
+    lda #>(222 * 64)
+    sta CL_YMIN+1
+    jmp @clampy
+@top:
+    lda #<(30 * 64)
+    sta CL_YMIN
+    lda #>(30 * 64)
+    sta CL_YMIN+1
+    lda #<((NET_Y - 6) * 64)
+    sta CL_YMAX
+    lda #>((NET_Y - 6) * 64)
+    sta CL_YMAX+1
+    lda tmp2
+    beq @clampy
+    lda #<(47 * 64)             ; (TOP_BASE - 1)
+    sta CL_YMAX
+    lda #>(47 * 64)
+    sta CL_YMAX+1
+@clampy:
+    lda _ply,y
+    cmp CL_YMIN
+    lda _ply+1,y
+    sbc CL_YMIN+1
+    bvc :+
+    eor #$80
+:   bpl @yhi
+    lda CL_YMIN
+    sta _ply,y
+    lda CL_YMIN+1
+    sta _ply+1,y
+    rts
+@yhi:
+    lda CL_YMAX
+    cmp _ply,y
+    lda CL_YMAX+1
+    sbc _ply+1,y
+    bvc :+
+    eor #$80
+:   bpl @ok
+    lda CL_YMAX
+    sta _ply,y
+    lda CL_YMAX+1
+    sta _ply+1,y
+@ok:
+    rts
+
+; ---------------------------------------------------------------------------
+; Tables du générateur aléatoire (rand8, crt0.s) : les 8 pas du registre à
+; décalage de Galois (16 bits, retour $39 sur l'octet bas) en une fois.
+; Après 8 pas : bas = rnd_tl[haut] ; haut = bas ^ rnd_th[haut] (linéarité,
+; vérifiée sur les 65 536 états par tools/../gen : identique à la boucle).
+.segment "RODATA"
+rnd_tl:
+    .byte $00, $39, $72, $4B, $E4, $DD, $96, $AF, $C8, $F1, $BA, $83, $2C, $15, $5E, $67
+    .byte $90, $A9, $E2, $DB, $74, $4D, $06, $3F, $58, $61, $2A, $13, $BC, $85, $CE, $F7
+    .byte $20, $19, $52, $6B, $C4, $FD, $B6, $8F, $E8, $D1, $9A, $A3, $0C, $35, $7E, $47
+    .byte $B0, $89, $C2, $FB, $54, $6D, $26, $1F, $78, $41, $0A, $33, $9C, $A5, $EE, $D7
+    .byte $40, $79, $32, $0B, $A4, $9D, $D6, $EF, $88, $B1, $FA, $C3, $6C, $55, $1E, $27
+    .byte $D0, $E9, $A2, $9B, $34, $0D, $46, $7F, $18, $21, $6A, $53, $FC, $C5, $8E, $B7
+    .byte $60, $59, $12, $2B, $84, $BD, $F6, $CF, $A8, $91, $DA, $E3, $4C, $75, $3E, $07
+    .byte $F0, $C9, $82, $BB, $14, $2D, $66, $5F, $38, $01, $4A, $73, $DC, $E5, $AE, $97
+    .byte $80, $B9, $F2, $CB, $64, $5D, $16, $2F, $48, $71, $3A, $03, $AC, $95, $DE, $E7
+    .byte $10, $29, $62, $5B, $F4, $CD, $86, $BF, $D8, $E1, $AA, $93, $3C, $05, $4E, $77
+    .byte $A0, $99, $D2, $EB, $44, $7D, $36, $0F, $68, $51, $1A, $23, $8C, $B5, $FE, $C7
+    .byte $30, $09, $42, $7B, $D4, $ED, $A6, $9F, $F8, $C1, $8A, $B3, $1C, $25, $6E, $57
+    .byte $C0, $F9, $B2, $8B, $24, $1D, $56, $6F, $08, $31, $7A, $43, $EC, $D5, $9E, $A7
+    .byte $50, $69, $22, $1B, $B4, $8D, $C6, $FF, $98, $A1, $EA, $D3, $7C, $45, $0E, $37
+    .byte $E0, $D9, $92, $AB, $04, $3D, $76, $4F, $28, $11, $5A, $63, $CC, $F5, $BE, $87
+    .byte $70, $49, $02, $3B, $94, $AD, $E6, $DF, $B8, $81, $CA, $F3, $5C, $65, $2E, $17
+rnd_th:
+    .byte $00, $00, $00, $00, $00, $00, $00, $00, $01, $01, $01, $01, $01, $01, $01, $01
+    .byte $03, $03, $03, $03, $03, $03, $03, $03, $02, $02, $02, $02, $02, $02, $02, $02
+    .byte $07, $07, $07, $07, $07, $07, $07, $07, $06, $06, $06, $06, $06, $06, $06, $06
+    .byte $04, $04, $04, $04, $04, $04, $04, $04, $05, $05, $05, $05, $05, $05, $05, $05
+    .byte $0E, $0E, $0E, $0E, $0E, $0E, $0E, $0E, $0F, $0F, $0F, $0F, $0F, $0F, $0F, $0F
+    .byte $0D, $0D, $0D, $0D, $0D, $0D, $0D, $0D, $0C, $0C, $0C, $0C, $0C, $0C, $0C, $0C
+    .byte $09, $09, $09, $09, $09, $09, $09, $09, $08, $08, $08, $08, $08, $08, $08, $08
+    .byte $0A, $0A, $0A, $0A, $0A, $0A, $0A, $0A, $0B, $0B, $0B, $0B, $0B, $0B, $0B, $0B
+    .byte $1C, $1C, $1C, $1C, $1C, $1C, $1C, $1C, $1D, $1D, $1D, $1D, $1D, $1D, $1D, $1D
+    .byte $1F, $1F, $1F, $1F, $1F, $1F, $1F, $1F, $1E, $1E, $1E, $1E, $1E, $1E, $1E, $1E
+    .byte $1B, $1B, $1B, $1B, $1B, $1B, $1B, $1B, $1A, $1A, $1A, $1A, $1A, $1A, $1A, $1A
+    .byte $18, $18, $18, $18, $18, $18, $18, $18, $19, $19, $19, $19, $19, $19, $19, $19
+    .byte $12, $12, $12, $12, $12, $12, $12, $12, $13, $13, $13, $13, $13, $13, $13, $13
+    .byte $11, $11, $11, $11, $11, $11, $11, $11, $10, $10, $10, $10, $10, $10, $10, $10
+    .byte $15, $15, $15, $15, $15, $15, $15, $15, $14, $14, $14, $14, $14, $14, $14, $14
+    .byte $16, $16, $16, $16, $16, $16, $16, $16, $17, $17, $17, $17, $17, $17, $17, $17

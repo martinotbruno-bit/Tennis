@@ -1263,16 +1263,15 @@ _rp_record:
 :   rts
 
 ; unsigned char rand8(void) : LFSR 16 bits (Galois)
+; (3.12 : les 8 pas en une fois par deux tables, fastmath.s : environ 30
+; cycles au lieu de 135, même suite de nombres ; Y préservé comme avant)
+.import rnd_tl, rnd_th
 _rand8:
-    ldx #8
+    ldx _rand_seed+1
     lda _rand_seed
-@r:
-    asl a
-    rol _rand_seed+1
-    bcc :+
-    eor #$39
-:   dex
-    bne @r
+    eor rnd_th,x
+    sta _rand_seed+1
+    lda rnd_tl,x
     sta _rand_seed
     ldx #0
     rts

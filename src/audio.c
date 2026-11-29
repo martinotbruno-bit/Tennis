@@ -30,13 +30,13 @@ extern const u8 song_loop[20], song_duty[20][2];
 extern const u16 song_len[20][4];
 #define MUS_BUF 520
 #pragma bss-name(push, "WBSS")
-static u8 mus_buf[MUS_BUF];
+u8 mus_buf[MUS_BUF];   /* (3.12 : lu par music_play_f, banque 10) */
 #pragma bss-name(pop)
 u8 audio_lock;     /* 1 : état en cours de modification, la NMI attend */
 u8 music_cur;      /* morceau en cours (MUS_*) */
 u8 snd_mode;       /* 0 musique + bruitages, 1 bruitages seuls, 2 aucun son */
 
-static void music_stop(void)
+void music_stop(void)
 {
     u8 k;
     for (k = 0; k < 4; ++k) trk_ptr[k] = 0;
@@ -45,31 +45,10 @@ static void music_stop(void)
     if (!p1_hold) APU(0x4000) = 0x30;
 }
 
-void music_play(u8 id)
-{
-    u8 k, prev;
-    u16 o = 0;
-    const u8 *src;
-    audio_lock = 1;
-    music_stop();
-    music_cur = id;
-    if (snd_mode || !id || id > MUS_ROCK) { audio_lock = 0; return; }   /* musique coupée (réglage SON) */
-    prev = cur_bank;
-    set_bank(BANK_MUSIC);
-    music_loop = song_loop[id];
-    mel_duty = song_duty[id][0];
-    harm_duty = song_duty[id][1];
-    for (k = 0; k < 4; ++k) {
-        src = song_trk[id][k];
-        if (!src) continue;
-        trk_ptr[k] = trk_start[k] = mus_buf + o;
-        trk_timer[k << 1] = 1;
-        memcpy(mus_buf + o, src, song_len[id][k]);   /* copie rapide (bibliothèque, assembleur) */
-        o += song_len[id][k];
-    }
-    set_bank(prev);
-    audio_lock = 0;
-}
+/* (3.12) corps dans la banque des musiques (musbank.c) : la banque fixe,
+   pleine, garde ce relais */
+u16 __fastcall__ music_play_f(u16 id);
+void music_play(u8 id) { far_call(BANK_MUSIC, (void *)music_play_f, id); }
 
 u8 music_none(void) { return (u8)(trk_ptr[0] == 0); }
 

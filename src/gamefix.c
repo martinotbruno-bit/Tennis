@@ -16,13 +16,9 @@ extern u8 b_netcord;
 
 s16 mulfrac(s16 v, u8 k) { return (s16)(((v >> 3) * (s16)k) >> 5); }
 
-s16 iabs(s16 v) { return v < 0 ? -v : v; }
+/* iabs : en assembleur (src/fastmath.s, 3.12) */
 
-s8 rnd_spread(u8 spread)
-{
-    if (!spread) return 0;
-    return (s8)((s16)(rand8() % (u8)(spread * 2 + 1)) - spread);
-}
+/* rnd_spread, launch : en assembleur (src/fastmath.s, 3.12) */
 
 /* Ligne d'annonce de 14 caractères, texte centré */
 void center14(char *dst, const char *s)
@@ -41,40 +37,6 @@ void set_msg(const char *a, const char *b, u8 t)
     hud_dirty = 1;
 }
 
-void launch(s16 tx, s16 ty, u8 T, u8 grav)
-{
-    s16 tt, dy, zn, n, d;
-    u16 frac = 0, tn;
-    u8 tries;
-    /* fraction du trajet (sur 256) à laquelle la balle passe le filet :
-       une seule division 16 bits, hors de la boucle (optimisation CPU) */
-    dy = ty * FP - by;
-    n = NET_Y - PX(by);
-    d = ty - PX(by);
-    if ((n < 0) == (d < 0) && d != 0) {
-        if (n < 0) { n = -n; d = -d; }
-        frac = ((u16)n << 8) / (u16)d;
-    }
-    /* hauteur au filet sans division : la parabole passant par z(0) = bz et
-       z(T) = 0 vaut z(t) = bz.(1 - t/T) + g.t.(T - t)/2 (calcul en FP/4) */
-    for (tries = 0; tries < 5 && frac && frac < 256; ++tries) {
-        tn = (frac * T) >> 8;
-        zn = (s16)((((u16)bz >> 4) * (256 - frac)) >> 6)
-           + (s16)((((u16)grav * tn) >> 3) * (u16)(T - tn));
-        if (zn >= ((NET_H + 3) * FP) >> 2) break;
-        T = (u8)(T + (T >> 3) + 3);
-    }
-    tt = (s16)T;      /* division signée explicite (cc65 : s16 / u8 = non signé) */
-    bvz = (s16)(((u16)grav * T) >> 1) - bz / tt;
-    bvx = (tx * FP - bx) / tt;
-    bvy = dy / tt;
-    bgrav = grav;
-    land_x = tx;
-    land_y = ty;
-    bounces = 0;
-    b_live = 1;
-    b_netcord = 0;
-}
 
 /* (win_label : highlight.c, banque 15) */
 
@@ -110,34 +72,7 @@ void lob_cap(void)
 }
 
 /* le joueur p peut-il frapper la balle ? (déplacé du moteur, banque 0) */
-u8 can_hit(u8 p)
-{
-    s16 dx, dy;
-    u8 t = (u8)(p & 1);
-    if (ms != MS_RALLY || !b_live || hitter == t) return 0;
-    if (bounces > 1) return 0;
-    if ((PX(by) < NET_Y ? 1 : 0) != (u8)((t & 1) ^ sc_swap)) return 0;
-    if (b_serve && bounces == 0) return 0;      /* le retour se joue après rebond */
-    /* zone de frappe généreuse : les balles un peu loin partent quand même
-       (la profondeur d'abord : le plus souvent, elle suffit à conclure) ;
-       (3.03) largeur ±22 px (±24 depuis la 2.4), le joueur faisant un pas
-       vers la balle au-delà de 15 px (step_f, play2.c) */
-    dy = PX(by) - PX(ply[p]);
-    if (dy < -15 || dy > 10) return 0;
-    dx = PX(bx) - PX(plx[p]);
-    if (dx < -22 || dx > 22) return 0;
-    if (bz > 40 * FP) {
-        /* balle très haute : avant le rebond, smash sauté (joueurs humains et
-           CPU expert, hors du fond du court) ; après le rebond, un lob
-           haut se reprend jusqu'à 62 px, sans sauter */
-        if (bz > 62 * FP) return 0;
-        if (!bounces) {
-            if (iabs(PX(ply[p]) - NET_Y) > 70) return 0;
-            if (cfg.ctrl[p] == CTRL_CPU && cfg.level[p] != 2) return 0;
-        }
-    }
-    return 1;
-}
+/* can_hit : en assembleur (src/fastmath.s, 3.12) */
 
 /* ---------------------------------------------------------------------- */
 /* Frappe parfaite : coup lifté, à plat ou coupé après le rebond, balle à  */
