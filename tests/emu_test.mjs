@@ -499,7 +499,7 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
          sont cachés : celui de la trame d'avant, 199 + 4 x reste - 7) */
       const cut = (e.peek('hl_flags') & 4) || e.peek('band_t') >= 58 ? 192 : Math.min(192 + (59 - e.peek('band_t')) * 4, 232);
       let low = 0; for (let i = 0; i < 64; i++) { const y = e.nes.ppu.spriteMem[i * 4]; if (y >= cut && y < 240) low++; }   /* (OAM envoyée au PPU)*/
-      if (!low) okSpr++; else if (process.env.DBG) { const l = []; for (let i = 0; i < 64; i++) { const y = e.nes.ppu.spriteMem[i * 4]; if (y >= 192 && y < 240) l.push(y + ':' + e.nes.ppu.spriteMem[i * 4 + 1].toString(16)); } console.log('spr', f, e.peek('cer'), e.peek('ms'), e.peek('ms_timer'), l.join(' ')); }
+      if (!low) okSpr++; else if (process.env.DBG) { const l = []; for (let i = 0; i < 64; i++) { const y = e.nes.ppu.spriteMem[i * 4]; if (y >= 192 && y < 240) l.push(y + ':' + e.nes.ppu.spriteMem[i * 4 + 1].toString(16)); } console.log('spr', f, e.peek('cer'), e.peek('ms'), e.peek('ms_timer'), 'band_t', e.peek('band_t'), 'vis', e.peek('band_vis'), 'fl', e.peek('hl_flags'), 'cut', cut, l.join(' ')); }
       if (e.peek('ms') === 0 && e.peek('ms_timer') === 0 && e.peek('cer') === 0) badServe++;
     }
   }
@@ -3084,7 +3084,7 @@ console.log('Version 2.76 : lignes, bandeau, smash');
   // balle qui touche la ligne de fond en milieu de trame : jugée au point de
   // contact (sur la ligne, bonne), et non là où elle est en fin de trame (2 px plus loin)
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 0 }); allCpu(e);
-  runUntil(e, () => e.peek('ms') === 2 && e.peek('bounces') === 0 && !e.peek('b_serve') && e.peek('hitter') === 1 && e.peek('sc_swap') === 0, 60 * 60 * 3);
+  runUntil(e, () => e.peek('ms') === 2 && e.peek('bounces') === 0 && !e.peek('b_serve') && e.peek('hitter') === 1 && e.peek('sc_swap') === 0 && !e.peek('hit_now') && e.peekS16('bz') < 400, 60 * 60 * 3);   /* (3.22 : pas sur la trame de la frappe, où la balle repart) */
   const s16 = (n, v) => { e.poke(n, v & 255, 0); e.poke(n, (v >> 8) & 255, 1); };
   s16('bx', 128 * 64); s16('by', 13773); s16('bvx', 0); s16('bvy', 256); s16('bz', 30); s16('bvz', -40);
   e.run(1);
