@@ -414,4 +414,4 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 
 **Version 3.23** : au zoom x 2, une croix de visée marque exactement le point de rebond. Dans la vue à l'échelle, le verdict et la distance s'écrivent en blanc, sans fond, à l'écart de la ligne. La glissade se voit mieux : bras écarté pour l'équilibre, jambe tendue, plus longue.
 
-**Version 3.24** : sur terre battue et sur glace, la glissade après un arrêt net ou un demi-tour sur le côté dure maintenant 0,4 s (bras écarté, jambe tendue, poussière) ; elle s'interrompt dès que le joueur repart ou frappe.
+**Version 3.24** : sur terre battue et sur glace, la glissade après un arrêt net ou un demi-tour sur le côté dure maintenant 0,4 s (bras écarté, jambe tendue, poussière) ; elle s'interrompt dès que le joueur repart ou frappe. Les bips sont inversés : la balle dehors (et le service faux) sonne grave, le point marqué aigu.

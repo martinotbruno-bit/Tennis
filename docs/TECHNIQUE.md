@@ -892,4 +892,4 @@ Les résultats détaillés sont dans le [rapport](RAPPORT.md).
 
 **Version 3.23** : highlight.c t_cross (croix du zoom x 2, 4 quarts en miroir, point central = pixel de rebond), zr_cx (page zéro : centre des textes ; vue à l'échelle et ligne verticale : 64 ou 192, côté sans la balle) ; zoom4_build sans box_tiles_f, zrow_ld_f(ad | 1) sans contour. gen_assets.py : bras 'slide' (bras gauche écarté), pose 36 = (slide, slide). slip.s : slide_t = 12 sur terre et glace (plage 8). poses.s slidep : P_SLIDE | DOWN.
 
-**Version 3.24** : slip.s : slide_t = 24 sur terre et glace (plage 8) ; slidep montre la pose tant que slide_t >= 2 et que le joueur est en garde. tests : Plongeon avec REPLAY 0.
+**Version 3.24** : slip.s : slide_t = 24 sur terre et glace (plage 8) ; slidep montre la pose tant que slide_t >= 2, que le joueur est en garde et que le jeu R est chargé (swap_on = 2). audio.c announce : V_OUT et V_FAULT (k < 2) période $150, sinon $05C ; sfx_point (aigu, $05C) dans game.c. tests : Plongeon avec REPLAY 0.
