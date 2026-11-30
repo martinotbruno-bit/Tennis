@@ -192,7 +192,10 @@ void defis_build(void)
 #include "court.h"
 extern u8 hl_bx, hl_by, hl_bin, hl_bok, hl_sok, hl_sbok, hl_sbi, hl_sbx, hl_sby, hl_sbin, hl_bi, hl_quick, rp_pending;
 extern u16 hl_bf, hl_sbf, hl_bd, hl_sbd;
-extern u8 b_serve;
+extern u8 b_serve, hitter;
+#pragma bss-name(push, "SAVETAIL")      /* (3.18c : fin de zone, rien de sauvegardé ne bouge) */
+u8 st_lim[2], st_close;              /* balles limites par équipe ; balle dehors la plus serrée */
+#pragma bss-name(pop)
 /* balle limite : le point s'arrête, ralenti court (12 trames avant le
    rebond, rp_start), sans gros plan, droit au zoom x 2 puis x 4 sur
    l'impact, puis fin du ralenti. Appelé par point_over. (3.18 : selon la
@@ -206,12 +209,21 @@ extern u8 b_serve;
 #pragma static-locals(push, off)
 void hl_out(void)
 {
-    u8 k = (u8)(hl_bd >> 14), mm = (u8)((hl_bd & 0x400) != 0);
+    u8 k = (u8)(hl_bd >> 14), mm = (u8)((hl_bd & 0x400) != 0), c;
     u16 v = hl_bd & 0x3FF;
-    if (!hl_bok || !cfg.replays || cfg.demo) return;   /* (prioritaire sur le ralenti complet) */
+    if (!hl_bok) return;
     if (k == 1) { if (!mm && v > LIM_OUT) return; }
     else if (k == 3) { if (!mm && v >= LIM_IN) return; }
     else if (k != 2) return;
+    /* (3.18c) statistiques : balles limites du frappeur ; la balle dehors
+       la plus serrée du match (st_close : bit 7 l'équipe, puis 2 à 9 mm,
+       ou 100 + cm ; plus petit = plus serré, 0 aucune) */
+    if (st_lim[hitter] < 255) ++st_lim[hitter];
+    if (k == 1) {
+        c = (u8)(mm ? v : 100 + v);
+        if (!st_close || c < (u8)(st_close & 0x7F)) st_close = (u8)(c | (hitter << 7));
+    }
+    if (!cfg.replays || cfg.demo) return;   /* (prioritaire sur le ralenti complet) */
     hl_sok = 0;                         /* pas de gros plan */
     hl_sbok = 1; hl_sbi = hl_bi; hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbf = hl_bf; hl_sbd = hl_bd;
     hl_quick = 1; rp_pending = 1;
@@ -346,3 +358,43 @@ u16 __fastcall__ hl_name_f(u16 w)
     for (k = 0; (hl_txt[k] = t[k]) != 0; ++k) ;
     return 0;
 }
+
+/* (3.18c) écran des résultats : le bloc doré du centre (rangées 20 à 22)
+   alterne, toutes les 2 secondes, l'échange le plus long et la balle dehors
+   la plus serrée du match (« PLUS SERREE / DEHORS 4 MM / PAR ALEX »), par
+   le tampon du VBlank (3 x 19 octets). ph : 0 échange, 1 balle serrée */
+extern u8 st_longest;
+#pragma static-locals(push, off)
+static u8 cat(char *d, u8 n, const char *s) { while (*s) d[n++] = *s++; return n; }
+static u8 num(char *d, u8 n, u8 v) { if (v >= 10) d[n++] = (char)('0' + v / 10); d[n++] = (char)('0' + v % 10); return n; }
+static void alt_row(u8 y, char *s, u8 n)
+{
+    char b[16];
+    u8 i, o = (u8)((16 - n) >> 1);
+    for (i = 0; i < 16; ++i) b[i] = (char)(i >= o && i < o + n ? s[i - o] : ' ');
+    vbuf_text(8, y, b, 16);
+}
+u16 __fastcall__ res_alt_f(u16 ph)
+{
+    char l[16];
+    u8 n, c = (u8)(st_close & 0x7F), t = (u8)(st_close >> 7);
+    txt_off = 0x40;
+    if (!ph || !st_close) {
+        alt_row(20, l, cat(l, 0, "PLUS LONG"));
+        alt_row(21, l, cat(l, 0, "ECHANGE"));
+        n = num(l, 0, st_longest);
+        n = cat(l, n, st_longest > 1 ? " FRAPPES" : " FRAPPE");
+    } else {
+        alt_row(20, l, cat(l, 0, "PLUS SERREE"));
+        n = num(l, cat(l, 0, "DEHORS "), (u8)(c >= 100 ? c - 100 : c));
+        alt_row(21, l, cat(l, n, c >= 100 ? " CM" : " MM"));
+        team_label(cfg.chr[t], cfg.doubles ? cfg.chr[t + 2] : 255, l + 4);
+        cat(l, 0, "PAR ");
+        for (n = 4; l[n] && l[n] != ' ' && n < 12; ++n) ;
+    }
+    alt_row(22, l, n);
+    txt_off = 0;
+    return 0;
+}
+#pragma static-locals(pop)
+

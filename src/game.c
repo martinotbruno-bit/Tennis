@@ -275,6 +275,7 @@ u16 __fastcall__ hit_snd_f(u16 w);  /* impact : son (extra2.c) */
 static u8 in_service_box(void) { return (u8)far_call(BANK_TRAIN, (void *)srv_box, 0); }
 
 u16 __fastcall__ bdist_f(u16 a);   /* (3.18, palbank.c) */
+extern u8 st_lim[2], st_close;
 extern u16 hl_bd;
 static void ball_bounce(void)
 {
@@ -1020,6 +1021,7 @@ void match_start(void)
     }
     for (i = 0; i < 4; ++i) { pl_flip[i] = 0; plx[i] = 128 * FP; ply[i] = 0; pose_cache[i] = 0; }
     st_longest = 0;
+    st_lim[0] = st_lim[1] = st_close = 0;   /* (3.18c, palbank.c) */
     tr_score = tr_total = tr_best = tr_streak = 0;
     tr_done = tr_wait = 0;
     tr_human_serves = 0;

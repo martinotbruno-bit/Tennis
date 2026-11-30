@@ -140,7 +140,8 @@ char bb[28];                    /* (2.98 : aussi écrit par band_name_f, extra2.
    250 trames en match, cer.c) */
 u8 band_pg;
 u8 band_t;                             /* (remis à 0 à l'arrivée sur la chaise, cer.c) */
-static const char * const band_lbl[5] = { "1ERES BALLES", "ACES", "COUPS GAGNANTS", "FAUTES", "SERVICE MAX KM/H" };   
+static const char * const band_lbl[6] = { "1ERES BALLES", "ACES", "COUPS GAGNANTS", "FAUTES", "SERVICE MAX KM/H", "BALLES LIMITES" };   /* (3.18c : 6e page) */
+extern u8 st_lim[2];   
 static void band_num(u8 at, u16 v)
 {
     bb[at + 2] = (char)('0' + v % 10);
@@ -168,7 +169,7 @@ static void band_text(u8 t)
     u8 i, k;
     const char *q;
     for (i = 0; i < 28; ++i) bb[i] = ' ';
-    if (band_pg == 6) {             /* tirage au sort : le choix du gagnant */
+    if (band_pg == 7) {             /* tirage au sort : le choix du gagnant (3.18c : page 7) */
         if (toss_q == 3) {          /* récapitulatif : « ALEX SERT EN BAS » / « MAYA RECOIT    A : JOUER » */
             k = (u8)(t ? sc_server ^ 1 : sc_server);
             team_label(cfg.chr[k], cfg.doubles ? cfg.chr[k + 2] : 255, bb);
@@ -203,6 +204,7 @@ static void band_text(u8 t)
             case 2: band_num(i, st_aces[k]); break;
             case 3: band_num(i, st_winners[k]); break;
             case 4: band_num(i, st_errors[k]); break;
+            case 6: band_num(i, st_lim[k]); break;
             default:
                 if (st_vmax[k]) band_num(i, (u16)st_vmax[k] + 80);
                 else bb[i] = bb[i + 1] = bb[i + 2] = '-';
@@ -323,7 +325,7 @@ void band_draw(void)
        au lancer de balle, comme avant. */
     if (ms != MS_DEAD && ms != MS_SERVE && ms != MS_TOSS) band_dis = 0;   /* (3.07 : lancer non frappé, retour à la mise en place : le bandeau fermé ne revient pas) */
     else if (!rp_pending && (hl_flags & 4) && (pad1_new | pad2_new)) band_dis = 1;   /* (2.82 : seulement bandeau entièrement monté ; un appui plus tôt, par exemple juste après avoir passé le ralenti, l'empêchait d'apparaître) */
-    if (cer == CER_CHOOSE || cer == CER_RECAP) band_pg = 6;
+    if (cer == CER_CHOOSE || cer == CER_RECAP) band_pg = 7;
     /* balle de match gagnée : pas de bandeau avant la fête (le
        score n'est compté qu'à la fin du temps mort) */
     v = (u8)(ms == MS_DEAD && end_reason == END_POINT && (sc_crit & 4) && ((sc_crit >> pending_winner) & 1));
@@ -352,8 +354,8 @@ void band_draw(void)
         if (band_human()) {
             /* une page par appui ; après la dernière, les joueurs repartent */
             if ((pad1_new | pad2_new) & PAD_START) band_hold = 2;                                       /* START : toutes passées, on reprend */
-            else if ((pad1_new | pad2_new) & (PAD_A | PAD_B)) { if (band_pg >= 5) band_hold = 2; else ++band_pg; }
-        } else if (++band_t >= 40) { band_t = 0; if (++band_pg > 5) band_pg = 0; }   /* (40 trames par page : les 5 statistiques passent pendant la pause assise) */
+            else if ((pad1_new | pad2_new) & (PAD_A | PAD_B)) { if (band_pg >= 6) band_hold = 2; else ++band_pg; }
+        } else if (++band_t >= 40) { band_t = 0; if (++band_pg > 6) band_pg = 0; }   /* (40 trames par page : les 6 statistiques passent pendant la pause assise) */
     } else if (cer != CER_CHOOSE && cer != CER_RECAP) band_pg = 0;
     /* texte : rafraîchi quand le score change, une rangée par trame */
     if (band_last[0] != sc_points[0] || band_last[1] != sc_points[1] || band_last[2] != sc_games[0] ||

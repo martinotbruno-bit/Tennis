@@ -25,6 +25,9 @@
 void pod_extra_build(void);
 u16 __fastcall__ pod_extra_tick(u16 t);
 
+#define BANK_CLAP 12                   /* (3.18c) clap.s, assets_clap.c */
+u16 __fastcall__ clap_build_f(u16 u);   /* (3.18c, clap.s) */
+u16 __fastcall__ clap_tick_f(u16 clap);
 #pragma static-locals(on)
 
 #define PPU_DATA (*(volatile u8 *)0x2007)
@@ -441,6 +444,7 @@ void podium_build(void)
         put_big((u8)(x2 + 1), 14, T_PLAYER + 24, 2);
         put_big((u8)(x3 + 1), 16, T_PLAYER + 48, 3);
     }
+    far_call(BANK_CLAP, (void *)clap_build_f, 0);   /* (3.18c) applaudissements des finalistes, vainqueur bras levés (clap.s) */
     /* coupe agrandie (sprites) */
     for (i = 0; i < 4; ++i)
         dbl_tile((u16)(0x1000 + ((u16)(u8)(trophy_tile + i) << 4)), (u16)(0x1000 + ((u16)(u8)(S_CUP + i * 4) << 4)));
@@ -590,6 +594,7 @@ void podium_sprites(void)
     }
     /* (3.17) la coupe dans les mains : bras levés */
     if (cup_t) win_pose(2);
+    if (cup_t && ((u8)pod_t & 7) == 0) far_call(BANK_CLAP, (void *)clap_tick_f, (u16)(((u8)pod_t & 127) < 64 && ((u8)pod_t & 8)));   /* (3.18c) les finalistes applaudissent, par salves */
     if (cup_t == 0) {
         /* première trame : tout masqué, puis coupe, confettis et 3e en place */
         for (i = 0; i < (u8)(medals ? 30 : 64); ++i) oam_buf[i * 4] = 0xFF;   /* (le 3e et les médailles restent) */

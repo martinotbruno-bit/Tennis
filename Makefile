@@ -20,7 +20,7 @@ BANK8 = podium menuart assets_menu8
 BANK9 = credits assets_tz9 assets_nz9
 BANK10 = music_data musbank assets_tz10 assets_vs assets_nz10
 BANK11 = assets_persp assets_nz11
-BANK12 = assets_courts12 assets_tz12 assets_menu12 assets_nz12
+BANK12 = assets_courts12 assets_tz12 assets_menu12 assets_nz12 assets_clap
 BANK13 = assets_swap shots cer assets_menu
 BANK14 = assets_gm gmintro assets_help
 BANK15 = highlight
@@ -40,11 +40,11 @@ BANK28 = assets_tz28 assets_nz28
 BANK29 = pick assets_port play2 palbank
 BANK30 = extra2
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o
 
 all: $(ROM)
 
-assets/tiles.chr src/assets_data.c src/assets_court.c src/assets_nude.c src/assets_persp.c src/assets_persp3.c src/assets_pnet.c src/assets_courts12.c src/assets_swap.c: tools/gen_assets.py
+assets/tiles.chr src/assets_data.c src/assets_court.c src/assets_nude.c src/assets_persp.c src/assets_persp3.c src/assets_pnet.c src/assets_courts12.c src/assets_swap.c src/assets_clap.c: tools/gen_assets.py
 	python3 tools/gen_assets.py
 src/assets_gm.c src/assets_gm2.c: tools/gen_gm.py
 	python3 tools/gen_gm.py
@@ -119,6 +119,9 @@ $(BUILD)/slip.o: src/slip.s | $(BUILD)
 
 $(BUILD)/fastmath.o: src/fastmath.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/fastmath.s
+
+$(BUILD)/clap.o: src/clap.s | $(BUILD)
+	$(CA65) -t nes -g -o $@ src/clap.s
 
 $(BUILD)/mdrawa.o: src/mdrawa.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/mdrawa.s

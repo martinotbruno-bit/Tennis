@@ -1157,6 +1157,12 @@ def draw_person(view, legs, arms, female, nude=False):
         line(c, 4, 9, 1, 11, 1)
         line(c, 11, 9, 14, 11, 1)
         racket(c, 14, 12, 13, 17)
+    elif arms == 'clap':
+        # (3.18c) applaudissements au podium (hors des 32 poses : tuiles
+        # agrandies à part, assets_clap.c) : mains jointes devant la
+        # poitrine, raquette tenue contre le corps, tamis en bas à droite
+        line(c, 4, 9, 6, 11, 1); line(c, 11, 9, 9, 11, 1); fill(c, 7, 10, 8, 11, 1)
+        racket(c, 9, 12, 12, 18, 5)
     elif arms == 'shake':
         # poignée de main : bras droit tendu sur le côté, main ouverte ;
         # raquette tenue basse dans la main gauche
@@ -2355,3 +2361,27 @@ try:
     sp.save(os.path.join(ROOT, 'assets', 'preview_sprites.png'))
 except ImportError:
     pass
+
+# (3.18c) applaudissements des finalistes au podium : buste (2 tuiles) et
+# jambe droite (1 tuile, la raquette) du dessin « mains jointes », vu de
+# face ; la jambe gauche reste celle de la pose d'attente. 4 variantes :
+# homme, homme au naturel, femme, femme au naturel (48 octets chacune)
+_cl = []
+for _f in (0, 1):
+    for _n in (False, True):
+        _t = canvas_tiles(draw_person('front', 'stand', 'clap', _f, _n))
+        _i = canvas_tiles(draw_person('front', 'stand', 'ready', _f, _n))
+        assert _t[0] == _i[0] and _t[1] == _i[1] and _t[4] == _i[4], 'applaudissements : tête ou jambe gauche changée'
+        _cl += [_t[2], _t[3], _t[5]]
+# vainqueur : les deux bras levés vers la coupe (dessin 'victory', debout,
+# raquette lâchée) : les 6 tuiles, mêmes variantes (96 octets chacune)
+_tr = []
+for _f in (0, 1):
+    for _n in (False, True):
+        _tr += canvas_tiles(draw_person('front', 'stand', 'victory', _f, _n))
+with open(os.path.join(ROOT, 'src', 'assets_clap.c'), 'w') as f:
+    f.write('/* Fichier généré par tools/gen_assets.py — ne pas modifier. */\n'
+            '/* Podium (3.18c, banque 12) : [homme, homme nu, femme, femme nue] ; applaudissements des finalistes\n'
+            '   (buste g., buste d., jambe d.), vainqueur bras levés vers la coupe (6 tuiles) */\n'
+            + c_array('clap_chr', b''.join(encode_tile(t) for t in _cl)) + '\n'
+            + c_array('troph_chr', b''.join(encode_tile(t) for t in _tr)) + '\n')

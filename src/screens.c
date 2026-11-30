@@ -865,7 +865,9 @@ static void stat_row(u8 y, const char *label, u8 a, u8 b)
 u16 __fastcall__ hl_vmax_row(u16 y);                 /* (highlight.c, banque 15) */
 u16 __fastcall__ hl_rally_row(u16 y);
 u16 __fastcall__ hl_time_rows(u16 a);                /* (train.c) */
-u16 __fastcall__ res_stats(u16 unused);                /* (train.c, banque 20) */
+u16 __fastcall__ res_stats(u16 unused);
+extern u8 st_lim[2], st_close;
+u16 __fastcall__ res_alt_f(u16 ph);   /* (3.18c, palbank.c) */                /* (train.c, banque 20) */
 
 
 /* Tableau des sets terminés : en-tête puis une ligne par équipe (rangées
@@ -922,6 +924,7 @@ static void setbreak_screen(void)
     stat_row(18, "SERVICES CANON", st_canon[0], st_canon[1]);
     stat_row(19, "COUPS PARFAITS", st_perf[0], st_perf[1]);
     far_call(BANK_TRAIN, (void *)hl_vmax_row, 20);
+    stat_row(21, "BALLES LIMITES", st_lim[0], st_lim[1]);   /* (3.18c) à 30 cm ou moins de la ligne */
     txt_at(2, 22, "AU SERVICE :");
     if (cfg.doubles) team_label(cfg.chr[sc_server], cfg.chr[sc_server + 2], line); else team_label(cfg.chr[sc_server], 255, line);
     txt_at(15, 22, line);
@@ -1211,6 +1214,7 @@ void screens_tick(void)
         }
         if ((pad1_new & PAD_B) && last_mode != MODE_COMP) { sfx_menu_back(); menu_screen(); break; }
         results_sprites();
+        if (st_close && ((u8)frame_cnt & 127) == 0) far_call(BANK_PICK, (void *)res_alt_f, (u16)(((u8)frame_cnt >> 7) & 1));   /* (3.18c) échange le plus long / balle la plus serrée */
         break;
     case SS_TRAIN_RES:
         if (pad1_new & PAD_A) { setup_cfg(MODE_TRAIN); go_match(); }

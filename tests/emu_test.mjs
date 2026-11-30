@@ -601,14 +601,14 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
 {
   // changement de côté : le bandeau montre le score puis 5 statistiques (FAUTES : 2.76)
   const e = boot(); startWith(e, { FMT: 0, REPLAY: 0 }); allCpu(e);
-  const want = { 1: '1ERE', 2: 'ACES', 3: 'COUP', 4: 'FAUT', 5: 'SERV' }, seen = new Set();
-  for (let f = 0; f < 60 * 60 * 10 && seen.size < 5 && app(e) === AS.MATCH; f++) {
+  const want = { 1: '1ERE', 2: 'ACES', 3: 'COUP', 4: 'FAUT', 5: 'SERV', 6: 'BALL' }, seen = new Set();   // (3.18c : BALLES LIMITES)
+  for (let f = 0; f < 60 * 60 * 10 && seen.size < 6 && app(e) === AS.MATCH; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
     e.run(1);
     const pg = e.peek('band_pg');
     if (e.peek('cer') === 5 && e.peek('band_vis') === 3 && pg && String.fromCharCode(...e.nes.ppu.vramMem.slice(0x2400 + 27 * 32 + 2, 0x2400 + 27 * 32 + 6)) === want[pg]) seen.add(pg);
   }
-  check(seen.size === 5, `changement de côté : le bandeau montre les 5 statistiques (${[...seen].sort().join(',')})`);
+  check(seen.size === 6, `changement de côté : le bandeau montre les 6 statistiques (${[...seen].sort().join(',')})`);
   // (2.75) avec un joueur humain : elles restent affichées et défilent à l'appui ;
   // les joueurs ne repartent qu'après la dernière page
   const h = boot(); h.bandSkip = false; startWith(h, { FMT: 3, REPLAY: 0 }); allCpu(h);
@@ -618,10 +618,10 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   h.run(400);
   const stay = h.peek('cer') === 5 && h.peek('band_pg') === 0;
   const pages = [];
-  for (let k = 0; k < 5; k++) { h.tap('A'); pages.push(h.peek('band_pg')); }
+  for (let k = 0; k < 6; k++) { h.tap('A'); pages.push(h.peek('band_pg')); }
   const still = h.peek('cer') === 5;
   h.tap('A'); h.run(4);
-  check(stay && pages.join() === '1,2,3,4,5' && still && h.peek('cer') === 6, `changement de côté : statistiques affichées jusqu'à l'appui, une page par appui (${pages}), puis retour des joueurs (${h.peek('cer')})`);
+  check(stay && pages.join() === '1,2,3,4,5,6' && still && h.peek('cer') === 6, `changement de côté : statistiques affichées jusqu'à l'appui, une page par appui (${pages}), puis retour des joueurs (${h.peek('cer')})`);
 }
 {
   // (2.97) A appuyé tout de suite après le dernier échange (vers les chaises) :
@@ -2122,6 +2122,7 @@ console.log('Récapitulatif du score');
   check(scr(e) === SS.SETBREAK && tx(8, 4, 12) === '1ER SET POUR' && tx(8, 7, 4) === 'SETS', 'fin du 1er set : écran récapitulatif (titre, tableau des sets, statistiques)');
   const l0 = tx(8, 7, 9), l1 = tx(8, 8, 9);
   check(/^[A-Z]{4}\s+\d/.test(l0) && /^[A-Z]{4}\s+\d/.test(l1), `tableau des sets : « ${l0.trim()} » / « ${l1.trim()} »`);
+  check(tx(2, 21, 14) === 'BALLES LIMITES' && /\d/.test(tx(19, 21, 8)), `(3.18c) fin de set : ligne des balles limites (« ${tx(2, 21, 28).trim()} »)`);
   check(e.peek('music_cur') === 8, 'petite musique sur l\'écran de fin de set');
   // n'importe quel bouton (ici B) ferme l'écran aussitôt, sans fondu
   e.tap('B', 1, 1, 0); let n = 0;
@@ -3852,7 +3853,7 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
   let ok = 0, n = 0;
   for (let k = 0; k < 150 && app(e) === AS.MATCH; k++) {
     e.run(3);
-    if (e.peek('ms') !== 2 || e.peek('hl_mode') || e.peek('pl_jump', 1) || e.peek('dive_t', 1)) continue;
+    if (e.peek('ms') !== 2 || e.peek('hl_mode') || e.peek('pl_jump', 1) || e.peek('dive_t', 1) || e.peek('srv_stp')) continue;   // (3.18c : pas pendant le petit pas du serveur, où il ne peut pas sauter)
     e.poke('pl_jump', 9, 1);
     e.poke('fc_last', (e.peek('frame_cnt') - 1) & 255);   // la trame suivante est en retard : une trame logique de plus, sans dessin
     const t0 = e.peek('ai_tick'); e.run(1); const dt = (e.peek('ai_tick') - t0) & 255;
@@ -3989,6 +3990,13 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
   for (let f = 0; f < 600; f++) { e.run(1); seen.add(e.peek('win_p') * 1000 + nt()); }
   const poses = new Set([...seen].map(v => Math.floor(v / 1000)));
   check(poses.has(0) && poses.has(1) && poses.has(2) && e.peek('win_p') === 2 && nt() >= 0xB3, `podium : vainqueur au repos, poing serré, puis bras levés avec la coupe (poses ${[...poses].join(', ')}, tuile ${nt().toString(16)})`);
+  // (3.18c) finalistes qui applaudissent (2e : colonne 8, rangée 16 du
+  // plan, tuiles $E3.. agrandies « mains jointes »), guirlande de fanions
+  // (rangée 10), vainqueur bras levés (tuiles agrandies à part en $CB)
+  const vm = e.nes.ppu.vramMem, seen2 = new Set();
+  for (let f = 0; f < 300; f++) { e.run(1); seen2.add(vm[0x2000 + 16 * 32 + 8]); }
+  const gar = [...Array(24)].map((_, i) => vm[0x2000 + 10 * 32 + 4 + i]);
+  check(seen2.has(0x78 + 8) && seen2.has(0xE3) && gar.every((t, i) => t === (i & 1 ? 0xFC : 0xFB)), `podium : le 2e applaudit (tuiles ${[...seen2].map((t) => t.toString(16)).join(', ')}), guirlande de fanions`);
 }
 {
   // service : après la frappe, un pas dans le court (pose 26)
@@ -4030,6 +4038,23 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
   }
   check(z >= 4 && ok === z && outs > 0 && ins > 0, `zoom : distance à la ligne sous le titre (${ok}/${z} : ${info.join(', ')})`);
   check(x2n >= 4 && x2txt === 0, `zoom rapide : texte seulement sur l'image x 4 (${x2txt} image(s) x 2 avec texte sur ${x2n})`);
+  // (3.18c) statistiques : chaque zoom rapide compte une balle limite pour le
+  // frappeur ; la balle dehors la plus serrée est retenue (la plus petite)
+  const lim = e.peek('st_lim', 0) + e.peek('st_lim', 1), sc = e.peek('st_close');
+  check(lim >= z && sc !== 0 && (sc & 0x7F) >= 2 && (sc & 0x7F) <= 130, `balles limites comptées (${e.peek('st_lim', 0)} + ${e.peek('st_lim', 1)} pour ${z} zooms), la plus serrée retenue (code ${sc & 0x7F}, équipe ${sc >> 7})`);
+}
+{
+  // (3.18c) écran des résultats : le bloc doré alterne l'échange le plus long
+  // et la balle la plus serrée ; fin de set : ligne BALLES LIMITES
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0 }); allCpu(e);
+  runUntil(e, () => app(e) !== AS.MATCH, 60 * 60 * 20, () => e.poke('cer_skip', 1));
+  runUntil(e, () => scr(e) === SS.RESULTS, 600); e.run(10);
+  if (!e.peek('st_close')) e.poke('st_close', 0x84);
+  const row = (y) => e.text(8, y, 16).replace(/[\0 ]/g, ' ').trim();
+  const faces = new Set();
+  for (let f = 0; f < 600; f++) { e.run(1); faces.add(row(20) + '|' + row(21) + '|' + row(22)); }
+  const fs2 = [...faces];
+  check(fs2.some((t) => t.startsWith('PLUS LONG|ECHANGE|')) && fs2.some((t) => /^PLUS SERREE\|DEHORS \d+ [CM]M\|PAR /.test(t)), `résultats : échange le plus long et balle la plus serrée en alternance (${fs2.join(' / ')})`);
   // calcul (palbank.c, bdist_f) : position exacte au 1/64 px, comparée au
   // jugement au pixel (game.c, srv_box) ; échanges et services, carrés
   // visés gauche et droit
