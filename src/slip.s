@@ -220,8 +220,12 @@ _slip_tick:
     ldx pi
     lda _slide_t,x
     bne @save
+    lda #12                 ; (3.22 : 12 trames sur terre et glace, la glissade se voit ;
+    ldy kind                ; plage : 8, une gerbe de sable)
+    cpy #2
+    bne :+
     lda #8
-    sta _slide_t,x
+:   sta _slide_t,x
     ldy pi2
     lda _plx+1,y            ; pixels = octet haut de la position << 2
     sta E+1

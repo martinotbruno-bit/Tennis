@@ -1047,9 +1047,14 @@ def draw_person(view, legs, arms, female, nude=False):
                 if c[y][x] == 3:
                     c[y][x] = 1
     # bras + raquette (main droite côté écran droit)
-    if arms == 'ready':
-        fill(c, 3, 9, 3, 12, 1); fill(c, 12, 9, 12, 12, 1)
-        put(c, 4, 13, 1); put(c, 12, 13, 1)
+    if arms in ('ready', 'slide'):
+        if arms == 'slide':
+            # (3.22) glissade : bras gauche écarté pour l'équilibre, vers
+            # l'avant de la glissade (côté de la jambe tendue)
+            line(c, 4, 9, 2, 11, 1); line(c, 2, 11, 0, 12, 1)
+        else:
+            fill(c, 3, 9, 3, 12, 1); put(c, 4, 13, 1)
+        fill(c, 12, 9, 12, 12, 1); put(c, 12, 13, 1)
         racket(c, 12, 14, 13, 19)            # raquette tenue basse, devant soi
     elif arms == 'swing':
         fill(c, 3, 9, 3, 12, 1)
@@ -1260,7 +1265,7 @@ POSES = [  # (jambes, bras) — l'ordre est repris dans src/gfx.c
     ('wide', 'serve_hit'),  # 33 impact du smash, jambes écartées (au sol)
     ('runB', 'victory'),  # 34 course de victoire, poings levés (foulée A)
     ('runD', 'victory'),  # 35 course de victoire, poings levés (foulée B)
-    ('slide', 'ready'),   # 36 (3.22) glissade (terre battue, glace) : seule la rangée du bas est nouvelle
+    ('slide', 'slide'),   # 36 (3.22) glissade (terre battue, glace) : jambe tendue, bras gauche écarté
 ]
 # (le smash armé reprend la pose du service, et la fin du lob celle de
 # l'impact du service : mêmes gestes, aucune tuile de plus)

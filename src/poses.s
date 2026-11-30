@@ -744,7 +744,7 @@ slidep:
     rol a
     eor #1                  ; vers la droite : miroir
     sta _flip_cache,x
-    lda #P_SLIDE
+    lda #P_SLIDE | DOWN     ; (3.22 : corps abaissé d'1 px, genoux fléchis)
     rts
 @r: lda fbv
     rts

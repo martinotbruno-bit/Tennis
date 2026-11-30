@@ -220,7 +220,7 @@ const unsigned char pose_fb[37] = {
   0x20,0x21,0x01,0x02,0x00,
 };
 
-const unsigned char swap_base = 0xC1, swap_ntile[3] = { 27, 25, 31 };
+const unsigned char swap_base = 0xC1, swap_ntile[3] = { 27, 27, 31 };
 const unsigned char ice_tile = 0xBF, prop_tile = 0xDD;
 
 const unsigned char small_normA[192] = {

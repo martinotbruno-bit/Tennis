@@ -320,20 +320,24 @@ u16 __fastcall__ zrow_ld_f(u16 ad)      /* tuiles des lettres, à partir de l'ad
 {
     char s[10];
     u8 n, i;
+    u8 nb = (u8)(ad & 1);                 /* (3.22) bit 0 : sans contour */
     if (!hl_sbd || (hl_sbd >> 14) == 2) return 0;   /* (3.19 : ligne touchée : « LIGNE » seul) */
+    ad &= 0xFFF0;
     n = zrow_txt(s);
     for (i = 0; i < n; ++i)
         if (s[i] != ' ') chr_copy(BANK_CHR, chr_data + ((u16)(u8)s[i] << 4), ad + ((u16)i << 4), 16);
-    far_call(BANK_ZBOX, (void *)box_tiles_f, (u16)((u8)(ad >> 4) | ((ad & 0x1000) ? 0x100 : 0) | ((u16)n << 9)));   /* (3.19 : lettres détourées, zbox.c) */
+    if (!nb) far_call(BANK_ZBOX, (void *)box_tiles_f, (u16)((u8)(ad >> 4) | ((ad & 0x1000) ? 0x100 : 0) | ((u16)n << 9)));   /* (3.19 : lettres détourées, zbox.c) */
     return 0;
 }
+extern u8 zr_cx;
+#pragma zpsym("zr_cx")
 u16 __fastcall__ zrow_dr_f(u16 a)       /* sprites 44 à 51, sous le titre : a = tuile | ligne du titre << 8 */
 {
     char s[10];
     u8 n, i, k = 176, x, t = (u8)a, y = (u8)((a >> 8) + 10);
     if (!hl_sbd || (hl_sbd >> 14) == 2) return 0;
     n = zrow_txt(s);
-    x = (u8)(128 - n * 4);
+    x = (u8)(zr_cx - n * 4);              /* (3.22 : centre choisi par highlight.c) */
     for (i = 0; i < n; ++i, x += 8) {
         if (s[i] == ' ') continue;
         oam_buf[k] = y; oam_buf[k + 1] = (u8)(t + i); oam_buf[k + 2] = 2; oam_buf[k + 3] = x;

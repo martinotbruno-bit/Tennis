@@ -748,6 +748,14 @@ static void closeup_tick(void)
 /* Arrêt sur image zoomé                                                   */
 /* ---------------------------------------------------------------------- */
 static const u8 t_corner[16] = { 0xF0, 0x80, 0x80, 0x80, 0, 0, 0, 0,  0xF0, 0x80, 0x80, 0x80, 0, 0, 0, 0 };
+/* (3.22) croix de visée du zoom x 2 : quart haut gauche (miroirs pour les
+   trois autres), bras blancs de 2 px cernés de noir, point central de 2 x 2
+   px exactement sur le pixel de rebond (un pixel du court) */
+static const u8 t_cross[16] = { 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0xFF, 0xFF,  0x01, 0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0xF9 };
+/* (3.22) centre des textes du zoom (titre et distance, palbank.c) */
+#pragma bss-name(push, "ZEROPAGE")
+u8 zr_cx;
+#pragma bss-name(pop)
 #define T_CORNER (SWAP_BASE + 20)
 static u8 zx, zy, zwx, zwy;            /* point visé dans l'image agrandie ; coin de la fenêtre (px) */
 /* trace de la balle : l'empreinte exacte de la balle jugée. Une balle
@@ -923,7 +931,7 @@ static void zoom_build(void)
     }
     /* viseur (3.22 : à la place de la trace, qui n'était pas à l'échelle)
        et titre (police) */
-    vwrite((u16)next << 4, t_corner, 16);
+    vwrite((u16)next << 4, t_cross, 16);
     hl_n = next;
     for (i = 0; zl[i]; ++i)
         if ((u8)zl[i] > ' ' && (u8)zl[i] < 0x60)
@@ -971,8 +979,7 @@ static void zoom4_build(void)
     for (j = 0; zl[j]; ++j)
         if ((u8)zl[j] > ' ' && (u8)zl[j] < 0x60)
             chr_copy(BANK_CHR, chr_data + ((u16)(u8)zl[j] << 4), 0x1000 + ((u16)(4 + j) << 4), 16);
-    far_call(18, (void *)box_tiles_f, (u16)(4 | 0x100 | ((u16)j << 9)));   /* (3.19) lettres détourées */
-    far_call(BANK_PICK, (void *)zrow_ld_f, 0x1000 + (20 << 4));
+    far_call(BANK_PICK, (void *)zrow_ld_f, 0x1000 + (20 << 4) + 1);   /* (3.22 : + 1, lettres sans contour : textes blancs posés sur la surface, à l'écart de la ligne) */
     ctrl_swap = 0;                      /* (fond en $0000, sprites en $1000 : comme d'habitude) */
     scroll_x = 0; scroll_y = 0; scroll_nt = 1;
     flash(hl_bk);
@@ -1019,20 +1026,26 @@ static void zoom_tick(void)
             oam_buf[128 + k * 4 + 3] = (u8)(zx - 12 + (k % 3) * 8);
         }
     } else if (hl_c >= 4) {
-        /* viseur : 4 coins autour du point de rebond (centre du pixel :
-           zx + 1, zy + 1) */
+        /* croix de visée : 4 quarts en miroir, point central sur le pixel
+           de rebond (zx, zy : son coin ; 2 x 2 px en x 2) */
         for (k = 0; k < 4; ++k) {
-            oam_buf[ob + k * 4] = (u8)(zy + ((k & 2) ? 1 : -10));
+            oam_buf[ob + k * 4] = (u8)(zy + ((k & 2) ? 1 : -7) - 1);   /* (y de l'OAM : une ligne plus haut) */
             oam_buf[ob + k * 4 + 1] = hl_n;
             oam_buf[ob + k * 4 + 2] = (u8)(2 | ((k & 1) ? 0x40 : 0) | ((k & 2) ? 0x80 : 0));
-            oam_buf[ob + k * 4 + 3] = (u8)(zx + ((k & 1) ? 2 : -8));
+            oam_buf[ob + k * 4 + 3] = (u8)(zx + ((k & 1) ? 1 : -7));
         }
     }
     if (hl_c > (hk ? Z4 + 6 : 10)) {
         /* titre loin de la balle (3.18 : zoom rapide, seulement sur la
            seconde image ; 3.22 : vue à l'échelle, du côté de l'écran sans
            la balle) */
-        u8 x = (u8)(128 - lbl_n * 4), ly = (u8)(hk ? (zy > 100 ? 40 : 176) : (zy > 120 ? 79 : 159));
+        u8 x, ly = (u8)(hk ? (zy > 100 ? 40 : 176) : (zy > 120 ? 79 : 159));
+        /* (3.22) vue à l'échelle, ligne verticale : textes dans la moitié de
+           l'écran sans la balle, à l'écart de la ligne (blancs, sans
+           contour : ils ne passent que sur la surface) */
+        zr_cx = 128;
+        if (hk && hl_c >= Z4 && !(hl_sbd & 0x800)) zr_cx = (u8)(zx < 128 ? 192 : 64);
+        x = (u8)(zr_cx - lbl_n * 4);
         for (i = 0, k = 4; zl[i] && k < 12; ++i, x += 8) {
             if (zl[i] == ' ') continue;
             oam_buf[ob + k * 4] = ly; oam_buf[ob + k * 4 + 1] = (u8)(hl_n + 4 + i);
