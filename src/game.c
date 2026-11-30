@@ -180,6 +180,19 @@ extern const char *hl_ptxt;
 extern u8 hl_spd, hl_srv, st_vmax[2], st_vmaxp[2];
 extern u8 car_srv, car_spd;   /* carrière (career.c) */
 void hl_ace_msg(void);
+/* coup gagnant (2.84) : un seul bip bref (le carillon montant, répété à
+   chaque point, était entêtant) ; (3.24) aigu, le bip grave étant celui de
+   la balle dehors (inversés à la demande) ; ici, en banque 0 (banque fixe
+   pleine) */
+extern u8 p1_hold;
+static void sfx_point(void)
+{
+    p1_hold = 12;
+    APU(0x4000) = 0x9C;                 /* 50 %, volume fixe 12 */
+    APU(0x4001) = 0x08;
+    APU(0x4002) = 0x5C;                 /* période $05C : environ 1,2 kHz */
+    APU(0x4003) = 0x00;                 /* (même durée que le bip du juge de ligne) */
+}
 void hl_canon_msg(void);   /* (3.22) extra2.c : « SERVICE CANON » et sa vitesse */
 void hl_serve(void);
 void court_post(void);
@@ -217,7 +230,7 @@ static void point_over(u8 winner, u8 reason)
         ++st_winners[winner];
         if (rally_hits == 1) { ++st_aces[winner]; bank_call(BANK_X2, hl_ace_msg); HL_SELECT(winner, msg1); }   /* « ACE ! » et la vitesse du service */
         else { bank_call(BANK_TRAIN, win_msg); HL_SELECT(winner, msg1); }   /* « COUP GAGNANT ! », « LOB GAGNANT ! »… */
-        sfx_point();    /* bip bref et grave (2.84 : le carillon, à chaque point, était entêtant) */
+        sfx_point();    /* bip bref et aigu (3.24 ; 2.84 : le carillon, à chaque point, était entêtant) */
         sfx_crowd(7);
         crowd_timer = 64;
         /* ralenti : aces, beaux échanges, et coups parfaits gagnants même en retour */

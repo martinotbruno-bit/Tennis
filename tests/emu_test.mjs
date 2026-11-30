@@ -1929,7 +1929,7 @@ console.log('Margaux jouable et fatigue');
   // balle dehors pendant l'échange : bip
   e.poke('ms', 2); e.run(1); log.length = 0;
   s16('bx', 40 * 64); s16('by', 100 * 64); e.poke('end_reason', 2); e.poke('ump_arm', 1); e.poke('ms', 3); e.poke('ms_timer', 80); e.run(2);
-  const beep = has(0x4002, 0x5C);
+  const beep = has(0x4002, 0x50) && has(0x4003, 0x01);   /* (3.24 : bip dehors grave, $150) */
   // ovation (priorité 2) puis rebond (priorité 1) : le rebond ne la coupe pas
   e.poke('ms', 2); e.run(1); log.length = 0;
   e.poke('crowd_timer', 0); e.poke('ms', 3); e.run(1);
@@ -1948,7 +1948,7 @@ console.log('Margaux jouable et fatigue');
   // (un set complet : en format rapide, il arrive qu'aucun service ne soit faux)
   const e = boot(); startWith(e, { FMT: 0 }); allCpu(e);
   const mm = e.nes.mmap, w = mm.write.bind(mm); let beep = false;
-  mm.write = (a, v) => { if (a === 0x4002 && v === 0x5C) beep = true; return w(a, v); };
+  mm.write = (a, v) => { if (a === 0x4002 && v === 0x50) beep = true; return w(a, v); };   /* (3.24 : bip grave, comme la balle dehors) */
   let faults = 0, beeps = 0, prev = e.peek('ms');
   for (let f = 0; f < 60 * 60 * 12 && faults < 3 && app(e) === AS.MATCH; f++) {
     beep = false; const srv = e.peek('b_serve'); e.run(1);

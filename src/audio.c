@@ -187,8 +187,10 @@ static void announce(u8 k)
 {
     APU(0x4000) = 0x93;                 /* bip discret : 50 %, volume fixe 3 */
     APU(0x4001) = 0x08;
-    APU(0x4002) = 0x5C;
-    APU(0x4003) = 0x00;
+    /* (3.24) dehors, service faux (V_OUT 0, V_FAULT 1) : bip grave, période
+       $150 (environ 330 Hz) ; let, score : aigu, $05C (environ 1,2 kHz) */
+    APU(0x4002) = k < 2 ? 0x50 : 0x5C;
+    APU(0x4003) = k < 2;
     p1_hold = 12;
     APU(0x400C) = 0x30;                 /* silence du public */
     noise_pri = 5; noise_hold = 30;
@@ -199,16 +201,7 @@ void sfx_svfault(void)    { announce(V_FAULT); }   /* service faux : « Fault! �
 void sfx_let(void)        { announce(V_LET); }     /* let : « Let! » */
 void sfx_umpire(u8 k)     { announce(k); }         /* score : « Deuce! », « Game! », « Advantage! » */
 
-/* coup gagnant (2.84) : un seul bip bref et grave, plus grave que celui du
-   juge de ligne (le carillon montant, répété à chaque point, était entêtant) */
-void sfx_point(void)
-{
-    p1_hold = 12;
-    APU(0x4000) = 0x9C;                 /* 50 %, volume fixe 12 (2.85 : 6 était trop faible) */
-    APU(0x4001) = 0x08;
-    APU(0x4002) = 0x50;                 /* période $150 : environ 330 Hz */
-    APU(0x4003) = 0x01;                 /* (même durée que le bip du juge de ligne) */
-}
+/* (3.24 : sfx_point, le bip du coup gagnant, est passé dans game.c, banque 0) */
 /* geste de raquette (au relâcher du bouton) */
 void sfx_swing(void)
 {
