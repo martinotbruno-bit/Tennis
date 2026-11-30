@@ -4133,7 +4133,7 @@ console.log('Version 3.20 : frappes en course');
       const ch = e.peek('cfg', 6 + p);
       if (e.peek('char_female', ch) || ch === 16) continue;   // (tuiles du garçon : person_map_m)
       const q = e.peek('pose_now', p) & 31; if (!HIT.has(q) || e.peek('swap_on') !== 2) continue;
-      const run = (e.peek('run_dir', ch) >> 4) >= 10;   /* (3.21 : compteur de course >= 10) */
+      const run = (e.peek('run_dir', ch) & 4) !== 0;   /* (3.21 : choix fait au début du geste, bit 2) */
       if (inRep) { rep++; if (run) repRun++; continue; }
       hitF++; if (run) { runF++; if (oamHas(runLeg)) okT++; }
     }

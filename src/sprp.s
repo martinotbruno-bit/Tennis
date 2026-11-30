@@ -377,12 +377,24 @@ spr_person_common:
     ; arrivé à sa place, jambes écartées. Seulement quand le jeu des revers est chargé (la rangée de la
     ; pose 26 en fait partie).
 @hit:
+    ; le choix est fait au début du geste (pose d'avant hors des frappes) et
+    ; gardé (bit 2 de run_dir) jusqu'à sa fin : pas de changement de jambes
+    ; au milieu d'une frappe
     ldx pc
+    ldy _run_pose,x
+    lda runfr,y
+    cmp #$FE
+    beq @hkeep
     lda _run_dir,x
     and #$F0
-    sta _run_dir,x
     cmp #$A0
-    bcc @hend
+    bcc :+
+    ora #$04                ; course : jambes de la course pour tout le geste
+:   sta _run_dir,x
+@hkeep:
+    lda _run_dir,x
+    and #$04
+    beq @hend
     lda _swap_on
     cmp #2
     bne @hend
