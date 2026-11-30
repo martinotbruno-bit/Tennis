@@ -178,6 +178,11 @@ L2 = ['/* Fichier généré par tools/gen_menu.py — ne pas modifier. */',
       '/* Lettres doublées des titres des menus (4 tuiles par caractère), banque 12. */', '']
 L2 += arr('menu_big', big) + ['']
 open(os.path.join(ROOT, 'src', 'assets_menu12.c'), 'w').write('\n'.join(L2))
+# (3.19) la longueur en constante de compilation : title_court est en
+# banque 29, et menu_court_len (banque 8) se lisait depuis une autre banque :
+# octet de la banque 29 à la même adresse, court de l'écran titre effacé
+open(os.path.join(ROOT, 'src', 'assets_menu.h'), 'w').write(
+    '/* Fichier généré par tools/gen_menu.py — ne pas modifier. */\n#define MENU_COURT_LEN %d   /* = menu_court_len (banque 8), lisible de toutes les banques */\n' % (len(court_t) * 16))
 
 # aperçu : texte normal et surligné, ornements
 PAL = {0: (0, 30, 116), 1: (0, 0, 0), 2: (236, 238, 236), 3: (228, 196, 144)}

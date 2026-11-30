@@ -3999,6 +3999,16 @@ console.log('Version 3.17 : ralenti des services limites, palmarès, podium');
 }
 }
 if (sec('Version 3.18 : podium animé, pas de réception du service, distance à la ligne')) {
+  // (3.19) écran titre : le court (tuiles $60.. chargées par title_court,
+  // banque 29) ; la longueur lue dans une autre banque l'avait effacé en
+  // 3.18 (lettres de la police à la place)
+  const t = boot(); for (let k = 0; k < 60 && scr(t) !== SS.TITLE; k++) t.run(1); t.run(30);
+  const vt = t.nes.ppu.vramMem, ids = new Set();
+  for (let y = 8; y < 14; y++) for (let x = 0; x < 32; x++) { const v = vt[0x2000 + y * 32 + x]; if (v >= 0x60 && v < 0xA0) ids.add(v); }
+  let same = 0; for (let k = 0; k < 784; k++) if (vt[0x0600 + k] === vt[0x0200 + k]) same++;
+  check(ids.size >= 10 && same < 600, `écran titre : court dessiné (${ids.size} tuiles du court, ${same}/784 octets comme la police)`);
+}
+{
 console.log('Version 3.18 : podium animé, pas de réception du service, distance à la ligne');
 {
   // podium : le vainqueur agrandi change de pose (tuiles du plan) : repos,

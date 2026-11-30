@@ -50,7 +50,7 @@ src/assets_gm.c src/assets_gm2.c: tools/gen_gm.py
 	python3 tools/gen_gm.py
 	python3 tools/gen_assets.py
 
-src/assets_menu.c src/assets_menu8.c src/assets_menu12.c: tools/gen_menu.py assets/tiles.chr
+src/assets_menu.c src/assets_menu8.c src/assets_menu12.c src/assets_menu.h: tools/gen_menu.py assets/tiles.chr
 	python3 tools/gen_menu.py
 src/assets_port.c: tools/gen_port.py
 	python3 tools/gen_port.py
