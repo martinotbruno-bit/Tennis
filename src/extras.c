@@ -533,7 +533,8 @@ void crowd_tick(void)
 u8 rp_buf[RP_LEN][16];
 #pragma bss-name(pop)
 u8 rp_head, rp_count;
-static u8 rp_pos, rp_slow;
+static u8 rp_pos;
+u8 rp_slow;                          /* (3.21 : lu par sprp.s : 1 = seconde présentation de l'image du ralenti) */
 u8 rp_left;                     /* (lu par hl_check, banque 15) */
 void hl_check(void);
 extern u8 hl_mode, hl_sok, hl_si, hl_sbok, hl_sbi;   /* repères du ralenti (game.c, highlight.c) */

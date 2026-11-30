@@ -2376,7 +2376,7 @@ console.log('Animation des joueurs');
     if (f > 60 * 30 && e.peek('ms') === 2 && !poses.has(13) && !poses.has(14)) e.poke('ai_net', 1, 0);   /* (2.93 : dès 30 s, le match de 4 jeux pouvait finir avant) */
     e.run(1);
     for (let p = 0; p < 2; p++) {
-      const k = e.peek('pose_cache', p) & 31;
+      const pc0 = e.peek('pose_cache', p), k = pc0 & 0x80 ? pc0 & 15 : pc0 & 63;   /* (3.21 : pendant un saut, pose sur 4 bits) */
       poses.add(k);
       if (k !== last[p]) { seq[p].push(k); last[p] = k; }
       const j = e.peek('pl_jump', p);
@@ -3894,7 +3894,7 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
       const q = e.peek('pose_now', p);
       if ((q & 63) === 5 && (q & 128) && e.peek('pl_state', p) === 3) srvDown++;   /* (3.21 : DOWN = 128, LIFT = 64) */
       if ((q & 63) === 5 && (q & 64) && e.peek('pl_state', p) === 3) srvLift++;
-      if (q === (6 | 64) && e.peek('ms') === 2) rec++;
+      if (q === (6 | 128) && e.peek('ms') === 2) rec++;   /* (3.21 : DOWN = 128) */
       if ([1, 2, 19, 20].includes(q & 31)) run.add(q & 31);
     }
     if (e.peek('hit_now') && !e.peek('b_serve') && e.peek('ms') === 2) { impN++; if (IMP.has(e.peek('pose_now', e.peek('hitter_p')) & 31)) imp++; }
@@ -4116,7 +4116,8 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
 if (sec('Version 3.20 : frappes en course')) {
 console.log('Version 3.20 : frappes en course');
 {
-  // coup droit, revers, volée : si le joueur se déplace, jambes de la course
+  // coup droit, revers, volée : si le joueur a couru juste avant (3.21 :
+  // compteur de course), jambes de la course
   // (rangée du bas de la pose 26) sous le haut du corps de la frappe ; sinon,
   // jambes écartées. En direct et au ralenti (même règle au dessin).
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 1 }); allCpu(e);
@@ -4132,12 +4133,12 @@ console.log('Version 3.20 : frappes en course');
       const ch = e.peek('cfg', 6 + p);
       if (e.peek('char_female', ch) || ch === 16) continue;   // (tuiles du garçon : person_map_m)
       const q = e.peek('pose_now', p) & 31; if (!HIT.has(q) || e.peek('swap_on') !== 2) continue;
-      const run = (e.peek('run_dir', ch) & 0x70) !== 0;
+      const run = (e.peek('run_dir', ch) >> 4) >= 10;   /* (3.21 : compteur de course >= 10) */
       if (inRep) { rep++; if (run) repRun++; continue; }
       hitF++; if (run) { runF++; if (oamHas(runLeg)) okT++; }
     }
   }
-  check(hitF > 100 && runF > hitF * 0.3 && okT >= runF * 0.9 && runLeg !== wideLeg, `frappes en course : ${runF} images sur ${hitF} avec les jambes de la course (tuile ${runLeg.toString(16)} affichée ${okT} fois)`);
+  check(hitF > 100 && runF > hitF * 0.15 && runF < hitF * 0.75 && okT >= runF * 0.9 && runLeg !== wideLeg, `frappes en course : ${runF} images sur ${hitF} avec les jambes de la course, les autres jambes écartées (tuile ${runLeg.toString(16)} affichée ${okT} fois)`);
   check(rep === 0 || repRun > 0, `ralenti : frappes en course aussi (${repRun} images sur ${rep})`);
 }
 }

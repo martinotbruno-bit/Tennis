@@ -24,7 +24,8 @@ pj_hi:   .res 1
 .export _spr_person, _spr_person_v
 .export _pv_x = px, _pv_y = py, _pv_c = pc, _pv_front = pfront, _pv_pose = ppose, _pv_flip = pflip, _pj_sg = pj_sg
 .export _run_x, _run_y, _run_dir, _run_pose
-.import _row1_ovr, _view_x, _swap_on
+.import _row1_ovr, _view_x, _swap_on, _rp_slow, _ms
+MS_REPLAY = 5
 .import _spr_meta, _oam_buf
 .importzp _meta_x, _meta_y, _meta_tile, _meta_attr, _meta_t1, _meta_t2, _oam_i
 .import _person_map_m, _person_map_f, _person_row, _prof_map, _char_female
@@ -283,6 +284,82 @@ spr_person_common:
     sta pt1
 :
 
+    ; (3.21) compteur de course du personnage (bits 4-7 de run_dir ; bits
+    ; 0-1 : direction de profil) : + distance parcourue depuis l'image
+    ; précédente (1 à 3 px), - 1/8 ; immobile, - 1. Il vaut environ la
+    ; distance parcourue sur les 8 dernières images (8 en courant à 1 px par
+    ; image, autant en double où l'ordinateur bouge de 2 px une trame sur
+    ; deux ; un pas d'ajustement isolé ne le monte presque pas). Au ralenti,
+    ; chaque image est montrée deux fois : compté à la première seulement.
+    lda _ms
+    cmp #MS_REPLAY
+    bne :+
+    lda _rp_slow
+    bne @mdone
+:   lda pc
+    asl a
+    tay
+    lda px
+    sec
+    sbc _run_x,y
+    bpl :+
+    eor #$FF
+    clc
+    adc #1
+:   sta pdx
+    lda py
+    sec
+    sbc _run_y,y
+    bpl :+
+    eor #$FF
+    clc
+    adc #1
+:   clc
+    adc pdx
+    cmp #4
+    bcc :+
+    lda #3
+:   sta pdx                 ; d = |dx| + |dy|, 3 au plus
+    ldx pc
+    lda _run_dir,x
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    sta pdy                 ; m
+    lda pdx
+    bne @mmv
+    lda pdy                 ; immobile : m - 1
+    beq @mput
+    dec pdy
+    jmp @mput
+@mmv:
+    lda pdy                 ; m - m/8 + d, 15 au plus
+    lsr a
+    lsr a
+    lsr a
+    eor #$FF
+    sec
+    adc pdy
+    clc
+    adc pdx
+    cmp #16
+    bcc :+
+    lda #15
+:   sta pdy
+@mput:
+    lda pdy
+    asl a
+    asl a
+    asl a
+    asl a
+    sta pdx
+    lda _run_dir,x
+    and #$0F
+    ora pdx
+    sta _run_dir,x
+@mdone:
+
     ; course : de profil si le déplacement est surtout latéral
     ldy ppose
     lda runfr,y
@@ -290,39 +367,22 @@ spr_person_common:
     cmp #$FE
     beq @hit
     ldx pc
-    lda #0
+    lda _run_dir,x
+    and #$F0                ; (direction de profil effacée, compteur gardé)
     sta _run_dir,x
     jmp @store
-    ; (3.19) frappe en course : run_dir garde, dans ses bits 4-6, le nombre
-    ; d'images (4) pendant lesquelles les jambes de course restent après le
-    ; dernier déplacement (en double, l'ordinateur ne bouge qu'une trame sur
-    ; deux ; au ralenti, chaque image est montrée deux fois : pas de
-    ; clignotement). Seulement quand le jeu des revers est chargé (la rangée
-    ; de la pose 26 en fait partie).
+    ; (3.19, 3.21) frappe en course : jambes de la course (rangée du bas de la
+    ; pose 26) si le joueur a vraiment couru avant de frapper (compteur >= 10 :
+    ; mesuré, environ 4 frappes sur 10 en simple, 3 sur 10 en double) ;
+    ; arrivé à sa place, jambes écartées. Seulement quand le jeu des revers est chargé (la rangée de la
+    ; pose 26 en fait partie).
 @hit:
     ldx pc
     lda _run_dir,x
-    and #$70                ; (direction de profil effacée)
+    and #$F0
     sta _run_dir,x
-    txa
-    asl a
-    tay
-    lda px
-    cmp _run_x,y
-    bne @hmv
-    lda py
-    cmp _run_y,y
-    bne @hmv
-    lda _run_dir,x          ; immobile : compteur - 1
-    beq @hend
-    sec
-    sbc #$10
-    sta _run_dir,x
-    jmp @hleg
-@hmv:
-    lda #$40
-    sta _run_dir,x
-@hleg:
+    cmp #$A0
+    bcc @hend
     lda _swap_on
     cmp #2
     bne @hend
@@ -341,10 +401,6 @@ spr_person_common:
 @hend:
     jmp @store
 @run:
-    ldx pc                  ; (3.19 : compteur de la frappe en course effacé)
-    lda _run_dir,x
-    and #$03
-    sta _run_dir,x
     lda pc
     asl a
     tay
@@ -403,10 +459,15 @@ spr_person_common:
     lda #0
 @setdir:
     ldx pc
+    sta tmp3
+    lda _run_dir,x
+    and #$F0                ; (compteur de course gardé)
+    ora tmp3
     sta _run_dir,x
 @nomove:
     ldx pc
     lda _run_dir,x
+    and #$03
     beq @nodir
     ; profil : prof_map[(femme ? 15 : 0) + image * 3 + rangée]
     ldy ppose
@@ -425,6 +486,7 @@ spr_person_common:
     sta pt2
     ldy #0
     lda _run_dir,x
+    and #$03
     cmp #2
     bne @pf
     iny
@@ -485,6 +547,7 @@ spr_person_common:
     beq @prof
     ldy pc
     lda _run_dir,y
+    and #$03
     beq @head
     ldy ppose
     lda runfr,y
