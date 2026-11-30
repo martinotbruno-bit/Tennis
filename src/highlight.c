@@ -461,6 +461,7 @@ void hl_check(void)
 extern u8 hit_jump;
 u16 __fastcall__ zrow_ld_f(u16 ad);     /* palbank.c, banque 29 (3.18) : seconde ligne du zoom (distance) */
 u16 __fastcall__ zrow_dr_f(u16 a);
+u16 __fastcall__ box_tiles_f(u16 a);   /* (3.19) palbank.c */
 u16 __fastcall__ hl_name_f(u16 w);     /* (3.18) titres : soleil, ramasseuse, champion */
 extern u16 hl_bd, hl_sbd;
 /* fin de point : hl_w gagnant, hl_ptxt titre */
@@ -917,6 +918,7 @@ static void zoom_build(void)
         if ((u8)zl[i] > ' ' && (u8)zl[i] < 0x60)
             chr_copy(BANK_CHR, chr_data + ((u16)(u8)zl[i] << 4), (u16)(next + 4 + i) << 4, 16);
     lbl_n = i; lbl_brk = 0xFF;
+    far_call(BANK_PICK, (void *)box_tiles_f, (u16)((u8)(next + 4) | ((u16)i << 9)));   /* (3.19) lettres sur pavés noirs */
     far_call(BANK_PICK, (void *)zrow_ld_f, (u16)(next + 20) << 4);
     spr_end();
     ctrl_swap = 0x18;
@@ -1011,6 +1013,7 @@ static void zoom4_build(void)
     for (j = 0; zl[j]; ++j)
         if ((u8)zl[j] > ' ' && (u8)zl[j] < 0x60)
             chr_copy(BANK_CHR, chr_data + ((u16)(u8)zl[j] << 4), 0x1000 + ((u16)(4 + j) << 4), 16);
+    far_call(BANK_PICK, (void *)box_tiles_f, (u16)(4 | 0x100 | ((u16)j << 9)));   /* (3.19) lettres sur pavés noirs */
     far_call(BANK_PICK, (void *)zrow_ld_f, 0x1000 + (20 << 4));
     ctrl_swap = 0;                      /* (fond en $0000, sprites en $1000 : comme d'habitude) */
     scroll_x = 0; scroll_y = 0; scroll_nt = 1;
@@ -1068,7 +1071,7 @@ static void zoom_tick(void)
             oam_buf[ob + k * 4 + 2] = 2; oam_buf[ob + k * 4 + 3] = x;
             ++k;
         }
-        if (hl_c > (hl_quick ? Z4 + 16 : 24)) far_call(BANK_PICK, (void *)zrow_dr_f, (u16)(hl_n + 20) | ((u16)ly << 8));   /* (3.18) « DE 23 CM », « TOUCHEE ! » */
+        if (hl_c > (hl_quick ? Z4 + 16 : 24)) far_call(BANK_PICK, (void *)zrow_dr_f, (u16)(hl_n + 20) | ((u16)ly << 8));   /* (3.18) « DE 23 CM » (3.19 : rien sous « LIGNE ») */
     }
     if (hl_c >= (hl_quick ? Z4 + 72 : 80)) {   /* (3.18 : x 4 tenu plus longtemps, le temps de lire) */
         back_to_court();

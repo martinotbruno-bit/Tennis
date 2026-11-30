@@ -294,38 +294,38 @@ u16 __fastcall__ bdist_fin_f(u16 u)
     if (hl_bok) hl_bd = bdist((s16)(((u16)hl_bx << 6) | (hl_bd & 63)), (s16)(((u16)hl_by << 6) | ((hl_bd >> 6) & 63)), (u8)(hl_bd >> 12));
     return 0;
 }
-/* seconde ligne du zoom : « DE 23 CM », « DE 4 MM » ou « TOUCHEE ! » (8 lettres au plus :
-   une seule ligne de sprites) ; rend la longueur */
+/* seconde ligne du zoom : « DE 23 CM » ou « DE 4 MM » (8 lettres au plus :
+   une seule ligne de sprites ; 3.19 : balle sur la ligne, « LIGNE » seul,
+   sans seconde ligne) ; rend la longueur */
 static u8 zrow_txt(char *s)
 {
-    u8 n = 0, k = (u8)(hl_sbd >> 14);
+    u8 n = 3;
     u16 c = hl_sbd & 0x3FF;
-    const char *p = "TOUCHEE !";
-    if (k != 2) {
-        s[n++] = 'D'; s[n++] = 'E'; s[n++] = ' ';
-        if (c >= 100) s[n++] = (char)('0' + c / 100);
-        if (c >= 10) s[n++] = (char)('0' + c / 10 % 10);
-        s[n++] = (char)('0' + c % 10);
-        p = hl_sbd & 0x400 ? " MM" : " CM";
-    }
+    const char *p = hl_sbd & 0x400 ? " MM" : " CM";
+    s[0] = 'D'; s[1] = 'E'; s[2] = ' ';
+    if (c >= 100) s[n++] = (char)('0' + c / 100);
+    if (c >= 10) s[n++] = (char)('0' + c / 10 % 10);
+    s[n++] = (char)('0' + c % 10);
     while (*p) s[n++] = *p++;
     return n;
 }
+u16 __fastcall__ box_tiles_f(u16 a);
 u16 __fastcall__ zrow_ld_f(u16 ad)      /* tuiles des lettres, à partir de l'adresse ad */
 {
     char s[10];
     u8 n, i;
-    if (!hl_sbd) return 0;
+    if (!hl_sbd || (hl_sbd >> 14) == 2) return 0;   /* (3.19 : ligne touchée : « LIGNE » seul) */
     n = zrow_txt(s);
-    for (i = 0; i < n; ++i, ad += 16)
-        if (s[i] != ' ') chr_copy(BANK_CHR, chr_data + ((u16)(u8)s[i] << 4), ad, 16);
+    for (i = 0; i < n; ++i)
+        if (s[i] != ' ') chr_copy(BANK_CHR, chr_data + ((u16)(u8)s[i] << 4), ad + ((u16)i << 4), 16);
+    box_tiles_f((u16)((u8)(ad >> 4) | ((ad & 0x1000) ? 0x100 : 0) | ((u16)n << 9)));   /* (3.19 : pavés noirs) */
     return 0;
 }
 u16 __fastcall__ zrow_dr_f(u16 a)       /* sprites 44 à 51, sous le titre : a = tuile | ligne du titre << 8 */
 {
     char s[10];
     u8 n, i, k = 176, x, t = (u8)a, y = (u8)((a >> 8) + 10);
-    if (!hl_sbd) return 0;
+    if (!hl_sbd || (hl_sbd >> 14) == 2) return 0;
     n = zrow_txt(s);
     x = (u8)(128 - n * 4);
     for (i = 0; i < n; ++i, x += 8) {
@@ -409,3 +409,28 @@ u16 __fastcall__ res_alt_f(u16 ph)
 }
 #pragma static-locals(pop)
 
+
+/* (3.19) lettres du zoom : chaque lettre sur un pavé noir (pixels
+   transparents de la tuile -> couleur 1, noire dans la palette du titre),
+   lisible sur les lignes blanches du court, la glace ou le sable. Tuiles
+   relues dans le PPU (rendu coupé : construction du zoom). a : première
+   tuile | table ($1000 : bit 8) | nombre << 9 (les seules tuiles des
+   lettres : les voisines servent à d'autres sprites du match) */
+#pragma static-locals(push, off)
+u16 __fastcall__ box_tiles_f(u16 a)
+{
+    u8 b[16], i, n = (u8)(a >> 9), t;
+    u16 ad = ((u16)(u8)a << 4) | ((a & 0x100) ? 0x1000 : 0);
+    for (; n; --n, ad += 16) {
+        vram_adr(ad);
+        i = *(volatile u8 *)0x2007;      /* (lecture à vide : tampon du PPU) */
+        for (i = 0; i < 16; ++i) b[i] = *(volatile u8 *)0x2007;
+        for (t = 0, i = 0; i < 16; ++i) t |= b[i];
+        if (!t) continue;                 /* (tuile vide : pas une lettre) */
+        for (i = 0; i < 8; ++i) b[i] |= (u8)~(b[i] | b[i + 8]);
+        vram_adr(ad);
+        for (i = 0; i < 16; ++i) vram_put(b[i]);
+    }
+    return 0;
+}
+#pragma static-locals(pop)

@@ -3999,6 +3999,8 @@ console.log('Version 3.17 : ralenti des services limites, palmarès, podium');
 }
 }
 if (sec('Version 3.18 : podium animé, pas de réception du service, distance à la ligne')) {
+console.log('Version 3.18 : podium animé, pas de réception du service, distance à la ligne');
+{
   // (3.19) écran titre : le court (tuiles $60.. chargées par title_court,
   // banque 29) ; la longueur lue dans une autre banque l'avait effacé en
   // 3.18 (lettres de la police à la place)
@@ -4008,8 +4010,6 @@ if (sec('Version 3.18 : podium animé, pas de réception du service, distance à
   let same = 0; for (let k = 0; k < 784; k++) if (vt[0x0600 + k] === vt[0x0200 + k]) same++;
   check(ids.size >= 10 && same < 300, `écran titre : court dessiné (${ids.size} tuiles du court, ${same}/784 octets comme la police)`);
 }
-{
-console.log('Version 3.18 : podium animé, pas de réception du service, distance à la ligne');
 {
   // podium : le vainqueur agrandi change de pose (tuiles du plan) : repos,
   // poing serré à la médaille d'or, bras levés avec la coupe
@@ -4046,7 +4046,7 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
 }
 {
   // (3.18) zoom x 2 / x 4 : distance à la ligne, seconde ligne du titre
-  // (« DE 23 CM » ; « TOUCHEE ! » sous « LIGNE » ; « DE 12 CM » sous « DEDANS »)
+  // (« DE 23 CM » ; « LIGNE » seul (3.19) ; « DE 12 CM » sous « DEDANS »)
   const e = boot(); startWith(e, { FMT: 2, REPLAY: 2 }); allCpu(e);
   let z = 0, ok = 0, outs = 0, ins = 0, last = -1, x2n = 0, x2txt = 0; const info = [];
   for (let f = 0; f < 60 * 60 * 12 && app(e) === AS.MATCH && z < 8; f++) {
@@ -4058,8 +4058,8 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
       const bd = e.peek16('hl_sbd'), k = bd >> 14, cm = bd & 1023, mm = bd & 1024, inn = e.peek('hl_sbin'), t0 = e.peek('hl_n') + 20;
       let vis = 0, ty = -1, tl = true;
       for (let i = 44; i < 52; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF) { vis++; ty = e.nes.cpu.mem[0x200 + i * 4]; if (e.nes.cpu.mem[0x201 + i * 4] < t0) tl = false; }
-      const want = k === 2 ? 8 : 4 + String(cm).length;
-      const good = (inn ? k === 2 || (k === 3 && (mm || cm < 10)) : k === 1 && cm >= 1 && (mm || cm <= 30))   /* (3.18 : règles du déclenchement) */ && vis === want && tl && (ty === 89 || ty === 169);
+      const want = k === 2 ? 0 : 4 + String(cm).length;   /* (3.19 : « LIGNE » seul, pas de seconde ligne) */
+      const good = (inn ? k === 2 || (k === 3 && (mm || cm < 10)) : k === 1 && cm >= 1 && (mm || cm <= 30))   /* (3.18 : règles du déclenchement) */ && vis === want && tl && (want === 0 || ty === 89 || ty === 169);
       z++; if (good) ok++; if (inn) ins++; else outs++;
       info.push(`${inn ? 'bonne' : 'dehors'} ${k === 2 ? 'ligne' : cm + (mm ? ' mm' : ' cm')}`);
     }
