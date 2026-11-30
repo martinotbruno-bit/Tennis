@@ -399,3 +399,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.18** : au zoom x 2 puis x 4 d'une balle près de la ligne, la distance s'affiche sous le titre : « DEHORS ! / DE 23 CM » pour une balle dehors, « LIGNE / TOUCHEE ! » pour une balle bonne qui mord sur la ligne, « DEDANS / DE 12 CM » pour une balle bonne juste à l'intérieur ; sous 1 cm, en millimètres (« DE 4 MM »). Au podium, le vainqueur serre le poing en recevant la médaille, puis lève les bras avec la coupe. Après son service, le joueur fait un pas dans le court.
 
 **Version 3.18b** : après son service, le joueur entre d'un pas dans le court (environ 1 m), puis revient se placer. Le zoom rapide (x 2 puis x 4) se déclenche sur une balle dehors de 30 cm au plus, ou sur une balle bonne qui touche la ligne ou tombe à moins de 10 cm ; le texte et la distance n'apparaissent que sur l'image x 4, plus longtemps.
+
+**Version 3.18c** : le pas dans le court après le service est plus discret (environ 70 cm) et le joueur revient aussitôt de lui-même à sa place.
