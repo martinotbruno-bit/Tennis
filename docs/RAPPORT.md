@@ -855,7 +855,7 @@ Pour loger ce contenu, la cartouche passe de NROM (32 Ko) à **MMC1** : 128 Ko d
 | Relecture des textes (`check_texts.py`) | 0 problème |
 | Contraste (`contrast.py 25`) | 0 paire sous ΔE 25 (personnages, courts, balle, tenues) |
 | Profil CPU, double, 6 000 trames | 27 trames d'échange en dépassement (0,45 %), sans défaut d'image |
-| Compilation | Reproductible : SHA-256 `ff3e5a5b985a25086084924fa30db351aec38767dcf2d2cfd0cc8556a86469b5` sur deux compilations propres |
+| Compilation | Reproductible : SHA-256 `4d9c56c1bf25b5a2c6c4b21bd3ef562ee61e9fecc3841b43ba2bb2af57ebf476` sur deux compilations propres |
 
 ## 3. Conformité par section du CDC
 
@@ -920,7 +920,7 @@ Légende : ✅ réalisé et testé en émulation · 🟡 partiel · 🔧 nécess
 - **Version 2.93** : impacts balle-raquette en échantillons réalistes (« tac », « ploc », « poc ») ; suite complète : 441 vérifications réussies et 1 échec (le test des poses, dont le match de 4 jeux s'est fini avant toute volée ou amortie ; le joueur y monte maintenant au filet dès 30 s : section repassée, ROM inchangée).
 - **Version 2.94** : impact et rebond équilibrés (mesures : rebond de 0,3 à 0,5 fois l'impact au lieu de 1 à 1,17) ; suite complète : 442 vérifications réussies, 0 échec.
 - **Version 2.95** : impact de raquette deux fois plus fort (son audible), rebond à 0,33-0,42 de l'impact ; mesure de la 2.94 corrigée ; suite complète : 442 vérifications réussies, 0 échec.
-- **Version 3.22** : tuiles des joueurs rangées une par une (31 tuiles de sprites libérées) ; glissade sur terre battue et sur glace ; balles limites montrées à l'échelle (ligne, balle et distance) ; vitesse affichée sur le service canon ; image HD du public dès 12 frappes ; suite complète : SUITE_RES.
+- **Version 3.22** : tuiles des joueurs rangées une par une (31 tuiles de sprites libérées) ; glissade sur terre battue et sur glace ; balles limites montrées à l'échelle (ligne, balle et distance) ; vitesse affichée sur le service canon ; image HD du public dès 12 frappes ; suite complète : 508 vérifications réussies, 0 échec.
 - **Version 3.21** : poses sur 6 bits (36 poses) ; smash au sol jambes écartées ; course de victoire poings levés en fin de match ; frappe en course seulement après une vraie course (environ 4 frappes sur 10), jambes gardées tout le geste ; suite complète : 506 vérifications réussies, 0 échec.
 - **Version 3.20** : frappes en course (coup droit, revers, volée avec les jambes de la course quand le joueur se déplace, en direct et au ralenti, sans tuile de plus) ; suite complète : 505 vérifications réussies, 0 échec.
 - **Version 3.19b** : écran titre réparé (court de nouveau dessiné) ; zoom : « LIGNE » seul, lettres détourées de noir ; suite complète : 503 vérifications réussies, 0 échec.
