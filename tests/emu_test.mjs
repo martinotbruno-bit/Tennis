@@ -4112,6 +4112,34 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
   check(bad === 0 && kinds.every((q) => q > 0), `distance à la ligne : ${n} rebonds calculés, ${bad} écart(s) (rien ${kinds[0]}, dehors ${kinds[1]}, ligne touchée ${kinds[2]}, dedans ${kinds[3]})`);
 }
 }
+if (sec('Version 3.20 : frappes en course')) {
+console.log('Version 3.20 : frappes en course');
+{
+  // coup droit, revers, volée : si le joueur se déplace, jambes de la course
+  // (rangée du bas de la pose 26) sous le haut du corps de la frappe ; sinon,
+  // jambes écartées. En direct et au ralenti (même règle au dessin).
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 1 }); allCpu(e);
+  const HIT = new Set([3, 4, 8, 12, 13, 22, 23, 24, 25]);
+  const row = e.peek('person_row', 1), runLeg = e.peek('person_map_m', row + 26 * 3 + 2), wideLeg = e.peek('person_map_m', row + 12 * 3 + 2);
+  let hitF = 0, runF = 0, okT = 0, rep = 0, repRun = 0;
+  const oamHas = (t) => { for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF && (e.nes.cpu.mem[0x201 + i * 4] & 0xFE) === (t & 0xFE)) return true; return false; };
+  for (let f = 0; f < 60 * 60 * 4 && app(e) === AS.MATCH; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
+    e.run(1);
+    const inRep = e.peek('ms') === 5;
+    for (let p = 0; p < 2; p++) {
+      const ch = e.peek('cfg', 6 + p);
+      if (e.peek('char_female', ch) || ch === 16) continue;   // (tuiles du garçon : person_map_m)
+      const q = e.peek('pose_now', p) & 31; if (!HIT.has(q) || e.peek('swap_on') !== 2) continue;
+      const run = (e.peek('run_dir', ch) & 0x70) !== 0;
+      if (inRep) { rep++; if (run) repRun++; continue; }
+      hitF++; if (run) { runF++; if (oamHas(runLeg)) okT++; }
+    }
+  }
+  check(hitF > 100 && runF > hitF * 0.3 && okT >= runF * 0.9 && runLeg !== wideLeg, `frappes en course : ${runF} images sur ${hitF} avec les jambes de la course (tuile ${runLeg.toString(16)} affichée ${okT} fois)`);
+  check(rep === 0 || repRun > 0, `ralenti : frappes en course aussi (${repRun} images sur ${rep})`);
+}
+}
 if (sec('Compensation 50 Hz (PAL)')) {
 console.log('Compensation 50 Hz (PAL)');
 {

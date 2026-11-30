@@ -24,7 +24,7 @@ pj_hi:   .res 1
 .export _spr_person, _spr_person_v
 .export _pv_x = px, _pv_y = py, _pv_c = pc, _pv_front = pfront, _pv_pose = ppose, _pv_flip = pflip, _pj_sg = pj_sg
 .export _run_x, _run_y, _run_dir, _run_pose
-.import _row1_ovr, _view_x
+.import _row1_ovr, _view_x, _swap_on
 .import _spr_meta, _oam_buf
 .importzp _meta_x, _meta_y, _meta_tile, _meta_attr, _meta_t1, _meta_t2, _oam_i
 .import _person_map_m, _person_map_f, _person_row, _prof_map, _char_female
@@ -69,9 +69,14 @@ pdy:    .res 2
 .segment "RODATA"
 ; image de course de profil par pose (décalage dans prof_map), $FF : pas une
 ; pose de course. Ordre de la course : 1, 3 (passage), 2, 4 (passage).
-runfr:  .byte $FF, 0, 3, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF
-        .byte $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, 6, 9, $FF
-        .byte $FF, $FF, $FF, $FF, $FF          ; 22-26 : revers
+; (3.19) $FE : frappe dont le haut du corps ne dépend pas des jambes (coup
+; droit armé, accompagnement, revers armé, impact, volée, revers à deux mains,
+; revers coupé) : si le joueur se déplace, jambes de la course (rangée du bas
+; de la pose 26, le pas après le service : jambes de course sans raquette).
+; Aucune tuile de plus.
+runfr:  .byte $FF, 0, 3, $FE, $FE, $FF, $FF, $FF, $FE, $FF, $FF
+        .byte $FF, $FE, $FE, $FF, $FF, $FF, $FF, $FF, 6, 9, $FF
+        .byte $FE, $FE, $FE, $FE, $FF          ; 22-26 : revers
         .byte $FF, $FF, $FF, $FF, $FF          ; 27-31 (la 31, assis, est dessinée à part : POSE_SIT)
 POSE_SIT  = 31
 PROF_SIT  = 12                                 ; image 4 de prof_map : assis de profil
@@ -281,11 +286,64 @@ spr_person_common:
     ldy ppose
     lda runfr,y
     bpl @run
+    cmp #$FE
+    beq @hit
     ldx pc
     lda #0
     sta _run_dir,x
     jmp @store
+    ; (3.19) frappe en course : run_dir garde, dans ses bits 4-6, le nombre
+    ; d'images (4) pendant lesquelles les jambes de course restent après le
+    ; dernier déplacement (en double, l'ordinateur ne bouge qu'une trame sur
+    ; deux ; au ralenti, chaque image est montrée deux fois : pas de
+    ; clignotement). Seulement quand le jeu des revers est chargé (la rangée
+    ; de la pose 26 en fait partie).
+@hit:
+    ldx pc
+    lda _run_dir,x
+    and #$70                ; (direction de profil effacée)
+    sta _run_dir,x
+    txa
+    asl a
+    tay
+    lda px
+    cmp _run_x,y
+    bne @hmv
+    lda py
+    cmp _run_y,y
+    bne @hmv
+    lda _run_dir,x          ; immobile : compteur - 1
+    beq @hend
+    sec
+    sbc #$10
+    sta _run_dir,x
+    jmp @hleg
+@hmv:
+    lda #$40
+    sta _run_dir,x
+@hleg:
+    lda _swap_on
+    cmp #2
+    bne @hend
+    ldx pfront
+    lda _person_row,x
+    clc
+    adc #26 * 3 + 2         ; rangée du bas de la pose 26
+    tay
+    ldx pc
+    lda _char_female,x
+    bne :+
+    lda _person_map_m,y
+    jmp :++
+:   lda _person_map_f,y
+:   sta pt2
+@hend:
+    jmp @store
 @run:
+    ldx pc                  ; (3.19 : compteur de la frappe en course effacé)
+    lda _run_dir,x
+    and #$03
+    sta _run_dir,x
     lda pc
     asl a
     tay
