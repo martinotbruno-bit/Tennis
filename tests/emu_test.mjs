@@ -725,7 +725,7 @@ console.log('Version 2.73 : bandes du ralenti, survol, bandeau, dehors de peu');
   }
   check(rpF > 50 && bars === 0, `ralenti sans bandes noires (${rpF} trames, ${bars} avec bandes)`);
   check(early === 0, `bandeau du score après le ralenti seulement (${early} trames avant)`);
-  check(quick > 0 && quickLen < 290, `balle limite : zoom seul, rapide (${quick} fois dont ${quickIn} bonnes sur la ligne, ${quickLen} trames au plus)`);
+  check(quick > 0 && quickLen < 310, `balle limite : zoom seul, rapide (${quick} fois dont ${quickIn} bonnes sur la ligne, ${quickLen} trames au plus ; 3.18b : x 4 tenu plus longtemps)`);
   check(q4 > 0 && q4ok === q4, `balle limite : second temps x 4 sur l'impact (${q4ok}/${q4})`);
   check(bandServe > 0, `bandeau du score pendant la mise en place du service (${bandServe} trames)`);
   check(minDelay >= 48 && minDelay < 120 && rise.size >= 8 && Math.max(...rise) > 230 && Math.min(...rise) === 199, `bandeau : apparaît ${minDelay} trames après le point, en montant (lignes ${Math.max(...rise)} à ${Math.min(...rise)})`);
