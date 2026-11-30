@@ -257,10 +257,10 @@ static u16 cmv(s16 d)                   /* 1/64 px vers cm (14,15 cm le px), jus
     if (!c) return 0x400 | (((u16)d * 566) >> 8);
     return c > 999 ? 999 : c;
 }
-u16 __fastcall__ bdist_f(u16 a)
+static u16 bdist(s16 X, s16 Y, u8 a)
 {
-    s16 X = bx, Y = by, d, g, l, r, t, b;
-    u8 top = (u8)(PX(by) < NET_Y), wy = 2;
+    s16 d, g, l, r, t, b;
+    u8 top = (u8)(PX(Y) < NET_Y), wy = 2;
     if (a & 2) {                        /* service : le carré visé (lignes de 1 px) */
         if (a & 1) { l = IN_SL; r = IN_CR; } else { l = IN_CL; r = IN_SR; }
         if (top) { t = IN_TSRV; b = NET_Y; } else { t = NET_Y; b = IN_BSRV; }
@@ -282,6 +282,17 @@ u16 __fastcall__ bdist_f(u16 a)
     if (g <= 0) return 0x8000;          /* (bord contre bord : touchée) */
     d = (s16)cmv(g);
     return (d & 0x3FF) > 99 && !(d & 0x400) ? 0 : 0xC000 | d;
+}
+u16 __fastcall__ bdist_f(u16 a) { return bdist(bx, by, (u8)a); }   /* (balle en jeu : tests) */
+/* (3.19) au rebond, game.c ne garde que la position exacte (hl_bd : bits
+   0-5 et 6-11 les fractions de pixel, 12-15 les drapeaux a) : le calcul,
+   environ 4 000 cycles, se fait une seule fois, à la fin du point
+   (point_over), au lieu de charger la trame du rebond */
+u16 __fastcall__ bdist_fin_f(u16 u)
+{
+    (void)u;
+    if (hl_bok) hl_bd = bdist((s16)(((u16)hl_bx << 6) | (hl_bd & 63)), (s16)(((u16)hl_by << 6) | ((hl_bd >> 6) & 63)), (u8)(hl_bd >> 12));
+    return 0;
 }
 /* seconde ligne du zoom : « DE 23 CM », « DE 4 MM » ou « TOUCHEE ! » (8 lettres au plus :
    une seule ligne de sprites) ; rend la longueur */

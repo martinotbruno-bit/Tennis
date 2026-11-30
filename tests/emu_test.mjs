@@ -3862,18 +3862,24 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
   }
   check(n >= 3 && ok === n, `saut décompté à chaque trame logique, rattrapage compris (${ok}/${n})`);
   // (3.19) délai du bandeau du score (l'ordinateur attend pour servir) :
-  // compté aussi sur une trame de rattrapage, sans dessin
-  let bn = 0, bok = 0;
-  for (let k = 0; k < 3000 && bn < 4 && app(e) === AS.MATCH; k++) {
-    e.run(1);
-    const bt = e.peek('band_t');
-    if (e.peek('band_hold') !== 1 || bt < 2 || bt > 40 || e.peek('cer')) continue;
-    e.poke('fc_last', (e.peek('frame_cnt') - 1) & 255);
-    e.run(1);
-    bn++; if (e.peek('band_t') === bt + 2) bok++;
-    while (e.peek('band_hold') === 1 && app(e) === AS.MATCH) e.run(1);
-  }
-  check(bn >= 3 && bok === bn, `délai du bandeau compté à chaque trame logique, rattrapage compris (${bok}/${bn})`);
+  // compté en trames logiques. Deux parties identiques, l'une avec des
+  // images sautées (rattrapage) pendant l'attente : le service suivant vient
+  // après le même nombre de trames logiques
+  const waitTicks = (skip) => {
+    const g = boot(); startWith(g, { FMT: 3 }); allCpu(g);
+    const cpu = g.nes.cpu, em0 = cpu.emulate.bind(cpu), lt = g.addr('logic_tick'); let ticks = 0;
+    cpu.emulate = function () { if (cpu.REG_PC + 1 === lt) ticks++; return em0(); };
+    for (let k = 0; k < 3; k++) { runUntil(g, () => g.peek('ms') === 3, 6000); runUntil(g, () => g.peek('ms') !== 3, 6000); }
+    runUntil(g, () => g.peek('ms') === 3, 6000);          // fin du 4e point (bandeau du score affiché)
+    const t0 = ticks; let n = 0, held = 0;
+    while (g.peek('ms') !== 1 && n < 2000 && app(g) === AS.MATCH) {   // jusqu'au lancer du service suivant (MS_TOSS)
+      if (g.peek('band_hold') === 1) { held++; if (skip && (n % 2) === 0) g.poke('fc_last', (g.peek('frame_cnt') - 1) & 255); }
+      g.run(1); n++;
+    }
+    return [ticks - t0, held];
+  };
+  const [wa, ha] = waitTicks(false), [wb] = waitTicks(true);
+  check(wa > 60 && ha > 20 && wa === wb, `délai du bandeau compté en trames logiques, images sautées comprises (${wa} et ${wb} trames, bandeau ${ha} images)`);
 }
 {
   // animations : service (genoux fléchis puis extension), retour en garde

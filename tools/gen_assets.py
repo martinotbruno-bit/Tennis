@@ -1160,15 +1160,21 @@ def draw_person(view, legs, arms, female, nude=False):
     elif arms == 'clap':
         # (3.18c) applaudissements au podium (hors des 32 poses : tuiles
         # agrandies à part, assets_clap.c) : mains jointes devant la
-        # poitrine, raquette tenue contre le corps, tamis en bas à droite
+        # poitrine, la raquette tenue dans les mains, tamis en bas à droite
         line(c, 4, 9, 6, 11, 1); line(c, 11, 9, 9, 11, 1); fill(c, 7, 10, 8, 11, 1)
-        racket(c, 9, 12, 12, 18, 5)
+        racket(c, 8, 12, 11, 18, 5)          # (manche tenu dans les mains jointes)
     elif arms == 'shake':
         # poignée de main : bras droit tendu sur le côté, main ouverte ;
         # raquette tenue basse dans la main gauche
         line(c, 11, 9, 14, 10, 1); fill(c, 14, 10, 15, 11, 1)
         fill(c, 3, 9, 3, 12, 1)
         racket(c, 3, 13, 2, 18, 5)
+    elif arms == 'trophy':
+        # (3.19) vainqueur au podium : les deux bras levés vers la coupe,
+        # sans raquette (posée), comme 'victory' debout
+        line(c, 4, 9, 2, 3, 1); line(c, 3, 9, 1, 3, 1)
+        line(c, 11, 9, 13, 3, 1); line(c, 12, 9, 14, 3, 1)
+        fill(c, 1, 1, 2, 2, 1); fill(c, 13, 1, 14, 2, 1)
     elif arms == 'victory':
         # victoire à genoux : les deux poings levés au ciel, raquette lâchée
         line(c, 4, 9, 2, 3, 1); line(c, 3, 9, 1, 3, 1)
@@ -2373,12 +2379,12 @@ for _f in (0, 1):
         _i = canvas_tiles(draw_person('front', 'stand', 'ready', _f, _n))
         assert _t[0] == _i[0] and _t[1] == _i[1] and _t[4] == _i[4], 'applaudissements : tête ou jambe gauche changée'
         _cl += [_t[2], _t[3], _t[5]]
-# vainqueur : les deux bras levés vers la coupe (dessin 'victory', debout,
-# raquette lâchée) : les 6 tuiles, mêmes variantes (96 octets chacune)
+# vainqueur : les deux bras levés vers la coupe (dessin 'trophy', debout,
+# sans raquette) : les 6 tuiles, mêmes variantes (96 octets chacune)
 _tr = []
 for _f in (0, 1):
     for _n in (False, True):
-        _tr += canvas_tiles(draw_person('front', 'stand', 'victory', _f, _n))
+        _tr += canvas_tiles(draw_person('front', 'stand', 'trophy', _f, _n))
 with open(os.path.join(ROOT, 'src', 'assets_clap.c'), 'w') as f:
     f.write('/* Fichier généré par tools/gen_assets.py — ne pas modifier. */\n'
             '/* Podium (3.18c, banque 12) : [homme, homme nu, femme, femme nue] ; applaudissements des finalistes\n'

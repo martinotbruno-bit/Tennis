@@ -192,6 +192,7 @@ void hl_select(void);
 extern u8 sc_crit;               /* balles de set et de match (rules_far.c) */
 extern u8 hl_quick;              /* balle proche de la ligne (highlight.c) */
 u16 __fastcall__ mk_set_f(u16 a);     /* (3.05, play2.c) */
+u16 __fastcall__ bdist_fin_f(u16 u);   /* (3.19, palbank.c) */
 static void point_over(u8 winner, u8 reason)
 {
     /* reason : 0 normal, 1 faute adverse (filet/dehors), 2 coup gagnant */
@@ -204,6 +205,7 @@ static void point_over(u8 winner, u8 reason)
     pending_winner = winner;
     ++st_points[winner];
     if (rally_hits > st_longest) st_longest = rally_hits;
+    far_call(BANK_PICK, (void *)bdist_fin_f, 0);   /* (3.19) distance du dernier rebond à la ligne (hl_bd) */
     if (cfg.mode != GM_MATCH) {
         if (winner == 1) { tr_ev = TEV_MISS; bank_call(BANK_TRAIN, train_event); }
         end_reason = END_FAULT;
@@ -274,7 +276,6 @@ u16 __fastcall__ bounce_f(u16 f);   /* rebond : son (extra2.c) */
 u16 __fastcall__ hit_snd_f(u16 w);  /* impact : son (extra2.c) */
 static u8 in_service_box(void) { return (u8)far_call(BANK_TRAIN, (void *)srv_box, 0); }
 
-u16 __fastcall__ bdist_f(u16 a);   /* (3.18, palbank.c) */
 extern u8 st_lim[2], st_close;
 extern u16 hl_bd;
 static void ball_bounce(void)
@@ -304,7 +305,9 @@ static void ball_bounce(void)
         /* repère du ralenti : premier rebond de cette balle */
         hl_bi = rp_head; hl_bf = rp_seq; hl_bx = (u8)x; hl_by = (u8)y; hl_bok = 1;
         hl_bin = (u8)(half == side_of(recv) && (b_serve ? in_service_box() : !(x < l || x > r || y < IN_TOP || y > IN_BOT)));
-        hl_bd = far_call(BANK_PICK, (void *)bdist_f, (u16)((b_serve ? 2 | ((side_of(hitter) == 0) == (rules_ad_side() == 0)) : 0) | (hl_bin << 2) | ((half == side_of(recv)) << 3)));   /* (3.18) distance à la ligne, pour le zoom */
+        /* (3.18) distance à la ligne, pour le zoom (3.19 : position exacte
+           et drapeaux seulement ; calcul à la fin du point, bdist_fin_f) */
+        hl_bd = (u16)(((u8)bx & 63) | ((u16)((u8)by & 63) << 6) | ((u16)((b_serve ? 2 | ((side_of(hitter) == 0) == (rules_ad_side() == 0)) : 0) | (hl_bin << 2) | ((half == side_of(recv)) << 3)) << 12));
         if (half != side_of(recv)) {
             /* la balle n'a pas passé le filet */
             if (b_serve) { serve_fault("FILET"); return; }
