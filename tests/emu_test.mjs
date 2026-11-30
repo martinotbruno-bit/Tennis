@@ -3295,9 +3295,9 @@ console.log('Version 2.77 : château au crépuscule, victoire sans bandeau');
     const cm = bd & 0x3FF, S = cm <= 27 ? 3 : cm <= 45 ? 2 : 1;
     const gap = want ? 0 : (bmin > lmax ? bmin - lmax - 1 : lmin - bmax - 1);
     const okGap = want || Math.abs(gap - cm * S) <= 1;
-    res.push({ view, x, y, want, touch, spr, gap, cm, ok: spr > 40 && lmax - lmin + 1 === 5 * S && bmax - bmin + 1 >= Math.floor(6.7 * S) - 1 && (want ? touch > 0 : touch === 0) && okGap });
+    res.push({ view, x, y, want, touch, spr, gap, cm, lw: lmax - lmin + 1, bw: bmax - bmin + 1, ok: spr > 40 && lmax - lmin + 1 === 5 * S && bmax - bmin + 1 >= Math.floor(6.7 * S) - 1 && (want ? touch > 0 : touch === 0) && okGap });
   }
-  check(res.every(r => r.ok), `balles limites, vue à l'échelle : bonne = la balle touche la ligne, dehors = écart égal à la distance annoncée (${res.map(r => `${r.view ? 'persp' : 'plat'} ${r.x},${r.y} ${r.want ? 'bonne' : `dehors ${r.cm} cm, ${r.gap} px`}`).join(' ; ')})`);
+  check(res.every(r => r.ok), `balles limites, vue à l'échelle : bonne = la balle touche la ligne, dehors = écart égal à la distance annoncée (${res.map(r => `${r.view ? 'persp' : 'plat'} ${r.x},${r.y} ${r.want ? 'bonne' : `dehors ${r.cm} cm, ${r.gap} px`}${r.ok ? '' : ` (ÉCHEC : ligne ${r.lw} px, balle ${r.bw} px, ${r.spr} pixels, contact ${r.touch})`}`).join(' ; ')})`);
 }
 }
 if (sec('Version 2.77 : compétition à 4 joueurs')) {
