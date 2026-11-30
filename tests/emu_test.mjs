@@ -4132,7 +4132,7 @@ console.log('Version 3.20 : frappes en course');
     for (let p = 0; p < 2; p++) {
       const ch = e.peek('cfg', 6 + p);
       if (e.peek('char_female', ch) || ch === 16) continue;   // (tuiles du garçon : person_map_m)
-      const q = e.peek('pose_now', p) & 31; if (!HIT.has(q) || e.peek('swap_on') !== 2) continue;
+      const q = e.peek('pose_now', p) & 63; if (!HIT.has(q) || e.peek('swap_on') !== 2) continue;   /* (3.22 : & 63, la glissade 36 n'est pas une frappe) */
       const run = (e.peek('run_dir', ch) & 4) !== 0;   /* (3.21 : choix fait au début du geste, bit 2) */
       if (inRep) { rep++; if (run) repRun++; continue; }
       hitF++; if (run) { runF++; if (oamHas(runLeg)) okT++; }
@@ -4159,6 +4159,35 @@ console.log('Version 3.21 : poses sur 6 bits, smash jambes écartées');
     }
   }
   check(sm > 0 && bad === 0 && cache >= sm - 2, `smash au sol jambes écartées (${sm} images, ${bad} pendant un saut, ${cache} gardées pour le ralenti)`);
+}
+}
+if (sec('Version 3.22 : glissade sur terre battue')) {
+console.log('Version 3.22 : glissade sur terre battue');
+{
+  // arrêt brusque ou demi-tour sur terre battue : jambe tendue dans le sens
+  // de la glissade (pose 36, miroir vers la droite), sa tuile à l'écran ;
+  // sur gazon, jamais
+  for (const surf of [0, 1]) {
+    const e = boot(); startWith(e, { FMT: 3, SURF: surf, REPLAY: 0 }); allCpu(e);
+    const row = e.peek('person_row', 1), slideLeg = e.peek('row_l', e.peek('person_map_m', row + 36 * 3 + 2)), slideLegR = e.peek('row_r', e.peek('person_map_m', row + 36 * 3 + 2));
+    const oamHas = (t) => { for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF && e.nes.cpu.mem[0x201 + i * 4] === t) return true; return false; };
+    let sl = 0, dirOk = 0, shown = 0, shot = 0;
+    const px = (p) => e.peek16('plx', 2 * p) >> 6;
+    for (let f = 0; f < 60 * 60 * 3 && app(e) === AS.MATCH; f++) {
+      e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
+      e.run(1);
+      for (let p = 0; p < 2; p++) {
+        if ((e.peek('pose_now', p) & 63) !== 36) continue;
+        sl++;
+        const dx = px(p) - e.peek('sl_ox', p);
+        if ((dx > 0) === (e.peek('flip_cache', p) === 1)) dirOk++;
+        if (oamHas(slideLeg) || oamHas(slideLegR)) shown++;
+        if (process.env.SHOT && surf === 0 && shot < 3 && sl % 5 === 3) { e.setRender(true); e.run(1); e.screenshot(`${process.env.SHOT}_glissade${shot++}.png`); e.setRender(false); }
+      }
+    }
+    if (surf === 0) check(sl > 20 && dirOk === sl && shown >= sl * 0.8, `terre battue : glissade ${sl} images, ${dirOk} dans le sens du mouvement, tuile à l'écran ${shown} fois`);
+    else check(sl === 0, `gazon : pas de glissade (${sl} images)`);
+  }
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {

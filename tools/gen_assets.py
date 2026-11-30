@@ -1027,6 +1027,15 @@ def draw_person(view, legs, arms, female, nude=False):
         fill(c, 5, 16, 6, 19, 1); line(c, 4, 19, 2, 19, 1); put(c, 1, 19, 3)
         line(c, 9, 16, 12, 17, 1); line(c, 10, 16, 13, 17, 1); fill(c, 12, 18, 13, 19, 1)
         fill(c, 12, 19, 14, 19, 3)
+    elif legs == 'slide':
+        # (3.22) glissade (terre battue, glace) : jambe gauche tendue loin
+        # devant, dans le sens de la glissade (vers la gauche ; miroir vers la
+        # droite), jambe droite fléchie sous la raquette
+        line(c, 10, 16, 12, 19, 1); line(c, 9, 16, 11, 19, 1)
+        line(c, 12, 19, 11, 21, 1); line(c, 11, 19, 10, 21, 1)
+        fill(c, 10, 22, 12, 23, 3)
+        line(c, 6, 16, 1, 21, 1); line(c, 5, 16, 0, 21, 1); line(c, 6, 17, 2, 21, 1)
+        fill(c, 0, 22, 1, 23, 3); put(c, 2, 22, 3)
     elif legs == 'wide':
         line(c, 5, 16, 3, 21, 1); line(c, 6, 16, 4, 21, 1)
         line(c, 9, 16, 11, 21, 1); line(c, 10, 16, 12, 21, 1)
@@ -1251,6 +1260,7 @@ POSES = [  # (jambes, bras) — l'ordre est repris dans src/gfx.c
     ('wide', 'serve_hit'),  # 33 impact du smash, jambes écartées (au sol)
     ('runB', 'victory'),  # 34 course de victoire, poings levés (foulée A)
     ('runD', 'victory'),  # 35 course de victoire, poings levés (foulée B)
+    ('slide', 'ready'),   # 36 (3.22) glissade (terre battue, glace) : seule la rangée du bas est nouvelle
 ]
 # (le smash armé reprend la pose du service, et la fin du lob celle de
 # l'impact du service : mêmes gestes, aucune tuile de plus)
@@ -1272,7 +1282,7 @@ nude_people = bytearray()
 # load_court et swap_tick (extras.c) y chargent le jeu utile à la phase de
 # jeu (célébrations hors échange, revers pendant l'échange).
 SET_C = {7, 15, 16, 17, 18}
-SET_R = {22, 23, 24, 25, 26}
+SET_R = {22, 23, 24, 25, 26, 36}   # (3.22 : + la glissade, pendant l'échange)
 SET_F = {28, 29, 30, 31, 34, 35}   # séquences animées (entrée, changement de côté, fin du match ; 3.21 : course de victoire)
 row_use = {}       # clé de rangée -> poses qui l'utilisent ('prof' : course de profil)
 row_data = {}      # clé -> (2 tuiles, 2 tuiles au naturel)
@@ -2283,7 +2293,7 @@ src.append(c_array('crowd_norm', b''.join(encode_tile(t) for t in CROWD)))
 # jeu de tuiles par phase : poses de chaque jeu, pose de secours tant que le
 # jeu n'est pas chargé, place et taille de la zone partagée
 POSE_FALLBACK = {7: 0, 15: 0, 16: 6, 17: 0, 18: 0, 22: 8, 23: 12, 24: 4, 25: 8, 26: 12,
-                 28: 9, 29: 27, 30: 21, 31: 27, 34: 1, 35: 2}
+                 28: 9, 29: 27, 30: 21, 31: 27, 34: 1, 35: 2, 36: 0}
 src.append(c_array('pose_set', bytes([1 if k in SET_C else 2 if k in SET_R else 3 if k in SET_F else 0 for k in range(NPOSE)])))
 src.append(c_array('pose_fb', bytes([POSE_FALLBACK.get(k, k) for k in range(NPOSE)])))
 src.append('const unsigned char swap_base = 0x%02X, swap_ntile[3] = { %d, %d, %d };\nconst unsigned char ice_tile = 0x%02X, prop_tile = 0x%02X;\n' % (

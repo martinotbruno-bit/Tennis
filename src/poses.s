@@ -38,6 +38,7 @@ P_REACH = 9
 P_SRVHIT = 10
 P_SMASHW = 32           ; (3.21) smash armé, jambes écartées
 P_SMASHHW = 33          ; (3.21) impact du smash, jambes écartées
+P_SLIDE = 36            ; (3.22) glissade (jambe gauche tendue ; miroir : vers la droite)
 P_PREP = 11
 P_IMPACT = 12
 P_VOLLEY = 13
@@ -186,6 +187,7 @@ _poses_all:
     sta _flip_cache,x
     jsr choose
     ldx pp
+    jsr slidep              ; (3.22) glissade sur terre battue ou sur glace
     jsr fallback            ; jeu de tuiles pas encore chargé : pose de secours
     sta _pose_now,x
 @next:
@@ -696,6 +698,55 @@ dive_step:
     lda _dive_y+1,y
     sta _ply+1,y
 @free:
+    rts
+
+; (3.22) glissade : sur terre battue et sur glace, juste après un arrêt
+; brusque ou un demi-tour (slip.s : slide_t, départ sl_ox / sl_oy), le
+; joueur en garde (pose d'attente ou fente de garde) glisse jambe tendue
+; dans le sens de la glissade (miroir vers la droite), tant qu'il n'est pas
+; reparti ni en train de frapper. Glissade surtout en profondeur : pas de
+; jambe tendue sur le côté. A = pose (X = joueur), rendue telle quelle ou
+; remplacée.
+slidep:
+    sta fbv
+    and #63
+    beq @c                  ; P_IDLE
+    cmp #P_JOY
+    bne @r
+@c: lda _slide_t,x
+    cmp #2
+    bcc @r
+    lda _cfg+CFG_SURF
+    beq @s
+    cmp #5
+    bne @r
+@s: lda _sl_ox,x
+    beq @r                  ; (pas de départ connu : plongeon, frappe)
+    txa
+    asl a
+    tay
+    PXAY _ply
+    sec
+    sbc _sl_oy,x
+    ABS8
+    sta tmp2                ; |dy|
+    PXAY _plx
+    sec
+    sbc _sl_ox,x
+    beq @r
+    sta tmp1                ; dx
+    ABS8
+    cmp tmp2
+    bcc @r
+    lda tmp1
+    asl a                   ; retenue = vers la gauche
+    lda #0
+    rol a
+    eor #1                  ; vers la droite : miroir
+    sta _flip_cache,x
+    lda #P_SLIDE
+    rts
+@r: lda fbv
     rts
 
 ; pose A (avec ses drapeaux) affichable ? Si elle fait partie d'un jeu de
