@@ -1244,6 +1244,13 @@ POSES = [  # (jambes, bras) — l'ordre est repris dans src/gfx.c
     ('kneel', 'victory'), # 29 victoire à genoux, poings levés (balle de match), 4 px plus bas
     ('supine', 'supine'), # 30 allongé sur le dos (balle de match)
     ('kneel', 'ready'),   # 31 assis (changement de côté) : dessiné de profil (image 4 de prof_map), 4 px plus bas
+    # (3.21) au-delà de 32 : numéro de pose sur 6 bits ; poses composées de
+    # rangées existantes (aucune tuile de plus, vérifié par l'assertion
+    # du nombre de tuiles)
+    ('wide', 'serve'),    # 32 smash armé, jambes écartées (au sol)
+    ('wide', 'serve_hit'),  # 33 impact du smash, jambes écartées (au sol)
+    ('runB', 'victory'),  # 34 course de victoire, poings levés (foulée A)
+    ('runD', 'victory'),  # 35 course de victoire, poings levés (foulée B)
 ]
 # (le smash armé reprend la pose du service, et la fin du lob celle de
 # l'impact du service : mêmes gestes, aucune tuile de plus)
@@ -1266,7 +1273,7 @@ nude_people = bytearray()
 # jeu (célébrations hors échange, revers pendant l'échange).
 SET_C = {7, 15, 16, 17, 18}
 SET_R = {22, 23, 24, 25, 26}
-SET_F = {28, 29, 30, 31}   # séquences animées (entrée, changement de côté, fin du match)
+SET_F = {28, 29, 30, 31, 34, 35}   # séquences animées (entrée, changement de côté, fin du match ; 3.21 : course de victoire)
 row_use = {}       # clé de rangée -> poses qui l'utilisent ('prof' : course de profil)
 row_data = {}      # clé -> (2 tuiles, 2 tuiles au naturel)
 person_keys = []   # clés dans l'ordre de person_map
@@ -2236,7 +2243,7 @@ src.append(c_array('crowd_norm', b''.join(encode_tile(t) for t in CROWD)))
 # jeu de tuiles par phase : poses de chaque jeu, pose de secours tant que le
 # jeu n'est pas chargé, place et taille de la zone partagée
 POSE_FALLBACK = {7: 0, 15: 0, 16: 6, 17: 0, 18: 0, 22: 8, 23: 12, 24: 4, 25: 8, 26: 12,
-                 28: 9, 29: 27, 30: 21, 31: 27}
+                 28: 9, 29: 27, 30: 21, 31: 27, 34: 1, 35: 2}
 src.append(c_array('pose_set', bytes([1 if k in SET_C else 2 if k in SET_R else 3 if k in SET_F else 0 for k in range(NPOSE)])))
 src.append(c_array('pose_fb', bytes([POSE_FALLBACK.get(k, k) for k in range(NPOSE)])))
 src.append('const unsigned char swap_base = 0x%02X, swap_ntile[3] = { %d, %d, %d };\nconst unsigned char ice_tile = 0x%02X, prop_tile = 0x%02X;\n' % (

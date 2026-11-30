@@ -411,12 +411,14 @@ void cer_tick(void)
         if (done) finish();
         break;
     case CER_JOY:
-        /* 0-59 : fête habituelle ; 60-129 : vainqueurs à genoux, poings
-           levés ; 130-199 : allongés sur le dos, raquette lâchée */
+        /* 0-59 : fête habituelle ; 60-89 : (3.21) course sur place, poings
+           levés ; 90-129 : vainqueurs à genoux, poings levés ; 130-199 :
+           allongés sur le dos, raquette lâchée */
         for (p = 0; p < npl; ++p) {
             win = (u8)((p & 1) == sc_winner);
             if (cer_t < 60) pose_force[p] = 0xFF;
             else if (!win) pose_force[p] = P_IDLE;
+            else if (cer_t < 90) pose_force[p] = (u8)((cer_t >> 3) & 1 ? POSE_VRUN2 : POSE_VRUN1);
             else pose_force[p] = cer_t < 130 ? POSE_VICTORY : POSE_SUPINE;
         }
         if (cer_t >= 200) {
@@ -530,7 +532,7 @@ void slot_tick(void)
     for (p = 0; p < 4; ++p) {
         row1_ovr[p] = 0;
         if (p >= npl || ((p & 1) ^ sc_swap)) continue;         /* vu de face (en haut) */
-        k = xpose_idx[pose_now[p] & 31];
+        k = xpose_idx[pose_now[p] & 63];
         if (k == 0xFF) continue;
         want = (u8)(k * 2 + (char_female[cfg.chr[p]] ? 1 : 0));
         s = (u8)(p >> 1);

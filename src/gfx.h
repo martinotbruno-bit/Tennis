@@ -80,9 +80,13 @@ void __fastcall__ spr_ball(u8 x, s16 sy, u8 shy, u8 zpx);   /* sprp.s */
 #define POSE_VICTORY 29  /* victoire à genoux, poings levés (jeu F), 4 px plus bas */
 #define POSE_SUPINE 30   /* allongé sur le dos (jeu F) */
 #define POSE_SIT    31   /* assis (jeu F), 4 px plus bas */
-#define POSE_LOW(k) ((k) >= POSE_KNEEL && ((k) & 1))   /* poses dessinées 4 px plus bas */
-#define POSE_LIFT   32   /* drapeau : personnage relevé d'1 px (rebond, foulée) */
-#define POSE_DOWN   64   /* drapeau : personnage abaissé d'1 px (genoux fléchis) */
+#define POSE_SMASHW 32  /* (3.21) smash armé, jambes écartées */
+#define POSE_SMASHHW 33 /* (3.21) impact du smash, jambes écartées */
+#define POSE_VRUN1  34   /* (3.21) course de victoire, poings levés (jeu F) */
+#define POSE_VRUN2  35
+#define POSE_LOW(k) ((k) >= POSE_KNEEL && (k) < 32 && ((k) & 1))   /* poses dessinées 4 px plus bas (27 à 31, impaires) */
+#define POSE_LIFT   64   /* drapeau : personnage relevé d'1 px (rebond, foulée) ; 3.21 : bit 6 (pose sur 6 bits) */
+#define POSE_DOWN   128  /* drapeau : personnage abaissé d'1 px (genoux fléchis) ; 3.21 : bit 7 */
 
 /* texte direct (rendu coupé) */
 void txt_at(u8 x, u8 y, const char *s);

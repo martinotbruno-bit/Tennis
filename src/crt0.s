@@ -1336,14 +1336,14 @@ _rp_record:
     lda tmp1
     sta (ptr1),y
     ldx tmp2
-    ; pose (bits 0-4) | miroir << 5 | saut (bits 6-7 de pose_cache) ; le
-    ; côté est recalculé au ralenti (sc_swap ne change qu'après le ralenti)
+    ; pose_cache (3.21 : pose sur 6 bits ; pendant un saut, bit 7, saut en
+    ; bits 4-5, pose sur 4 bits) | miroir << 6 ; le côté est recalculé au
+    ; ralenti (sc_swap ne change qu'après le ralenti)
     lda _flip_cache,x
-    asl a
-    asl a
-    asl a
-    asl a
-    asl a
+    lsr a
+    ror a
+    ror a                   ; (miroir en bit 6)
+    and #$40
     ora _pose_cache,x
     iny
     sta (ptr1),y

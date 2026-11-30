@@ -37,9 +37,9 @@ pj_hi:   .res 1
 
 POSE_RUN1 = 1
 POSE_RUN2 = 2
-POSE_LIFT = 32          ; drapeau : personnage relevé d'1 px
-POSE_DOWN = 64          ; drapeau : personnage abaissé d'1 px
-NPOSE     = 32
+POSE_LIFT = 64          ; drapeau : personnage relevé d'1 px (3.21 : pose sur 6 bits)
+POSE_DOWN = 128         ; drapeau : personnage abaissé d'1 px
+NPOSE     = 36
 MARGAUX   = 16
 NCHARS    = 17
 
@@ -78,6 +78,7 @@ runfr:  .byte $FF, 0, 3, $FE, $FE, $FF, $FF, $FF, $FE, $FF, $FF
         .byte $FF, $FE, $FE, $FF, $FF, $FF, $FF, $FF, 6, 9, $FF
         .byte $FE, $FE, $FE, $FE, $FF          ; 22-26 : revers
         .byte $FF, $FF, $FF, $FF, $FF          ; 27-31 (la 31, assis, est dessinée à part : POSE_SIT)
+        .byte $FF, $FF, $FF, $FF               ; 32-35 (3.21) : smash jambes écartées, course de victoire
 POSE_SIT  = 31
 PROF_SIT  = 12                                 ; image 4 de prof_map : assis de profil
 

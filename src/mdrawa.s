@@ -3,7 +3,7 @@
 ; comportement, au bit près (vérifié par rejeu des entrées capturées en match).
 ;  - saut (smash) : hauteur j²/16 (table ; compteur décrémenté par anim_tick,
 ;    poses.s, depuis la 3.14) ; j/4 gardé
-;    dans les bits 6-7 de pose_cache (ralentis), la pose dans les bits 0-4 ;
+;    dans pose_cache (ralentis : 3.21, voir plus bas) ;
 ;  - lanceur invisible à l'entraînement (pose mémorisée, rien n'est dessiné) ;
 ;  - victoire : le vainqueur sautille (un bond toutes les 16 trames) ;
 ;  - poses à genoux, assis : 4 px plus bas.
@@ -49,17 +49,28 @@ _draw_players:
 :       ldx _dr_ord,y           ; X = joueur p
         lda _jump_d,x           ; (3.14) hauteur de la trame (anim_tick)
         sta dj
-        asl a                   ; (j >> 2) << 6
+        ; (3.21) pose_cache (ralentis) : pose sur 6 bits (bits 0-5) ; pendant
+        ; un saut, bit 7, saut k = (j >> 2) & 3 en bits 4-5 et pose sur 4
+        ; bits (le saut ne va qu'avec les poses du smash, 5 et 10)
+        lsr a
+        lsr a
+        and #3
+        beq @nj
         asl a
         asl a
         asl a
-        and #$C0
+        asl a
+        ora #$80
         sta tmp1
         lda _pose_now,x
         sta dk
-        and #31
+        and #15
         ora tmp1
-        sta _pose_cache,x
+        jmp @pc
+@nj:    lda _pose_now,x
+        sta dk
+        and #63
+@pc:    sta _pose_cache,x
         lda _cfg+CFG_MODE       ; lanceur invisible
         cmp #GM_TRAIN
         bne @vis
@@ -89,10 +100,12 @@ _draw_players:
         tay
         lda hop_h,y
         sta dj
-@np:    lda dk                  ; POSE_LOW : 27 et plus, impaire
-        and #31
+@np:    lda dk                  ; POSE_LOW : 27 à 31, impaire
+        and #63
         cmp #27
         bcc @nl
+        cmp #32
+        bcs @nl
         lsr a
         bcc @nl
         lda dj

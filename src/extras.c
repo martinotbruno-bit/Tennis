@@ -237,7 +237,7 @@ static void swap_tick(void)
        balle avant le service, fête : 7, 15-18) : ce jeu reste chargé tant
        que la pose dure, sinon elle serait dessinée sans ses tuiles */
     for (k = 0; k < npl; ++k) {
-        u8 q = (u8)(pose_now[k] & 31);
+        u8 q = (u8)(pose_now[k] & 63);
         if ((u8)(q - 22) < 5) want = 2;
         else if (q == 7 || (u8)(q - 15) < 4) want = 1;
     }
@@ -568,13 +568,16 @@ void rp_play(void)
         ord[j] = k;
     }
     /* bustes « bras caché » des joueurs vus de dos (poses du ralenti) */
-    for (p = 0; p < npl; ++p) pose_now[p] = pose_ok((u8)(e[6 + p * 3] & 31));
+    /* (3.21) octet de pose : pose sur 6 bits, miroir en bit 6 ; pendant un
+       saut, bit 7, saut en bits 4-5 et pose sur 4 bits (mdrawa.s) */
+#define RP_POSE(a) ((u8)((a) & 0x80 ? (a) & 15 : (a) & 63))
+    for (p = 0; p < npl; ++p) pose_now[p] = pose_ok(RP_POSE(e[6 + p * 3]));
     bank_call(BANK_SWAP, slot_tick);
     for (i = 0; i < npl; ++i) {
         p = ord[i];
         a = e[6 + p * 3];
-        k = (u8)(a >> 6);           /* saut enregistré (j/4) : hauteur j²/16 = k² */
-        spr_person(e[4 + p * 3], (s16)e[5 + p * 3] - k * k + (POSE_LOW(a & 31) ? 4 : 0), cfg.chr[p], side_of(p), pose_ok((u8)(a & 31)), (u8)((a >> 5) & 1), p);
+        k = (u8)(a & 0x80 ? (a >> 4) & 3 : 0);   /* saut enregistré (j/4) : hauteur j²/16 = k² */
+        spr_person(e[4 + p * 3], (s16)e[5 + p * 3] - k * k + (POSE_LOW(RP_POSE(a)) ? 4 : 0), cfg.chr[p], side_of(p), pose_ok(RP_POSE(a)), (u8)((a >> 6) & 1), p);
     }
     ump_draw();                      /* l'arbitre reste sur sa chaise pendant le ralenti */
     spr_end();

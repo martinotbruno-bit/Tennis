@@ -36,6 +36,8 @@ P_SAD = 7
 P_BACK = 8
 P_REACH = 9
 P_SRVHIT = 10
+P_SMASHW = 32           ; (3.21) smash armé, jambes écartées
+P_SMASHHW = 33          ; (3.21) impact du smash, jambes écartées
 P_PREP = 11
 P_IMPACT = 12
 P_VOLLEY = 13
@@ -59,8 +61,8 @@ P_SUPINE = 30
 P_SIT = 31
 SH_SLICE = 1
 PAD_B = $40
-LIFT = 32
-DOWN = 64
+LIFT = 64               ; (3.21 : pose sur 6 bits, drapeaux en bits 6-7)
+DOWN = 128
 ST_CHARGE = 1
 ST_SWING = 2
 ST_TOSS = 3
@@ -701,14 +703,14 @@ dive_step:
 ; on montre sa pose de secours (pose_fb), avec les mêmes drapeaux
 fallback:
     sta fbv
-    and #31
+    and #63
     tay
     lda _pose_set,y
     beq @ok
     cmp _swap_on
     beq @ok
     lda fbv
-    and #$E0
+    and #$C0
     ora _pose_fb,y
     rts
 @ok:
@@ -762,7 +764,7 @@ choose:
     rol a
     sta _flip_cache,x
     lda _pose_force,x
-    and #$1F
+    and #$3F
     rts
 @nforce:
     lda _ms
@@ -850,7 +852,7 @@ choose:
     cmp #SH_VOLLEY
     beq @volley
     cmp #SH_SMASH
-    beq @srvhit
+    beq @smhit
     cmp #SH_DROP
     beq @drop
     ; revers (balle à gauche) : à deux mains, sauf le coupé (à une main :
@@ -863,6 +865,11 @@ choose:
     rts
 @fimp:
     lda #P_IMPACT
+    rts
+@smhit:                     ; (3.21) impact du smash : au sol jambes écartées
+    lda _pl_jump,x
+    bne @srvhit
+    lda #P_SMASHHW
     rts
 @volley:
     ldy _pl_flip,x
@@ -923,7 +930,11 @@ choose:
     bcc @nosmash            ; (geste du service)
     ldy _bounces
     bne @low
-    lda #P_SERVE
+    lda _pl_jump,x          ; (3.21) au sol : jambes écartées ; en l'air, le geste du service
+    bne :+
+    lda #P_SMASHW
+    rts
+:   lda #P_SERVE
     rts
 @nosmash:
     cmp #1                  ; balle en l'air (> 4 px) avant le rebond : volée
@@ -1258,6 +1269,7 @@ celebrate:
     and #8
     asl a
     asl a
+    asl a                   ; (3.21 : LIFT = 64)
     ora #P_FIST
     rts
 @c0:
