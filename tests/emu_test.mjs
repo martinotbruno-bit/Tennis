@@ -2415,14 +2415,14 @@ console.log('Animation des joueurs');
   const hs = new Set(); let crouch = 0;
   for (let f = 0; f < 64; f++) { e.run(1);
     for (let i = 0; i < 64; i++) { const y = e.peek('oam_buf', i * 4), t = e.peek('oam_buf', i * 4 + 1); if (y < 0xEF && t === base && (e.peek('oam_buf', i * 4 + 2) & 3) === 3) hs.add(y); }
-    if (e.peek('pose_now', srv ^ 1) === (6 | 64)) crouch++; }
+    if (e.peek('pose_now', srv ^ 1) === (6 | 128)) crouch++; }   /* (3.21 : DOWN = 128) */
   check(e.peek('pose_now', srv) === 15 && hs.size >= 6 && crouch > 10, `avant le service : balle qui rebondit (${hs.size} hauteurs), receveur genoux fléchis`);
-  // ralenti : la pose est gardée sur 5 bits (poses jusqu'à 21)
+  // ralenti : la pose est gardée sur 6 bits (3.21 ; avant : 5)
   e.poke('pose_cache', 21, 0); e.poke('flip_cache', 1, 0);
   const rb = e.addr('rp_buf'), h = e.peek('rp_head'); e.nes.cpu.mem[0x4000]; 
   e.poke('ms', 2); e.run(2);
-  let found = false; for (let i = 0; i < 160 * 16; i += 16) if ((e.nes.cpu.mem[rb + i + 6] & 31) <= 21) found = true;
-  check(found, 'ralentis : poses sur 5 bits');
+  let found = false; for (let i = 0; i < 160 * 16; i += 16) if ((e.nes.cpu.mem[rb + i + 6] & 63) <= 21) found = true;
+  check(found, 'ralentis : poses sur 6 bits');
 }
 }
 if (sec('IA : tactique selon le score')) {
@@ -2746,13 +2746,14 @@ console.log('Séquences animées du match');
     runUntil(e, () => e.peek('ms') === 4, 60 * 60 * 40, /* (match de 20 min environ : marge) */ () => { if (e.peek('cer') >= 4 && e.peek('cer') <= 6) e.poke('cer_skip', 1); });
     e.cerSkip = false; e.poke('cer_skip', 0);
     const w = e.peek('sc_winner'), n = e.peek('npl');
-    let kneel = false, supine = false, racket = false, shake = false, close = false, salute = false, frames = 0;
+    let kneel = false, supine = false, racket = false, shake = false, close = false, salute = false, frames = 0, vrun = 0;
     let portrait = false, txt = '', first = -1, second = -1;
     for (let f = 0; f < 1100 && app(e) === AS.MATCH; f++) {
       e.run(1); frames++;
       const c = e.peek('cer');
       if (c === 7) {
         if ((e.peek('pose_force', w) & 31) === 29) kneel = true;
+        { const q = e.peek('pose_now', w) & 63; if (q === 34 || q === 35) vrun |= q === 34 ? 1 : 2; }   /* (3.21) course de victoire, ses tuiles chargées (pas la pose de secours) */
         if ((e.peek('pose_force', w) & 31) === 30) { supine = true; racket = racket || oamHas(e, prop(e) + 2); }
       }
       if (c === 9) {
@@ -2768,7 +2769,7 @@ console.log('Séquences animées du match');
         if (t >= 180 && second < 0) second = e.peek('hl_sp');   // (hl_t avance de 2 en 2 : valeurs impaires)
       }
     }
-    check(kneel && supine && racket, `${dbl ? 'double' : 'simple'} : balle de match, vainqueur à genoux poings levés, puis allongé, raquette lâchée`);
+    check(kneel && supine && racket && vrun === 3, `${dbl ? 'double' : 'simple'} : balle de match, vainqueur qui court sur place poings levés (3.21), puis à genoux, puis allongé, raquette lâchée`);
     check(shake && close && salute && app(e) !== AS.MATCH && frames < 1010, `${dbl ? 'double' : 'simple'} : poignée de main au filet, salut à l'arbitre, portrait du vainqueur, puis les résultats (${frames} trames)`);
     e.run(60);
     const four = n === 4, want = four ? 'VICTOIRE !' : (e.text(20, 4, 8).match(/^[A-Z]+/) || [''])[0] + ' GAGNE !';
@@ -3891,8 +3892,8 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
     e.run(1);
     for (let p = 0; p < 2; p++) {
       const q = e.peek('pose_now', p);
-      if ((q & 31) === 5 && (q & 64) && e.peek('pl_state', p) === 3) srvDown++;
-      if ((q & 31) === 5 && (q & 32) && e.peek('pl_state', p) === 3) srvLift++;
+      if ((q & 63) === 5 && (q & 128) && e.peek('pl_state', p) === 3) srvDown++;   /* (3.21 : DOWN = 128, LIFT = 64) */
+      if ((q & 63) === 5 && (q & 64) && e.peek('pl_state', p) === 3) srvLift++;
       if (q === (6 | 64) && e.peek('ms') === 2) rec++;
       if ([1, 2, 19, 20].includes(q & 31)) run.add(q & 31);
     }
@@ -4138,6 +4139,25 @@ console.log('Version 3.20 : frappes en course');
   }
   check(hitF > 100 && runF > hitF * 0.3 && okT >= runF * 0.9 && runLeg !== wideLeg, `frappes en course : ${runF} images sur ${hitF} avec les jambes de la course (tuile ${runLeg.toString(16)} affichée ${okT} fois)`);
   check(rep === 0 || repRun > 0, `ralenti : frappes en course aussi (${repRun} images sur ${rep})`);
+}
+}
+if (sec('Version 3.21 : poses sur 6 bits, smash jambes écartées')) {
+console.log('Version 3.21 : poses sur 6 bits, smash jambes écartées');
+{
+  // poses 32 à 35 (numéro sur 6 bits, drapeaux en bits 6-7) : smash au sol
+  // jambes écartées (pas pendant un saut) ; au ralenti, la pose est gardée
+  // (pose_cache sur 6 bits)
+  const e = boot(); startWith(e, { FMT: 2, REPLAY: 0 }); allCpu(e);
+  let sm = 0, bad = 0, cache = 0;
+  for (let f = 0; f < 60 * 60 * 6 && app(e) === AS.MATCH; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
+    e.run(1);
+    for (let p = 0; p < 2; p++) {
+      const q = e.peek('pose_now', p) & 63;
+      if (q === 32 || q === 33) { sm++; if (e.peek('pl_jump', p)) bad++; if ((e.peek('pose_cache', p) & 0x80) === 0 && (e.peek('pose_cache', p) & 63) === q) cache++; }
+    }
+  }
+  check(sm > 0 && bad === 0 && cache >= sm - 2, `smash au sol jambes écartées (${sm} images, ${bad} pendant un saut, ${cache} gardées pour le ralenti)`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {
