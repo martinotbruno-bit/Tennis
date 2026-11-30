@@ -3994,16 +3994,18 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
   // service : après la frappe, un pas dans le court (pose 26)
   const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
   // (3.18b) et le serveur avance vraiment vers le filet (environ 8 px, 1,2 m)
-  let step = 0, srv = 0, prev = [0, 0], st0 = 0, y0 = 0, sp = 0, moved = 0; const dys = [];
+  let step = 0, srv = 0, prev = [0, 0], st0 = 0, y0 = 0, sp = 0, moved = 0, fw = 0; const dys = [];
   for (let f = 0; f < 6000 && app(e) === AS.MATCH; f++) {
     e.run(1);
     for (let p = 0; p < 2; p++) { const q = e.peek('pose_now', p) & 31; if (q === 10 && prev[p] !== 10) srv++; if (q === 26 && prev[p] !== 26) step++; prev[p] = q; }
+    // (3.18c) pas discret (environ 5 px), puis retour à la place de départ
     const st = e.peek('srv_stp');
-    if (st && !st0) { sp = e.peek('hitter_p'); y0 = e.peekS16('ply', sp * 2); }
-    if (!st && st0) { const dy = Math.abs(e.peekS16('ply', sp * 2) - y0) / 64, towards = (e.peekS16('ply', sp * 2) - y0) * (y0 < 132 * 64 ? 1 : -1) > 0; dys.push(dy.toFixed(1)); if (towards && dy >= 7) moved++; }
+    if (st && !st0) { sp = e.peek('hitter_p'); y0 = e.peekS16('ply', sp * 2); fw = 0; }
+    if (st) { const d = (e.peekS16('ply', sp * 2) - y0) * (y0 < 132 * 64 ? 1 : -1) / 64; if (d > fw) fw = d; }
+    if (!st && st0) { const back = Math.abs(e.peekS16('ply', sp * 2) - y0) / 64; dys.push(`${fw.toFixed(1)}/${back.toFixed(1)}`); if (fw >= 3.5 && fw <= 6 && back <= 1) moved++; }
     st0 = st;
   }
-  check(srv >= 5 && step >= srv - 1 && moved >= dys.length - 1 && dys.length >= 5, `service : pas dans le court après la frappe (${step} poses de pas pour ${srv} services ; ${moved}/${dys.length} serveurs avancés vers le filet : ${dys.join(', ')} px)`);
+  check(srv >= 5 && step >= srv - 1 && moved >= dys.length - 1 && dys.length >= 5, `service : petit pas dans le court après la frappe, puis retour en place (${step} poses de pas pour ${srv} services ; ${moved}/${dys.length} : avancée/écart final ${dys.join(', ')} px)`);
 }
 {
   // (3.18) zoom x 2 / x 4 : distance à la ligne, seconde ligne du titre

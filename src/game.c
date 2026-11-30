@@ -102,8 +102,8 @@ u8 srv_slot[2];                 /* double : quel partenaire sert pour l'équipe 
 #pragma bss-name(push, "SAVETAIL")      /* (fin de zone : rien de sauvegardé ne bouge) */
 u8 srv_stp;                          /* (3.18) trames du pas dans le court après le service */
 #pragma bss-name(pop)
-#define SRV_STEP_T 20                  /* (3.18) pas après le service : 20 trames, */
-#define SRV_STEP_V 28                  /* 28/64 px par trame (8,75 px, 1,2 m) */
+#define SRV_STEP_T 20                  /* (3.18) pas après le service : 10 trames en avant, 10 en arrière, */
+#define SRV_STEP_V 32                  /* 32/64 px par trame (5 px, 70 cm), retour au point de départ */
 #define ST_TOSS   3
 
 /* ---------------- balle ----------------------------------------------- */
@@ -1219,12 +1219,12 @@ u8 match_tick(void)
             continue;
         }
         if (srv_stp && p == hitter_p) {
-            /* (3.18) après le service : quelques pas vers le filet (environ
-               1,2 m), comme les joueurs qui entrent dans le court en
-               retombant ; ni IA ni manette pendant ce temps (la balle
-               s'éloigne), le geste du service se termine */
+            /* (3.18) après le service : un pas vers le filet (70 cm), comme
+               les joueurs qui entrent dans le court en retombant, puis retour
+               à la place de départ dans la foulée (3.18c) ; ni IA ni manette
+               pendant ce temps (la balle s'éloigne), le geste se termine */
             --srv_stp;
-            ply[p] += side_of(p & 1) ? SRV_STEP_V : -SRV_STEP_V;
+            ply[p] += (side_of(p & 1) ? 1 : -1) * (srv_stp >= SRV_STEP_T / 2 ? SRV_STEP_V : -SRV_STEP_V);
             if (pl_state[p] == ST_SWING && --pl_timer[p] == 0) pl_state[p] = ST_IDLE;
             pl_moving[p] = 1; ++pl_walk[p];
             continue;
