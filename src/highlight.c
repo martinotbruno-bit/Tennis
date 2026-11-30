@@ -299,6 +299,40 @@ void st_tick(void);                     /* bandeau du set (train.c) */
 extern u8 brk_pend;
 extern u8 mp_t;
 #pragma zpsym("mp_t")
+/* sprites : rien ne descend dans le bandeau du score (aussi sur les trames
+   où band_draw s'arrête plus tôt : bandeau central de balle de match ou de
+   fin de set, 3.22 : un joueur passait une trame par-dessus le bandeau) */
+#pragma bss-name(push, "ZEROPAGE")   /* (la RAM de travail est pleine) */
+static u8 bc_v;
+#pragma bss-name(pop)
+#pragma zpsym("bc_v")
+static void band_cut(void)
+{
+    /* (3.08) hauteur de coupe des sprites : le haut du bandeau à cette
+       trame, moins 4 lignes (une trame en retard montre l'OAM d'avant),
+       et non plus 192 dès l'écriture du texte : le bas du corps du joueur
+       du bas disparaissait avant que le bandeau monte le recouvrir */
+    bc_v = 192;
+    if (band_vis == 2) bc_v = 232;
+    else if (cer != CER_SEAT && band_t < BAND_WAIT + 10) bc_v = (u8)(188 + (BAND_WAIT + 10 - band_t) * 4);
+    /* sprites : rien ne descend dans le bandeau */
+    /* (en assembleur : la boucle en C coûtait une trame en retard sur
+       quatre en double en perspective) */
+    __asm__("ldx #0");
+    __asm__("band_hide: lda %v,x", oam_buf);
+    __asm__("cmp %v", bc_v);
+    __asm__("bcc band_keep");
+    __asm__("cmp #240");
+    __asm__("bcs band_keep");
+    __asm__("lda #$FF");
+    __asm__("sta %v,x", oam_buf);
+    __asm__("band_keep: inx");
+    __asm__("inx");
+    __asm__("inx");
+    __asm__("inx");
+    __asm__("bne band_hide");
+}
+
 void band_draw(void)
 {
     u8 i, v;
@@ -309,11 +343,11 @@ void band_draw(void)
        chaque balle de match (remise à zéro à la fin de chaque point) */
     /* fin de set : bandeau central du set pendant le passage aux
        chaises (train.c), puis l'écran du set */
-    if (brk_pend && (cer == 4 || cer == CER_SEAT)) { bank_call(BANK_TRAIN, st_tick); band_hold = 1; voice_tick(); return; }
+    if (brk_pend && (cer == 4 || cer == CER_SEAT)) { bank_call(BANK_TRAIN, st_tick); band_hold = 1; voice_tick(); if (band_vis >= 2) band_cut(); return; }
     if (cfg.mode == GM_MATCH && !cfg.demo) {
         if (ms == MS_DEAD && end_reason == END_POINT) hl_flags &= (u8)~2;
         else bank_call(BANK_TRAIN, mp_tick);        /* (bandeau central, train.c) */
-        if (mp_t) { band_hold = 1; voice_tick(); return; }
+        if (mp_t) { band_hold = 1; voice_tick(); if (band_vis >= 2) band_cut(); return; }
     }
     voice_tick();
     lbox_end();
@@ -393,32 +427,10 @@ void band_draw(void)
     if (band_vis == 1) { if (band_rows) return; band_vis = 2; }
     else if (band_vis == 2) { band_vis = 3; band_on(cer == CER_SEAT || cer == CER_CHOOSE || cer == CER_RECAP ? BAND_LINE : BAND_LINE + 40); }
     else if (cer != CER_SEAT && band_t < BAND_WAIT + 10) { ++band_t; band_on((u8)(BAND_LINE + (BAND_WAIT + 10 - band_t) * 4)); }   /* (montée) */
-    /* (3.08) hauteur de coupe des sprites : le haut du bandeau à cette
-       trame, moins 4 lignes (une trame en retard montre l'OAM d'avant),
-       et non plus 192 dès l'écriture du texte : le bas du corps du joueur
-       du bas disparaissait avant que le bandeau monte le recouvrir */
-    v = 192;
-    if (band_vis == 2) v = 232;
-    else if (cer != CER_SEAT && band_t < BAND_WAIT + 10) v = (u8)(184 + (BAND_WAIT + 10 - band_t) * 4);   /* (3.22 : 8 lignes : deux trames rattrapées de suite, sans dessin, font monter le bandeau de 8 lignes sur l'OAM d'avant) */
     /* hl_flags bit 2 : bandeau entièrement monté (les chaises du
        changement de côté n'apparaissent qu'alors, cer.c) */
     if (band_vis == 3 && (cer == CER_SEAT || band_t >= BAND_WAIT + 10)) hl_flags |= 4; else hl_flags &= (u8)~4;
-    /* sprites : rien ne descend dans le bandeau */
-    /* (en assembleur : la boucle en C coûtait une trame en retard sur
-       quatre en double en perspective) */
-    __asm__("ldx #0");
-    __asm__("band_hide: lda %v,x", oam_buf);
-    __asm__("cmp %v", v);
-    __asm__("bcc band_keep");
-    __asm__("cmp #240");
-    __asm__("bcs band_keep");
-    __asm__("lda #$FF");
-    __asm__("sta %v,x", oam_buf);
-    __asm__("band_keep: inx");
-    __asm__("inx");
-    __asm__("inx");
-    __asm__("inx");
-    __asm__("bne band_hide");
+    band_cut();
 }
 
 /* phases du crépuscule et lumière : sunset.c (banque 22) */
