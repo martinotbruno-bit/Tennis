@@ -746,8 +746,6 @@ static u8 zx, zy, zwx, zwy;            /* point visé dans l'image agrandie ; co
    (couleur 2), intérieur plein de la couleur de la balle (couleur 1). 2 x 2 sprites (16 x 16 px),
    tuiles hl_n à hl_n + 3, le titre ensuite. (L'image agrandie est
    toujours celle du court à plat : voir zoom_build.) */
-u16 __fastcall__ mark_build_f(u16 adz);   /* extra2.c (banque 30) : adresse des 4 tuiles | z */
-#define mark_build(ad, z) far_call(BANK_X2, (void *)mark_build_f, (u16)((ad) | (z)))
 
 /* Bandeau du score pendant la pause : rangées 12 à 17 (filet, deux
    lignes du score comme le bandeau du bas, filet), écrites sur l'écran 1 une
@@ -911,8 +909,9 @@ static void zoom_build(void)
             spr1((u8)x, (u8)y, id[s], zb_sa[k]);
         }
     }
-    /* trace de la balle et titre (police) */
-    mark_build((u16)next << 4, 2);
+    /* viseur (3.22 : à la place de la trace, qui n'était pas à l'échelle)
+       et titre (police) */
+    vwrite((u16)next << 4, t_corner, 16);
     hl_n = next;
     for (i = 0; zl[i]; ++i)
         if ((u8)zl[i] > ' ' && (u8)zl[i] < 0x60)
@@ -929,91 +928,38 @@ static void zoom_build(void)
     ppu_on();
 }
 
-/* Second temps du zoom des balles limites : x 4 sur l'impact, sans
-   les joueurs (8 sprites par ligne : un joueur agrandi 4 fois ne tiendrait
-   pas). Une fenêtre de 64 x 60 px du court autour de l'impact est agrandie
-   à partir de l'image x 2 (voir zoom4_build). Chaque tuile de l'image agrandie couvre 2 x 2 px du court
-   (4 couleurs de 2 bits : au plus 256 tuiles, quelques dizaines en
-   pratique), créée à la première rencontre (zb_map). Trace de la balle :
-   l'empreinte de la balle jugée (mark_build), titre BONNE / DEHORS. */
+/* Second temps du zoom des balles limites (3.22 : vue d'arbitrage à
+   l'échelle, au lieu de l'image du court agrandie 4 fois, où lignes et
+   trace n'avaient pas la taille réelle) : ligne de 5 cm, balle de 6,7 cm et
+   écart annoncé dessinés à la même échelle (hawk_build_f, hawk.c, banque
+   6), titre BONNE / DEHORS / LIGNE et distance. Aussi pour les autres
+   zooms, quand la distance est connue et tient à l'écran (hk_ok). */
 #define Z4 26                           /* trames du premier temps (x 2)  */
-
+u16 __fastcall__ hawk_build_f(u16 a);   /* hawk.c (banque 6) */
 #pragma static-locals(push, off)        /* (pile : la RAM de travail est pleine) */
+static u8 hk_ok(void)                   /* vue à l'échelle possible : distance connue, 95 cm au plus */
+{
+    u8 k = (u8)(hl_sbd >> 14);
+    return (u8)(k && (k == 2 || (hl_sbd & 0x400) || (hl_sbd & 0x3FF) <= 95));
+}
+
 static void zoom4_build(void)
 {
-    /* construit à partir de l'image x 2 affichée (complète : en
-       perspective, le court rechargé n'avait pas encore ses lignes) : un
-       pixel du court y occupe 2 x 2 pixels ; image x 2 : écran 0, tuiles en
-       $1000 (fond pendant le zoom) ; image x 4 : écran 1, tuiles en $0000
-       (les sprites agrandis du x 2 y étaient ; il n'y a plus de joueurs),
-       trace et titre en $1000, tables des tuiles remises à l'endroit */
-    u8 r, c, j, sh, v, t, wx, wy, y2, px2, next = 0;
-    u8 *buf = zb_q[0];                  /* (256 octets : les 16 tuiles d'une rangée de l'image x 2) */
-    u8 *row = zb_nt;                    /* (32 octets : une rangée de l'image x 4) */
+    u8 j, sx = (u8)(hl_rx >> 3), sy = (u8)(hl_ry >> 3);
+    u16 c;
     flash(0x30);
     fade_skip = 1; fade_lvl = 0;
     ppu_off();
-    /* fenêtre x 4 : 64 x 60 px du court autour de l'impact, dans la fenêtre
-       x 2 (128 x 120 px depuis zwx, zwy) ; x multiple de 8, y de 4 */
-    wx = (u8)(hl_rx < 32 ? 0 : ((hl_rx - 32) & 0xF8));
-    if (wx < zwx) wx = zwx; if (wx > (u8)(zwx + 64)) wx = (u8)(zwx + 64);
-    wy = (u8)(hl_ry < 30 ? 0 : ((hl_ry - 30) & 0xFC));
-    if (wy < zwy) wy = zwy; if (wy > (u8)(zwy + 60)) wy = (u8)(zwy + 60);
-    zx = (u8)((hl_rx - wx) << 2); zy = (u8)((hl_ry - wy) << 2);
-    for (j = 0; ; ++j) { zb_map[j] = 0xFF; if (j == 255) break; }
-    for (r = 0; r < 30; ++r) {
-        y2 = (u8)(((wy - zwy) << 1) + (r << 2));      /* (ligne de l'image x 2 : multiple de 4) */
-        px2 = (u8)(y2 & 7);                           /* (0 ou 4 : les deux lignes lues dans la même tuile) */
-        if (r == 0 || px2 == 0) {
-            u8 tx0 = (u8)((wx - zwx) >> 2);           /* (première tuile x 2 de la fenêtre) */
-            vread(NTADR(tx0, y2 >> 3), row, 16);
-            for (j = 0; j < 16; ++j) vread(0x1000 + ((u16)row[j] << 4), buf + j * 16, 16);
-        }
-        for (c = 0; c < 32; ++c) {
-            u8 *q = buf + (c >> 1) * 16 + px2;
-            sh = (u8)(7 - ((c & 1) << 2));            /* (pixel x 2 : 0 ou 4 dans la tuile ; son voisin du court à 2) */
-            v = (u8)(((q[0] >> sh) & 1) | (((q[8] >> sh) & 1) << 1)
-                   | (((q[0] >> (sh - 2)) & 1) << 2) | (((q[8] >> (sh - 2)) & 1) << 3)
-                   | (((q[2] >> sh) & 1) << 4) | (((q[10] >> sh) & 1) << 5)
-                   | (((q[2] >> (sh - 2)) & 1) << 6) | (((q[10] >> (sh - 2)) & 1) << 7));
-            t = zb_map[v];
-            if (t == 0xFF) {
-                for (j = 0; j < 8; ++j) {
-                    u8 k = (u8)(j < 4 ? v : v >> 4);
-                    zb_out[j] = (u8)(((k & 1) ? 0xF0 : 0) | ((k & 4) ? 0x0F : 0));
-                    zb_out[8 + j] = (u8)(((k & 2) ? 0xF0 : 0) | ((k & 8) ? 0x0F : 0));
-                }
-                t = next;
-                vwrite((u16)t << 4, zb_out, 16);
-                zb_map[v] = t;
-                if (next < 255) ++next;
-            }
-            row[16 + (c & 15)] = t;
-            if ((c & 15) == 15) vwrite((u16)(0x2400 + r * 32 + (c & 16)), row + 16, 16);
-        }
-    }
-    /* attributs (écran 1) : un bloc de 16 x 16 couvre 4 x 4 px du court */
-    vram_adr(0x27C0);
-    for (r = 0; r < 8; ++r)
-        for (c = 0; c < 8; ++c) {
-            u8 a = 0, qq, p, sx, sy;
-            for (qq = 0; qq < 4; ++qq) {
-                sx = (u8)((wx + (c * 2 + (qq & 1)) * 4) >> 3);
-                sy = (u8)((wy + (r * 2 + (qq >> 1)) * 4) >> 3);
-                if (sy > 29) sy = 29;
-                p = (u8)((zb_at[(sy >> 2) * 8 + (sx >> 2)] >> (((sy & 2) << 1) | (sx & 2))) & 3);
-                a |= (u8)(p << (qq * 2));
-            }
-            vram_put(a);
-        }
-    /* sprites (table $1000) : trace (tuiles 0 et 15), titre (1...) */
+    if (sy > 29) sy = 29;
+    c = far_call(6, (void *)hawk_build_f, (u16)((zb_at[(sy >> 2) * 8 + (sx >> 2)] >> (((sy & 2) << 1) | (sx & 2))) & 3));
+    zx = (u8)c; zy = (u8)(c >> 8);      /* (centre de la balle, à l'écran) */
+    /* sprites (table $1000) : titre (4...), distance (20...), balle (40 à 48) */
     spr_begin(); spr_end();
-    mark_build(0x1000, 4);
     hl_n = 0;
     for (j = 0; zl[j]; ++j)
         if ((u8)zl[j] > ' ' && (u8)zl[j] < 0x60)
             chr_copy(BANK_CHR, chr_data + ((u16)(u8)zl[j] << 4), 0x1000 + ((u16)(4 + j) << 4), 16);
-    far_call(18, (void *)box_tiles_f, (u16)(4 | 0x100 | ((u16)j << 9)));   /* (3.19) lettres sur pavés noirs */
+    far_call(18, (void *)box_tiles_f, (u16)(4 | 0x100 | ((u16)j << 9)));   /* (3.19) lettres détourées */
     far_call(BANK_PICK, (void *)zrow_ld_f, 0x1000 + (20 << 4));
     ctrl_swap = 0;                      /* (fond en $0000, sprites en $1000 : comme d'habitude) */
     scroll_x = 0; scroll_y = 0; scroll_nt = 1;
@@ -1046,37 +992,48 @@ static void zoom_tick(void)
     /* image agrandie : trace de la balle qui clignote, titre */
     hl_c = (u8)(hl_t - 15);
     if (hl_c == 1) { if (hl_sbin) sfx_crowd(7); else sfx_out(); }
-    if (hl_quick && hl_c == Z4) zoom4_build();   /* balle limite : second temps, x 4 (2.90 : sans bip) */
-    /* (les sprites agrandis restent ; seuls la trace et le titre changent :
+    d = hk_ok();                        /* (d : vue à l'échelle) */
+#define hk d
+    if (hk && hl_c == Z4) zoom4_build();   /* second temps : vue à l'échelle (3.22 ; 2.90 : sans bip) */
+    /* (les sprites agrandis restent ; seuls le viseur et le titre changent :
        on les écrit aux emplacements 52 à 63) */
     ob = 208;
     for (i = 0; i < 12; ++i) oam_buf[ob + i * 4] = 0xFF;
-    if (hl_c >= 4) {
-        /* trace : 2 x 2 sprites centrés sur le centre du pixel de
-           rebond (zx, zy : son coin ; + 1 en x 2, + 2 en x 4) */
-        d = (u8)(hl_quick && hl_c >= Z4 ? 2 : 1);
+    if (hk && hl_c >= Z4) {
+        /* balle à l'échelle : 3 x 3 sprites centrés sur zx, zy (tuiles 40 à 48) */
+        for (k = 0; k < 9; ++k) {
+            oam_buf[128 + k * 4] = (u8)(zy - 13 + (k / 3) * 8);   /* (y de l'OAM : une ligne plus haut) */
+            oam_buf[128 + k * 4 + 1] = (u8)(40 + k); oam_buf[128 + k * 4 + 2] = 3;
+            oam_buf[128 + k * 4 + 3] = (u8)(zx - 12 + (k % 3) * 8);
+        }
+    } else if (hl_c >= 4) {
+        /* viseur : 4 coins autour du point de rebond (centre du pixel :
+           zx + 1, zy + 1) */
         for (k = 0; k < 4; ++k) {
-            oam_buf[ob + k * 4] = (u8)(zy + d - 9 + ((k & 2) << 2));   /* (y de l'OAM : une ligne plus haut) */
-            oam_buf[ob + k * 4 + 1] = (u8)(hl_n + k); oam_buf[ob + k * 4 + 2] = 3;
-            oam_buf[ob + k * 4 + 3] = (u8)(zx + d - 8 + ((k & 1) << 3));
+            oam_buf[ob + k * 4] = (u8)(zy + ((k & 2) ? 1 : -10));
+            oam_buf[ob + k * 4 + 1] = hl_n;
+            oam_buf[ob + k * 4 + 2] = (u8)(2 | ((k & 1) ? 0x40 : 0) | ((k & 2) ? 0x80 : 0));
+            oam_buf[ob + k * 4 + 3] = (u8)(zx + ((k & 1) ? 2 : -8));
         }
     }
-    if (hl_c > (hl_quick ? Z4 + 6 : 10)) {
-        /* titre sur une partie unie du court, loin du point visé (3.18 : zoom
-           rapide, seulement sur l'image x 4) */
-        u8 x = (u8)(128 - lbl_n * 4), ly = (u8)(zy > 120 ? 79 : 159);
+    if (hl_c > (hk ? Z4 + 6 : 10)) {
+        /* titre loin de la balle (3.18 : zoom rapide, seulement sur la
+           seconde image ; 3.22 : vue à l'échelle, du côté de l'écran sans
+           la balle) */
+        u8 x = (u8)(128 - lbl_n * 4), ly = (u8)(hk ? (zy > 100 ? 40 : 176) : (zy > 120 ? 79 : 159));
         for (i = 0, k = 4; zl[i] && k < 12; ++i, x += 8) {
             if (zl[i] == ' ') continue;
             oam_buf[ob + k * 4] = ly; oam_buf[ob + k * 4 + 1] = (u8)(hl_n + 4 + i);
             oam_buf[ob + k * 4 + 2] = 2; oam_buf[ob + k * 4 + 3] = x;
             ++k;
         }
-        if (hl_c > (hl_quick ? Z4 + 16 : 24)) far_call(BANK_PICK, (void *)zrow_dr_f, (u16)(hl_n + 20) | ((u16)ly << 8));   /* (3.18) « DE 23 CM » (3.19 : rien sous « LIGNE ») */
+        if (hk && hl_c > Z4 + 16) far_call(BANK_PICK, (void *)zrow_dr_f, (u16)(hl_n + 20) | ((u16)ly << 8));   /* (3.18) « DE 23 CM » (3.19 : rien sous « LIGNE » ; 3.22 : seulement à l'échelle) */
     }
-    if (hl_c >= (hl_quick ? Z4 + 72 : 80)) {   /* (3.18 : x 4 tenu plus longtemps, le temps de lire) */
+    if (hl_c >= (hk ? Z4 + 72 : 80)) {   /* (3.18 : second temps tenu plus longtemps, le temps de lire) */
         back_to_court();
         if (hl_quick) { hl_quick = 0; rp_done = 1; }   /* dehors de peu : le ralenti s'arrête là */
     }
+#undef hk
 }
 
 /* ---------------------------------------------------------------------- */

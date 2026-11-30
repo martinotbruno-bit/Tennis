@@ -1973,13 +1973,13 @@ console.log('Service canon');
     e.tap('A', 1, 1, 0);
     runUntil(e, () => e.peek('ms') === 1, 30);
     e.run(k - 1); e.tap('A', 1, 1, 0); e.run(3);
-    return { canon: e.peek('srv_canon'), vy: Math.abs(e.peekS16('bvy')), msg: msgText(e), ok: e.peek('st_canon', 0), tried: e.peek('st_ctry', 0) };
+    return { canon: e.peek('srv_canon'), vy: Math.abs(e.peekS16('bvy')), msg: msgText(e), msg2: (() => { let t = ''; for (let i = 0; i < 14; i++) t += String.fromCharCode(e.peek('msg2', i)); return t.trim(); })(), ok: e.peek('st_canon', 0), tried: e.peek('st_ctry', 0) };
   };
   const res = []; for (let k = 22; k <= 34; k++) res.push([k, trial(k)]);
   const hits = res.filter(([, r]) => r.canon).map(([k]) => k);
   check(hits.length === 2 && hits[1] === hits[0] + 1, `fenêtre du service canon : 2 trames consécutives (${hits.join(', ')})`);
   const c = res.find(([, r]) => r.canon)[1], n = res.find(([k, r]) => !r.canon && k === hits[0] - 3)[1];
-  check(c.vy > n.vy * 1.4 && c.msg === 'SERVICE CANON' && c.ok === 1 && c.tried === 1, `service canon plus rapide (${c.vy} contre ${n.vy}), annoncé et compté`);
+  check(c.vy > n.vy * 1.4 && c.msg === 'SERVICE CANON' && /^\d{3} KM\/H/.test(c.msg2) && c.ok === 1 && c.tried === 1, `service canon plus rapide (${c.vy} contre ${n.vy}), annoncé avec sa vitesse (« ${c.msg2} », 3.22) et compté`);
   // le CPU Normal ne le réussit jamais
   const f = boot(); startWith(f, { FMT: 0, LEVEL: 1 }); allCpu(f);   // (un set : assez de services)
   let cpu = 0, serves = 0, prev = 0;
@@ -3257,25 +3257,47 @@ console.log('Version 2.77 : château au crépuscule, victoire sans bandeau');
   check(done && band === 0, `balle de match gagnée : pas de bandeau du score avant la fête (${band} trame(s), fin ${done})`);
 }
 {
-  // (2.77) zoom x 4 des balles limites : la trace est l'empreinte exacte de
-  // la balle jugée (rayon 2 px du court) ; bonne de justesse, elle mord sur
-  // la ligne ; dehors de justesse, elle ne la touche pas (à plat et en
-  // perspective : l'image agrandie y est celle du court à plat)
+  // (2.77) second temps du zoom des balles limites : la balle jugée touche
+  // la ligne si elle est bonne de justesse, pas si elle est dehors de
+  // justesse ; (3.22) vue à l'échelle : ligne de 5 cm et balle de 6,7 cm
+  // (15 et 20 px à 3 px par cm), écart entre le bord de la balle et la
+  // ligne égal à la distance annoncée (à plat et en perspective)
   const res = [];
-  for (const view of [0, 1]) for (const [x, y, want] of [[72, 160, 1], [71, 160, 0], [128, 219, 1], [128, 220, 0]]) {
+  for (const view of [0, 1]) for (const [x, y, want] of [[72, 160, 1], [71, 160, 0], [128, 219, 1], [128, 220, 0], [69, 160, 0]]) {
     const e = boot(); startWith(e, { FMT: 3, REPLAY: 1, VIEW: view }); allCpu(e);
     runUntil(e, () => e.peek('ms') === 0 && e.peek('cer') === 0, 3000); e.run(30);
-    e.poke('hl_sbx', x); e.poke('hl_sby', y); e.poke('hl_sbin', 1); e.poke('hl_quick', 1); e.poke('hl_t', 0); e.poke('rp_done', 0);
+    const cpu = e.nes.cpu;
+    const call = (fn, bank, a = 0) => {
+      const st = cpu.toJSON(), b0 = cpu.mem[e.addr('cur_bank')];
+      e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, bank * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, bank * 2 + 1); cpu.mem[e.addr('cur_bank')] = bank;
+      const ret = 0xFFEF; cpu.push(ret >> 8); cpu.push(ret & 255); cpu.REG_ACC = a & 255; cpu.REG_X = a >> 8; cpu.REG_PC = e.addr(fn) - 1;
+      for (let n = 0; n < 2e6 && cpu.REG_PC + 1 !== 0xFFF0; n++) cpu.emulate();
+      const ax = cpu.REG_ACC | (cpu.REG_X << 8);
+      const mem = cpu.mem.slice(); cpu.fromJSON(st); cpu.mem.set(mem);
+      e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, b0 * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, b0 * 2 + 1); cpu.mem[e.addr('cur_bank')] = b0;
+      return ax;
+    };
+    const X = x * 64 + 32, Y = y * 64 + 32;
+    e.poke('bx', X & 255); e.poke('bx', X >> 8, 1); e.poke('by', Y & 255); e.poke('by', Y >> 8, 1);
+    const bd = call('bdist_f', 29, (want ? 4 : 0) | 8);
+    e.poke('hl_sbd', bd & 255); e.poke('hl_sbd', bd >> 8, 1);
+    e.poke('hl_sbx', x); e.poke('hl_sby', y); e.poke('hl_sbin', want); e.poke('hl_quick', 1); e.poke('hl_t', 0); e.poke('rp_done', 0);
     e.poke('hl_mode', 2); e.poke('ms', 5);
     runUntil(e, () => e.peek('hl_c') === 40, 300); e.run(1);
     const vm = e.nes.ppu.vramMem;
     const white = (px, py) => { const t = vm[0x2400 + (py >> 3) * 32 + (px >> 3)], a = t * 16 + (py & 7); const c = ((vm[a] >> (7 - (px & 7))) & 1) | (((vm[a + 8] >> (7 - (px & 7))) & 1) << 1); const at = vm[0x27C0 + (py >> 5) * 8 + (px >> 5)], pal = (at >> ((((py >> 4) & 1) << 2) | (((px >> 4) & 1) << 1))) & 3; const col = c ? vm[0x3F00 + pal * 4 + c] : vm[0x3F00]; return col === 0x30 || col === 0x20; };
-    let touch = 0, spr = 0;
-    for (let k = 52; k < 56; k++) { const sy = e.peek('oam_buf', k * 4) + 1, t = e.peek('oam_buf', k * 4 + 1), sx = e.peek('oam_buf', k * 4 + 3);
-      for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const a = 0x1000 + t * 16 + j; if (((vm[a] >> (7 - i)) & 1) | ((vm[a + 8] >> (7 - i)) & 1)) { spr++; if (white(sx + i, sy + j)) touch++; } } }
-    res.push({ view, x, y, want, touch, spr, ok: spr > 100 && (want ? touch > 0 : touch === 0) });
+    const hor = (bd >> 11) & 1;
+    let touch = 0, spr = 0, bmin = 999, bmax = -1;
+    for (let k = 32; k < 41; k++) { const sy = e.peek('oam_buf', k * 4) + 1, t = e.peek('oam_buf', k * 4 + 1), sx = e.peek('oam_buf', k * 4 + 3);
+      for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const a = 0x1000 + t * 16 + j; if (((vm[a] >> (7 - i)) & 1) | ((vm[a + 8] >> (7 - i)) & 1)) { spr++; const q = hor ? sy + j : sx + i; bmin = Math.min(bmin, q); bmax = Math.max(bmax, q); if (white(sx + i, sy + j)) touch++; } } }
+    let lmin = 999, lmax = -1;
+    for (let q = 0; q < 240; q++) if (hor ? white(200, q) : white(q, 60)) { lmin = Math.min(lmin, q); lmax = Math.max(lmax, q); }
+    const cm = bd & 0x3FF, S = cm <= 27 ? 3 : cm <= 45 ? 2 : 1;
+    const gap = want ? 0 : (bmin > lmax ? bmin - lmax - 1 : lmin - bmax - 1);
+    const okGap = want || Math.abs(gap - cm * S) <= 1;
+    res.push({ view, x, y, want, touch, spr, gap, cm, ok: spr > 40 && lmax - lmin + 1 === 5 * S && bmax - bmin + 1 >= Math.floor(6.7 * S) - 1 && (want ? touch > 0 : touch === 0) && okGap });
   }
-  check(res.every(r => r.ok), `zoom x 4 : trace fidèle à l'arbitrage, bonne = sur la ligne, dehors = à côté (${res.map(r => `${r.view ? 'persp' : 'plat'} ${r.x},${r.y} ${r.want ? 'bonne' : 'dehors'} ${r.touch}`).join(' ; ')})`);
+  check(res.every(r => r.ok), `balles limites, vue à l'échelle : bonne = la balle touche la ligne, dehors = écart égal à la distance annoncée (${res.map(r => `${r.view ? 'persp' : 'plat'} ${r.x},${r.y} ${r.want ? 'bonne' : `dehors ${r.cm} cm, ${r.gap} px`}`).join(' ; ')})`);
 }
 }
 if (sec('Version 2.77 : compétition à 4 joueurs')) {

@@ -34,3 +34,4 @@ u16 __fastcall__ box_tiles_f(u16 a)
     return 0;
 }
 #pragma static-locals(pop)
+

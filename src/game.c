@@ -180,6 +180,7 @@ extern const char *hl_ptxt;
 extern u8 hl_spd, hl_srv, st_vmax[2], st_vmaxp[2];
 extern u8 car_srv, car_spd;   /* carrière (career.c) */
 void hl_ace_msg(void);
+void hl_canon_msg(void);   /* (3.22) extra2.c : « SERVICE CANON » et sa vitesse */
 void hl_serve(void);
 void court_post(void);
 void band_draw(void);
@@ -648,7 +649,7 @@ static void serve_hit(u8 p, u8 pad, u8 btn, u8 quality, u8 spread)
     pl_state[p] = ST_SWING;
     pl_timer[p] = 12;
     srv_stp = SRV_STEP_T;            /* (3.18) puis un pas dans le court */
-    if (srv_canon) { sfx_canon(); set_msg("SERVICE CANON", "", 50); }
+    if (srv_canon) { sfx_canon(); bank_call(BANK_X2, hl_canon_msg); }   /* (3.22 : avec sa vitesse) */
     else far_call(BANK_X2, (void *)hit_snd_f, (u16)((btn == PAD_B ? 1 : 3) | (8 << 8)));   /* service */
     ai_delay[t ^ 1] = ai_react[cfg.level[t ^ 1]];
     if (npl == 4) ai_delay[(t ^ 1) + 2] = ai_react[cfg.level[(t ^ 1) + 2]];

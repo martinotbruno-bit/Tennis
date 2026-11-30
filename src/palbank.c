@@ -260,6 +260,7 @@ static u16 cmv(s16 d)                   /* 1/64 px vers cm (14,15 cm le px), jus
 static u16 bdist(s16 X, s16 Y, u8 a)
 {
     s16 d, g, l, r, t, b;
+    u16 f;
     u8 top = (u8)(PX(Y) < NET_Y), wy = 2;
     if (a & 2) {                        /* service : le carré visé (lignes de 1 px) */
         if (a & 1) { l = IN_SL; r = IN_CR; } else { l = IN_CL; r = IN_SR; }
@@ -271,17 +272,21 @@ static u16 bdist(s16 X, s16 Y, u8 a)
     }
     if (!(a & 4)) {                     /* dehors : écart entre le bord de la balle et la ligne */
         if (!(a & 8)) return 0;         /* (filet : pas de ligne) */
-        d = ov(X, l, r); g = ov(Y, t, b); if (g > d) d = g;
-        return d ? 0x4000 | cmv(d) : 0;
+        d = ov(X, l, r); g = ov(Y, t, b);
+        if (g > d) return 0x4000 | 0x800 | (Y >= (t << 6) ? 0x1000 : 0) | cmv(g);   /* (3.22 : ligne horizontale ; balle en dessous) */
+        return d ? 0x4000 | (X >= (l << 6) ? 0x1000 : 0) | cmv(d) : 0;          /* (ligne verticale ; balle à droite) */
     }
-    /* bonne : la ligne la plus proche, touchée ou non */
-    g = X - (l << 6) - LW(1);
-    d = (s16)((r + 1) << 6) - X - LW(1); if (d < g) g = d;
-    if (!(a & 2) || !top) { d = (s16)((b + 1) << 6) - Y - LW(wy); if (d < g) g = d; }
-    if (!(a & 2) || top) { d = Y - (t << 6) - LW(wy); if (d < g) g = d; }
-    if (g <= 0) return 0x8000;          /* (bord contre bord : touchée) */
+    /* bonne : la ligne la plus proche, touchée ou non (3.22 : bit 11 ligne
+       horizontale, bit 12 balle du côté droit / bas de la ligne) */
+    g = X - (l << 6) - LW(1); f = 0x1000;
+    d = (s16)((r + 1) << 6) - X - LW(1); if (d < g) { g = d; f = 0; }
+    if (!(a & 2) || !top) { d = (s16)((b + 1) << 6) - Y - LW(wy); if (d < g) { g = d; f = 0x800 | (wy == 2 ? 0x400 : 0); } }
+    if (!(a & 2) || top) { d = Y - (t << 6) - LW(wy); if (d < g) { g = d; f = 0x1800 | (wy == 2 ? 0x400 : 0); } }
+    /* touchée (bord contre bord ou plus) : bits 0-9, de combien la balle
+       mord sur la ligne (1/64 px, 384 au plus), bit 10 ligne de 2 px */
+    if (g <= 0) return 0x8000 | f | (u16)(-g);
     d = (s16)cmv(g);
-    return (d & 0x3FF) > 99 && !(d & 0x400) ? 0 : 0xC000 | d;
+    return (d & 0x3FF) > 99 && !(d & 0x400) ? 0 : 0xC000 | (f & 0x1800) | d;
 }
 u16 __fastcall__ bdist_f(u16 a) { return bdist(bx, by, (u8)a); }   /* (balle en jeu : tests) */
 /* (3.19) au rebond, game.c ne garde que la position exacte (hl_bd : bits
