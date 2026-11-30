@@ -93,6 +93,25 @@ PROF_SIT  = 12                                 ; image 4 de prof_map : assis de 
 ; (pv_x, pv_y, pv_c, pv_front, pv_pose, pv_flip, pj_sg) : évite 8 octets
 ; poussés puis relus sur la pile C pour chaque joueur, à chaque trame
 ; (match_draw)
+; (3.22) rangées map[y], map[y + 1], map[y + 2] -> tuiles de gauche (ptile,
+; pt1, pt2) et de droite (ptr3, ptr3 + 1, ptr4) ; X détruit
+.macro ROWS3 map
+    ldx map,y
+    lda _row_r,x
+    sta ptr3
+    lda _row_l,x
+    sta ptile
+    ldx map+1,y
+    lda _row_r,x
+    sta ptr3+1
+    lda _row_l,x
+    sta pt1
+    ldx map+2,y
+    lda _row_r,x
+    sta ptr4
+    lda _row_l,x
+    sta pt2
+.endmacro
 ; (3.22) rangées ptile, pt1, pt2 (numéros : person_map, prof_map) ->
 ; tuiles de gauche (ptile, pt1, pt2) et de droite (ptr3, ptr3 + 1, ptr4,
 ; lues par spr_meta)
@@ -277,22 +296,11 @@ spr_person_common:
     ldx pc
     lda _char_female,x
     bne @fem
-    lda _person_map_m,y
-    sta ptile
-    lda _person_map_m+1,y
-    sta pt1
-    lda _person_map_m+2,y
-    sta pt2
+    ROWS3 _person_map_m     ; (3.22) rangées -> tuiles (gauche, droite)
     jmp @tiles
 @fem:
-    lda _person_map_f,y
-    sta ptile
-    lda _person_map_f+1,y
-    sta pt1
-    lda _person_map_f+2,y
-    sta pt2
+    ROWS3 _person_map_f
 @tiles:
-    jsr rows_t              ; (3.22) rangées -> tuiles (gauche, droite)
     ; assis (changement de côté) : de profil, tourné selon le miroir donné
     lda ppose
     cmp #POSE_SIT
@@ -535,13 +543,8 @@ spr_person_common:
     adc #15
 @pa:
     tay
-    lda _prof_map,y
-    sta ptile
-    lda _prof_map+1,y
-    sta pt1
-    lda _prof_map+2,y
-    sta pt2
-    jsr rows_t
+    ROWS3 _prof_map
+    ldx pc
     ldy #0
     lda _run_dir,x
     and #$03
