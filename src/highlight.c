@@ -399,7 +399,7 @@ void band_draw(void)
        du bas disparaissait avant que le bandeau monte le recouvrir */
     v = 192;
     if (band_vis == 2) v = 232;
-    else if (cer != CER_SEAT && band_t < BAND_WAIT + 10) v = (u8)(188 + (BAND_WAIT + 10 - band_t) * 4);
+    else if (cer != CER_SEAT && band_t < BAND_WAIT + 10) v = (u8)(184 + (BAND_WAIT + 10 - band_t) * 4);   /* (3.22 : 8 lignes : deux trames rattrapées de suite, sans dessin, font monter le bandeau de 8 lignes sur l'OAM d'avant) */
     /* hl_flags bit 2 : bandeau entièrement monté (les chaises du
        changement de côté n'apparaissent qu'alors, cer.c) */
     if (band_vis == 3 && (cer == CER_SEAT || band_t >= BAND_WAIT + 10)) hl_flags |= 4; else hl_flags &= (u8)~4;
