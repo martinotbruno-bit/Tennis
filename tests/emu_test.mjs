@@ -510,7 +510,7 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
   const red = 0x20;
   const okEmph = [...emph].every(v => { const st = v >> 8, em = v & 255; return em === (st === 1 ? red : st === 2 ? (red | 0x80) : 0); });
   check(stages.has(1) && stages.has(2) && okEmph, `crépuscule : paliers ${[...stages].sort().join(',')}, accentuation rouge puis rouge et bleu, projecteurs (${[...emph].map(v => (v >> 8) + ':' + (v & 255).toString(16)).join(' ')})`);
-  runUntil(e, () => scr(e) === SS.RESULTS, 600);
+  runUntil(e, () => scr(e) === SS.RESULTS, 60 * 60 * 10, () => e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0));   /* (3.24 : jusqu'à la fin du match, même s'il dure plus longtemps) */
   check(e.peek('ppu_emph') === 0 && e.peek('band_vis') === 0 || scr(e) === SS.RESULTS && e.peek('ppu_emph') === 0, `hors du court : pas d'accentuation (${e.peek('ppu_emph')})`);
 }
 for (const view of [0, 1]) {
