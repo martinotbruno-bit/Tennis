@@ -407,3 +407,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.19b** : le court de l'écran titre est de nouveau dessiné. Au zoom, une balle sur la ligne affiche « LIGNE » ; les lettres sont détourées de noir pour rester lisibles sur les lignes et le filet.
 
 **Version 3.20** : un joueur qui frappe en se déplaçant garde les jambes de la course (coup droit, revers, volée), aussi au ralenti.
+
+**Version 3.21** : un smash frappé au sol se joue jambes écartées ; en fin de match, le vainqueur court sur place, poings levés, avant de tomber à genoux. Les frappes en course n'apparaissent plus que si le joueur a vraiment couru pour atteindre la balle ; bien placé, il frappe jambes écartées.
