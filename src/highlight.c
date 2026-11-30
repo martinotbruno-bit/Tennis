@@ -355,7 +355,7 @@ void band_draw(void)
             /* une page par appui ; après la dernière, les joueurs repartent */
             if ((pad1_new | pad2_new) & PAD_START) band_hold = 2;                                       /* START : toutes passées, on reprend */
             else if ((pad1_new | pad2_new) & (PAD_A | PAD_B)) { if (band_pg >= 6) band_hold = 2; else ++band_pg; }
-        } else if (++band_t >= 40) { band_t = 0; if (++band_pg > 6) band_pg = 0; }   /* (40 trames par page : les 6 statistiques passent pendant la pause assise) */
+        } else if (++band_t >= 34) { band_t = 0; if (++band_pg > 6) band_pg = 0; }   /* (3.19 : 34 trames par page, 7 pages en 238 : le score et les 6 statistiques passent pendant la pause assise de 250 trames) */
     } else if (cer != CER_CHOOSE && cer != CER_RECAP) band_pg = 0;
     /* texte : rafraîchi quand le score change, une rangée par trame */
     if (band_last[0] != sc_points[0] || band_last[1] != sc_points[1] || band_last[2] != sc_games[0] ||

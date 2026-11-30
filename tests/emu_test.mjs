@@ -485,7 +485,7 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
     if (e.peek('cer') >= 1 && e.peek('cer') <= 3) e.poke('cer_skip', 1);
     // égalité forcée de temps en temps (annonces « Deuce! », « Advantage! »)
     const m = e.peek('ms');
-    if (m === 0 && pm !== 0 && !e.peek('sc_tiebreak') && forced < 16 && (f & 1)) { e.poke('sc_points', forced & 1 ? 2 : 3, 0); e.poke('sc_points', 3, 1); forced++; }   /* (2.98 : 3-3 ou 2-3 : égalité, avantage et jeu quel que soit le tirage) */
+    if (m === 0 && pm !== 0 && !e.peek('sc_tiebreak') && forced < 16 && (f & 1)) { e.poke('sc_points', [2, 3, 3, 3][forced & 3], 0); e.poke('sc_points', [3, 3, 2, 3][forced & 3], 1); forced++; }   /* (2.98 : 3-3, 2-3 ; 3.19 : aussi 3-2 : égalité, avantage et jeu quel que soit le vainqueur des points) */
     pm = m;
     e.run(1);
     if (!e.peek('hl_mode') && e.peek('ppu_mask')) { stages.add(e.peek('sun_st')); emph.add(e.peek('sun_st') * 256 + e.peek('ppu_emph')); }   /* (gros plan : sans accentuation) */
