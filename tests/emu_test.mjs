@@ -2584,7 +2584,7 @@ console.log('Plongeon');
   // (bas) : la balle de l'ordinateur arrive à OFF px sur sa gauche ; il
   // appuie sur A puis le lâche à N trames de l'arrivée (direction : facultative).
   const humanDive = (view, OFF, N, dir, trials = 3) => {
-    const e = boot(); toMenu(e); e.poke('opt_val', view, 24); setOpts(e, { FMT: 3, SURF: 1 }); e.tap('START'); e.run(10); e.tap('A');
+    const e = boot(); toMenu(e); e.poke('opt_val', view, 24); setOpts(e, { FMT: 3, SURF: 1, REPLAY: 0 }); e.tap('START'); e.run(10); e.tap('A');   /* (3.23 : sans ralentis : le zoom entre deux essais décalait le hasard des suivants) */
     runUntil(e, () => app(e) === AS.MATCH, 300);
     const out = [];
     for (let trial = 0; trial < trials; trial++) {
