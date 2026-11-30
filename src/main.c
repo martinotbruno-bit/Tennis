@@ -12,6 +12,9 @@
 u8 app_state, go_req, go_arg;
 u8 is_pal, pal_acc;
 static u8 spd_acc, keep1, keep2, no_draw;
+extern u8 band_t, band_hold;           /* (highlight.c ; band_hold en page zéro) */
+#pragma zpsym("band_hold")
+#define BAND_WAIT 48                   /* (= highlight.c) */
 extern u8 fc_last, ck1, ck2;            /* rattrapage des trames manquées (page zéro, crt0.s) */
 #pragma zpsym("fc_last")
 #pragma zpsym("ck1")
@@ -76,6 +79,11 @@ static void logic_tick(void)
         else {
             bank_call(BANK_EXTRAS, anim_tick);   /* (3.14) minuteries des poses, plongeon, saut : à chaque trame logique (poses.s) */
             if (!no_draw) bank_call(BANK_MDRAW, match_draw);   /* (banque 22) */   /* trame logique ajoutée : pas de dessin */
+            else if (band_hold == 1 && band_t < BAND_WAIT + 10) ++band_t;
+            /* (3.19) le délai du bandeau du score (pendant lequel
+               l'ordinateur attend pour servir) se compte en trames logiques,
+               comme le reste du jeu : sans cela, une image sautée
+               allongeait l'attente et changeait la suite du match */
         }
         break;
     case AS_INTRO:

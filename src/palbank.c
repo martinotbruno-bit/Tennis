@@ -217,10 +217,10 @@ void hl_out(void)
     else if (k != 2) return;
     /* (3.18c) statistiques : balles limites du frappeur ; la balle dehors
        la plus serrée du match (st_close : bit 7 l'équipe, puis 2 à 9 mm,
-       ou 100 + cm ; plus petit = plus serré, 0 aucune) */
+       ou 10 + cm, 30 cm au plus ; plus petit = plus serré, 0 aucune) */
     if (st_lim[hitter] < 255) ++st_lim[hitter];
     if (k == 1) {
-        c = (u8)(mm ? v : 100 + v);
+        c = (u8)(mm ? v : 10 + v);   /* (jusqu'à 40 : 7 bits) */
         if (!st_close || c < (u8)(st_close & 0x7F)) st_close = (u8)(c | (hitter << 7));
     }
     if (!cfg.replays || cfg.demo) return;   /* (prioritaire sur le ralenti complet) */
@@ -386,8 +386,8 @@ u16 __fastcall__ res_alt_f(u16 ph)
         n = cat(l, n, st_longest > 1 ? " FRAPPES" : " FRAPPE");
     } else {
         alt_row(20, l, cat(l, 0, "PLUS SERREE"));
-        n = num(l, cat(l, 0, "DEHORS "), (u8)(c >= 100 ? c - 100 : c));
-        alt_row(21, l, cat(l, n, c >= 100 ? " CM" : " MM"));
+        n = num(l, cat(l, 0, "DEHORS "), (u8)(c >= 10 ? c - 10 : c));
+        alt_row(21, l, cat(l, n, c >= 10 ? " CM" : " MM"));
         team_label(cfg.chr[t], cfg.doubles ? cfg.chr[t + 2] : 255, l + 4);
         cat(l, 0, "PAR ");
         for (n = 4; l[n] && l[n] != ' ' && n < 12; ++n) ;

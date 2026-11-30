@@ -3861,6 +3861,19 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
     n++; if (e.peek('pl_jump', 1) === 7 && e.peek('jump_d', 1) === 8) ok++;
   }
   check(n >= 3 && ok === n, `saut décompté à chaque trame logique, rattrapage compris (${ok}/${n})`);
+  // (3.19) délai du bandeau du score (l'ordinateur attend pour servir) :
+  // compté aussi sur une trame de rattrapage, sans dessin
+  let bn = 0, bok = 0;
+  for (let k = 0; k < 3000 && bn < 4 && app(e) === AS.MATCH; k++) {
+    e.run(1);
+    const bt = e.peek('band_t');
+    if (e.peek('band_hold') !== 1 || bt < 2 || bt > 40 || e.peek('cer')) continue;
+    e.poke('fc_last', (e.peek('frame_cnt') - 1) & 255);
+    e.run(1);
+    bn++; if (e.peek('band_t') === bt + 2) bok++;
+    while (e.peek('band_hold') === 1 && app(e) === AS.MATCH) e.run(1);
+  }
+  check(bn >= 3 && bok === bn, `délai du bandeau compté à chaque trame logique, rattrapage compris (${bok}/${bn})`);
 }
 {
   // animations : service (genoux fléchis puis extension), retour en garde
@@ -4041,7 +4054,7 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
   // (3.18c) statistiques : chaque zoom rapide compte une balle limite pour le
   // frappeur ; la balle dehors la plus serrée est retenue (la plus petite)
   const lim = e.peek('st_lim', 0) + e.peek('st_lim', 1), sc = e.peek('st_close');
-  check(lim >= z && sc !== 0 && (sc & 0x7F) >= 2 && (sc & 0x7F) <= 130, `balles limites comptées (${e.peek('st_lim', 0)} + ${e.peek('st_lim', 1)} pour ${z} zooms), la plus serrée retenue (code ${sc & 0x7F}, équipe ${sc >> 7})`);
+  check(lim >= z && sc !== 0 && (sc & 0x7F) >= 2 && (sc & 0x7F) <= 40, `balles limites comptées (${e.peek('st_lim', 0)} + ${e.peek('st_lim', 1)} pour ${z} zooms), la plus serrée retenue (code ${sc & 0x7F}, équipe ${sc >> 7})`);
 }
 {
   // (3.18c) écran des résultats : le bloc doré alterne l'échange le plus long
