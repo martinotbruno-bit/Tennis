@@ -242,6 +242,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.04 | Écran titre et zoom (version 3.19b) | Écran titre : court blanc en perspective autour de la balle (pas de lettres) ; zoom : « LIGNE » seul sur une balle sur la ligne, lettres blanches détourées de noir, lisibles sur une ligne blanche | ☐ |
 | 11.05 | Frappes en course (version 3.20) | Un joueur qui frappe en courant garde les jambes de la course (pas de jambes écartées figées) ; pareil au ralenti ; immobile, jambes écartées | ☐ |
 | 11.06 | Poses (version 3.21) | Smash au sol : jambes écartées (sauté : comme avant) ; fin de match : le vainqueur court sur place poings levés puis tombe à genoux ; frappes : jambes de course seulement après une vraie course, pas de changement de jambes en plein geste ; ralenti identique | ☐ |
+| 11.07 | Version 3.22 | Terre battue : glissade jambe tendue à l'arrêt brusque ; balle limite : vue à l'échelle (ligne, balle, écart annoncé) ; service canon : vitesse affichée ; ralenti : public debout dès 12 frappes ; aucun défaut d'affichage des joueurs | ☐ |
 
 ## 11. Ce qu'il faut renvoyer
 

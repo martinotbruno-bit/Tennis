@@ -3292,7 +3292,7 @@ console.log('Version 2.77 : château au crépuscule, victoire sans bandeau');
       for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const a = 0x1000 + t * 16 + j; if (((vm[a] >> (7 - i)) & 1) | ((vm[a + 8] >> (7 - i)) & 1)) { spr++; const q = hor ? sy + j : sx + i; bmin = Math.min(bmin, q); bmax = Math.max(bmax, q); if (white(sx + i, sy + j)) touch++; } } }
     let lmin = 999, lmax = -1;
     for (let q = 0; q < 240; q++) if (hor ? white(200, q) : white(q, 60)) { lmin = Math.min(lmin, q); lmax = Math.max(lmax, q); }
-    const cm = bd & 0x3FF, S = cm <= 27 ? 3 : cm <= 45 ? 2 : 1;
+    const cm = (bd >> 14) === 2 || (bd & 0x400) ? 0 : bd & 0x3FF, S = cm <= 27 ? 3 : cm <= 45 ? 2 : 1;   /* (touchée : bits 0-9, la part recouverte, pas des cm) */
     const gap = want ? 0 : (bmin > lmax ? bmin - lmax - 1 : lmin - bmax - 1);
     const okGap = want || Math.abs(gap - cm * S) <= 1;
     res.push({ view, x, y, want, touch, spr, gap, cm, lw: lmax - lmin + 1, bw: bmax - bmin + 1, ok: spr > 40 && lmax - lmin + 1 === 5 * S && bmax - bmin + 1 >= Math.floor(6.7 * S) - 1 && (want ? touch > 0 : touch === 0) && okGap });

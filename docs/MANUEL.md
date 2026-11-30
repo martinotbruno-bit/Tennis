@@ -409,3 +409,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.20** : un joueur qui frappe en se déplaçant garde les jambes de la course (coup droit, revers, volée), aussi au ralenti.
 
 **Version 3.21** : un smash frappé au sol se joue jambes écartées ; en fin de match, le vainqueur court sur place, poings levés, avant de tomber à genoux. Les frappes en course n'apparaissent plus que si le joueur a vraiment couru pour atteindre la balle ; bien placé, il frappe jambes écartées.
+
+**Version 3.22** : sur terre battue et sur glace, un joueur qui s'arrête net ou fait demi-tour glisse, jambe tendue dans le sens de la glissade. Balles limites : après le zoom x 2 (un viseur marque le rebond), la vue d'arbitrage montre la ligne, la balle et l'écart à la même échelle (une ligne fait 5 cm, une balle 6,7 cm) : l'écart dessiné est celui annoncé (« DEHORS ! DE 7 CM »). Le service canon affiche sa vitesse (« SERVICE CANON / 219 KM/H »). Au ralenti télé, l'image du public debout apparaît dès 12 frappes (20 avant).
