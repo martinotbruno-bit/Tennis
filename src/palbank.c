@@ -309,7 +309,8 @@ static u8 zrow_txt(char *s)
     while (*p) s[n++] = *p++;
     return n;
 }
-u16 __fastcall__ box_tiles_f(u16 a);
+u16 __fastcall__ box_tiles_f(u16 a);   /* (3.19, zbox.c, banque 18) */
+#define BANK_ZBOX 18
 u16 __fastcall__ zrow_ld_f(u16 ad)      /* tuiles des lettres, à partir de l'adresse ad */
 {
     char s[10];
@@ -318,7 +319,7 @@ u16 __fastcall__ zrow_ld_f(u16 ad)      /* tuiles des lettres, à partir de l'ad
     n = zrow_txt(s);
     for (i = 0; i < n; ++i)
         if (s[i] != ' ') chr_copy(BANK_CHR, chr_data + ((u16)(u8)s[i] << 4), ad + ((u16)i << 4), 16);
-    box_tiles_f((u16)((u8)(ad >> 4) | ((ad & 0x1000) ? 0x100 : 0) | ((u16)n << 9)));   /* (3.19 : pavés noirs) */
+    far_call(BANK_ZBOX, (void *)box_tiles_f, (u16)((u8)(ad >> 4) | ((ad & 0x1000) ? 0x100 : 0) | ((u16)n << 9)));   /* (3.19 : lettres détourées, zbox.c) */
     return 0;
 }
 u16 __fastcall__ zrow_dr_f(u16 a)       /* sprites 44 à 51, sous le titre : a = tuile | ligne du titre << 8 */
@@ -410,27 +411,3 @@ u16 __fastcall__ res_alt_f(u16 ph)
 #pragma static-locals(pop)
 
 
-/* (3.19) lettres du zoom : chaque lettre sur un pavé noir (pixels
-   transparents de la tuile -> couleur 1, noire dans la palette du titre),
-   lisible sur les lignes blanches du court, la glace ou le sable. Tuiles
-   relues dans le PPU (rendu coupé : construction du zoom). a : première
-   tuile | table ($1000 : bit 8) | nombre << 9 (les seules tuiles des
-   lettres : les voisines servent à d'autres sprites du match) */
-#pragma static-locals(push, off)
-u16 __fastcall__ box_tiles_f(u16 a)
-{
-    u8 b[16], i, n = (u8)(a >> 9), t;
-    u16 ad = ((u16)(u8)a << 4) | ((a & 0x100) ? 0x1000 : 0);
-    for (; n; --n, ad += 16) {
-        vram_adr(ad);
-        i = *(volatile u8 *)0x2007;      /* (lecture à vide : tampon du PPU) */
-        for (i = 0; i < 16; ++i) b[i] = *(volatile u8 *)0x2007;
-        for (t = 0, i = 0; i < 16; ++i) t |= b[i];
-        if (!t) continue;                 /* (tuile vide : pas une lettre) */
-        for (i = 0; i < 8; ++i) b[i] |= (u8)~(b[i] | b[i + 8]);
-        vram_adr(ad);
-        for (i = 0; i < 16; ++i) vram_put(b[i]);
-    }
-    return 0;
-}
-#pragma static-locals(pop)
