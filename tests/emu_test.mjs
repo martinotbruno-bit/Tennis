@@ -1275,7 +1275,7 @@ console.log('Compétitions');
   // big player : chaque tuile agrandie = tuile du personnage dont chaque pixel est doublé
   const chr = e.nes.ppu.vramMem, f0 = e.nes.cpu.mem;
   let okz = true;
-  { const c = e.peek('c_pl', 0), fem = e.peek('char_female', c), base = e.peek(fem ? 'person_map_f' : 'person_map_m', e.peek('person_row', 1) + 6 * 3);
+  { const c = e.peek('c_pl', 0), fem = e.peek('char_female', c), base = e.peek('row_l', e.peek(fem ? 'person_map_f' : 'person_map_m', e.peek('person_row', 1) + 6 * 3));   /* (3.22 : rangée -> tuile de gauche) */
     for (let y = 0; y < 8; y++) { const s0 = chr[0x1000 + base * 16 + (y >> 1)], d0 = chr[0x60 * 16 + y];
       let exp = 0; for (let b = 0; b < 4; b++) if (s0 & (0x80 >> b)) exp |= 0xC0 >> (b * 2);
       if (d0 !== exp) okz = false; } }
@@ -4085,7 +4085,7 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
       let vis = 0, ty = -1, tl = true;
       for (let i = 44; i < 52; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF) { vis++; ty = e.nes.cpu.mem[0x200 + i * 4]; if (e.nes.cpu.mem[0x201 + i * 4] < t0) tl = false; }
       const want = k === 2 ? 0 : 4 + String(cm).length;   /* (3.19 : « LIGNE » seul, pas de seconde ligne) */
-      const good = (inn ? k === 2 || (k === 3 && (mm || cm < 10)) : k === 1 && cm >= 1 && (mm || cm <= 30))   /* (3.18 : règles du déclenchement) */ && vis === want && tl && (want === 0 || ty === 89 || ty === 169);
+      const good = (inn ? k === 2 || (k === 3 && (mm || cm < 10)) : k === 1 && cm >= 1 && (mm || cm <= 30))   /* (3.18 : règles du déclenchement) */ && vis === want && tl && (want === 0 || ty === 50 || ty === 186)   /* (3.22 : vue à l'échelle, titre à 40 ou 176) */;
       z++; if (good) ok++; if (inn) ins++; else outs++;
       info.push(`${inn ? 'bonne' : 'dehors'} ${k === 2 ? 'ligne' : cm + (mm ? ' mm' : ' cm')}`);
     }
@@ -4131,7 +4131,7 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
       let g = Math.min(X - l * 64 - 5 * 64, (r + 1) * 64 - X - 5 * 64);
       if (!serve || !top) g = Math.min(g, (b + 1) * 64 - Y - (wy + 4) * 64);
       if (!serve || top) g = Math.min(g, Y - t * 64 - (wy + 4) * 64);
-      good = v === (g <= 0 ? 0x8000 : cmv(g) > 99 && cmv(g) < 0x400 ? 0 : 0xC000 | cmv(g));
+      good = g <= 0 ? k === 2 && (v & 0x3FF) === -g : (v & ~0x1800) === (cmv(g) > 99 && cmv(g) < 0x400 ? 0 : 0xC000 | cmv(g));   /* (3.22 : bits 11-12 ligne et côté ; touchée : de combien elle mord) */
     }
     n++; if (!good) bad++;
   }
