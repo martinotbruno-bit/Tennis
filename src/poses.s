@@ -713,7 +713,10 @@ slidep:
     beq @c                  ; P_IDLE
     cmp #P_JOY
     bne @r
-@c: lda _slide_t,x
+@c: lda _swap_on            ; (3.24) tuiles de la glissade (jeu R) chargées :
+    cmp #2                  ; sinon la pose de secours garderait le corps
+    bne @r                  ; abaissé
+    lda _slide_t,x
     cmp #2
     bcc @r
     lda _cfg+CFG_SURF
