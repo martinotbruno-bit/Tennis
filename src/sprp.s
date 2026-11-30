@@ -112,26 +112,6 @@ PROF_SIT  = 12                                 ; image 4 de prof_map : assis de 
     lda _row_l,x
     sta pt2
 .endmacro
-; (3.22) rangées ptile, pt1, pt2 (numéros : person_map, prof_map) ->
-; tuiles de gauche (ptile, pt1, pt2) et de droite (ptr3, ptr3 + 1, ptr4,
-; lues par spr_meta)
-rows_t:
-    ldy ptile
-    lda _row_r,y
-    sta ptr3
-    lda _row_l,y
-    sta ptile
-    ldy pt1
-    lda _row_r,y
-    sta ptr3+1
-    lda _row_l,y
-    sta pt1
-    ldy pt2
-    lda _row_r,y
-    sta ptr4
-    lda _row_l,y
-    sta pt2
-    rts
 ; u8 __fastcall__ row_tile(u16 a) : tuile de la rangée a & 255, côté a >> 8
 ; (0 gauche, 1 droite) ; pour le podium (banque 8)
 .export _row_tile
@@ -311,13 +291,7 @@ spr_person_common:
     beq :+
     lda #PROF_SIT + 15
 :   tay
-    lda _prof_map,y
-    sta ptile
-    lda _prof_map+1,y
-    sta pt1
-    lda _prof_map+2,y
-    sta pt2
-    jsr rows_t
+    ROWS3 _prof_map
     jmp @store
 @nsit:
     ; joueur vu de dos dans un geste où un bras passe devant le buste : buste
