@@ -413,3 +413,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.22** : sur terre battue et sur glace, un joueur qui s'arrête net ou fait demi-tour glisse, jambe tendue dans le sens de la glissade. Balles limites : après le zoom x 2 (un viseur marque le rebond), la vue d'arbitrage montre la ligne, la balle et l'écart à la même échelle (une ligne fait 5 cm, une balle 6,7 cm) : l'écart dessiné est celui annoncé (« DEHORS ! DE 7 CM »). Le service canon affiche sa vitesse (« SERVICE CANON / 219 KM/H »). Au ralenti télé, l'image du public debout apparaît dès 12 frappes (20 avant).
 
 **Version 3.23** : au zoom x 2, une croix de visée marque exactement le point de rebond. Dans la vue à l'échelle, le verdict et la distance s'écrivent en blanc, sans fond, à l'écart de la ligne. La glissade se voit mieux : bras écarté pour l'équilibre, jambe tendue, plus longue.
+
+**Version 3.24** : sur terre battue et sur glace, la glissade après un arrêt net ou un demi-tour sur le côté dure maintenant 0,4 s (bras écarté, jambe tendue, poussière) ; elle s'interrompt dès que le joueur repart ou frappe.
