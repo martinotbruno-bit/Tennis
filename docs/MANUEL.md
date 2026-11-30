@@ -403,3 +403,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.18c** : le pas dans le court après le service est plus discret (environ 70 cm) et le joueur revient aussitôt de lui-même à sa place.
 
 **Version 3.19** : les balles limites (dehors de 30 cm au plus, ou bonnes sur la ligne ou à moins de 10 cm) sont comptées pour chaque joueur : 6e page des statistiques au changement de côté, ligne BALLES LIMITES à la fin de chaque set ; sur l'écran des résultats, le cadre doré alterne l'échange le plus long et la balle dehors la plus serrée du match. Au podium, le vainqueur lève les bras vers la coupe, les finalistes applaudissent, une guirlande de fanions aux couleurs des médaillés décore la scène.
+
+**Version 3.19b** : le court de l'écran titre est de nouveau dessiné. Au zoom, une balle sur la ligne affiche « LIGNE » ; les lettres sont détourées de noir pour rester lisibles sur les lignes et le filet.
