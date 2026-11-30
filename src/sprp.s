@@ -29,12 +29,13 @@ MS_REPLAY = 5
 .import _spr_meta, _oam_buf
 .importzp _meta_x, _meta_y, _meta_tile, _meta_attr, _meta_t1, _meta_t2, _oam_i
 .import _person_map_m, _person_map_f, _person_row, _prof_map, _char_female
+.import _row_l, _row_r
 .import _marg_map, _marg_prof_l, _marg_prof_r
 .import _sfx_step
 .import _ms_timer, _confetti_tile
 .export _win_fx
 .import incsp8
-.importzp sp, tmp1, tmp2, tmp3
+.importzp sp, tmp1, tmp2, tmp3, ptr3, ptr4
 
 POSE_RUN1 = 1
 POSE_RUN2 = 2
@@ -91,6 +92,40 @@ PROF_SIT  = 12                                 ; image 4 de prof_map : assis de 
 ; (pv_x, pv_y, pv_c, pv_front, pv_pose, pv_flip, pj_sg) : évite 8 octets
 ; poussés puis relus sur la pile C pour chaque joueur, à chaque trame
 ; (match_draw)
+; (3.22) rangées ptile, pt1, pt2 (numéros : person_map, prof_map) ->
+; tuiles de gauche (ptile, pt1, pt2) et de droite (ptr3, ptr3 + 1, ptr4,
+; lues par spr_meta)
+rows_t:
+    ldy ptile
+    lda _row_r,y
+    sta ptr3
+    lda _row_l,y
+    sta ptile
+    ldy pt1
+    lda _row_r,y
+    sta ptr3+1
+    lda _row_l,y
+    sta pt1
+    ldy pt2
+    lda _row_r,y
+    sta ptr4
+    lda _row_l,y
+    sta pt2
+    rts
+; u8 __fastcall__ row_tile(u16 a) : tuile de la rangée a & 255, côté a >> 8
+; (0 gauche, 1 droite) ; pour le podium (banque 8)
+.export _row_tile
+_row_tile:
+    tay
+    txa
+    bne :+
+    lda _row_l,y
+    ldx #0
+    rts
+:   lda _row_r,y
+    ldx #0
+    rts
+
 _spr_person_v:
     lda #1
     sta pv_mode
@@ -256,6 +291,7 @@ spr_person_common:
     lda _person_map_f+2,y
     sta pt2
 @tiles:
+    jsr rows_t              ; (3.22) rangées -> tuiles (gauche, droite)
     ; assis (changement de côté) : de profil, tourné selon le miroir donné
     lda ppose
     cmp #POSE_SIT
@@ -272,6 +308,7 @@ spr_person_common:
     sta pt1
     lda _prof_map+2,y
     sta pt2
+    jsr rows_t
     jmp @store
 @nsit:
     ; joueur vu de dos dans un geste où un bras passe devant le buste : buste
@@ -282,6 +319,9 @@ spr_person_common:
     lda _row1_ovr,x
     beq :+
     sta pt1
+    clc
+    adc #1
+    sta ptr3+1              ; (cases voisines)
 :
 
     ; (3.21) compteur de course du personnage (bits 4-7 de run_dir ; bits
@@ -409,7 +449,11 @@ spr_person_common:
     lda _person_map_m,y
     jmp :++
 :   lda _person_map_f,y
-:   sta pt2
+:   tay                     ; (3.22) rangée -> tuiles
+    lda _row_l,y
+    sta pt2
+    lda _row_r,y
+    sta ptr4
 @hend:
     jmp @store
 @run:
@@ -496,6 +540,7 @@ spr_person_common:
     sta pt1
     lda _prof_map+2,y
     sta pt2
+    jsr rows_t
     ldy #0
     lda _run_dir,x
     and #$03
@@ -515,7 +560,19 @@ spr_person_common:
     ldx pc
     cmp _run_pose,x
     beq @store
+    lda ptr3                ; (3.22 : tuiles de droite gardées pendant le son)
+    pha
+    lda ptr3+1
+    pha
+    lda ptr4
+    pha
     jsr _sfx_step
+    pla
+    sta ptr4
+    pla
+    sta ptr3+1
+    pla
+    sta ptr3
 
 @store:
     lda pc

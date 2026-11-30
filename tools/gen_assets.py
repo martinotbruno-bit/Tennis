@@ -1383,15 +1383,24 @@ for female in (0, 1):
         for key in row_keys(cv, draw_profile(frame, female, nude=True)):
             row_use.setdefault(key, set()).add('prof' if frame < 4 else 31)
             prof_keys.append(key)
-# rangées permanentes : à la suite (copiées au naturel par people_tiles)
-pool = {}
+# rangées permanentes : à la suite (copiées au naturel par people_tiles).
+# (3.22) Tuile par tuile : chaque rangée a sa tuile de gauche (pool) et sa
+# tuile de droite (poolr), plus forcément voisines ; une tuile identique
+# (habillée et au naturel) n'est rangée qu'une fois, même si sa voisine
+# diffère (avant : par paires, 25 tuiles permanentes en double)
+pool, poolr, tile_pool = {}, {}, {}
+def _tk(a, n):
+    return (tuple(map(tuple, a)), tuple(map(tuple, n)))
 for key in list(dict.fromkeys(person_keys + prof_keys)):
     if row_class(key) == 'res':
-        pool[key] = next_spr
         (a0, a1), (n0, n1) = row_data[key]
-        spr_tile(next_spr, a0); spr_tile(next_spr + 1, a1)
-        nude_people.extend(encode_tile(n0)); nude_people.extend(encode_tile(n1))
-        next_spr += 2
+        for side, (a, n) in enumerate(((a0, n0), (a1, n1))):
+            k = _tk(a, n)
+            if k not in tile_pool:
+                tile_pool[k] = next_spr
+                spr_tile(next_spr, a); nude_people.extend(encode_tile(n))
+                next_spr += 1
+            (poolr if side else pool)[key] = tile_pool[k]
 POOL_END = next_spr
 
 # coupe (2x2 tuiles, palette 2 : 1 or clair, 2 sombre, 3 reflet) et confettis
@@ -1611,11 +1620,18 @@ swap_sets = {}
 PROPS = [prop_bottle(), prop_towel(), prop_racket()]   # (la chaise : tuile permanente, CHAIR_TILE)
 for cls in ('C', 'R', 'F'):
     tiles, nude, idx = [], [], SWAP0
+    local = {}
     for key in dict.fromkeys(person_keys + prof_keys):
         if row_class(key) == cls:
-            pool[key] = idx; idx += 2
             (a0, a1), (n0, n1) = row_data[key]
-            tiles += [a0, a1]; nude += [n0, n1]
+            for side, (a, n) in enumerate(((a0, n0), (a1, n1))):
+                k = _tk(a, n)
+                if k in tile_pool: t = tile_pool[k]          # (3.22) déjà permanente
+                elif k in local: t = local[k]
+                else:
+                    t = local[k] = idx; idx += 1
+                    tiles.append(a); nude.append(n)
+                (poolr if side else pool)[key] = t
     for key in dict.fromkeys(marg_keys):
         if marg_class(key) == cls:
             marg_pool[key] = idx; idx += 2
@@ -1626,12 +1642,34 @@ for cls in ('C', 'R', 'F'):
         tiles += PROPS; nude += PROPS; idx += len(PROPS)
     swap_sets[cls] = (tiles, nude)
 NSWAP = max(len(swap_sets['C'][0]), len(swap_sets['R'][0]), len(swap_sets['F'][0]))
-prof_map = [pool[k] for k in prof_keys]
+# (3.22) les tables des poses donnent un numéro de rangée ; row_l / row_r
+# donnent ses tuiles de gauche et de droite (plus forcément voisines)
+row_ids, row_l, row_r = {}, [], []
+for k in dict.fromkeys(person_keys + prof_keys):
+    row_ids[k] = len(row_l); row_l.append(pool[k]); row_r.append(poolr[k])
+assert len(row_l) <= 256
+prof_map = [row_ids[k] for k in prof_keys]
 print('jeux de tuiles par phase : C %d, R %d, F %d (zone %d)' % (tuple(len(swap_sets[k][0]) for k in 'CRF') + (NSWAP,)))
 for i, t in enumerate(swap_sets['C'][0]):
     spr_tile(SWAP0 + i, t)
 next_spr = SWAP0 + NSWAP
-person_map = [pool[k] for k in person_keys]
+person_map = [row_ids[k] for k in person_keys]
+# (3.22) vérification : chaque rangée de chaque pose (habillée et au
+# naturel ; permanente ou d'un jeu par phase) désigne bien ses deux dessins
+def _chk_tile(t, a, n, cls):
+    T = lambda x: tuple(map(tuple, x))
+    if POOL0 <= t < POOL_END:
+        assert T(spr_tiles[t]) == T(a), 'tuile %d (habillée)' % t
+        off = (t - POOL0) * 16
+        assert bytes(nude_people[off:off + 16]) == encode_tile(n), 'tuile %d (au naturel)' % t
+    else:
+        tl, nl = swap_sets[cls]
+        assert T(tl[t - SWAP0]) == T(a) and T(nl[t - SWAP0]) == T(n), 'tuile %d (jeu %s)' % (t, cls)
+for k in dict.fromkeys(person_keys + prof_keys):
+    (a0, a1), (n0, n1) = row_data[k]
+    c = row_class(k)
+    _chk_tile(row_l[row_ids[k]], a0, n0, c); _chk_tile(row_r[row_ids[k]], a1, n1, c)
+print('rangées vérifiées : %d (tuiles de gauche et de droite, habillées et au naturel)' % len(row_l))
 marg_map = [marg_pool[k] for k in marg_keys]
 print('tuiles partagées : %d (célébrations %d, revers %d)' % (NSWAP, len(swap_sets['C'][0]), len(swap_sets['R'][0])))
 assert next_spr <= 256, "trop de tuiles de sprites (%d)" % next_spr
@@ -2185,6 +2223,8 @@ src.append(c_array('bigball_tiles', bytes(ball_tiles)))
 src.append(c_array('person_map_m', bytes(person_map[:2 * NPOSE * 3])))
 src.append(c_array('person_map_f', bytes(person_map[2 * NPOSE * 3:])))
 src.append(c_array('prof_map', bytes(prof_map)))
+src.append(c_array('row_l', bytes(row_l)))   # (3.22) rangée -> tuile de gauche
+src.append(c_array('row_r', bytes(row_r)))   # (3.22) rangée -> tuile de droite
 src.append(c_array('marg_map', bytes(marg_map)))
 src.append('const unsigned char person_row[2] = {0,%d};\n' % (NPOSE * 3))
 src.append('#if NPOSE != %d\n#error "NPOSE (assets.h) ne correspond pas a tools/gen_assets.py"\n#endif\n' % NPOSE)

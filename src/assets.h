@@ -8,6 +8,8 @@ extern const unsigned char bigball_tiles[16];
    gauche de chaque rangée (la tuile droite suit) ; une table par silhouette */
 #define NPOSE 36   /* (3.21 : 36 poses, numéro sur 6 bits ; person_row[1] + pose * 3 + 2 tient sur un octet jusqu'à 42) */
 extern const unsigned char person_map_m[2 * NPOSE * 3], person_map_f[2 * NPOSE * 3], person_row[2];
+extern const unsigned char row_l[], row_r[];   /* (3.22) rangée -> tuiles de gauche, de droite ; person_map et prof_map donnent des rangées */
+unsigned char __fastcall__ row_tile(unsigned int a);   /* (3.22) sprp.s : a = rangée | côté << 8 */
 extern const unsigned char prof_map[30];        /* profil : (femme * 5 + image) * 3 (images 0-3 course, 4 assis) */
 extern const unsigned char marg_map[2 * NPOSE]; /* tête de Margaux : face * NPOSE + pose */
 extern const unsigned int people_bytes;         /* taille de la réserve (octets de CHR) */

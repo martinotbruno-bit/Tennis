@@ -21,7 +21,7 @@
 .export _meta_x, _meta_y, _meta_tile, _meta_attr, _meta_t1, _meta_t2
 .import _main, zerobss, copydata
 .import __CSTACK_START__, __CSTACK_SIZE__
-.importzp sp, ptr1, ptr2, tmp1, tmp2
+.importzp sp, ptr1, ptr2, ptr3, ptr4, tmp1, tmp2
 
 PPUCTRL   = $2000
 PPUMASK   = $2001
@@ -1002,37 +1002,33 @@ _spr_meta:
     sta _oam_buf+22,x
     and #$40
     bne @mf
+    ; (3.22) tuiles de gauche : _meta_tile, _meta_t1, _meta_t2 ; de droite :
+    ; ptr3, ptr3 + 1, ptr4 (posées par sprp.s : plus forcément gauche + 1)
     lda _meta_tile
     sta _oam_buf+1,x
-    clc
-    adc #1
+    lda ptr3
     sta _oam_buf+5,x
     lda _meta_t1
     sta _oam_buf+9,x
-    clc
-    adc #1
+    lda ptr3+1
     sta _oam_buf+13,x
     lda _meta_t2
     sta _oam_buf+17,x
-    clc
-    adc #1
+    lda ptr4
     sta _oam_buf+21,x
     jmp @mp
 @mf:
     lda _meta_tile
     sta _oam_buf+5,x
-    clc
-    adc #1
+    lda ptr3
     sta _oam_buf+1,x
     lda _meta_t1
     sta _oam_buf+13,x
-    clc
-    adc #1
+    lda ptr3+1
     sta _oam_buf+9,x
     lda _meta_t2
     sta _oam_buf+21,x
-    clc
-    adc #1
+    lda ptr4
     sta _oam_buf+17,x
 @mp:
     lda _meta_x
@@ -1074,6 +1070,8 @@ spr_meta_wrap:
     sta tmp1            ; rangées restantes
     lda _meta_tile
     sta tmp2
+    lda ptr3            ; (3.22) tuile de droite de la rangée
+    sta ptr2
 @row:
     ; sprite de gauche (tuile + 1 en miroir)
     tya
@@ -1082,9 +1080,7 @@ spr_meta_wrap:
     sta _oam_buf+2,x
     and #$40
     beq @l_n
-    lda tmp2
-    clc
-    adc #1
+    lda ptr2
     jmp @l_t
 @l_n:
     lda tmp2
@@ -1103,9 +1099,7 @@ spr_meta_wrap:
     sta _oam_buf+2,x
     and #$40
     bne @r_m
-    lda tmp2
-    clc
-    adc #1
+    lda ptr2
     jmp @r_t
 @r_m:
     lda tmp2
@@ -1123,6 +1117,10 @@ spr_meta_wrap:
     sta tmp2
     lda _meta_t2
     sta _meta_t1
+    lda ptr3+1
+    sta ptr2
+    lda ptr4
+    sta ptr3+1
     tya
     clc
     adc #8

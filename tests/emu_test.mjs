@@ -4122,9 +4122,9 @@ console.log('Version 3.20 : frappes en course');
   // jambes écartées. En direct et au ralenti (même règle au dessin).
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 1 }); allCpu(e);
   const HIT = new Set([3, 4, 8, 12, 13, 22, 23, 24, 25]);
-  const row = e.peek('person_row', 1), runLeg = e.peek('person_map_m', row + 26 * 3 + 2), wideLeg = e.peek('person_map_m', row + 12 * 3 + 2);
+  const row = e.peek('person_row', 1), runLeg = e.peek('row_l', e.peek('person_map_m', row + 26 * 3 + 2)), wideLeg = e.peek('row_l', e.peek('person_map_m', row + 12 * 3 + 2));   /* (3.22) person_map donne des rangées */
   let hitF = 0, runF = 0, okT = 0, rep = 0, repRun = 0;
-  const oamHas = (t) => { for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF && (e.nes.cpu.mem[0x201 + i * 4] & 0xFE) === (t & 0xFE)) return true; return false; };
+  const oamHas = (t) => { for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF && e.nes.cpu.mem[0x201 + i * 4] === t) return true; return false; };
   for (let f = 0; f < 60 * 60 * 4 && app(e) === AS.MATCH; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
     e.run(1);
