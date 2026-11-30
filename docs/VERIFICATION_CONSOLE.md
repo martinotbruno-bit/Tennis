@@ -240,6 +240,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.02 | Pas après le service (version 3.18c) | Le serveur avance d'un petit pas (environ 70 cm) puis revient seul à sa place, sans toucher à la manette | ☐ |
 | 11.03 | Balles limites, podium (version 3.19) | Changement de côté : 6e page BALLES LIMITES ; fin de set : ligne BALLES LIMITES ; résultats : le cadre doré alterne PLUS LONG ECHANGE et PLUS SERREE ; podium : vainqueur bras levés, finalistes qui applaudissent, guirlande de fanions | ☐ |
 | 11.04 | Écran titre et zoom (version 3.19b) | Écran titre : court blanc en perspective autour de la balle (pas de lettres) ; zoom : « LIGNE » seul sur une balle sur la ligne, lettres blanches détourées de noir, lisibles sur une ligne blanche | ☐ |
+| 11.05 | Frappes en course (version 3.20) | Un joueur qui frappe en courant garde les jambes de la course (pas de jambes écartées figées) ; pareil au ralenti ; immobile, jambes écartées | ☐ |
 
 ## 11. Ce qu'il faut renvoyer
 
