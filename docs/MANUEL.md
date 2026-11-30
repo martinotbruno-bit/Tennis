@@ -401,3 +401,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.18b** : après son service, le joueur entre d'un pas dans le court (environ 1 m), puis revient se placer. Le zoom rapide (x 2 puis x 4) se déclenche sur une balle dehors de 30 cm au plus, ou sur une balle bonne qui touche la ligne ou tombe à moins de 10 cm ; le texte et la distance n'apparaissent que sur l'image x 4, plus longtemps.
 
 **Version 3.18c** : le pas dans le court après le service est plus discret (environ 70 cm) et le joueur revient aussitôt de lui-même à sa place.
+
+**Version 3.19** : les balles limites (dehors de 30 cm au plus, ou bonnes sur la ligne ou à moins de 10 cm) sont comptées pour chaque joueur : 6e page des statistiques au changement de côté, ligne BALLES LIMITES à la fin de chaque set ; sur l'écran des résultats, le cadre doré alterne l'échange le plus long et la balle dehors la plus serrée du match. Au podium, le vainqueur lève les bras vers la coupe, les finalistes applaudissent, une guirlande de fanions aux couleurs des médaillés décore la scène.

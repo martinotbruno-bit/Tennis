@@ -238,6 +238,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.00 | Distance à la ligne, podium, service (version 3.18) | Balle dehors de peu : « DEHORS ! » puis « DE xx CM » (ou MM) sous le titre au zoom ; balle sur la ligne : « LIGNE / TOUCHEE ! » ; podium : poing serré à la médaille, bras levés avec la coupe ; après le service, un pas dans le court | ☐ |
 | 11.01 | Service, zoom rapide (version 3.18b) | Après le service, le joueur avance d'un pas dans le court ; zoom rapide : rien d'écrit en x 2, titre et distance en x 4 ; pas de zoom sur une balle dehors de plus de 30 cm | ☐ |
 | 11.02 | Pas après le service (version 3.18c) | Le serveur avance d'un petit pas (environ 70 cm) puis revient seul à sa place, sans toucher à la manette | ☐ |
+| 11.03 | Balles limites, podium (version 3.19) | Changement de côté : 6e page BALLES LIMITES ; fin de set : ligne BALLES LIMITES ; résultats : le cadre doré alterne PLUS LONG ECHANGE et PLUS SERREE ; podium : vainqueur bras levés, finalistes qui applaudissent, guirlande de fanions | ☐ |
 
 ## 11. Ce qu'il faut renvoyer
 
