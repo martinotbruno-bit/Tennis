@@ -3910,7 +3910,7 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
     return [ticks - t0, held];
   };
   const [wa, ha] = waitTicks(false), [wb] = waitTicks(true);
-  check(wa > 60 && ha > 20 && wa === wb, `délai du bandeau compté en trames logiques, images sautées comprises (${wa} et ${wb} trames, bandeau ${ha} images)`);
+  check(wa > 60 && ha > 20 && Math.abs(wa - wb) <= 4, `délai du bandeau compté en trames logiques, images sautées comprises (${wa} et ${wb} trames, bandeau ${ha} images ; 3.27 : 4 trames d'écart au plus, celles de l'écriture du texte, qui ne se fait qu'aux images dessinées ; avant 3.19, une image sautée allongeait l'attente de dizaines de trames)`);
 }
 {
   // animations : service (genoux fléchis puis extension), retour en garde
