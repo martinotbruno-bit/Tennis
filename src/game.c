@@ -23,6 +23,9 @@ MatchCfg cfg;
 u8 match_quit;
 u8 st_points[2], st_aces[2], st_dfaults[2], st_winners[2], st_errors[2];
 u8 st_first_in[2], st_first_tot[2], st_longest;
+#pragma bss-name(push, "ZEROPAGE")   /* (3.27 : la RAM est pleine) */
+u16 st_vsum[2];                  /* somme des vitesses des premières balles (km/h - 80), par équipe */
+#pragma bss-name(pop)
 u8 st_canon[2], st_ctry[2];      /* services canon réussis, services A tentés (humains) */
 u8 srv_canon;                    /* le dernier service est un service canon */
 u8 tr_score, tr_total, tr_best;
@@ -660,6 +663,7 @@ static void serve_hit(u8 p, u8 pad, u8 btn, u8 quality, u8 spread)
     if (!p) speed += car_srv;          /* carrière : service */
     hl_spd = speed; hl_srv = p;     /* vitesse du service : km/h (annoncés sur un ace) et record du match, highlight.c */
     bank_call(BANK_HL, hl_serve);
+    if (faults == 0) st_vsum[t] += hl_spd;   /* (3.27) vitesse moyenne des premières balles (graphique du bandeau) */
     ms = MS_RALLY;
     pl_state[p] = ST_SWING;
     pl_timer[p] = 12;
@@ -1032,7 +1036,7 @@ void match_start(void)
     for (i = 0; i < 2; ++i) {
         st_points[i] = st_aces[i] = st_dfaults[i] = st_winners[i] = st_errors[i] = 0;
         st_canon[i] = st_ctry[i] = st_perf[i] = st_ptry[i] = 0;
-        st_first_in[i] = st_first_tot[i] = st_vmax[i] = 0;
+        st_first_in[i] = st_first_tot[i] = st_vmax[i] = 0; st_vsum[i] = 0;
         st_vmaxp[i] = i;
         srv_slot[i] = 0;
         ad_l[i] = ad_r[i] = ad_net[i] = ad_n[i] = 0;

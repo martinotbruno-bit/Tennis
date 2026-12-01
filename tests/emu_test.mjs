@@ -602,13 +602,18 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   // changement de côté : le bandeau montre le score puis 5 statistiques (FAUTES : 2.76)
   const e = boot(); startWith(e, { FMT: 0, REPLAY: 0 }); allCpu(e);
   const want = { 1: '1ERE', 2: 'ACES', 3: 'COUP', 4: 'FAUT', 5: 'SERV', 6: 'BALL' }, seen = new Set();   // (3.18c : BALLES LIMITES)
-  for (let f = 0; f < 60 * 60 * 10 && seen.size < 6 && app(e) === AS.MATCH; f++) {
+  let graph = '';
+  const rowTxt = (r, c, n) => String.fromCharCode(...e.nes.ppu.vramMem.slice(0x2400 + r * 32 + c, 0x2400 + r * 32 + c + n));
+  for (let f = 0; f < 60 * 60 * 10 && (seen.size < 6 || !graph) && app(e) === AS.MATCH; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
     e.run(1);
     const pg = e.peek('band_pg');
-    if (e.peek('cer') === 5 && e.peek('band_vis') === 3 && pg && String.fromCharCode(...e.nes.ppu.vramMem.slice(0x2400 + 27 * 32 + 2, 0x2400 + 27 * 32 + 6)) === want[pg]) seen.add(pg);
+    if (e.peek('cer') === 5 && e.peek('band_vis') === 3 && pg && pg < 7 && rowTxt(27, 2, 4) === want[pg]) seen.add(pg);
+    /* (3.27) page 8 : une barre (filet, $FF) et « 182 KM/H » par équipe */
+    if (e.peek('cer') === 5 && e.peek('band_vis') === 3 && pg === 8 && [26, 27].every(r => rowTxt(r, 25, 4) === 'KM/H' && /^\d{3}$/.test(rowTxt(r, 21, 3)) && e.nes.ppu.vramMem[0x2400 + r * 32 + 8] === 0xFF)) graph = rowTxt(26, 2, 26).replace(/\xff/g, '=') + ' | ' + rowTxt(27, 2, 26).replace(/\xff/g, '=');
   }
   check(seen.size === 6, `changement de côté : le bandeau montre les 6 statistiques (${[...seen].sort().join(',')})`);
+  check(!!graph, `(3.27) changement de côté : graphique de la vitesse moyenne des premières balles (« ${graph} »)`);
   // (2.75) avec un joueur humain : elles restent affichées et défilent à l'appui ;
   // les joueurs ne repartent qu'après la dernière page
   const h = boot(); h.bandSkip = false; startWith(h, { FMT: 3, REPLAY: 0 }); allCpu(h);
@@ -618,10 +623,10 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   h.run(400);
   const stay = h.peek('cer') === 5 && h.peek('band_pg') === 0;
   const pages = [];
-  for (let k = 0; k < 6; k++) { h.tap('A'); pages.push(h.peek('band_pg')); }
+  for (let k = 0; k < 7; k++) { h.tap('A'); pages.push(h.peek('band_pg')); }   /* (3.27 : + le graphique, page 8) */
   const still = h.peek('cer') === 5;
   h.tap('A'); h.run(4);
-  check(stay && pages.join() === '1,2,3,4,5,6' && still && h.peek('cer') === 6, `changement de côté : statistiques affichées jusqu'à l'appui, une page par appui (${pages}), puis retour des joueurs (${h.peek('cer')})`);
+  check(stay && pages.join() === '1,2,3,4,5,6,8' && still && h.peek('cer') === 6, `changement de côté : statistiques affichées jusqu'à l'appui, une page par appui (${pages}), puis retour des joueurs (${h.peek('cer')})`);
 }
 {
   // (2.97) A appuyé tout de suite après le dernier échange (vers les chaises) :

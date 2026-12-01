@@ -1,5 +1,6 @@
 /* Royal Martinot — (3.25) balle dehors : longue ou large, et de combien (banque 2). */
 #include "gfx.h"
+#include "game.h"
 
 /* (3.25) balle dehors pendant l'échange : « BALLE LONGUE » (ligne de fond,
    ligne de service) ou « BALLE LARGE » (ligne de côté), puis la distance
@@ -26,6 +27,35 @@ u16 __fastcall__ out_msg_f(u16 u)
     }
     s[n] = 0;
     set_msg((hl_bd & 0x800) ? "BALLE LONGUE" : "BALLE LARGE", s, 50);
+    return 0;
+}
+#pragma static-locals(pop)
+
+/* (3.27) bandeau du changement de côté, page 8 (après les 6 statistiques) :
+   graphique de la vitesse moyenne des premières balles. Une ligne par
+   équipe : nom, barre (filet du bandeau, une case par 8 km/h au-delà de
+   120, de 1 à 12), « 182 KM/H ». t : équipe (ligne). */
+extern char bb[28];
+extern u16 st_vsum[2];
+#pragma zpsym("st_vsum")
+extern u8 st_first_tot[2];
+void team_label(u8 a, u8 b, char *out);   /* banque fixe */
+#pragma static-locals(push, off)
+u16 __fastcall__ band_graph_f(u16 t)
+{
+    char b[6];
+    u8 k = (u8)t, i, n;
+    u16 v;
+    for (i = 0; i < 28; ++i) bb[i] = ' ';
+    team_label(cfg.chr[k], cfg.doubles ? cfg.chr[k + 2] : 255, b);
+    for (n = 0; b[n] && n < 5; ++n) bb[n] = b[n];
+    if (!st_first_tot[k]) { bb[19] = bb[20] = bb[21] = '-'; return 0; }
+    v = (u16)(st_vsum[k] / st_first_tot[k] + 80);
+    n = (u8)(v > 128 ? (v - 120) >> 3 : 1);
+    if (n > 12) n = 12;
+    for (i = 0; i < n; ++i) bb[6 + i] = (char)0xFF;   /* (T_RULE : le filet du bandeau) */
+    bb[19] = (char)('0' + v / 100); bb[20] = (char)('0' + v / 10 % 10); bb[21] = (char)('0' + v % 10);
+    bb[23] = 'K'; bb[24] = 'M'; bb[25] = '/'; bb[26] = 'H';
     return 0;
 }
 #pragma static-locals(pop)
