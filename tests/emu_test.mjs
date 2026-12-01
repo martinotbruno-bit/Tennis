@@ -4258,6 +4258,29 @@ console.log('Version 3.25 : balles dehors nommées');
   check(named >= 5 && dist >= 2 && bad === 0, `balles dehors : longue ou large, et de combien (${named} balles, ${dist} avec la distance : ${ex.join(' ; ')})`);
 }
 }
+if (sec('Version 3.28 : délai du service de l\'ordinateur au hasard')) {
+console.log('Version 3.28 : délai du service de l\'ordinateur au hasard');
+{
+  // l'ordinateur au service : entre sa mise en place et le lancer de balle,
+  // un délai tiré au hasard (0,5 à 1,5 s), et non toujours le même
+  // (avec un joueur humain : l'ordinateur attend qu'il ferme le bandeau du
+  // score, puis jusqu'à 3.27 toujours 40 trames)
+  const e = boot(); e.bandSkip = false; startWith(e, { FMT: 3, REPLAY: 0 });
+  const waits = []; let t = -1, pm = -1;
+  for (let f = 0; f < 60 * 60 * 15 && app(e) === AS.MATCH && waits.length < 12; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+    const ms = e.peek('ms');
+    if (ms === 0 && e.peek('sc_server') === 0 && !e.peek('band_hold')) { e.tap('A'); e.run(20); e.tap('A'); continue; }   /* (le joueur sert) */
+    if (ms === 0 && e.peek('sc_server') === 1 && e.peek('band_hold') === 1 && (e.peek('hl_flags') & 4)) { e.tap('A'); t = 0; continue; }   /* (il ferme le bandeau : l'ordinateur peut servir) */
+    e.run(1);
+    if (t >= 0 && e.peek('ms') === 0) t++;
+    if (e.peek('ms') === 1 && pm === 0 && t > 0) { waits.push(t); t = -1; }
+    pm = e.peek('ms');
+  }
+  const lo = Math.min(...waits), hi = Math.max(...waits), n = new Set(waits).size;
+  check(waits.length >= 6 && n >= 4 && hi - lo >= 20, `délai avant le lancer, bandeau fermé par le joueur : au hasard (${waits.length} services, ${n} durées différentes, de ${lo} à ${hi} trames : ${waits.join(' ')})`);
+}
+}
 if (sec('Compensation 50 Hz (PAL)')) {
 console.log('Compensation 50 Hz (PAL)');
 {

@@ -594,7 +594,7 @@ static void place_for_serve(void)
     b_netcord = 0;
     rally_hits = 0;
     ms = MS_SERVE;
-    ms_timer = (u8)(40 + (rand8() & 31));
+    ms_timer = (u8)(30 + (rand8() & 63));   /* (3.28) ordinateur au service : délai au hasard, 0,5 à 1,5 s (avant : 40 à 71 trames) */
     if (cfg.mode == GM_TRAIN) ms_timer = 45;
     hud_dirty = 1;
 }
@@ -884,7 +884,7 @@ static void ai_update(u8 p)
                 sfx_hit(1);
                 return;
             }
-            if (band_hold) { ms_timer = 40; pl_moving[p] = 0; return; }   /* (bandeau affiché : l'ordinateur attend l'appui du joueur) */
+            if (band_hold) { if (ms_timer < 30) ms_timer = (u8)(30 + (rand8() & 63)); pl_moving[p] = 0; return; }   /* (bandeau affiché : l'ordinateur attend l'appui du joueur ; 3.28 : puis un délai au hasard, 0,5 à 1,5 s, tiré une fois) */
             if (far_call(BANK_X2, (void *)srv_walk_f, p)) return;   /* (2.97) pas chassés jusqu'à sa place */
             if (--ms_timer == 0) toss(p);
         }
