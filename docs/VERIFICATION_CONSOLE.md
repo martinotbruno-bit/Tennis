@@ -247,6 +247,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.09 | Version 3.24 | Terre battue : courir sur le côté puis lâcher la croix : glissade bien visible (environ 0,4 s), poussière ; repartir aussitôt l'interrompt ; balle dehors : bip grave, point marqué : bip aigu | ☐ |
 | 11.10 | Version 3.25 | Glissade vers la droite : raquette dans la main droite ; entre les points : « Allez ! » (poing vers la hanche), main sur la tête chez certains perdants ; aucune pose sans ses tuiles (pas de bouillie) | ☐ |
 | 11.11 | Version 3.26 | Terre battue : course, arrêt net puis demi-tour : le joueur repart sans garder la jambe tendue ; balle dehors : « BALLE LONGUE » ou « BALLE LARGE », et « DE 23 CM » quand elle est sortie de moins d'un mètre ; service faux : toujours « FAUTE » | ☐ |
+| 11.12 | Version 3.27 | Terre battue : glissade d'environ 2 m à l'arrêt, glace : plus longue ; demi-tour toujours vif ; changement de côté : page des barres de vitesse des premières balles (« KM/H ») | ☐ |
 
 ## 11. Ce qu'il faut renvoyer
 

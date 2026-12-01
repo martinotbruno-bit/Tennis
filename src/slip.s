@@ -5,10 +5,12 @@
 ; déplacement voulu de la trame (position - position de la trame précédente)
 ; passe par la surface :
 ;   - glace : inertie. La vitesse rejoint le déplacement voulu d'un quart de
-;     l'écart par trame : départ progressif, et le joueur continue sur sa
-;     lancée (environ 6 px) quand il s'arrête ou change de sens ;
-;   - terre battue : à l'arrêt et au demi-tour, glissade (le joueur garde
-;     les trois quarts de sa vitesse à chaque trame, environ 6 px) ;
+;     l'écart par trame : départ progressif et demi-tour lent ; à l'arrêt,
+;     le joueur garde environ 29/32 de sa vitesse à chaque trame (3.27 :
+;     environ 20 px de glissade ; avant, 6 px) ;
+;   - terre battue : à l'arrêt, glissade (3.27 : le joueur garde 7/8 de sa
+;     vitesse à chaque trame, environ 13 px ; avant 3/4, 6 px) ; au
+;     demi-tour, 3/4 (il repart vite) ;
 ;   - plage : pas de glissade, mais un départ lourd (la vitesse monte de
 ;     50/64 px par trame au plus, comme dans le sable) ; arrêt net ;
 ;   - autres surfaces : rien ne change.
@@ -364,7 +366,8 @@ axis:
     jsr bigv                ; demi-tour lancé (|V| >= 48) : il glisse d'abord
     bcc @take
 @glide:
-    ; V = V - V/4 (décalage arithmétique)
+    ; demi-tour : V = V - V/4 (le joueur repart vite) ; (3.27) arrêt :
+    ; V = V - V/8, glissade deux fois plus longue (environ 13 px), visible
     lda V+1
     cmp #$80
     ror a
@@ -376,7 +379,14 @@ axis:
     cmp #$80
     ror E+1
     ror E
-    sec
+    lda D
+    ora D+1
+    bne :+                  ; (demi-tour : V/4)
+    lda E+1
+    cmp #$80
+    ror E+1
+    ror E                   ; (arrêt : V/8)
+:   sec
     lda V
     sbc E
     sta V
@@ -449,7 +459,47 @@ axis:
     sta V+1
     jmp @apply
 @ice:
-    ; V += (D - V) / 4
+    ; (3.27) arrêt (plus de poussée) : V perd environ 3/32 par trame
+    ; (V/16 puis V/32), longue glissade (environ 20 px) ; sinon
+    ; V += (D - V) / 4 (départ progressif, demi-tour)
+    lda D
+    ora D+1
+    bne @iacc
+    lda V+1
+    cmp #$80
+    ror a
+    sta E+1
+    lda V
+    ror a
+    sta E
+    ldx #3
+:   lda E+1
+    cmp #$80
+    ror E+1
+    ror E
+    dex
+    bne :-
+    sec
+    lda V
+    sbc E
+    sta V
+    lda V+1
+    sbc E+1
+    sta V+1
+    lda E+1                 ; puis encore V/32 environ (E/2) : au total,
+    cmp #$80                ; environ 3/32 par trame
+    ror E+1
+    ror E
+    sec
+    lda V
+    sbc E
+    sta V
+    lda V+1
+    sbc E+1
+    sta V+1
+    jsr small0              ; presque arrêté : arrêt
+    jmp @apply
+@iacc:
     sec
     lda D
     sbc V
