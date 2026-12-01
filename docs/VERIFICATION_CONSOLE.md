@@ -246,6 +246,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.08 | Version 3.23 | Zoom x 2 : croix centrée sur le rebond ; vue à l'échelle : textes blancs lisibles sur toutes les surfaces ; glissade sur terre battue bien visible (bras écarté, jambe tendue) | ☐ |
 | 11.09 | Version 3.24 | Terre battue : courir sur le côté puis lâcher la croix : glissade bien visible (environ 0,4 s), poussière ; repartir aussitôt l'interrompt ; balle dehors : bip grave, point marqué : bip aigu | ☐ |
 | 11.10 | Version 3.25 | Glissade vers la droite : raquette dans la main droite ; entre les points : « Allez ! » (poing vers la hanche), main sur la tête chez certains perdants ; aucune pose sans ses tuiles (pas de bouillie) | ☐ |
+| 11.11 | Version 3.26 | Balle dehors : « BALLE LONGUE » ou « BALLE LARGE », et « DE 23 CM » quand elle est sortie de moins d'un mètre ; service faux : toujours « FAUTE » | ☐ |
 
 ## 11. Ce qu'il faut renvoyer
 
