@@ -51,7 +51,7 @@ static void letter_to_sprites(void)
 {
     u8 i, j;
     for (i = 0; i < 4; ++i) {
-        vram_adr((u16)(logo_tiles[N_SLOT * 4 + i] << 4));
+        vram_adr((u16)(logo_tiles_i[N_SLOT * 4 + i] << 4));
         tilebuf[0] = PPU_DATA;       /* lecture à vide (tampon du PPU) ; « (void) » serait supprimé par cc65 */
         for (j = 0; j < 16; ++j) tilebuf[j] = PPU_DATA;
         vram_adr((u16)(0x1000 + ((trophy_tile + i) << 4)));
@@ -171,9 +171,9 @@ static void draw_letter(u8 k)
     u8 s = letter_slot[k], x, y;
     if (k < 5) { x = (u8)(11 + k * 2); y = 6; }
     else { x = (u8)(8 + (k - 5) * 2); y = 8; }
-    cell[0] = (char)logo_tiles[s * 4]; cell[1] = (char)logo_tiles[s * 4 + 1]; cell[2] = 0;
+    cell[0] = (char)logo_tiles_i[s * 4]; cell[1] = (char)logo_tiles_i[s * 4 + 1]; cell[2] = 0;
     vbuf_text(x, y, cell, 2);
-    cell[0] = (char)logo_tiles[s * 4 + 2]; cell[1] = (char)logo_tiles[s * 4 + 3];
+    cell[0] = (char)logo_tiles_i[s * 4 + 2]; cell[1] = (char)logo_tiles_i[s * 4 + 3];
     vbuf_text(x, (u8)(y + 1), cell, 2);
 }
 
@@ -223,9 +223,9 @@ static void logo_anim(void)
         ly = (u8)(ly - 6);
         if (ly <= N_Y) {
             ly = N_Y; lstate = 0;
-            cell[0] = (char)logo_tiles[N_SLOT * 4]; cell[1] = (char)logo_tiles[N_SLOT * 4 + 1]; cell[2] = 0;
+            cell[0] = (char)logo_tiles_i[N_SLOT * 4]; cell[1] = (char)logo_tiles_i[N_SLOT * 4 + 1]; cell[2] = 0;
             vbuf_text(18, 8, cell, 2);
-            cell[0] = (char)logo_tiles[N_SLOT * 4 + 2]; cell[1] = (char)logo_tiles[N_SLOT * 4 + 3];
+            cell[0] = (char)logo_tiles_i[N_SLOT * 4 + 2]; cell[1] = (char)logo_tiles_i[N_SLOT * 4 + 3];
             vbuf_text(18, 9, cell, 2);
             vbuf_text(6, 26, "(PRESTIGE RESTORED)", 19);
             sfx_menu_ok();

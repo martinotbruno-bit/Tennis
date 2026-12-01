@@ -249,6 +249,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.11 | Version 3.26 | Terre battue : course, arrêt net puis demi-tour : le joueur repart sans garder la jambe tendue ; balle dehors : « BALLE LONGUE » ou « BALLE LARGE », et « DE 23 CM » quand elle est sortie de moins d'un mètre ; service faux : toujours « FAUTE » | ☐ |
 | 11.12 | Version 3.27 | Terre battue : glissade d'environ 2 m à l'arrêt, glace : plus longue ; demi-tour toujours vif ; changement de côté : page des barres de vitesse des premières balles (« KM/H ») | ☐ |
 | 11.13 | Version 3.28 | Terre battue : glissade en montant au filet un peu plus courte que sur le côté ; ordinateur au service : délai variable ; bandeau du score qui monte : le joueur du bas est recouvert peu à peu, sans disparaître avant | ☐ |
+| 11.14 | Version 3.29 | Échange avec des balles à gauche : coupé (B), amortie, volée de revers et balle lointaine joués de la main droite (raquette à gauche du corps, bras croisé) ; smash et service jamais retournés ; revers à deux mains inchangé | |
 
 ## 11. Ce qu'il faut renvoyer
 

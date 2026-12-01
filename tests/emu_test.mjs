@@ -3925,7 +3925,7 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
   // souvent la place du retour en garde)
   const e = boot(); startWith(e, { FMT: 3, SURF: 1 }); allCpu(e);
   let srvDown = 0, srvLift = 0, rec = 0, imp = 0, impN = 0, run = new Set();
-  const IMP = new Set([12, 23, 13, 26, 14, 10, 21]);   // (21 : frappe en plongeon, le corps tendu)
+  const IMP = new Set([12, 23, 13, 26, 14, 10, 21, 33, 40]);   // (21 : frappe en plongeon, le corps tendu ; 3.29 : 40, revers à une main, et 33, impact du smash au sol)
   for (let f = 0; f < 9000 && app(e) === AS.MATCH; f++) {
     e.run(1);
     for (let p = 0; p < 2; p++) {
@@ -3935,7 +3935,7 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
       if (q === (6 | 128) && e.peek('ms') === 2) rec++;   /* (3.21 : DOWN = 128) */
       if ([1, 2, 19, 20].includes(q & 31)) run.add(q & 31);
     }
-    if (e.peek('hit_now') && !e.peek('b_serve') && e.peek('ms') === 2) { impN++; if (IMP.has(e.peek('pose_now', e.peek('hitter_p')) & 31)) imp++; }
+    if (e.peek('hit_now') && !e.peek('b_serve') && e.peek('ms') === 2) { impN++; if (IMP.has(e.peek('pose_now', e.peek('hitter_p')) & 63)) imp++; }
   }
   check(srvDown > 10 && srvLift > 10, `service : genoux fléchis au lancer (${srvDown}), extension près du sommet (${srvLift})`);
   check(rec > 20, `retour en garde après un coup (${rec} images)`);
@@ -4281,6 +4281,35 @@ console.log('Version 3.28 : délai du service de l\'ordinateur au hasard');
   }
   const lo = Math.min(...waits), hi = Math.max(...waits), n = new Set(waits).size;
   check(waits.length >= 6 && n >= 4 && hi - lo >= 20, `délai avant le lancer, bandeau fermé par le joueur : au hasard (${waits.length} services, ${n} durées différentes, de ${lo} à ${hi} trames : ${waits.join(' ')})`);
+}
+}
+if (sec('Version 3.29 : revers sans miroir')) {
+console.log('Version 3.29 : revers sans miroir');
+{
+  // côté revers (balle à gauche), la raquette reste dans la main droite :
+  // seuls le revers à deux mains (préparation, armé, impact, fin : les deux
+  // mains sur le manche) et le plongeon sont encore dessinés en miroir ;
+  // coupé, amortie, volée de revers (pose 40), balle lointaine à gauche
+  // (pose 41), smash, service et relevé du plongeon : sans miroir
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0 }); allCpu(e);
+  const okMir = new Set([8, 21, 22, 23, 24]), bad = {}, seen = {};
+  const row = e.peek('person_row', 1), tl = (q) => [e.peek('row_l', e.peek('person_map_m', row + q * 3 + 1)), e.peek('row_l', e.peek('person_map_f', row + q * 3 + 1))];   /* (silhouette d'homme ou de femme ; joueur du haut, vu de face : le joueur du bas vu de dos a son buste « bras caché » dans une case à part) */
+  const oamHas = (t) => { for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF && e.nes.cpu.mem[0x201 + i * 4] === t) return true; return false; };
+  let mir = 0, shown = 0, n40 = 0;
+  for (let f = 0; f < 60 * 60 * 6 && app(e) === AS.MATCH; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+    e.run(1);
+    if (e.peek('ms') !== 2 && e.peek('ms') !== 0) continue;
+    for (let p = 0; p < 2; p++) {
+      const q = e.peek('pose_now', p) & 63;
+      seen[q] = (seen[q] || 0) + 1;
+      if (e.peek('flip_cache', p)) { mir++; if (!okMir.has(q)) bad[q] = (bad[q] || 0) + 1; }
+      if (q === 40 && p === 1) { n40++; if (tl(40).some(oamHas)) shown++; }
+    }
+  }
+  const nb = Object.values(bad).reduce((a, b) => a + b, 0);
+  check(nb === 0 && mir > 100, `revers : en miroir seulement les poses à deux mains et le plongeon (${mir} images en miroir ; autres : ${JSON.stringify(bad)})`);
+  check((seen[40] || 0) > 20 && (seen[41] || 0) > 0 && shown >= n40 * 0.8, `revers à une main (pose 40 : ${seen[40] || 0} images, tuile à l'écran ${shown}/${n40}) et balle lointaine à gauche (pose 41 : ${seen[41] || 0}), sans miroir`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {

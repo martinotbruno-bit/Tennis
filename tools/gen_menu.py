@@ -127,7 +127,7 @@ def arr(name, data):
 
 L = ['/* Fichier généré par tools/gen_menu.py — ne pas modifier. */',
      '/* Habillage des menus : police surlignée ($60-$9F), ornements dorés ($A0-$A7), traits du tableau ($A8-$AD), accolades ($AE-$B1), attributs, banque 13. */', '']
-L += arr('menu_font2', font2) + [''] + arr('menu_deco', deco) + [''] + arr('menu_grp', grp) + [''] + arr('menu_brk', brk) + ['']
+L += ['#pragma rodata-name(push, "RODATA27")   /* (3.29) police en banque 27 (MENU_FONT_BANK) : place pour les revers en banque 13 */'] + arr('menu_font2', font2) + ['#pragma rodata-name(pop)', ''] + arr('menu_deco', deco) + [''] + arr('menu_grp', grp) + [''] + arr('menu_brk', brk) + ['']
 L += arr('menu_attr', b''.join(attrs(k, r) for k, r in ATTR)) + ['']
 
 # court en perspective de l'écran titre (version 2.58) : lignes blanches

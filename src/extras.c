@@ -25,36 +25,8 @@ static const char * const ex_short[NEX] = {
     "FRAP", "DEPL", "SERI", "PREC", "VOLE", "SERV", "ECHG", "PERS", "TUTO" };
 
 /* Club nudiste : l'arbitre ajoute son grain de sel aux annonces. */
-static u8 starts(const char *a, const char *b)
-{
-    while (*a == ' ') ++a;          /* annonces centrées */
-    while (*b) if (*a++ != *b++) return 0;
-    return 1;
-}
-static void set2(const char *s) { center14(msg2, s); }
-static void nude_quip(void)
-{
-    u8 i, empty = 1;
-    for (i = 0; i < 14; ++i) if (msg2[i] != ' ') empty = 0;
-    if (!empty && !starts(msg1, "JEU, SET") && !starts(msg1, "CHANGEMENT")) return;
-    if (starts(msg1, "CHANGEMENT")) set2("ET DE CREME !");
-    if (starts(msg1, "JEU !")) set2("TENUE : AUCUNE");
-    else if (starts(msg1, "FAUTE")) set2("PAS DE POCHE !");
-    else if (starts(msg1, "ACE")) set2("ACE AU NATUREL");
-    else if (starts(msg1, "COUP GAGNANT")) set2("BRONZAGE TOTAL");
-    else if (starts(msg1, "SMASH")) set2("PLEIN SOLEIL !");
-    else if (starts(msg1, "AMORTIE")) set2("EN DOUCEUR...");
-    else if (starts(msg1, "LOB")) set2("VERS LE SOLEIL");
-    else if (starts(msg1, "PASSING")) set2("RIEN A CACHER");
-    else if (starts(msg1, "VOLEE")) set2("AIR FRAIS !");
-    else if (starts(msg1, "EGALITE")) set2("NU A NU");
-    else if (starts(msg1, "FILET")) set2("ATTENTION...");
-    else if (starts(msg1, "DEHORS")) set2("COMME NOUS");
-    else if (starts(msg1, "QUEL ECHANGE")) set2("TOUT EN NUDITE");
-    else if (starts(msg1, "JEU, SET")) set2("ET SERVIETTE !");
-    else if (starts(msg1, "BALLE DE MATCH")) set2("SANS FILET");
-    else if (starts(msg1, "LET")) set2("CHATOUILLE");
-}
+/* (3.29) répliques du mode naturiste : nude_quip_f, banque 2 (outmsg.c) */
+u16 __fastcall__ nude_quip_f(u16 u);
 
 #pragma static-locals(push, off)        /* (tampon sur la pile, la RAM interne est pleine) */
 static const char * const rp_lbl[3] = { "  RALENTI NON", "  RALENTI OUI", "  RALENTI SIMPLE" };
@@ -126,7 +98,7 @@ void hud_update(void)
     }
     if (paused) {
     } else if (msg_timer) {
-        if (cfg.env == ENV_NUDE) nude_quip();
+        if (cfg.env == ENV_NUDE) far_call(2, nude_quip_f, 0);   /* (3.29 : en banque 2, place pour les revers en banque 3) */
         vbuf_text(9, 1, msg1, 14);
         vbuf_text(9, 2, msg2, 14);
     } else {

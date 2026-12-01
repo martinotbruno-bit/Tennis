@@ -1045,6 +1045,12 @@ def draw_person(view, legs, arms, female, nude=False):
         line(c, 5, 16, 3, 19, 1); line(c, 6, 16, 4, 19, 1)
         line(c, 3, 19, 4, 21, 1); line(c, 4, 19, 5, 21, 1)
         fill(c, 3, 22, 5, 23, 3)
+    elif legs == 'lungeL':
+        # (3.29) fente vers la gauche (balle lointaine côté revers, sans
+        # miroir) : jambe gauche tendue loin à gauche, jambe droite fléchie
+        fill(c, 9, 16, 10, 20, 1); fill(c, 10, 21, 11, 21, 1)
+        line(c, 6, 16, 2, 21, 1); line(c, 5, 16, 1, 21, 1)
+        fill(c, 10, 22, 12, 23, 3); fill(c, 0, 22, 2, 23, 3)
     elif legs == 'wide':
         line(c, 5, 16, 3, 21, 1); line(c, 6, 16, 4, 21, 1)
         line(c, 9, 16, 11, 21, 1); line(c, 10, 16, 12, 21, 1)
@@ -1123,6 +1129,20 @@ def draw_person(view, legs, arms, female, nude=False):
         line(c, 11, 9, 5, 8, 1)
         line(c, 4, 9, 2, 12, 1)
         racket(c, 4, 7, 3, 2, 5)
+    # --- (3.29) côté revers sans miroir : la raquette reste dans la main
+    # droite (le bras droit passe devant le corps vers la gauche)
+    elif arms == 'bimp1':
+        # revers à une main (coupé, amortie, volée de revers) : bras droit
+        # croisé, tamis au contact à gauche de la hanche ; bras gauche replié
+        line(c, 11, 9, 4, 12, 1)
+        line(c, 4, 9, 5, 11, 1)
+        racket(c, 4, 12, 2, 13, 5)
+    elif arms == 'breach':
+        # balle lointaine côté revers : bras droit tendu en travers du corps,
+        # tamis vers le bas à gauche ; bras gauche replié
+        line(c, 11, 9, 2, 11, 1)
+        line(c, 4, 9, 5, 12, 1)
+        racket(c, 1, 12, 2, 17)
     elif arms == 'prep':
         # préparation : épaules tournées, bras gauche devant, raquette armée
         # en arrière et basse, côté coup droit
@@ -1299,6 +1319,8 @@ POSES = [  # (jambes, bras) — l'ordre est repris dans src/gfx.c
     ('wide', 'pump'),     # 37 (3.25) « Allez ! » : poing tiré vers la hanche (jeu C)
     ('stand', 'head'),    # 38 (3.25) dépit : main sur la tête (jeu C)
     ('slideR', 'slideR'), # 39 (3.25) glissade vers la droite, raquette dans la main droite (jeu R)
+    ('wide', 'bimp1'),    # 40 (3.29) revers à une main sans miroir : impact du coupé, amortie, volée de revers (jeu R)
+    ('lungeL', 'breach'), # 41 (3.29) balle lointaine côté revers, sans miroir (jeu R)
 ]
 # (le smash armé reprend la pose du service, et la fin du lob celle de
 # l'impact du service : mêmes gestes, aucune tuile de plus)
@@ -1320,7 +1342,7 @@ nude_people = bytearray()
 # load_court et swap_tick (extras.c) y chargent le jeu utile à la phase de
 # jeu (célébrations hors échange, revers pendant l'échange).
 SET_C = {7, 15, 16, 17, 18, 37, 38}   # (3.25 : + « Allez ! », main sur la tête)
-SET_R = {22, 23, 24, 25, 26, 36, 39}   # (3.22 : + la glissade, pendant l'échange)
+SET_R = {22, 23, 24, 25, 26, 36, 39, 40, 41}   # (3.29 : + revers à une main, balle lointaine à gauche)   # (3.22 : + la glissade, pendant l'échange)
 SET_F = {28, 29, 30, 31, 34, 35}   # séquences animées (entrée, changement de côté, fin du match ; 3.21 : course de victoire)
 row_use = {}       # clé de rangée -> poses qui l'utilisent ('prof' : course de profil)
 row_data = {}      # clé -> (2 tuiles, 2 tuiles au naturel)
@@ -1689,7 +1711,7 @@ for cls in ('C', 'R', 'F'):
         PROP0 = idx
         tiles += PROPS; nude += PROPS; idx += len(PROPS)
     swap_sets[cls] = (tiles, nude)
-NSWAP = max(len(swap_sets['C'][0]), len(swap_sets['R'][0]), len(swap_sets['F'][0]))
+NSWAP = max(len(swap_sets['C'][0]), len(swap_sets['R'][0]) + 4, len(swap_sets['F'][0]))   # (3.29 : + les 4 cases des bustes vus de dos après le jeu R)
 # (3.22) les tables des poses donnent un numéro de rangée ; row_l / row_r
 # donnent ses tuiles de gauche et de droite (plus forcément voisines)
 row_ids, row_l, row_r = {}, [], []
@@ -2266,8 +2288,14 @@ for ch in LOGO:
         logo += [0, 0, 0, 0]
     else:
         logo += logo_tiles[ch]
+src.append('#pragma rodata-name(push, "RODATA1")   /* (3.29) logo : une copie par banque qui le lit (écrans, banque 1 ; générique, banque 7) : place en banque fixe */\n')
 src.append(c_array('logo_tiles', bytes(logo)))
+src.append('#pragma rodata-name(pop)\n#pragma rodata-name(push, "RODATA7")\n')
+src.append(c_array('logo_tiles_i', bytes(logo)))
+src.append('#pragma rodata-name(pop)\n')
+src.append('#pragma rodata-name(push, "RODATA1")   /* (3.29) lu seulement par screens.c (banque 1) : place en banque fixe */\n')
 src.append(c_array('bigball_tiles', bytes(ball_tiles)))
+src.append('#pragma rodata-name(pop)\n')
 src.append(c_array('person_map_m', bytes(person_map[:2 * NPOSE * 3])))
 src.append(c_array('person_map_f', bytes(person_map[2 * NPOSE * 3:])))
 src.append(c_array('prof_map', bytes(prof_map)))
@@ -2331,7 +2359,7 @@ src.append(c_array('crowd_norm', b''.join(encode_tile(t) for t in CROWD)))
 # jeu de tuiles par phase : poses de chaque jeu, pose de secours tant que le
 # jeu n'est pas chargé, place et taille de la zone partagée
 POSE_FALLBACK = {7: 0, 15: 0, 16: 6, 17: 0, 18: 0, 22: 8, 23: 12, 24: 4, 25: 8, 26: 12,
-                 28: 9, 29: 27, 30: 21, 31: 27, 34: 1, 35: 2, 36: 0, 37: 6, 38: 0, 39: 0}   # (3.25 : secours toujours permanents)
+                 28: 9, 29: 27, 30: 21, 31: 27, 34: 1, 35: 2, 36: 0, 37: 6, 38: 0, 39: 0, 40: 8, 41: 8}   # (3.25 : secours toujours permanents)
 src.append(c_array('pose_set', bytes([1 if k in SET_C else 2 if k in SET_R else 3 if k in SET_F else 0 for k in range(NPOSE)])))
 src.append(c_array('pose_fb', bytes([POSE_FALLBACK.get(k, k) for k in range(NPOSE)])))
 src.append('const unsigned char swap_base = 0x%02X, swap_ntile[3] = { %d, %d, %d };\nconst unsigned char ice_tile = 0x%02X, prop_tile = 0x%02X;\n' % (

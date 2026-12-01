@@ -59,3 +59,35 @@ u16 __fastcall__ band_graph_f(u16 t)
     return 0;
 }
 #pragma static-locals(pop)
+
+/* (3.29) répliques du mode naturiste (venues d'extras.c, banque 3 pleine) :
+   seconde ligne de l'annonce, appelée par hud_update via far_call */
+extern char msg2[16];
+void center14(char *dst, const char *s);   /* banque fixe */
+static u8 starts(const char *a, const char *b)
+{
+    while (*a == ' ') ++a;          /* annonces centrées */
+    while (*b) if (*a++ != *b++) return 0;
+    return 1;
+}
+/* (3.29) en table : début de l'annonce, puis la réplique (la première qui
+   convient ; « JEU, SET » avant « JEU ! » n'y figure pas : « JEU ! » ne
+   commence pas par « JEU, SET ») */
+static const char * const nq_tab[] = {
+    "JEU !", "TENUE : AUCUNE", "FAUTE", "PAS DE POCHE !", "ACE", "ACE AU NATUREL",
+    "COUP GAGNANT", "BRONZAGE TOTAL", "SMASH", "PLEIN SOLEIL !", "AMORTIE", "EN DOUCEUR...",
+    "LOB", "VERS LE SOLEIL", "PASSING", "RIEN A CACHER", "VOLEE", "AIR FRAIS !",
+    "EGALITE", "NU A NU", "FILET", "ATTENTION...", "DEHORS", "COMME NOUS",
+    "QUEL ECHANGE", "TOUT EN NUDITE", "JEU, SET", "ET SERVIETTE !", "BALLE DE MATCH", "SANS FILET",
+    "LET", "CHATOUILLE", "CHANGEMENT", "ET DE CREME !"
+};
+u16 __fastcall__ nude_quip_f(u16 u)
+{
+    u8 i, empty = 1;
+    (void)u;
+    for (i = 0; i < 14; ++i) if (msg2[i] != ' ') empty = 0;
+    if (!empty && !starts(msg1, "JEU, SET") && !starts(msg1, "CHANGEMENT")) return 0;
+    for (i = 0; i < sizeof nq_tab / sizeof nq_tab[0]; i += 2)
+        if (starts(msg1, nq_tab[i])) { center14(msg2, nq_tab[i + 1]); break; }
+    return 0;
+}

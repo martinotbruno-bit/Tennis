@@ -56,7 +56,7 @@ static char pb[8];
 
 void menu_deco_begin(void)
 {
-    chr_copy(BANK_SWAP, menu_font2, 0x0600, 1024);       /* (données en banque 13) */
+    chr_copy(27, menu_font2, 0x0600, 1024);              /* (3.29 : police en banque 27 ; le reste en banque 13) */
     chr_copy(BANK_SWAP, menu_deco, 0x0A00, 128);
     chr_copy(BANK_SWAP, menu_brk, 0x0A80, 96);        /* traits du tableau ($A8-$AD) */
     chr_copy(BANK_SWAP, menu_grp, 0x0AE0, 64);        /* accolades des groupes ($AE-$B1) */

@@ -57,6 +57,8 @@ P_BPREP = 22
 P_BIMPACT = 23
 P_BFOLLOW = 24
 P_BSLICE = 25
+P_BIMP1 = 40            ; (3.29) revers à une main sans miroir (coupé, amortie, volée)
+P_BREACH = 41           ; (3.29) balle lointaine côté revers, sans miroir
 P_SRVSTEP = 26          ; (3.18) pas de réception après le service (ancienne volée de revers, identique à 23)
 P_KNEEL = 27
 P_SHAKE = 28
@@ -855,15 +857,23 @@ choose:
     cmp #10
     bcc @dprep
     lda #P_KNEEL            ; relevé : un genou à terre, puis en garde
-    rts
+    jmp nofl                ; (3.29 : sans miroir, raquette à droite)
 @dprep:
-    lda #P_PREP
+    lda _dive_f,x           ; (3.29) après un plongeon à gauche : préparation du revers (deux mains, miroir)
+    beq :+
+    lda #P_BPREP
+    rts
+:   lda #P_PREP
     rts
 @ddive:
     lda #P_DIVE
     rts
 @dreach:
-    lda #P_REACH
+    lda _dive_f,x           ; (3.29) vers la gauche : fente sans miroir
+    beq :+
+    lda #P_BREACH
+    jmp nofl
+:   lda #P_REACH
     rts
 @nodive2:
     lda pst
@@ -916,32 +926,39 @@ choose:
     beq @smhit
     cmp #SH_DROP
     beq @drop
-    ; revers (balle à gauche) : à deux mains, sauf le coupé (à une main :
-    ; le geste du coup droit vu en miroir)
+    ; revers (balle à gauche) : à deux mains (miroir : les deux mains sur le
+    ; manche) ; le coupé à une main, sans miroir (3.29 : la raquette reste
+    ; dans la main droite)
     ldy _pl_flip,x
     beq @fimp
     cmp #SH_SLICE
-    beq @fimp
+    beq @b1
     lda #P_BIMPACT
     rts
 @fimp:
     lda #P_IMPACT
     rts
 @smhit:                     ; (3.21) impact du smash : au sol jambes écartées
-    lda _pl_jump,x
-    bne @srvhit
+    lda _pl_jump,x          ; (3.29 : jamais en miroir, raquette à droite)
+    bne @srvnf
     lda #P_SMASHHW
-    rts
+    jmp nofl
 @volley:
     ldy _pl_flip,x
     beq :+
-    lda #P_BIMPACT          ; volée de revers, deux mains (le même geste que l'impact ; 3.18 : la pose 26 est le pas de réception du service)
-    rts
+@b1:
+    lda #P_BIMP1            ; (3.29) volée de revers et coupé : à une main, sans miroir
+    jmp nofl
 :   lda #P_VOLLEY
     rts
 @drop:
+    ldy _pl_flip,x
+    bne @b1                 ; (3.29) amortie de revers : à une main, sans miroir
     lda #P_DROP
     rts
+@srvnf:
+    lda #P_SRVHIT
+    jmp nofl
 @noimp:
     lda _pl_timer,x
     cmp #7
@@ -950,11 +967,11 @@ choose:
     lda imp_k,x
     cmp #$FF                ; (3.18) service : fin du geste en faisant un pas dans le court
     bne :+
-    lda #P_SRVSTEP
-    rts
+    lda #P_SRVSTEP          ; (3.29 : sans miroir)
+    jmp nofl
 :   lda imp_k,x
     cmp #SH_LOB
-    beq @srvhit             ; la raquette finit vers le ciel
+    beq @srvnf              ; la raquette finit vers le ciel (3.29 : sans miroir)
     cmp #SH_DROP
     beq @drop
     cmp #SH_VOLLEY
@@ -962,8 +979,10 @@ choose:
     ldy _pl_flip,x          ; fin du revers à deux mains (sauf coupé)
     beq @ffol
     cmp #SH_SLICE
-    beq @ffol
-    lda #P_BFOLLOW
+    bne :+
+    lda #P_FOLLOW           ; (3.29) fin du coupé à une main : raquette au-dessus de l'épaule droite, bras gauche en arrière, sans miroir
+    jmp nofl
+:   lda #P_BFOLLOW
     rts
 @ffol:
     lda #P_FOLLOW
@@ -974,7 +993,7 @@ choose:
     lda _hitter
     cmp pt
     bne @shot
-    jmp @srvhit
+    jmp @srvnf              ; (3.29 : service, sans miroir)
 @shot:
     jsr calcd
     lda dxs
@@ -982,7 +1001,13 @@ choose:
     adc #12
     cmp #25
     bcc @noreach
-    lda #P_REACH
+    lda _pl_flip,x          ; (3.29) balle lointaine côté revers : fente à gauche, sans miroir
+    beq :+
+    lda #0
+    sta _flip_cache,x
+    lda #P_BREACH
+    jmp @slide
+:   lda #P_REACH
     jmp @slide
 @noreach:
     lda _bz+1
@@ -993,16 +1018,20 @@ choose:
     bne @low
     lda _pl_jump,x          ; (3.21) au sol : jambes écartées ; en l'air, le geste du service
     bne :+
-    lda #P_SMASHW
-    rts
+    lda #P_SMASHW           ; (3.29 : jamais en miroir, raquette à droite)
+    jmp nofl
 :   lda #P_SERVE
-    rts
+    jmp nofl
 @nosmash:
     cmp #1                  ; balle en l'air (> 4 px) avant le rebond : volée
     bcc @low
     lda _bounces
     bne @low
-    lda #P_VOLLEY
+    lda _pl_flip,x          ; (3.29) volée de revers : à une main, sans miroir
+    beq :+
+    lda #P_BIMP1
+    jmp nofl
+:   lda #P_VOLLEY
     rts
 @low:
     lda _pl_flip,x
@@ -1010,8 +1039,9 @@ choose:
     lda _pl_btn,x           ; revers coupé (B) : à une main, raquette haute
     cmp #PAD_B
     bne @bk2
-    lda #P_BSLICE
-    rts
+    lda #P_BSLICE           ; (3.29) dessin sans miroir : raquette haute à gauche, tenue par le bras droit croisé
+    jmp nofl
+
 @bk2:
     lda #P_BACK
     rts
@@ -1309,6 +1339,14 @@ choose:
     lda #P_IDLE | LIFT
     rts
 :   lda #P_IDLE
+    rts
+
+; (3.29) pose dans A, sans miroir (raquette dans la main droite)
+nofl:
+    pha
+    lda #0
+    sta _flip_cache,x
+    pla
     rts
 
 ; joie du gagnant (X = joueur, A = minuterie) : propre au personnage ;
