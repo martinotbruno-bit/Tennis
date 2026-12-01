@@ -46,7 +46,6 @@ _sl_oy: .res 4
 tmpacc: .res 1
 kind:   .res 1          ; 0 rien, 1 terre, 2 sable, 3 glace
 dbl:    .res 1          ; IA de double (trame de mouvement)
-axy:    .res 1          ; (3.28) axe traité : 0 x (latéral), 1 y (montée au filet, descente)
 pi:     .res 1          ; joueur
 pi2:    .res 1          ; joueur x 2
 evt:    .res 1
@@ -178,8 +177,6 @@ _slip_tick:
     sta V
     lda sv_x+1,y
     sta V+1
-    lda #0
-    sta axy
     jsr axis
     bcc :+
     jmp @tele
@@ -205,8 +202,6 @@ _slip_tick:
     sta V
     lda sv_y+1,y
     sta V+1
-    lda #1
-    sta axy
     jsr axis
     bcs @tele
     ldy pi2
@@ -402,17 +397,9 @@ axis:
     jsr cpuwait
     bcs :+                  ; (ordinateur pendant l'échange : V/4, arrêt précis)
     jsr asre                ; (arrêt : V/8)
-    lda axy                 ; (3.28) montée au filet, descente : un peu moins
-    beq :+                  ; de glissade : V/8 + V/64, et encore V/128 une
-    jsr subve               ; trame (logique) sur deux : environ 20 % de
-    jsr asre                ; glissade en moins (un terme fixe de plus
-    jsr asre                ; donnait 27 % : arrondis et seuil d'arrêt)
-    jsr asre
-    lda _ai_tick
-    and #1
-    beq :+
-    jsr subve
-    jsr asre
+                            ; (3.31 : plus de réduction propre à la montée au
+                            ; filet (3.28) : la vitesse en longueur, 11/16 de
+                            ; la latérale, raccourcit déjà la glissade)
 :   jsr subve
     jsr small0              ; |V| < 16 : arrêt
     jmp @apply
@@ -505,11 +492,7 @@ axis:
     jsr asre                ; puis encore V/32 environ (E/2) : au total,
                             ; environ 3/32 par trame
     jsr subve
-    lda axy                 ; (3.28) montée au filet, descente : encore V/64
-    beq :+                  ; (environ 20 % de glissade en moins)
-    jsr asre
-    jsr subve
-:   jsr small0              ; presque arrêté : arrêt
+    jsr small0              ; (3.31 : plus de V/64 de plus vers le filet : la vitesse en longueur, 11/16, raccourcit déjà la glissade)              ; presque arrêté : arrêt
     jmp @apply
 @iacc:
     sec

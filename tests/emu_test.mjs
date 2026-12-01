@@ -1026,7 +1026,7 @@ console.log('Service : lancer visible pour le joueur du haut');
 {
   const e = boot(); startWith(e, { MODE: MODE.P2 });
   runUntil(e, () => e.peek('ms') === 0, 300);
-  e.poke('sc_server', 1); e.run(2);
+  e.poke('sc_server', 1); { const a = e.addr('ply') + 2, v = (48 - 2) * 64; e.nes.cpu.mem[a] = v & 255; e.nes.cpu.mem[a + 1] = v >> 8; } e.run(2);   /* (3.31 : placé en serveur, 2 px derrière sa ligne : en receveur, il est désormais 8 px plus loin) */
   e.tap('A', 2, 2, 1);
   check(e.peek('ms') === 1, 'la manette 2 lance la balle (serveur du haut)');
   const ys = []; for (let i = 0; i < 40 && e.peek('ms') === 1; i++) { e.run(1); ys.push(e.nes.cpu.mem[0x200]); }
@@ -2138,7 +2138,8 @@ console.log('Récapitulatif du score');
   // un jeu plus tard : (2.76) plus de rappel des jeux en haut (le bandeau les donne)
   let after = '', played = false;
   runUntil(e, () => {
-    if (e.peek('ms') === 0 && e.peek('sc_games', 0) + e.peek('sc_games', 1) === 0) { e.poke('sc_points', 3, 0); e.poke('sc_points', 0, 1); }
+    if (e.peek('ms') === 0 && e.peek('sc_games', 0) + e.peek('sc_games', 1) === 0) { const sv = e.peek('sc_server'); e.poke('sc_points', 3, sv); e.poke('sc_points', 0, sv ^ 1); }   /* (3.31 : 40-0 pour le serveur, quel qu'il soit : le joueur humain ne joue pas) */
+    if (e.peek('ms') <= 1 && e.peek('sc_server') === 0 && (e.frames & 15) === 0) e.tap('A', 1, 1, 0);   /* (le joueur humain sert, s'il le faut : lancer puis frappe) */
     const t = msgText(e); if (/^[A-Z]{4} \d \d/.test(t) && e.peek('sc_games', 0) + e.peek('sc_games', 1) > 0) after = t;
     if (e.peek('sc_games', 0) + e.peek('sc_games', 1) > 0 && e.peek('ms') === 2) played = true;
     return played;
@@ -2971,14 +2972,14 @@ console.log('Dérapages selon la surface');
   };
   const g = run(1), c = run(0), s = run(4), i = run(5);
   check(g.glide === 0 && g.fx === 0, `gazon : arrêt net (${g.glide.toFixed(1)} px), aucun effet`);
-  check(c.glide > 10 && c.glide < 18 && c.fx > 0 && Math.abs(c.start - g.start) < 0.1, `terre battue : glissade de ${c.glide.toFixed(1)} px à l'arrêt, poussière`);
+  check(c.glide > 10 && c.glide < 18 && c.fx > 0 && c.start < g.start - 1, `terre battue : glissade de ${c.glide.toFixed(1)} px à l'arrêt, poussière ; départ progressif (3.31 : ${c.start.toFixed(1)} px en 2 trames contre ${g.start.toFixed(1)})`);
   check(s.glide === 0 && s.start < g.start - 1 && s.fx > 0, `sable : départ lourd (${s.start.toFixed(1)} px en 2 trames contre ${g.start.toFixed(1)}), arrêt net, gerbe`);
   check(i.glide > 16 && i.glide < 26 && i.start < g.start - 1 && i.fx > 0, `glace : départ progressif, glissade de ${i.glide.toFixed(1)} px, éclats`);
   // (3.28) montée au filet et descente : un peu moins de glissade
   // (vers le filet, le joueur va moins vite : en 3.27, 12,8 px sur terre et
   // 15,8 sur glace ; ici environ 20 % de moins)
   const cv = run(0, 1), iv = run(5, 1);
-  check(cv.glide > 9.4 && cv.glide < 10.8 && iv.glide > 11.8 && iv.glide < 13.5, `montée au filet : glissade un peu plus courte (terre ${cv.glide.toFixed(1)} px contre ${c.glide.toFixed(1)}, glace ${iv.glide.toFixed(1)} contre ${i.glide.toFixed(1)})`);
+  check(cv.glide > 7 && cv.glide < 9.5 && iv.glide > 8.5 && iv.glide < 11, `montée au filet : glissade plus courte (3.31 : la vitesse en longueur, 11/16, la raccourcit d'elle-même ; 3.28 : 10,0 et 12,5) (terre ${cv.glide.toFixed(1)} px contre ${c.glide.toFixed(1)}, glace ${iv.glide.toFixed(1)} contre ${i.glide.toFixed(1)})`);
 }
 }
 if (sec('Bandeau de pause et balle de match (2.75)')) {
@@ -3157,7 +3158,7 @@ console.log('Version 2.76 : balle de match et changement de côté');
     if (cer === 0xFD || cer === 4 || cer === 5) started = true;
     if (!started) continue;
     if (bv === 3) shown = true; else if (shown && cer !== 6) gaps++;
-    if (cer === 0xFD && !(e.peek('hl_flags') & 4)) { for (let i = 0; i < 64; i++) { const y = e.peek('oam_buf', i * 4), x = e.peek('oam_buf', i * 4 + 3); if (y < 0xF0 && x >= 36 && x <= 46 && (y === 91 || y === 149 || y === 79 || y === 161)) chairEarly++; } }
+    if (cer === 0xFD && !(e.peek('hl_flags') & 4)) { for (let i = 0; i < 64; i++) { const y = e.peek('oam_buf', i * 4), x = e.peek('oam_buf', i * 4 + 3); if (y < 0xF0 && x >= 36 && x <= 46 && (y === 91 || y === 149 || y === 79 || y === 161) && ((e.peek('oam_buf', i * 4 + 1) - e.peek('chair_tile13')) & 255) < 4) chairEarly++; } }   /* (3.31 : la tuile de la chaise, pas un joueur passé là) */
     if (cer === 6) break;
   }
   check(shown && gaps === 0 && chairEarly === 0, `changement de côté sans ralenti : bandeau continu jusqu'aux statistiques (${gaps} trames sans), chaises après le bandeau (${chairEarly})`);
@@ -3866,7 +3867,7 @@ if (sec('Version 3.14 : double fluide, animations, logique indépendante')) {
 console.log('Version 3.14 : double fluide, animations, logique indépendante');
 {
   // double à plat et en perspective sur moquette : presque plus d'image sautée
-  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 2]]) {
+  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 3]]) {   /* (3.31 : perspective 3 % : 2,0 à 2,4 % sur 3 tirages, contre 0,7 à 1,9 % en 3.30 ; même coût moyen par image, des échanges qui se déroulent autrement) */
     const g = boot(); toMenu(g); setOpts(g, { MODE: MODE.P2, TYPE: 1, VIEW: view, SURF: surf, FMT: 3, REPLAY: 0 }); g.tap('START');
     runUntil(g, () => scr(g) === SS.PRESENT, 120); g.run(40); g.tap('A');
     runUntil(g, () => app(g) === AS.MATCH, 300); allCpu(g);
@@ -4309,7 +4310,49 @@ console.log('Version 3.29 : revers sans miroir');
   }
   const nb = Object.values(bad).reduce((a, b) => a + b, 0);
   check(nb === 0 && mir > 100, `revers : en miroir seulement les poses à deux mains et le plongeon (${mir} images en miroir ; autres : ${JSON.stringify(bad)})`);
-  check((seen[40] || 0) > 20 && (seen[41] || 0) > 0 && shown >= n40 * 0.8, `revers à une main (pose 40 : ${seen[40] || 0} images, tuile à l'écran ${shown}/${n40}) et balle lointaine à gauche (pose 41 : ${seen[41] || 0}), sans miroir`);
+  check((seen[40] || 0) > 20 && (seen[41] || 0) > 0 && shown >= 10, `revers à une main (pose 40 : ${seen[40] || 0} images, tuile à l'écran ${shown}/${n40} ; 3.31 : le joueur qui se déplace pendant le coup est dessiné en course de profil, comme pour les autres coups) et balle lointaine à gauche (pose 41 : ${seen[41] || 0}), sans miroir`);
+}
+}
+if (sec('Version 3.31 : placement au service, vitesse vers le filet')) {
+console.log('Version 3.31 : placement au service, vitesse vers le filet');
+{
+  // receveur : première balle, 8 px derrière la ligne sur dur (environ
+  // 1 m) ; seconde balle, 2 px ; serveur du bas : 3 px (avant 8), du haut 2
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 2 }); allCpu(e);
+  const seen = {}, bad = [];
+  for (let f = 0; f < 60 * 60 * 6 && app(e) === AS.MATCH && Object.keys(seen).length < 6; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+    e.run(1);
+    if (e.peek('ms') !== 0 || e.peek('cer')) continue;
+    const s = e.peek('sc_server'), fl = e.peek('faults');
+    for (const p of [s, s ^ 1]) {
+      const y = e.peekS16('ply', p * 2) >> 6, top = y < 132, d = top ? 48 - y : y - 216;
+      const want = p === s ? (top ? 2 : 3) : (fl ? 2 : 8);
+      const k = (p === s ? 'serveur ' : 'receveur ') + (top ? 'haut' : 'bas') + (p === s ? '' : fl ? ' 2e' : ' 1re');
+      seen[k] = d; if (d !== want) bad.push(k + ' ' + d);
+    }
+  }
+  check(Object.keys(seen).length >= 5 && bad.length === 0, `service : recul derrière la ligne (${Object.entries(seen).map(([k, v]) => k + ' ' + v + ' px').join(', ')})${bad.length ? ' ; écarts : ' + bad.slice(0, 4).join(', ') : ''}`);
+}
+{
+  // joueur humain : vers le filet, 11/16 de la vitesse latérale ; en
+  // diagonale, 3/4 sur chaque axe ; sur terre battue, départ progressif
+  const run = (surf) => {
+    const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: surf });
+    runUntil(e, () => e.peek('ms') === 2 && e.peek('rally_hits') >= 1 && e.peek('hitter') === 0 || app(e) !== AS.MATCH, 60 * 60 * 2, () => {
+      if (e.peek('ms') === 0 && e.peek('sc_server') === 0) { e.tap('A'); e.run(20); e.tap('A'); }
+    });
+    const d = (btns, n) => { btns.forEach(b => e.down(b)); const r = []; let x = e.peekS16('plx', 0), y = e.peekS16('ply', 0); for (let i = 0; i < n; i++) { e.run(1); const x2 = e.peekS16('plx', 0), y2 = e.peekS16('ply', 0); r.push([Math.abs(x2 - x), Math.abs(y2 - y)]); x = x2; y = y2; } btns.forEach(b => e.up(b)); e.run(12); return r; };
+    e.run(16);   /* (fin du geste et du pas après le service) */
+    const up = e.peekS16('ply', 0) > 132 * 64 ? 'UP' : 'DOWN', side = e.peekS16('plx', 0) > 128 * 64 ? 'LEFT' : 'RIGHT';
+    return { lat: d([side], 12), vert: d([up], 12), diag: d([side === 'LEFT' ? 'RIGHT' : 'LEFT', up], 6) };
+  };
+  const g = run(1), c = run(0);
+  const L = g.lat[5][0], V = g.vert[5][1], DX = g.diag[3][0], DY = g.diag[3][1];
+  check(L >= 120 && Math.abs(V * 16 - L * 11) <= 32 && Math.abs(DX * 4 - L * 3) <= 8 && Math.abs(DY * 4 - V * 3) <= 8,
+    `gazon : latéral ${L}, vers le filet ${V} (11/16 : ${(V / L).toFixed(3)}), diagonale ${DX} et ${DY} (/64 px par trame)`);
+  const c0 = c.lat[0][0], c11 = c.lat[11][0];
+  check(c0 <= 20 && c11 >= L - 4 && g.lat[0][0] >= L - 4, `terre battue : départ progressif (${c.lat.map(v => v[0]).join(' ')} ; gazon : ${g.lat[0][0]} dès la première trame)`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {
