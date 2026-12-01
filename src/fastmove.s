@@ -7,6 +7,7 @@
 ; cycles en C (tableaux 16 bits indexés) ; ici, moins de 150. Même calcul :
 ;   dx = tx - plx[p], dy = ty - ply[p] ;
 ;   en diagonale (|dx| et |dy| > 2 px) : vitesse x 3/4 sur chaque axe ;
+;   (3.31) sur l'axe y, encore x 11/16 (court tassé en longueur) ;
 ;   sur chaque axe : on avance de la vitesse vers la cible, ou on s'y pose
 ;   si elle est plus près ; pl_moving[p] = 1 si le joueur a bougé.
 ; Appel cc65 (fastcall) : speed dans A ; sur la pile C : ty (sp+0), tx
@@ -129,7 +130,20 @@ _move_toward:
         lda (sp),y
         sta _plx+1,x
         ; ---- axe y ----
-@yaxis: lda ptr2+1
+@yaxis: lda tmp1                ; (3.31) axe y (filet, fond) : s = s - s/4 - s/16
+        lsr a                   ; (11/16 : le court est tassé en longueur)
+        lsr a
+        sta tmp3
+        lsr a
+        lsr a
+        clc
+        adc tmp3
+        sta tmp3
+        lda tmp1
+        sec
+        sbc tmp3
+        sta tmp1
+        lda ptr2+1
         bmi @yneg
         bne @yplus
         lda tmp1

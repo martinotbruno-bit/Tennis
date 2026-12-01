@@ -544,6 +544,7 @@ static void do_hit(u8 p, u8 pad, u8 btn, u8 power, u8 spread)
 /* ====================================================================== */
 /* Service                                                                 */
 /* ====================================================================== */
+static const u8 rcv_deep[6] = { 6, 10, 8, 10, 6, 10 };   /* (3.31) recul du receveur en première balle : terre, gazon, dur, moquette, sable, glace */
 static s16 base_y(u8 side, s8 off) { return (side == 0 ? BOT_BASE + off : TOP_BASE - off) * FP; }
 static s16 net_y(u8 side) { return (side == 0 ? NET_Y + 34 : NET_Y - 30) * FP; }
 
@@ -561,9 +562,12 @@ static void place_for_serve(void)
     far_call(BANK_X2, (void *)srv_pick_f, (u16)(sp | (left << 8)));   /* (2.97) place variée du serveur ordinateur (extra2.c) */
     /* serveur juste derrière la ligne de fond ; en haut, le sprite se dessine
        au-dessus des pieds : 2 px de recul suffisent (8 px en bas) */
-    ply[sp] = ss ? (TOP_BASE - 2) * FP : base_y(0, 8);
+    ply[sp] = ss ? (TOP_BASE - 2) * FP : base_y(0, 3);   /* (3.31 : en bas, 3 px et non plus 8 : les pieds contre la ligne, comme en haut) */
     plx[rp] = (left ? CENTER_X - 46 : CENTER_X + 46) * FP;
-    ply[rp] = base_y(rs, 2);
+    /* (3.31) receveur : sur première balle, environ 1 m derrière la ligne
+       (8 px ; 10 sur surface rapide, 6 sur terre battue et sable) ; sur
+       seconde balle, il avance contre la ligne (2 px ; avant : toujours 2) */
+    ply[rp] = base_y(rs, (s8)(faults ? 2 : rcv_deep[cfg.surface]));
     if (npl == 4) {
         /* partenaire du serveur au filet, partenaire du receveur à la ligne de service */
         u8 sm = (u8)(sp ^ 2), rm = (u8)(rp ^ 2);
@@ -783,10 +787,19 @@ static void human_update(u8 p, u8 pad, u8 pressed)
     }
     if (ms == MS_DEAD || ms == MS_OVER) sp = HUMAN_SPEED / 2;
 
-    if (pad & PAD_LEFT) nx -= sp;
-    if (pad & PAD_RIGHT) nx += sp;
-    if (pad & PAD_UP) ny -= sp;
-    if (pad & PAD_DOWN) ny += sp;
+    /* (3.31) vers le filet et en reculant : 11/16 de la vitesse latérale
+       (le court est tassé en longueur : 7 px par mètre contre 13 en
+       largeur ; à vitesse égale à l'écran, la montée au filet était presque
+       deux fois trop rapide) ; en diagonale, 3/4 sur chaque axe, comme
+       l'ordinateur (move_toward) */
+    {
+        s16 sy = sp - (sp >> 2) - (sp >> 4);
+        if ((pad & (PAD_LEFT | PAD_RIGHT)) && (pad & (PAD_UP | PAD_DOWN))) { sp -= sp >> 2; sy -= sy >> 2; }
+        if (pad & PAD_LEFT) nx -= sp;
+        if (pad & PAD_RIGHT) nx += sp;
+        if (pad & PAD_UP) ny -= sy;
+        if (pad & PAD_DOWN) ny += sy;
+    }
     pl_moving[p] = (u8)(nx != plx[p] || ny != ply[p]);
     plx[p] = nx; ply[p] = ny;
     clamp_player(p);

@@ -30,6 +30,7 @@ chg = tmp3                  ; (3.10) position modifiée par la surface (temporai
 CFG_CTRL = 2
 CFG_SURF = 14
 CTRL_CPU = 2
+CLAY_ACC = 16           ; (3.31) départ sur terre battue : +16/64 px par trame au plus
 MS_RALLY = 2
 MS_DEAD = 3
 
@@ -338,10 +339,12 @@ axis:
 @cmov:
     lda V
     ora V+1
-    beq @cfast
+    beq @cramp              ; (3.31) départ arrêté : progressif
     lda D+1
     eor V+1
     bmi @notclay            ; sens contraire : glissade ou demi-tour
+    jsr dgtv                ; (3.31) il accélère : progressif
+    bcs @cramp
 @cfast:
     lda D
     sta V
@@ -349,6 +352,18 @@ axis:
     sta V+1
     clc
     rts
+@cramp:
+    ; (3.31) terre battue : départ progressif (appuis moins fermes) : la
+    ; vitesse monte de CLAY_ACC (1/64 px) par trame au plus, environ 10
+    ; trames jusqu'à la pleine vitesse ; IA de double : le double
+    lda #CLAY_ACC
+    ldx dbl
+    beq :+
+    asl a
+:   sta tmpacc
+    lda #1
+    sta chg
+    jmp @accl
 @notclay:
     lda #1
     sta chg                 ; (la position peut changer : bornes à vérifier)
@@ -415,6 +430,12 @@ axis:
     sta V+1
     jmp @apply
 :   ; E = D - V, borné à ±50 (±100 pour une IA de double)
+    ldx #50
+    lda dbl
+    beq :+
+    ldx #100
+:   stx tmpacc
+@accl:                      ; (3.31 : aussi le départ sur terre battue, borne dans tmpacc)
     sec
     lda D
     sbc V
@@ -422,11 +443,6 @@ axis:
     lda D+1
     sbc V+1
     sta E+1
-    ldx #50
-    lda dbl
-    beq :+
-    ldx #100
-:   stx tmpacc
     lda E+1
     bmi @eneg
     bne @eclampp
@@ -579,17 +595,41 @@ qchk:
 @c1:
     lda V
     ora V+1
-    beq @yes
+    beq @no                 ; (3.31) départ arrêté : progressif (calcul complet)
     lda D+1
     eor V+1
-    bpl @yes
+    bpl @same
     jsr bigv                ; demi-tour lent (|V| < 48) : il suit la croix
     bcs @no
 @yes:
     sec
     rts
+@same:
+    jsr dgtv                ; (3.31) même sens : il accélère, calcul complet
+    bcc @yes
 @no:
     clc
+    rts
+
+; (3.31) retenue à 1 si |D| > |V| (D et V de même signe, V non nul) :
+; D - V non nul et du signe de D
+; (dans VO : E garde le déplacement x du chemin rapide entre les deux qchk)
+dgtv:
+    sec
+    lda D
+    sbc V
+    sta VO
+    lda D+1
+    sbc V+1
+    sta VO+1
+    ora VO
+    beq :+                  ; égaux
+    lda VO+1
+    eor D+1
+    bmi :+                  ; |D| < |V|
+    sec
+    rts
+:   clc
     rts
 
 ; retenue à 1 si |V| >= 48
