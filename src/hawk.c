@@ -86,3 +86,4 @@ u16 __fastcall__ hawk_build_f(u16 a)
     return ax ? (u16)(128 | (cen << 8)) : (u16)(cen | (120 << 8));
 }
 #pragma static-locals(pop)
+

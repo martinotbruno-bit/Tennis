@@ -207,6 +207,7 @@ extern u8 sc_crit;               /* balles de set et de match (rules_far.c) */
 extern u8 hl_quick;              /* balle proche de la ligne (highlight.c) */
 u16 __fastcall__ mk_set_f(u16 a);     /* (3.05, play2.c) */
 u16 __fastcall__ bdist_fin_f(u16 u);   /* (3.19, palbank.c) */
+u16 __fastcall__ out_msg_f(u16 u);     /* (3.25, outmsg.c, banque 2) */
 static void point_over(u8 winner, u8 reason)
 {
     /* reason : 0 normal, 1 faute adverse (filet/dehors), 2 coup gagnant */
@@ -220,6 +221,7 @@ static void point_over(u8 winner, u8 reason)
     ++st_points[winner];
     if (rally_hits > st_longest) st_longest = rally_hits;
     far_call(BANK_PICK, (void *)bdist_fin_f, 0);   /* (3.19) distance du dernier rebond à la ligne (hl_bd) */
+    if (reason == 1 && cfg.mode == GM_MATCH) far_call(2, (void *)out_msg_f, 0);   /* (3.25, outmsg.c) « BALLE LONGUE / DE 23 CM » */
     if (cfg.mode != GM_MATCH) {
         if (winner == 1) { tr_ev = TEV_MISS; bank_call(BANK_TRAIN, train_event); }
         end_reason = END_FAULT;

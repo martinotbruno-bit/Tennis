@@ -4220,6 +4220,34 @@ console.log('Version 3.22 : glissade sur terre battue');
   }
 }
 }
+if (sec('Version 3.25 : balles dehors nommées')) {
+console.log('Version 3.25 : balles dehors nommées');
+{
+  // balle dehors pendant l'échange : « BALLE LONGUE » ou « BALLE LARGE »,
+  // puis la distance au bord de la ligne (« DE 23 CM », « DE 4 MM »)
+  // jusqu'à 99 cm (« DEHORS » seul reste possible : balle sortie sans rebond)
+  // (lu 4 images après la fin du
+  // point : le texte est entier)
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0 }); allCpu(e);
+  const txt = (s) => { let t = ''; for (let i = 0; i < 14; i++) t += String.fromCharCode(e.peek(s, i)); return t.trim(); };
+  let pm = 0, wait = -1, named = 0, dist = 0, bad = 0, plain = 0; const ex = [];
+  for (let f = 0; f < 60 * 60 * 10 && app(e) === AS.MATCH && named < 12; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
+    e.run(1); const ms = e.peek('ms');
+    if (ms === 3 && pm !== 3) wait = 4;
+    if (wait > 0 && --wait === 0) {
+      const a = txt('msg1'), b = txt('msg2');
+      if (a === 'DEHORS') plain++;
+      if (a === 'BALLE LONGUE' || a === 'BALLE LARGE') {
+        named++; if (ex.length < 4) ex.push(a + ' ' + b);
+        if (b) { dist++; if (!/^DE \d{1,2} (CM|MM)$/.test(b)) bad++; }
+      }
+    }
+    pm = ms;
+  }
+  check(named >= 5 && dist >= 2 && bad === 0, `balles dehors : longue ou large, et de combien (${named} balles, ${dist} avec la distance : ${ex.join(' ; ')})`);
+}
+}
 if (sec('Compensation 50 Hz (PAL)')) {
 console.log('Compensation 50 Hz (PAL)');
 {
