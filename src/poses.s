@@ -726,7 +726,11 @@ slidep:
     beq @s
     cmp #5
     bne @r
-@s: lda _sl_ox,x
+@s: lda _pl_moving,x       ; (3.26) le joueur repart (pas chassés, demi-tour) :
+    beq :+                  ; la glissade cède tout de suite et ne revient pas
+    lda #0                  ; s'il s'arrête de nouveau (départ oublié ; la
+    sta _sl_ox,x            ; poussière finit)
+:   lda _sl_ox,x
     beq @r                  ; (pas de départ connu : plongeon, frappe)
     txa
     asl a
