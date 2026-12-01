@@ -3900,8 +3900,8 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
     const g = boot(); startWith(g, { FMT: 3 }); allCpu(g);
     const cpu = g.nes.cpu, em0 = cpu.emulate.bind(cpu), lt = g.addr('logic_tick'); let ticks = 0;
     cpu.emulate = function () { if (cpu.REG_PC + 1 === lt) ticks++; return em0(); };
-    for (let k = 0; k < 3; k++) { runUntil(g, () => g.peek('ms') === 3, 6000); runUntil(g, () => g.peek('ms') !== 3, 6000); }
-    runUntil(g, () => g.peek('ms') === 3, 6000);          // fin du 4e point (bandeau du score affiché)
+    for (let k = 0; k < 2; k++) { runUntil(g, () => g.peek('ms') === 3, 6000); runUntil(g, () => g.peek('ms') !== 3, 6000); }
+    runUntil(g, () => g.peek('ms') === 3, 6000);          // fin du 3e point (bandeau du score affiché ; 3.27 : jamais un changement de côté, qui ne vient qu'après un jeu d'au moins 4 points)
     const t0 = ticks; let n = 0, held = 0;
     while (g.peek('ms') !== 1 && n < 2000 && app(g) === AS.MATCH) {   // jusqu'au lancer du service suivant (MS_TOSS)
       if (g.peek('band_hold') === 1) { held++; if (skip && (n % 2) === 0) g.poke('fc_last', (g.peek('frame_cnt') - 1) & 255); }
