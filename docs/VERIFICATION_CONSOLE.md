@@ -245,6 +245,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.07 | Version 3.22 | Terre battue : glissade jambe tendue à l'arrêt brusque ; balle limite : vue à l'échelle (ligne, balle, écart annoncé) ; service canon : vitesse affichée ; ralenti : public debout dès 12 frappes ; aucun défaut d'affichage des joueurs | ☐ |
 | 11.08 | Version 3.23 | Zoom x 2 : croix centrée sur le rebond ; vue à l'échelle : textes blancs lisibles sur toutes les surfaces ; glissade sur terre battue bien visible (bras écarté, jambe tendue) | ☐ |
 | 11.09 | Version 3.24 | Terre battue : courir sur le côté puis lâcher la croix : glissade bien visible (environ 0,4 s), poussière ; repartir aussitôt l'interrompt ; balle dehors : bip grave, point marqué : bip aigu | ☐ |
+| 11.10 | Version 3.25 | Glissade vers la droite : raquette dans la main droite ; entre les points : « Allez ! » (poing vers la hanche), main sur la tête chez certains perdants ; aucune pose sans ses tuiles (pas de bouillie) | ☐ |
 
 ## 11. Ce qu'il faut renvoyer
 
