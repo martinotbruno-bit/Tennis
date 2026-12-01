@@ -609,8 +609,8 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
     e.run(1);
     const pg = e.peek('band_pg');
     if (e.peek('cer') === 5 && e.peek('band_vis') === 3 && pg && pg < 7 && rowTxt(27, 2, 4) === want[pg]) seen.add(pg);
-    /* (3.27) page 8 : une barre (filet, $FF) et « 182 KM/H » par équipe */
-    if (e.peek('cer') === 5 && e.peek('band_vis') === 3 && pg === 8 && [26, 27].every(r => rowTxt(r, 25, 4) === 'KM/H' && /^\d{3}$/.test(rowTxt(r, 21, 3)) && e.nes.ppu.vramMem[0x2400 + r * 32 + 8] === 0xFF)) graph = rowTxt(26, 2, 26).replace(/\xff/g, '=') + ' | ' + rowTxt(27, 2, 26).replace(/\xff/g, '=');
+    /* (3.27) page 8 : une barre (tuile $FD) et « 182 KM/H » par équipe */
+    if (e.peek('cer') === 5 && e.peek('band_vis') === 3 && pg === 8 && [26, 27].every(r => rowTxt(r, 25, 4) === 'KM/H' && /^\d{3}$/.test(rowTxt(r, 21, 3)) && e.nes.ppu.vramMem[0x2400 + r * 32 + 8] === 0xFD)) graph = rowTxt(26, 2, 27).replace(/\xfd/g, '=') + ' | ' + rowTxt(27, 2, 27).replace(/\xfd/g, '=');
   }
   check(seen.size === 6, `changement de côté : le bandeau montre les 6 statistiques (${[...seen].sort().join(',')})`);
   check(!!graph, `(3.27) changement de côté : graphique de la vitesse moyenne des premières balles (« ${graph} »)`);

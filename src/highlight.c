@@ -152,9 +152,14 @@ static void band_num(u8 at, u16 v)
 static void band_init(void)
 {
     static const u8 rule[16] = { 0, 0, 0xFF, 0, 0, 0, 0, 0,   0, 0, 0xFF, 0xFF, 0, 0, 0, 0 };   /* trait blanc, ombre noire */
+    /* (3.27) barre du graphique des vitesses (tuile $FD, libre sur le court) :
+       blanche, ombre noire en dessous, comme le texte */
+    static const u8 bar[16] = { 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0,   0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0 };
     u8 i;
     vram_adr((u16)T_RULE << 4);
     for (i = 0; i < 16; ++i) vram_put(rule[i]);
+    vram_adr((u16)0xFD << 4);
+    for (i = 0; i < 16; ++i) vram_put(bar[i]);
     chr_copy(BANK_CHR, chr_data + (0x25 << 4), (u16)T_PCT << 4, 16);   /* « % » de la police */
     vram_adr(BAND_NT + 24 * 32); vram_fill(0, 32);
     vram_put(0); vram_fill(T_RULE, 30); vram_put(0);          /* rangée 25 : filet */

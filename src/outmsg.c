@@ -33,7 +33,7 @@ u16 __fastcall__ out_msg_f(u16 u)
 
 /* (3.27) bandeau du changement de côté, page 8 (après les 6 statistiques) :
    graphique de la vitesse moyenne des premières balles. Une ligne par
-   équipe : nom, barre (filet du bandeau, une case par 8 km/h au-delà de
+   équipe : nom, barre (tuile $FD, une case par 8 km/h au-delà de
    120, de 1 à 12), « 182 KM/H ». t : équipe (ligne). */
 extern char bb[28];
 extern u16 st_vsum[2];
@@ -53,7 +53,7 @@ u16 __fastcall__ band_graph_f(u16 t)
     v = (u16)(st_vsum[k] / st_first_tot[k] + 80);
     n = (u8)(v > 128 ? (v - 120) >> 3 : 1);
     if (n > 12) n = 12;
-    for (i = 0; i < n; ++i) bb[6 + i] = (char)0xFF;   /* (T_RULE : le filet du bandeau) */
+    for (i = 0; i < n; ++i) bb[6 + i] = (char)0xFD;   /* (barre : tuile $FD, highlight.c band_init) */
     bb[19] = (char)('0' + v / 100); bb[20] = (char)('0' + v / 10 % 10); bb[21] = (char)('0' + v % 10);
     bb[23] = 'K'; bb[24] = 'M'; bb[25] = '/'; bb[26] = 'H';
     return 0;
