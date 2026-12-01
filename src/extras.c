@@ -233,13 +233,12 @@ static u8 pose_ok(u8 k)
 static void swap_tick(void)
 {
     u8 want = (u8)(ms == MS_TOSS || ms == MS_RALLY || ms == MS_REPLAY ? 2 : 1), k;
-    /* un joueur montre encore une pose d'un jeu (revers 22-26 ; rebond de
-       balle avant le service, fête : 7, 15-18) : ce jeu reste chargé tant
+    /* un joueur montre encore une pose d'un jeu (revers, glissades ; rebond
+       de balle avant le service, fête) : ce jeu reste chargé tant
        que la pose dure, sinon elle serait dessinée sans ses tuiles */
     for (k = 0; k < npl; ++k) {
-        u8 q = (u8)(pose_now[k] & 63);
-        if ((u8)(q - 22) < 5) want = 2;
-        else if (q == 7 || (u8)(q - 15) < 4) want = 1;
+        u8 q = pose_set[pose_now[k] & 63];   /* (3.25 : d'après la table, avec les nouvelles poses : glissades, « Allez ! », main sur la tête) */
+        if (q == 1 || q == 2) want = q;
     }
     /* séquences animées (cer.c) : jeu F ; en fin de match, après la fête
        habituelle (jeu C) */
