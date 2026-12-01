@@ -431,8 +431,13 @@ void band_draw(void)
        cette trame ; 3 : bandeau affiché, une trame plus tard (sur une trame
        en retard, l'OAM envoyée au PPU est celle de la trame d'avant : elle
        doit déjà être sans les sprites du bas) */
+    /* (3.27) le délai que l'ordinateur attend (band_t, band_hold) avance à
+       chaque trame, texte en cours d'écriture compris, comme sur une trame
+       rattrapée sans dessin (main.c) : sinon, selon le nombre d'images
+       dessinées pendant l'écriture, il servait quelques trames plus tôt */
+    if (band_hold == 1 && band_t < BAND_WAIT + 10 && band_vis < 3) ++band_t;
     if (band_vis == 1) { if (band_rows) return; band_vis = 2; }
-    else if (band_vis == 2) { band_vis = 3; band_on(cer == CER_SEAT || cer == CER_CHOOSE || cer == CER_RECAP ? BAND_LINE : BAND_LINE + 40); }
+    else if (band_vis == 2) { band_vis = 3; band_on(cer == CER_SEAT || cer == CER_CHOOSE || cer == CER_RECAP ? BAND_LINE : (u8)(BAND_LINE + (BAND_WAIT + 10 - band_t) * 4)); }
     else if (cer != CER_SEAT && band_t < BAND_WAIT + 10) { ++band_t; band_on((u8)(BAND_LINE + (BAND_WAIT + 10 - band_t) * 4)); }   /* (montée) */
     /* hl_flags bit 2 : bandeau entièrement monté (les chaises du
        changement de côté n'apparaissent qu'alors, cer.c) */
