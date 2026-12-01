@@ -421,3 +421,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.26** : la glissade s'interrompt dès que le joueur repart (demi-tour, pas chassés). Une balle dehors pendant l'échange est annoncée comme à la télévision : « BALLE LONGUE » (derrière la ligne de fond ou de service) ou « BALLE LARGE » (à côté de la ligne de côté), avec la distance quand elle est sortie de moins d'un mètre (« DE 23 CM », « DE 4 MM »).
 
 **Version 3.27** : les glissades sont plus longues, selon la surface : environ deux fois plus sur terre battue, environ quatre fois plus sur glace ; un demi-tour reste aussi vif qu'avant ; pendant l'échange, l'ordinateur s'arrête toujours net pour bien se placer (il glisse en fin de point). Au changement de côté, une page de plus montre la vitesse moyenne des premières balles de chaque joueur, en barres (« 162 KM/H »).
+
+**Version 3.28** : en montant au filet ou en reculant, la glissade est un peu plus courte (environ 15 % de moins) ; sur le côté, elle ne change pas.

@@ -2959,14 +2959,14 @@ if (sec('Dérapages selon la surface')) {
 console.log('Dérapages selon la surface');
 {
   // le joueur court 12 trames vers la droite puis lâche la croix
-  const run = (surf) => {
+  const run = (surf, vert) => {
     const e = boot(); toMenu(e); setOpts(e, { FMT: 3, SURF: surf }); e.tap('START'); e.run(10); e.tap('A');
     runUntil(e, () => app(e) === AS.MATCH, 300); e.run(30);
     e.poke('ms', 2); e.poke('b_live', 0); e.poke('b_vis', 0);
-    const x = () => e.peekS16('plx', 0) / 64, xs = [x()];
+    const key = vert ? 'UP' : 'RIGHT', x = () => e.peekS16(vert ? 'ply' : 'plx', 0) / 64 * (vert ? -1 : 1), xs = [x()];
     let fx = 0;
-    e.down('RIGHT'); for (let i = 0; i < 12; i++) { e.run(1); xs.push(x()); }
-    e.up('RIGHT'); for (let i = 0; i < 40; i++) { e.run(1); xs.push(x()); if (e.peek('slide_t')) fx++; }   /* (3.27 : glissades plus longues) */
+    e.down(key); for (let i = 0; i < 12; i++) { e.run(1); xs.push(x()); }
+    e.up(key); for (let i = 0; i < 40; i++) { e.run(1); xs.push(x()); if (e.peek('slide_t')) fx++; }   /* (3.27 : glissades plus longues) */
     return { start: xs[2] - xs[0], glide: xs[52] - xs[12], fx };
   };
   const g = run(1), c = run(0), s = run(4), i = run(5);
@@ -2974,6 +2974,11 @@ console.log('Dérapages selon la surface');
   check(c.glide > 10 && c.glide < 18 && c.fx > 0 && Math.abs(c.start - g.start) < 0.1, `terre battue : glissade de ${c.glide.toFixed(1)} px à l'arrêt, poussière`);
   check(s.glide === 0 && s.start < g.start - 1 && s.fx > 0, `sable : départ lourd (${s.start.toFixed(1)} px en 2 trames contre ${g.start.toFixed(1)}), arrêt net, gerbe`);
   check(i.glide > 16 && i.glide < 26 && i.start < g.start - 1 && i.fx > 0, `glace : départ progressif, glissade de ${i.glide.toFixed(1)} px, éclats`);
+  // (3.28) montée au filet et descente : un peu moins de glissade
+  // (vers le filet, le joueur va moins vite : en 3.27, 12,8 px sur terre et
+  // 15,8 sur glace ; ici environ 15 % de moins)
+  const cv = run(0, 1), iv = run(5, 1);
+  check(cv.glide > 9.5 && cv.glide < 12 && iv.glide > 12 && iv.glide < 15, `montée au filet : glissade un peu plus courte (terre ${cv.glide.toFixed(1)} px contre ${c.glide.toFixed(1)}, glace ${iv.glide.toFixed(1)} contre ${i.glide.toFixed(1)})`);
 }
 }
 if (sec('Bandeau de pause et balle de match (2.75)')) {

@@ -899,3 +899,5 @@ Les résultats détaillés sont dans le [rapport](RAPPORT.md).
 **Version 3.26** : poses.s slidep : pl_moving -> pas de glissade, sl_ox = 0. outmsg.c (banque 2) out_msg_f : si hl_bok, hl_bd de genre 1 (dehors) et msg1 = « DEHORS », set_msg(« BALLE LONGUE » si bit 11 sinon « BALLE LARGE », « DE n CM / MM » si mm ou n <= 99) ; game.c point_over : far_call(2, out_msg_f) pour reason 1 en match.
 
 **Version 3.27** : slip.s @glide : D = 0 (arrêt) : V -= V/8, sinon V/4 ; @ice : D = 0 : V -= V/16 puis V -= V/32, sinon V += (D - V)/4 ; cpuwait (MS_RALLY et joueur CTRL_CPU) : arrêt d'avant (V/4 sur terre, (D - V)/4 sur glace). game.c st_vsum[2] (page zéro) += hl_spd à chaque première balle (après hl_serve), remis à zéro avec st_first_tot. highlight.c : band_pg 8 = band_graph_f (outmsg.c, banque 2) ; défilement 1-6 puis 8 puis 0, 30 trames par page ; band_init dessine la tuile $FD (barre blanche, ombre noire).
+
+**Version 3.28** : slip.s : axy (0 axe x, 1 axe y) posé avant chaque appel d'axis ; @glide (arrêt, axe y) : V -= V/8 puis V -= V/64 ; @ice (arrêt, axe y) : en plus V -= V/128 ; sous-programmes asre (E = E/2 arithmétique) et subve (V = V - E).

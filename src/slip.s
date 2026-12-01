@@ -45,6 +45,7 @@ _sl_oy: .res 4
 tmpacc: .res 1
 kind:   .res 1          ; 0 rien, 1 terre, 2 sable, 3 glace
 dbl:    .res 1          ; IA de double (trame de mouvement)
+axy:    .res 1          ; (3.28) axe traité : 0 x (latéral), 1 y (montée au filet, descente)
 pi:     .res 1          ; joueur
 pi2:    .res 1          ; joueur x 2
 evt:    .res 1
@@ -176,6 +177,8 @@ _slip_tick:
     sta V
     lda sv_x+1,y
     sta V+1
+    lda #0
+    sta axy
     jsr axis
     bcc :+
     jmp @tele
@@ -201,6 +204,8 @@ _slip_tick:
     sta V
     lda sv_y+1,y
     sta V+1
+    lda #1
+    sta axy
     jsr axis
     bcs @tele
     ldy pi2
@@ -375,26 +380,20 @@ axis:
     lda V
     ror a
     sta E
-    lda E+1
-    cmp #$80
-    ror E+1
-    ror E
+    jsr asre
     lda D
     ora D+1
     bne :+                  ; (demi-tour : V/4)
     jsr cpuwait
     bcs :+                  ; (ordinateur pendant l'échange : V/4, arrêt précis)
-    lda E+1
-    cmp #$80
-    ror E+1
-    ror E                   ; (arrêt : V/8)
-:   sec
-    lda V
-    sbc E
-    sta V
-    lda V+1
-    sbc E+1
-    sta V+1
+    jsr asre                ; (arrêt : V/8)
+    lda axy                 ; (3.28) montée au filet, descente : un peu moins
+    beq :+                  ; de glissade : V/8 puis encore V/64 (environ
+    jsr subve               ; 15 % de glissade en moins)
+    jsr asre
+    jsr asre
+    jsr asre
+:   jsr subve
     jsr small0              ; |V| < 16 : arrêt
     jmp @apply
 @take:
@@ -478,31 +477,19 @@ axis:
     ror a
     sta E
     ldx #3
-:   lda E+1
-    cmp #$80
-    ror E+1
-    ror E
+:   jsr asre
     dex
     bne :-
-    sec
-    lda V
-    sbc E
-    sta V
-    lda V+1
-    sbc E+1
-    sta V+1
-    lda E+1                 ; puis encore V/32 environ (E/2) : au total,
-    cmp #$80                ; environ 3/32 par trame
-    ror E+1
-    ror E
-    sec
-    lda V
-    sbc E
-    sta V
-    lda V+1
-    sbc E+1
-    sta V+1
-    jsr small0              ; presque arrêté : arrêt
+    jsr subve
+    jsr asre                ; puis encore V/32 environ (E/2) : au total,
+                            ; environ 3/32 par trame
+    jsr subve
+    lda axy                 ; (3.28) montée au filet, descente : encore V/128
+    beq :+                  ; (environ 15 % de glissade en moins)
+    jsr asre
+    jsr asre
+    jsr subve
+:   jsr small0              ; presque arrêté : arrêt
     jmp @apply
 @iacc:
     sec
@@ -515,10 +502,7 @@ axis:
     cmp #$80
     ror E+1
     ror E
-    lda E+1
-    cmp #$80
-    ror E+1
-    ror E
+    jsr asre
     clc
     lda V
     adc E
@@ -605,6 +589,22 @@ qchk:
     rts
 
 ; retenue à 1 si |V| >= 48
+; (3.28) E = E / 2 (arithmétique) ; V = V - E
+asre:
+    lda E+1
+    cmp #$80
+    ror E+1
+    ror E
+    rts
+subve:
+    sec
+    lda V
+    sbc E
+    sta V
+    lda V+1
+    sbc E+1
+    sta V+1
+    rts
 ; (3.27) ordinateur pendant l'échange : retenue mise. Il s'arrête alors
 ; comme avant 3.27 : une longue glissade l'emmenait trop loin de la balle
 ; (mesuré : 6,5 % des frappes à 18 px ou plus, même en ne la gardant que
