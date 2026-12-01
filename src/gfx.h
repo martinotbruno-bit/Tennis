@@ -85,6 +85,9 @@ void __fastcall__ spr_ball(u8 x, s16 sy, u8 shy, u8 zpx);   /* sprp.s */
 #define POSE_VRUN1  34   /* (3.21) course de victoire, poings levés (jeu F) */
 #define POSE_VRUN2  35
 #define POSE_SLIDE  36   /* (3.22) glissade (terre battue, glace ; jeu R) */
+#define POSE_PUMP   37   /* (3.25) « Allez ! » : poing tiré vers la hanche (jeu C) */
+#define POSE_HEAD   38   /* (3.25) dépit : main sur la tête (jeu C) */
+#define POSE_SLIDER 39   /* (3.25) glissade vers la droite, sans miroir (jeu R) */
 #define POSE_LOW(k) ((k) >= POSE_KNEEL && (k) < 32 && ((k) & 1))   /* poses dessinées 4 px plus bas (27 à 31, impaires) */
 #define POSE_LIFT   64   /* drapeau : personnage relevé d'1 px (rebond, foulée) ; 3.21 : bit 6 (pose sur 6 bits) */
 #define POSE_DOWN   128  /* drapeau : personnage abaissé d'1 px (genoux fléchis) ; 3.21 : bit 7 */

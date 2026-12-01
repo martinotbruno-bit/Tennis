@@ -38,7 +38,10 @@ P_REACH = 9
 P_SRVHIT = 10
 P_SMASHW = 32           ; (3.21) smash armé, jambes écartées
 P_SMASHHW = 33          ; (3.21) impact du smash, jambes écartées
-P_SLIDE = 36            ; (3.22) glissade (jambe gauche tendue ; miroir : vers la droite)
+P_SLIDE = 36            ; (3.22) glissade vers la gauche (jambe gauche tendue)
+P_PUMP = 37             ; (3.25) « Allez ! » : poing tiré vers la hanche
+P_HEAD = 38             ; (3.25) dépit : main sur la tête
+P_SLIDER = 39           ; (3.25) glissade vers la droite (raquette toujours à droite)
 P_PREP = 11
 P_IMPACT = 12
 P_VOLLEY = 13
@@ -741,13 +744,13 @@ slidep:
     ABS8
     cmp tmp2
     bcc @r
+    lda #0                  ; (3.25) plus de miroir : la raquette restait
+    sta _flip_cache,x       ; dans la main gauche le temps de la glissade
     lda tmp1
-    asl a                   ; retenue = vers la gauche
-    lda #0
-    rol a
-    eor #1                  ; vers la droite : miroir
-    sta _flip_cache,x
-    lda #P_SLIDE | DOWN     ; (3.22 : corps abaissé d'1 px, genoux fléchis)
+    bmi :+
+    lda #P_SLIDER | DOWN    ; vers la droite : jambe droite tendue
+    rts
+:   lda #P_SLIDE | DOWN     ; vers la gauche (3.22 : corps abaissé d'1 px, genoux fléchis)
     rts
 @r: lda fbv
     rts
@@ -1155,7 +1158,12 @@ choose:
     lda #P_ANGRY
     rts
 @sad2:
-    lda #P_SAD
+    lda _cfg+CFG_CHR,x      ; (3.25) un personnage sur deux : main sur la tête
+    and #1
+    beq :+
+    lda #P_HEAD
+    rts
+:   lda #P_SAD
     rts
 
 @notdead:
@@ -1327,12 +1335,19 @@ celebrate:
     ora #P_FIST
     rts
 @c0:
+    ; (3.25) « Allez ! » : poing levé puis tiré vers la hanche, genoux
+    ; fléchis, deux fois, puis la joie
     lda tmp1
-    and #16
+    and #32
+    beq :+
+    lda #P_JOY
+    rts
+:   lda tmp1
+    and #8
     beq :+
     lda #P_FIST
     rts
-:   lda #P_JOY
+:   lda #P_PUMP | DOWN
     rts
 @c1:
     lda tmp1

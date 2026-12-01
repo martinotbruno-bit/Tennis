@@ -41,7 +41,7 @@ POSE_RUN1 = 1
 POSE_RUN2 = 2
 POSE_LIFT = 64          ; drapeau : personnage relevé d'1 px (3.21 : pose sur 6 bits)
 POSE_DOWN = 128         ; drapeau : personnage abaissé d'1 px
-NPOSE     = 37
+NPOSE     = 40
 MARGAUX   = 16
 NCHARS    = 17
 
@@ -81,7 +81,7 @@ runfr:  .byte $FF, 0, 3, $FE, $FE, $FF, $FF, $FF, $FE, $FF, $FF
         .byte $FE, $FE, $FE, $FE, $FF          ; 22-26 : revers
         .byte $FF, $FF, $FF, $FF, $FF          ; 27-31 (la 31, assis, est dessinée à part : POSE_SIT)
         .byte $FF, $FF, $FF, $FF               ; 32-35 (3.21) : smash jambes écartées, course de victoire
-        .byte $FF                              ; 36 (3.22) : glissade
+        .byte $FF, $FF, $FF, $FF               ; 36 (3.22) glissade ; 37, 38 (3.25) « Allez ! », main sur la tête ; 39 glissade vers la droite
 POSE_SIT  = 31
 PROF_SIT  = 12                                 ; image 4 de prof_map : assis de profil
 
@@ -112,6 +112,11 @@ PROF_SIT  = 12                                 ; image 4 de prof_map : assis de 
     lda _row_l,x
     sta pt2
 .endmacro
+; (3.25) profil (course, assis) : prof_map, en sous-programme (deux appels,
+; cas plus rares : place de la banque fixe)
+rows_prof:
+    ROWS3 _prof_map
+    rts
 ; u8 __fastcall__ row_tile(u16 a) : tuile de la rangée a & 255, côté a >> 8
 ; (0 gauche, 1 droite) ; pour le podium (banque 8)
 .export _row_tile
@@ -291,7 +296,7 @@ spr_person_common:
     beq :+
     lda #PROF_SIT + 15
 :   tay
-    ROWS3 _prof_map
+    jsr rows_prof
     jmp @store
 @nsit:
     ; joueur vu de dos dans un geste où un bras passe devant le buste : buste
@@ -517,7 +522,7 @@ spr_person_common:
     adc #15
 @pa:
     tay
-    ROWS3 _prof_map
+    jsr rows_prof
     ldx pc
     ldy #0
     lda _run_dir,x

@@ -148,18 +148,28 @@ out = ['; Fichier généré par tools/gen_voice.py — ne pas modifier.',
        '; Échantillons DPCM (voix de l\'arbitre, « pok »), banque fixe.',
        '.export _dpcm_addr, _dpcm_len, _dpcm_rate', '',
        '.segment "DPCM"']
+# (3.25) les tables ($4012 = (adresse - $C000) / 64, $4013 = (longueur - 1) /
+# 16, $4010 = fréquence) vont dans le plus grand trou laissé par
+# l'alignement des échantillons (sinon en RODATA, avant les échantillons :
+# 24 octets de la banque fixe, pleine)
+tables = ['; $4012 = (adresse - $C000) / 64, $4013 = (longueur - 1) / 16, $4010 = fréquence',
+          '_dpcm_addr: .byte ' + ', '.join('<((dpcm_%s - $C000) >> 6)' % n for n, _, _ in samples),
+          '_dpcm_len:  .byte ' + ', '.join('%d' % ((len(d) - 1) // 16) for _, d, _ in samples),
+          '_dpcm_rate: .byte ' + ', '.join('%d' % r for _, _, r in samples)]
+TBL = 3 * len(samples)
+gaps = [(-len(d)) % 64 for _, d, _ in samples[:-1]]
+best = max(range(len(gaps)), key=lambda i: gaps[i]) if gaps and max(gaps) >= TBL else -1
 total = 0
-for name, data, rate in samples:
+for k, (name, data, rate) in enumerate(samples):
     out.append('.align 64')
     out.append('dpcm_%s:' % name)
     for i in range(0, len(data), 16):
         out.append('    .byte ' + ','.join('$%02X' % v for v in data[i:i + 16]))
+    if k == best:
+        out += tables
     total += len(data) + (-len(data)) % 64
-out += ['', '.segment "RODATA"',
-        '; $4012 = (adresse - $C000) / 64, $4013 = (longueur - 1) / 16, $4010 = fréquence',
-        '_dpcm_addr: .byte ' + ', '.join('<((dpcm_%s - $C000) >> 6)' % n for n, _, _ in samples),
-        '_dpcm_len:  .byte ' + ', '.join('%d' % ((len(d) - 1) // 16) for _, d, _ in samples),
-        '_dpcm_rate: .byte ' + ', '.join('%d' % r for _, _, r in samples)]
+if best < 0:
+    out += ['', '.segment "RODATA"'] + tables
 open(os.path.join(ROOT, 'src', 'dpcm.s'), 'w').write('\n'.join(out) + '\n')
 for name, data, rate in samples:
     print('%-6s %4d octets, %.2f s' % (name, len(data), len(data) * 8 / RATES[rate]))

@@ -2354,7 +2354,7 @@ console.log('Animation des joueurs');
   const in1 = (t) => (t >= 0x10 && t < 0x10 + nb / 16) || (t >= sb && t < sb + nz);
   // (3.22) person_map / prof_map donnent des rangées ; row_l / row_r, leurs tuiles (une par une)
   const inPool = (r) => in1(e.peek('row_l', r)) && in1(e.peek('row_r', r));
-  const NP = 37;
+  const NP = 40;   /* (3.25 : « Allez ! », main sur la tête, glissade vers la droite) */
   for (const mp of ['person_map_m', 'person_map_f']) for (let i = 0; i < 2 * NP * 3; i++) { if (!inPool(e.peek(mp, i))) okm = false; }
   for (let i = 0; i < 30; i++) { if (!inPool(e.peek('prof_map', i))) okm = false; }
   check(okm && nb % 16 === 0, `poses dans la réserve de tuiles des joueurs (${nb / 16} tuiles permanentes et ${nz} partagées pour ${NP} poses x 4 vues + 5 images de profil, rangées vers tuiles)`);
@@ -4194,7 +4194,7 @@ console.log('Version 3.22 : glissade sur terre battue');
   // sur gazon, jamais
   for (const surf of [0, 1]) {
     const e = boot(); startWith(e, { FMT: 3, SURF: surf, REPLAY: 0 }); allCpu(e);
-    const row = e.peek('person_row', 1), slideLeg = e.peek('row_l', e.peek('person_map_m', row + 36 * 3 + 2)), slideLegR = e.peek('row_r', e.peek('person_map_m', row + 36 * 3 + 2));
+    const row = e.peek('person_row', 1), leg = (q, side) => e.peek(side ? 'row_r' : 'row_l', e.peek('person_map_m', row + q * 3 + 2));
     const oamHas = (t) => { for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF && e.nes.cpu.mem[0x201 + i * 4] === t) return true; return false; };
     let sl = 0, dirOk = 0, shown = 0, shot = 0;
     const px = (p) => e.peek16('plx', 2 * p) >> 6;
@@ -4202,15 +4202,18 @@ console.log('Version 3.22 : glissade sur terre battue');
       e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
       e.run(1);
       for (let p = 0; p < 2; p++) {
-        if ((e.peek('pose_now', p) & 63) !== 36) continue;
+        const q = e.peek('pose_now', p) & 63;
+        if (q !== 36 && q !== 39) continue;
         sl++;
+        /* (3.25) vers la droite : pose 39 (jambe droite tendue), vers la
+           gauche : 36 ; jamais de miroir (la raquette reste à droite) */
         const dx = px(p) - e.peek('sl_ox', p);
-        if ((dx > 0) === (e.peek('flip_cache', p) === 1)) dirOk++;
-        if (oamHas(slideLeg) || oamHas(slideLegR)) shown++;
+        if ((dx > 0) === (q === 39) && e.peek('flip_cache', p) === 0) dirOk++;
+        if (oamHas(leg(q, 0)) || oamHas(leg(q, 1))) shown++;
         if (process.env.SHOT && surf === 0 && shot < 3 && sl % 5 === 3) { e.setRender(true); e.run(1); e.screenshot(`${process.env.SHOT}_glissade${shot++}.png`); e.setRender(false); }
       }
     }
-    if (surf === 0) check(sl > 20 && dirOk === sl && shown >= sl * 0.8, `terre battue : glissade ${sl} images, ${dirOk} dans le sens du mouvement, tuile à l'écran ${shown} fois`);
+    if (surf === 0) check(sl > 20 && dirOk === sl && shown >= sl * 0.8, `terre battue : glissade ${sl} images, ${dirOk} dans le sens du mouvement sans miroir (3.25), tuile à l'écran ${shown} fois`);
     else check(sl === 0, `gazon : pas de glissade (${sl} images)`);
   }
 }

@@ -164,15 +164,13 @@ dpcm_adv:
     .byte $53,$DA,$B0,$74,$73,$AA,$49,$7E,$40,$6A,$AD,$AA,$AA,$AA,$AA,$AA
     .byte $AA,$02,$00,$00,$00,$54,$55,$55,$55,$55,$55,$55,$55,$55,$55,$55
     .byte $55
+; $4012 = (adresse - $C000) / 64, $4013 = (longueur - 1) / 16, $4010 = fréquence
+_dpcm_addr: .byte <((dpcm_out - $C000) >> 6), <((dpcm_fault - $C000) >> 6), <((dpcm_let - $C000) >> 6), <((dpcm_tac - $C000) >> 6), <((dpcm_deuce - $C000) >> 6), <((dpcm_game - $C000) >> 6), <((dpcm_adv - $C000) >> 6), <((dpcm_ploc - $C000) >> 6)
+_dpcm_len:  .byte 19, 22, 19, 7, 18, 19, 36, 3
+_dpcm_rate: .byte 6, 6, 6, 12, 6, 6, 5, 11
 .align 64
 dpcm_ploc:
     .byte $FD,$FF,$FF,$FF,$FF,$FF,$03,$00,$FF,$07,$00,$00,$FE,$FF,$0F,$00
     .byte $FF,$1F,$00,$00,$FC,$FF,$0F,$00,$FF,$7F,$00,$00,$F0,$FF,$09,$80
     .byte $FF,$FF,$01,$00,$E0,$FF,$00,$80,$FF,$FF,$0F,$80,$01,$00,$00,$40
     .byte $55
-
-.segment "RODATA"
-; $4012 = (adresse - $C000) / 64, $4013 = (longueur - 1) / 16, $4010 = fréquence
-_dpcm_addr: .byte <((dpcm_out - $C000) >> 6), <((dpcm_fault - $C000) >> 6), <((dpcm_let - $C000) >> 6), <((dpcm_tac - $C000) >> 6), <((dpcm_deuce - $C000) >> 6), <((dpcm_game - $C000) >> 6), <((dpcm_adv - $C000) >> 6), <((dpcm_ploc - $C000) >> 6)
-_dpcm_len:  .byte 19, 22, 19, 7, 18, 19, 36, 3
-_dpcm_rate: .byte 6, 6, 6, 12, 6, 6, 5, 11
