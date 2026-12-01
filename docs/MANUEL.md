@@ -418,4 +418,4 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 
 **Version 3.25** : la glissade vers la droite a son propre dessin : la raquette reste dans la main droite (avant, l'image était retournée et le joueur passait la raquette dans l'autre main). Entre les points, certains gagnants font « Allez ! », poing tiré vers la hanche, et certains perdants se prennent la tête dans la main.
 
-**Version 3.26** : une balle dehors pendant l'échange est annoncée comme à la télévision : « BALLE LONGUE » (derrière la ligne de fond ou de service) ou « BALLE LARGE » (à côté de la ligne de côté), avec la distance quand elle est sortie de moins d'un mètre (« DE 23 CM », « DE 4 MM »).
+**Version 3.26** : la glissade s'interrompt dès que le joueur repart (demi-tour, pas chassés). Une balle dehors pendant l'échange est annoncée comme à la télévision : « BALLE LONGUE » (derrière la ligne de fond ou de service) ou « BALLE LARGE » (à côté de la ligne de côté), avec la distance quand elle est sortie de moins d'un mètre (« DE 23 CM », « DE 4 MM »).
