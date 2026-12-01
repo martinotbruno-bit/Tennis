@@ -425,3 +425,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.28** : en montant au filet ou en reculant, la glissade est un peu plus courte (environ 20 % de moins) ; sur le côté, elle ne change pas. Quand l'ordinateur sert, il prend un temps variable avant de lancer la balle (0,5 à 1,5 s). Le bandeau du score, en montant, recouvre le joueur du bas progressivement (avant, son corps disparaissait un peu trop tôt).
 
 **Version 3.29** : côté revers, la raquette reste dans la main droite. Le revers coupé (armé, impact, fin du geste), l'amortie et la volée de revers se jouent à une main, le bras droit croisé devant le corps ; la balle lointaine à gauche se rattrape en fente vers la gauche. Le smash, le service et le relevé après un plongeon ne sont plus jamais retournés. Seul le revers à deux mains reste dessiné en miroir : les deux mains tiennent le manche, le geste est juste dans les deux sens.
+
+**Version 3.30** : un match repris après extinction garde la vitesse moyenne des premières balles (graphique du bandeau) ; double un peu plus fluide.

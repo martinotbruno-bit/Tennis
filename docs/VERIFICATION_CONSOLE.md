@@ -250,6 +250,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.12 | Version 3.27 | Terre battue : glissade d'environ 2 m à l'arrêt, glace : plus longue ; demi-tour toujours vif ; changement de côté : page des barres de vitesse des premières balles (« KM/H ») | ☐ |
 | 11.13 | Version 3.28 | Terre battue : glissade en montant au filet un peu plus courte que sur le côté ; ordinateur au service : délai variable ; bandeau du score qui monte : le joueur du bas est recouvert peu à peu, sans disparaître avant | ☐ |
 | 11.14 | Version 3.29 | Échange avec des balles à gauche : coupé (B), amortie, volée de revers et balle lointaine joués de la main droite (raquette à gauche du corps, bras croisé) ; smash et service jamais retournés ; revers à deux mains inchangé | |
+| 11.15 | Version 3.30 | Match interrompu (éteindre après quelques jeux), puis reprise : le graphique des vitesses de service du bandeau garde les moyennes | |
 
 ## 11. Ce qu'il faut renvoyer
 

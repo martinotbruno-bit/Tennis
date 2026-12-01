@@ -953,7 +953,7 @@ static void ai_update(u8 p)
         }
         /* plongeon : la balle passera trop loin pour l'atteindre en courant,
            mais assez près pour la toucher en plongeant (dive_try) */
-        if (bz < 36 * FP && iabs(PX(bx) - PX(plx[p])) > 16) {
+        if (bz < 36 * FP && (!ai_x2 || !((u8)((ai_tick >> 1) ^ (p >> 1)) & 1)) && iabs(PX(bx) - PX(plx[p])) > 16) {   /* (3.30 : en double, une décision sur deux, en alternance avec l'équipier, comme la destination : les deux recherches ne tombent plus la même trame) */
             sh_p = p; sh_pad = 0xFF;
             bank_call(BANK_SWAP, dive_try);
             if (sh_short) return;

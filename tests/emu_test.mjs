@@ -584,7 +584,7 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   const e = boot(); startWith(e, { FMT: 1, REPLAY: 0 }); allCpu(e);
   runUntil(e, () => e.peek('sc_games', 0) + e.peek('sc_games', 1) >= 3 && e.peek('ms') === 0, 60 * 60 * 10, () => e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0));
   e.run(30);
-  const snap = (x) => ['sc_points', 'sc_games', 'sc_sets', 'st_points'].map(n => x.peek(n, 0) + '-' + x.peek(n, 1)).join(' ') + ' ' + x.peek('sc_server') + x.peek('sc_swap');
+  const snap = (x) => ['sc_points', 'sc_games', 'sc_sets', 'st_points'].map(n => x.peek(n, 0) + '-' + x.peek(n, 1)).join(' ') + ' ' + x.peek('sc_server') + x.peek('sc_swap') + ' v' + x.peek16('st_vsum', 0) + '-' + x.peek16('st_vsum', 2);   /* (3.30 : et la somme des vitesses des premières balles) */
   const before = snap(e), sram = e.nes.cpu.mem.slice(0x6000, 0x8000);
   const f = new Emu(rom); for (let i = 0; i < 0x2000; i++) f.nes.cpu.mem[0x6000 + i] = sram[i];
   f.run(40); f.tap('START', 1, 1, 0); f.run(4); f.tap('START', 1, 1, 0); f.run(40);
