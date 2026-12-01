@@ -422,4 +422,4 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 
 **Version 3.27** : les glissades sont plus longues, selon la surface : environ deux fois plus sur terre battue, environ quatre fois plus sur glace ; un demi-tour reste aussi vif qu'avant ; pendant l'échange, l'ordinateur s'arrête toujours net pour bien se placer (il glisse en fin de point). Au changement de côté, une page de plus montre la vitesse moyenne des premières balles de chaque joueur, en barres (« 162 KM/H »).
 
-**Version 3.28** : en montant au filet ou en reculant, la glissade est un peu plus courte (environ 20 % de moins) ; sur le côté, elle ne change pas.
+**Version 3.28** : en montant au filet ou en reculant, la glissade est un peu plus courte (environ 20 % de moins) ; sur le côté, elle ne change pas. Quand l'ordinateur sert, il prend un temps variable avant de lancer la balle (0,5 à 1,5 s). Le bandeau du score, en montant, recouvre le joueur du bas progressivement (avant, son corps disparaissait un peu trop tôt).

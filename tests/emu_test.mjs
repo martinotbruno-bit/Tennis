@@ -497,7 +497,7 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
       if (/^[A-Z][A-Z ]{3}$/.test(row)) okText++;
       /* (3.08 : pendant la montée, seuls les sprites sous le bord du bandeau
          sont cachés : celui de la trame d'avant, 199 + 4 x reste - 7) */
-      const cut = (e.peek('hl_flags') & 4) || e.peek('band_t') >= 58 ? 192 : Math.min(192 + (59 - e.peek('band_t')) * 4, 232);
+      const cut = (e.peek('hl_flags') & 4) || e.peek('band_t') >= 58 ? 192 : Math.min(200 + (59 - e.peek('band_t')) * 4, 232);   /* (3.28 : coupe au bord du bandeau tel qu'il est à l'écran) */
       let low = 0; for (let i = 0; i < 64; i++) { const y = e.nes.ppu.spriteMem[i * 4]; if (y >= cut && y < 240) low++; }   /* (OAM envoyée au PPU)*/
       if (!low) okSpr++; else if (process.env.DBG) { const l = []; for (let i = 0; i < 64; i++) { const y = e.nes.ppu.spriteMem[i * 4]; if (y >= 192 && y < 240) l.push(y + ':' + e.nes.ppu.spriteMem[i * 4 + 1].toString(16)); } console.log('spr', f, e.peek('cer'), e.peek('ms'), e.peek('ms_timer'), 'band_t', e.peek('band_t'), 'vis', e.peek('band_vis'), 'fl', e.peek('hl_flags'), 'cut', cut, l.join(' ')); }
       if (e.peek('ms') === 0 && e.peek('ms_timer') === 0 && e.peek('cer') === 0) badServe++;

@@ -321,7 +321,7 @@ static void band_cut(void)
        du bas disparaissait avant que le bandeau monte le recouvrir */
     bc_v = 192;
     if (band_vis == 2) bc_v = 232;
-    else if (cer != CER_SEAT && band_t < BAND_WAIT + 10) bc_v = (u8)(188 + (BAND_WAIT + 10 - band_t) * 4);
+    else if (cer != CER_SEAT && band_t < BAND_WAIT + 10) bc_v = (u8)(200 + (BAND_WAIT + 10 - band_t) * 4);   /* (3.28 : une rangée de sprites n'est cachée que surtout recouverte par le bandeau, mesuré à l'écran ; avant, 12 lignes plus tôt : le corps du joueur du bas disparaissait avant d'être couvert) */
     /* sprites : rien ne descend dans le bandeau */
     /* (en assembleur : la boucle en C coûtait une trame en retard sur
        quatre en double en perspective) */
