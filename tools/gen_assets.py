@@ -2331,7 +2331,7 @@ src.append(c_array('crowd_norm', b''.join(encode_tile(t) for t in CROWD)))
 # jeu de tuiles par phase : poses de chaque jeu, pose de secours tant que le
 # jeu n'est pas chargé, place et taille de la zone partagée
 POSE_FALLBACK = {7: 0, 15: 0, 16: 6, 17: 0, 18: 0, 22: 8, 23: 12, 24: 4, 25: 8, 26: 12,
-                 28: 9, 29: 27, 30: 21, 31: 27, 34: 1, 35: 2, 36: 0, 37: 16, 38: 7, 39: 0}
+                 28: 9, 29: 27, 30: 21, 31: 27, 34: 1, 35: 2, 36: 0, 37: 6, 38: 0, 39: 0}   # (3.25 : secours toujours permanents)
 src.append(c_array('pose_set', bytes([1 if k in SET_C else 2 if k in SET_R else 3 if k in SET_F else 0 for k in range(NPOSE)])))
 src.append(c_array('pose_fb', bytes([POSE_FALLBACK.get(k, k) for k in range(NPOSE)])))
 src.append('const unsigned char swap_base = 0x%02X, swap_ntile[3] = { %d, %d, %d };\nconst unsigned char ice_tile = 0x%02X, prop_tile = 0x%02X;\n' % (
