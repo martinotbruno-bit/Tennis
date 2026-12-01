@@ -1291,7 +1291,7 @@ dt_ret3: rts
 ; le produit tronqué à 16 bits comme en C (banque fixe ; l'ancienne version
 ; C de gamefix.c appelait la multiplication 16 x 16 générique : ~500 cycles)
 .export _mulfrac
-.segment "CODE"
+.segment "BANK0"             ; (3.32 : appelée seulement par game.c, banque 0 : place en banque fixe)
 _mulfrac:
         tax                     ; X = k
         ldy #0
@@ -1309,7 +1309,28 @@ _mulfrac:
         ror a
         ror m16
         sta m16+1
+        ; (3.32) k > 128 (frottement, restitution : presque toujours) :
+        ; a * k = (a << 8) - a * (256 - k) sur 16 bits, même résultat au bit
+        ; près, en 2 à 4 étapes au lieu de 8
+        cpx #129
+        bcc @mdir
+        lda m16
+        pha                     ; a (octet bas)
+        txa
+        eor #$FF
+        tax
+        inx                     ; X = 256 - k
         jsr mul16x8
+        sec
+        lda #0
+        sbc p16
+        sta p16
+        pla
+        sbc p16+1
+        sta p16+1
+        jmp @mdone
+@mdir:  jsr mul16x8
+@mdone:
         lda sp                  ; v dépilé
         clc
         adc #2
@@ -1360,9 +1381,43 @@ _bounce_fix:
         lda #0
         sbc _bvz+1
         sta DIV+1
-        jsr udiv16
-        lda q16+1
-        bne @t64
+        ; (3.32) t est plafonné à 64 : seuls les 7 derniers bits du quotient
+        ; comptent. R = NUM >> 7 (9 bits) : si R >= DIV, le quotient vaut 128
+        ; ou plus (t = 64) ; sinon, 7 étapes de division au lieu de 16
+        ; (udiv16 : environ 760 cycles par rebond ; ici environ 300)
+        lda NUM                 ; B = bits 6..0 de NUM, en haut
+        asl a
+        sta tmp3
+        lda NUM+1
+        rol a                   ; R_lo = (NUM_hi << 1) | (NUM_lo >> 7)
+        sta p16
+        lda #0
+        rol a                   ; R_hi = NUM_hi >> 7
+        sta p16+1
+        lda p16
+        cmp DIV
+        lda p16+1
+        sbc DIV+1
+        bcs @t64                ; quotient >= 128
+        lda #0
+        sta q16
+        ldx #7
+@dv:    asl tmp3
+        rol p16
+        rol p16+1
+        asl q16
+        sec
+        lda p16
+        sbc DIV
+        tay
+        lda p16+1
+        sbc DIV+1
+        bcc :+
+        sta p16+1
+        sty p16
+        inc q16
+:       dex
+        bne @dv
         lda q16
         cmp #65
         bcc :+

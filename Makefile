@@ -40,7 +40,7 @@ BANK28 = assets_tz28 assets_nz28
 BANK29 = pick assets_port play2 palbank
 BANK30 = extra2
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o
 
 all: $(ROM)
 
@@ -112,6 +112,8 @@ $(BUILD)/crt0.o: src/crt0.s assets/tiles.chr | $(BUILD)
 $(BUILD)/sprp.o: src/sprp.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/sprp.s
 
+$(BUILD)/aifast.o: src/aifast.s | $(BUILD)
+	$(CA65) -t nes -g -o $@ src/aifast.s
 $(BUILD)/poses.o: src/poses.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/poses.s
 $(BUILD)/slip.o: src/slip.s | $(BUILD)

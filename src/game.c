@@ -80,7 +80,7 @@ extern u8 band_hold;
 void match_fx(void);
 void cer_watch(void);   /* cer.c, banque 13 */
 u8 hit_margin;          /* (lu et réglé aussi par shot_select : angle du croisé court) */
-static s16 pcache_x[4], pcache_y[4];   /* prédictions IA en cache */
+s16 pcache_x[4], pcache_y[4];   /* prédictions IA en cache (3.32 : lues par predict_a, aifast.s) */
 s8 ai_err[4];                          /* erreur d'anticipation tirée à chaque frappe */
 static s16 ai_gx[4], ai_gy[4];         /* destination courante de l'IA (FP) */
 static u8 ai_x2;                       /* 1 : pas de déplacement doublé */
@@ -134,7 +134,7 @@ static const u8 ai_react[4]  = { 22, 16, 6, 2 };
 static const u8 ai_spread[4] = { 34, 26, 16, 9 };
 static const u8 ai_margin[4] = { 28, 22, 11, 8 };
 static const u8 ai_power[4]  = { 0, 4, 14, 20 };
-static const u8 ai_guess[4]  = { 18, 12, 5, 1 };    /* imprécision d'anticipation (px) */
+/* (3.32) ai_guess : imprécision d'anticipation, dans aifast.s (ai_guess_t) */
 static const u8 ai_fault[4]  = { 3, 7, 15, 31 };   /* faute directe : 1 frappe sur 4 / 8 / 16 / 32 */
 #define HUMAN_SPEED 140
 
@@ -352,7 +352,7 @@ static void ball_bounce(void)
                 ++bounces;
                 return;
             }
-        } else if (x < l || x > r || y < IN_TOP || y > IN_BOT) {
+        } else if (!hl_bin) {   /* (3.32 : ici, camp du receveur et pas un service : hl_bin = balle dedans, déjà calculé ; les comparaisons 16 bits coûtaient cher à chaque rebond) */
             set_msg("DEHORS", "", 50);
             if (cfg.mode == GM_TRAIN && hitter == 0) {
                 tr_ev = TEV_LAND_OUT; bank_call(BANK_TRAIN, train_event);
@@ -454,25 +454,7 @@ u16 __fastcall__ ai_choose_f(u16 a);  /* (3.02, play2.c) */
    d'écart). Ni pendant un plongeon ni en l'air. (3.11 : dans le moteur, sans
    changement de banque : appelé à chaque trame, il coûtait cher en double ;
    x2 : IA de double, une trame sur deux, pas de 4 px.) */
-#pragma static-locals(push, off)        /* (RAM interne pleine : locales sur la pile) */
-static void step_to(u8 p, u8 x2)
-{
-    s16 dx, dy;
-    if (!b_vis || dive_t[p] || pl_jump[p]) return;
-    dy = by - ply[p];
-    if (dy < -40 * FP || dy >= 31 * FP) return;
-    if ((dy < 0 && bvy < 0) || (dy > 0 && bvy > 0)) return;           /* elle s'éloigne */
-    dx = bx - plx[p];
-    if (dx < 0) {
-        if (dx > -17 * FP || dx <= -27 * FP) return;
-        plx[p] -= x2 ? 256 : 128;
-    } else {
-        if (dx < 17 * FP || dx >= 27 * FP) return;
-        plx[p] += x2 ? 256 : 128;
-    }
-    pl_moving[p] = 1;
-}
-#pragma static-locals(pop)
+void __fastcall__ step_to_a(u8 a);   /* (3.32) pas vers la balle : aifast.s (banque 0), a = p | (x2 << 7) */
 u16 __fastcall__ venue_pal_f(u16 cond); void decor_tick(void);   /* extra2.c */             /* banque 13 (shots.c) */
 
 /* pad : directions maintenues ; btn : PAD_A ou PAD_B ; power 0..32 */
@@ -810,64 +792,19 @@ static void human_update(u8 p, u8 pad, u8 pressed)
 /* ====================================================================== */
 /* Point de frappe prévu pour le joueur p (pixels). Recalculé une trame
  * sur quatre par joueur (calcul en 32 bits coûteux sur 6502). */
-static s16 pred_x, pred_y;
-static void predict(u8 p)
-{
-    if (((u8)(ai_tick + p) & 3) != 0 && ai_delay[p] == 0 && pcache_y[p] != 0x7FFF) {
-        pred_x = pcache_x[p]; pred_y = pcache_y[p];
-        return;
-    }
-    /* erreur tirée une fois par frappe adverse */
-    if (pcache_y[p] == 0x7FFF) ai_err[p] = rnd_spread(ai_guess[cfg.level[p]]);
-    if (bounces == 0) {
-        /* x 12 = x 8 + x 4 : décalages au lieu de multiplications */
-        pred_x = land_x + PX((bvx << 3) + (bvx << 2));
-        pred_y = land_y + PX((bvy << 3) + (bvy << 2));
-        /* joueur au filet : interception de volée ; sur un lob,
-           il fait demi-tour vers le point de chute, pour le jouer
-           après le rebond (Expert, une fois sur deux : il se fait aussi
-           surprendre ; Facile et Normal restent au filet) */
-        if (iabs(PX(ply[p]) - NET_Y) < 46 && !b_serve && !(last_shot == SH_LOB && cfg.level[p] >= 2 && (ai_err[p] & 1))) {
-            pred_y = PX(ply[p]);
-            if ((bvy >> 2) != 0) pred_x = PX(bx) + ((pred_y - PX(by)) * (bvx >> 2)) / (bvy >> 2);
-        }
-        /* CPU expert contre un lob pas trop profond : il recule et se place
-           ~11 trames avant le point de chute, là où la balle passe vers 50 px
-           de haut, pour la smasher en sautant */
-        if (last_shot == SH_LOB && cfg.level[p] >= 2 && (ai_err[p] & 3) && iabs(land_y - NET_Y) < 76) {
-            pred_x = land_x - PX(bvx * 11);
-            pred_y = land_y - PX(bvy * 11);
-        }
-    } else {
-        pred_x = PX(bx + (bvx << 2) + (bvx << 1));
-        pred_y = PX(by + (bvy << 2) + (bvy << 1));
-    }
-    /* l'IA n'anticipe pas parfaitement : une erreur tirée à chaque frappe
-       adverse peut lui faire rater une balle bien croisée */
-    pred_x += ai_err[p];
-    pcache_x[p] = pred_x; pcache_y[p] = pred_y;
-}
+s16 pred_x, pred_y;   /* (3.32 : lus par resp_a, aifast.s) */
+void __fastcall__ predict_a(u8 p);   /* (3.32) aifast.s : même calcul que l'ancienne version C */
+#define predict(p) predict_a(p)
 
 /* En double, un seul partenaire joue la balle : celui dont la moitié
  * (gauche/droite) contient le point de frappe, ou le plus proche si les
  * deux sont du même côté. Évite que les deux partenaires se gênent. */
+u8 __fastcall__ resp_a(u8 p);   /* (3.32) aifast.s : équipier humain, puis le plus proche du point de frappe */
 static u8 responsible(u8 p)
 {
-    u8 m = (u8)(p ^ 2);
-    s16 dp, dm;
     if (npl != 4) return 1;
     if (ms == MS_RALLY && b_serve) return (u8)(p == receiver_p());
-    /* équipier humain : l'ordinateur ne lui laisse plus les balles
-       dont il est à peine plus près (le joueur, lui, ne bouge pas forcément) :
-       il prend toutes celles de sa moitié du court (marge de 8 px au centre),
-       et les autres s'il en est le plus près */
-    if (cfg.ctrl[m] != CTRL_CPU) {
-        if (PX(plx[p]) < PX(plx[m]) ? pred_x < CENTER_X + 8 : pred_x > CENTER_X - 8) return 1;
-    }
-    dp = iabs(PX(plx[p]) - pred_x) + iabs(PX(ply[p]) - pred_y);
-    dm = iabs(PX(plx[m]) - pred_x) + iabs(PX(ply[m]) - pred_y);
-    if (dp == dm) return (u8)(p < m);
-    return (u8)(dp < dm);
+    return resp_a(p);
 }
 
 #pragma bss-name(push, "WBSS")
@@ -1288,7 +1225,7 @@ u8 match_tick(void)
             u8 tp = (u8)(p & 1);
             if (hitter != tp && bounces < 2) {
                 u8 bh = (u8)(by < NET_Y * FP), sd = (u8)(tp ^ sc_swap);
-                if (bh == sd && (npl != 4 || ctrl != CTRL_CPU || !((u8)(ai_tick ^ p) & 1))) step_to(p, (u8)(npl == 4 && ctrl == CTRL_CPU));
+                if (bh == sd && (npl != 4 || ctrl != CTRL_CPU || !((u8)(ai_tick ^ p) & 1))) step_to_a((u8)(p | (npl == 4 && ctrl == CTRL_CPU ? 0x80 : 0)));
             }
         }
         /* (3.11 : ici, sans changement de banque, IA de double une trame sur deux, pas doublé, comme ses déplacements ; 3.10 : balle déjà dans son camp ; 3.03) pas vers une balle un peu loin (play2.c) */

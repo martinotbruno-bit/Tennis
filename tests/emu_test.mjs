@@ -3867,7 +3867,7 @@ if (sec('Version 3.14 : double fluide, animations, logique indépendante')) {
 console.log('Version 3.14 : double fluide, animations, logique indépendante');
 {
   // double à plat et en perspective sur moquette : presque plus d'image sautée
-  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 3]]) {   /* (3.31 : perspective 3 % : 2,0 à 2,4 % sur 3 tirages, contre 0,7 à 1,9 % en 3.30 ; même coût moyen par image, des échanges qui se déroulent autrement) */
+  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 2]]) {   /* (3.32 : de nouveau 2 % : 0,7 % mesuré après l'IA en assembleur ; 3.31 : 2,0 à 2,4 %) */
     const g = boot(); toMenu(g); setOpts(g, { MODE: MODE.P2, TYPE: 1, VIEW: view, SURF: surf, FMT: 3, REPLAY: 0 }); g.tap('START');
     runUntil(g, () => scr(g) === SS.PRESENT, 120); g.run(40); g.tap('A');
     runUntil(g, () => app(g) === AS.MATCH, 300); allCpu(g);
