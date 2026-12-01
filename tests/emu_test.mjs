@@ -2920,13 +2920,13 @@ console.log('Revers et jeu de tuiles par phase');
   // (pendant un ralenti et la trame qui le suit, pose_now n'est pas dessinée :
   // le ralenti dessine ses poses enregistrées, elles aussi vérifiées)
   const seen = new Set(); let bad = 0, onR = 0, onC = 0, prevMs = 0;
-  const set = (k) => (k === 7 || (k >= 15 && k <= 18)) ? 1 : (k >= 22 && k <= 26) ? 2 : 0;
+  const set = (k) => (k === 7 || (k >= 15 && k <= 18) || k === 37 || k === 38) ? 1 : ((k >= 22 && k <= 26) || k === 36 || k === 39) ? 2 : 0;   /* (3.25 : poses sur 6 bits, « Allez ! » et main sur la tête en C, glissades en R) */
   for (let f = 0; f < 20000 && app(e) === AS.MATCH; f++) {
     e.run(1);
     const sw = e.peek('swap_on'), ms = e.peek('ms');
     if (sw === 2) onR++; if (sw === 1) onC++;
     if (ms !== 5 && prevMs !== 5)
-      for (let p = 0; p < 2; p++) { const k = e.peek('pose_now', p) & 31; seen.add(k); if (set(k) && set(k) !== sw) bad++; }
+      for (let p = 0; p < 2; p++) { const k = e.peek('pose_now', p) & 63; seen.add(k); if (set(k) && set(k) !== sw) bad++; }
     prevMs = ms;
   }
   check([22, 23, 24].every((k) => seen.has(k)) && bad === 0 && onR > 0 && onC > 0,
@@ -2939,7 +2939,7 @@ console.log('Revers et jeu de tuiles par phase');
     for (let f = 0; f < 12000 && app(d) === AS.MATCH; f++) {
       d.run(1);
       const sw = d.peek('swap_on'), ms = d.peek('ms');
-      if (ms !== 5 && pm !== 5) for (let p = 0; p < 4; p++) { const k = d.peek('pose_now', p) & 31; if (set(k) && set(k) !== sw) bad4++; }
+      if (ms !== 5 && pm !== 5) for (let p = 0; p < 4; p++) { const k = d.peek('pose_now', p) & 63; if (set(k) && set(k) !== sw) bad4++; }
       pm = ms;
     }
     check(bad4 === 0, `double en perspective : jamais une pose sans ses tuiles (${bad4})`);
@@ -3910,7 +3910,9 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
 {
   // animations : service (genoux fléchis puis extension), retour en garde
   // après un coup, impact dessiné à la trame même de la frappe en simple
-  const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
+  // (3.25 : sur gazon : sur terre battue, la glissade, plus longue, prend
+  // souvent la place du retour en garde)
+  const e = boot(); startWith(e, { FMT: 3, SURF: 1 }); allCpu(e);
   let srvDown = 0, srvLift = 0, rec = 0, imp = 0, impN = 0, run = new Set();
   const IMP = new Set([12, 23, 13, 26, 14, 10, 21]);   // (21 : frappe en plongeon, le corps tendu)
   for (let f = 0; f < 9000 && app(e) === AS.MATCH; f++) {
