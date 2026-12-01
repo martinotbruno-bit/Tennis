@@ -2976,9 +2976,9 @@ console.log('Dérapages selon la surface');
   check(i.glide > 16 && i.glide < 26 && i.start < g.start - 1 && i.fx > 0, `glace : départ progressif, glissade de ${i.glide.toFixed(1)} px, éclats`);
   // (3.28) montée au filet et descente : un peu moins de glissade
   // (vers le filet, le joueur va moins vite : en 3.27, 12,8 px sur terre et
-  // 15,8 sur glace ; ici environ 15 % de moins)
+  // 15,8 sur glace ; ici environ 20 % de moins)
   const cv = run(0, 1), iv = run(5, 1);
-  check(cv.glide > 9.5 && cv.glide < 12 && iv.glide > 12 && iv.glide < 15, `montée au filet : glissade un peu plus courte (terre ${cv.glide.toFixed(1)} px contre ${c.glide.toFixed(1)}, glace ${iv.glide.toFixed(1)} contre ${i.glide.toFixed(1)})`);
+  check(cv.glide > 9.4 && cv.glide < 10.8 && iv.glide > 11.8 && iv.glide < 13.5, `montée au filet : glissade un peu plus courte (terre ${cv.glide.toFixed(1)} px contre ${c.glide.toFixed(1)}, glace ${iv.glide.toFixed(1)} contre ${i.glide.toFixed(1)})`);
 }
 }
 if (sec('Bandeau de pause et balle de match (2.75)')) {

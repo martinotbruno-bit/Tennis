@@ -388,10 +388,15 @@ axis:
     bcs :+                  ; (ordinateur pendant l'échange : V/4, arrêt précis)
     jsr asre                ; (arrêt : V/8)
     lda axy                 ; (3.28) montée au filet, descente : un peu moins
-    beq :+                  ; de glissade : V/8 puis encore V/64 (environ
-    jsr subve               ; 15 % de glissade en moins)
+    beq :+                  ; de glissade : V/8 + V/64, et encore V/128 une
+    jsr subve               ; trame (logique) sur deux : environ 20 % de
+    jsr asre                ; glissade en moins (un terme fixe de plus
+    jsr asre                ; donnait 27 % : arrondis et seuil d'arrêt)
     jsr asre
-    jsr asre
+    lda _ai_tick
+    and #1
+    beq :+
+    jsr subve
     jsr asre
 :   jsr subve
     jsr small0              ; |V| < 16 : arrêt
@@ -484,9 +489,8 @@ axis:
     jsr asre                ; puis encore V/32 environ (E/2) : au total,
                             ; environ 3/32 par trame
     jsr subve
-    lda axy                 ; (3.28) montée au filet, descente : encore V/128
-    beq :+                  ; (environ 15 % de glissade en moins)
-    jsr asre
+    lda axy                 ; (3.28) montée au filet, descente : encore V/64
+    beq :+                  ; (environ 20 % de glissade en moins)
     jsr asre
     jsr subve
 :   jsr small0              ; presque arrêté : arrêt
