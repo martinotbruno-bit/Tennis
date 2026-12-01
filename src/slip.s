@@ -23,7 +23,7 @@
 ; de la glissade (pose_fx, src/poses.s).
 
 .export _slip_tick, _sl_ox, _sl_oy
-.import _plx, _ply, _ms, _cfg, _npl, _slide_t
+.import _plx, _ply, _ms, _cfg, _npl, _slide_t, _hitter
 .importzp _ai_tick, tmp3
 chg = tmp3                  ; (3.10) position modifiée par la surface (temporaire du C : libre ici)
 
@@ -382,6 +382,8 @@ axis:
     lda D
     ora D+1
     bne :+                  ; (demi-tour : V/4)
+    jsr cpuwait
+    bcs :+                  ; (ordinateur qui attend la balle : V/4, arrêt précis)
     lda E+1
     cmp #$80
     ror E+1
@@ -461,10 +463,13 @@ axis:
 @ice:
     ; (3.27) arrêt (plus de poussée) : V perd environ 3/32 par trame
     ; (V/16 puis V/32), longue glissade (environ 20 px) ; sinon
-    ; V += (D - V) / 4 (départ progressif, demi-tour)
+    ; V += (D - V) / 4 (départ progressif, demi-tour, et ordinateur qui
+    ; attend la balle : il s'arrête comme avant)
     lda D
     ora D+1
     bne @iacc
+    jsr cpuwait
+    bcs @iacc
     lda V+1
     cmp #$80
     ror a
@@ -600,6 +605,27 @@ qchk:
     rts
 
 ; retenue à 1 si |V| >= 48
+; (3.27) ordinateur qui attend la balle (échange, frappe de l'autre équipe) :
+; retenue mise. Il s'arrête alors comme avant 3.27 : il s'est placé pour
+; frapper, une longue glissade l'emmènerait trop loin de la balle (mesuré :
+; 6,5 % des frappes à 18 px ou plus). Les humains, eux, glissent toujours.
+cpuwait:
+    lda _ms
+    cmp #MS_RALLY
+    bne @no
+    lda pi
+    and #1
+    cmp _hitter
+    beq @no
+    ldx pi
+    lda _cfg+CFG_CTRL,x
+    cmp #CTRL_CPU
+    bne @no
+    sec
+    rts
+@no:
+    clc
+    rts
 bigv:
     lda V+1
     bmi @neg
