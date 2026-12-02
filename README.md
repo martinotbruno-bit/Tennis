@@ -32,7 +32,8 @@ Tout est expliqué dans le **mode d'emploi** du jeu (écran titre) et dans le [m
 
 ## Documentation
 
-- [Cahier des charges](CAHIER_DES_CHARGES.md)
+- [Cahier des charges du jeu, version 3.34](docs/CAHIER_DES_CHARGES_3.34.md) : spécification du jeu tel qu'il est livré
+- [Cahier des charges d'origine](CAHIER_DES_CHARGES.md) (novembre 2026)
 - [Manuel du joueur](docs/MANUEL.md)
 - [Documentation technique](docs/TECHNIQUE.md) : cartouche, banques, mémoire, physique, IA, compétitions, codes, optimisations
 - [Rapport de réalisation](docs/RAPPORT.md) : conformité au CDC, tests, limitations
