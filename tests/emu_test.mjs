@@ -4438,12 +4438,13 @@ console.log('Version 3.37 : coup de colère');
     let s = '', sl = 0, m = '';
     for (let k = 0; k < 110 && !m; k++) {
       const q = e.peek('pose_force', p); s += q === 10 ? 'H' : q === 17 ? 'A' : '?';
-      if (e.peek('band_vis') && e.peek('ang_t') && e.peek('ang_t') < 80) bandIn++;   /* (3.38 : le bandeau attend la fin de la scène) */
+      if (e.peek('band_vis') && e.peek('ang_t')) bandIn++;   /* (3.38 : le bandeau attend la fin de la scène) */
       if (e.peek('perf_t') === 8) sl++;
       if (process.env.SHOT && scenes === 1 && [5, 11, 22, 60].includes(k)) { e.setRender(true); e.run(1); e.screenshot(process.env.SHOT + '_colere' + k + '.png'); k++; }
       e.run(1);
       const h = hud(); if (/^(AVERTISSEMENT|PENALITE)/.test(h)) m = h;
     }
+    for (let g = 0; g < 200 && e.peek('ang_t'); g++) { if (e.peek('band_vis')) bandIn++; e.run(1); }   /* (3.39 : ni pendant la pose gardée, jusqu'à la fin du point mort) */
     if (!seq) { seq = s; slams = (s.match(/HA/g) || []).length; }
     msgs.push(m);
     if (m.startsWith('AVERTISSEMENT')) warn = m;
