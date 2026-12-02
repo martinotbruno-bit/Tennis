@@ -3860,14 +3860,14 @@ console.log('Version 3.12 : fluidité du double');
     if (g.peek('ms') !== 2) continue;
     rf++; const pc = cpu.REG_PC + 1; if (pc < wf || pc > wf + 16) late++;
   }
-  check(g.peek('npl') === 4 && rf > 2000 && late * 100 <= rf * 7, `double en perspective : ${late} image(s) rattrapée(s) sur ${rf} pendant l'échange (7 % au plus ; 22 % en 3.12)`);
+  check(g.peek('npl') === 4 && rf > 2000 && late * 100 <= rf * 4, `double en perspective : ${late} image(s) rattrapée(s) sur ${rf} pendant l'échange (4 % au plus ; 22 % en 3.12, 5,1 % en 3.31, environ 2 % en 3.33)`);
 }
 }
 if (sec('Version 3.14 : double fluide, animations, logique indépendante')) {
 console.log('Version 3.14 : double fluide, animations, logique indépendante');
 {
   // double à plat et en perspective sur moquette : presque plus d'image sautée
-  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 2]]) {   /* (3.32 : de nouveau 2 % : 0,7 % mesuré après l'IA en assembleur ; 3.31 : 2,0 à 2,4 %) */
+  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 1.5]]) {   /* (3.33 : 1,5 % : 0,3 à 0,7 % mesuré ; 3.31 : 2,0 à 2,4 %) */
     const g = boot(); toMenu(g); setOpts(g, { MODE: MODE.P2, TYPE: 1, VIEW: view, SURF: surf, FMT: 3, REPLAY: 0 }); g.tap('START');
     runUntil(g, () => scr(g) === SS.PRESENT, 120); g.run(40); g.tap('A');
     runUntil(g, () => app(g) === AS.MATCH, 300); allCpu(g);

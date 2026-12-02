@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 const ROM = process.argv[2];
-const T = await import('./_bench_head.mjs');
+const T = await import(process.env.BENCH_HEAD);
 const { boot, toMenu, setOpts, MODE, scr, SS, app, AS, runUntil, allCpu } = T;
 const res = [];
 for (const [name, o] of [['simple terre', { MODE: MODE.P1, SURF: 0, VIEW: 0 }], ['double persp terre', { MODE: MODE.P2, TYPE: 1, VIEW: 1, SURF: 0 }], ['double persp moquette', { MODE: MODE.P2, TYPE: 1, VIEW: 1, SURF: 3 }], ['simple glace', { MODE: MODE.P1, SURF: 5, VIEW: 1 }], ['simple expert gazon', { MODE: MODE.P1, SURF: 1, VIEW: 0, LEVEL: 3 }], ['double expert dur', { MODE: MODE.P2, TYPE: 1, VIEW: 1, SURF: 2, LEVEL: 2 }]]) {

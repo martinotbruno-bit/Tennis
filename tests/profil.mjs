@@ -1,6 +1,6 @@
 import fs from 'fs';
 const ROM = process.argv[2], SURF = +(process.argv[3] ?? 0), TOP = +(process.argv[4] ?? 25);
-const T = await import('./_bench_head.mjs');
+const T = await import(process.env.BENCH_HEAD);
 const { boot, toMenu, setOpts, MODE, scr, SS, app, AS, runUntil, allCpu } = T;
 const dbg = fs.readFileSync(ROM.replace(/\.nes$/, '.dbg'), 'utf8').split('\n');
 const segBank = {};

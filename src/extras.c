@@ -626,13 +626,19 @@ void match_fx(void)
         else if (ms != MS_REPLAY && !hl_mode && (frame_cnt & 0x18)) { pj(mk_x, mk_y); spr1((u8)(qx - 3), (u8)(qy - 4), 2, 2); }   /* (3.06 : petite marque de 4 x 2 px ; clignote, trois trames sur quatre) */
     }
     /* rebond : poussière sur terre et sable, éclaboussure sous la pluie */
-    if (bounces != fx_bounces) {
-        fx_bounces = bounces;
-        if (bounces && bounces < 3 && b_vis) {
-            fx_kind = 0;
-            if (cfg.cond == COND_RAIN) fx_kind = 8;
-            else if ((cfg.surface == 0 || cfg.surface == 4) && cfg.env != ENV_MARGAUX) fx_kind = 6;
-            if (fx_kind) { fx_t = 12; fx_x = PXU(bx); fx_y = PXU(by); }
+    /* (3.33) une image après le rebond (bit 7 de fx_bounces : rebond vu,
+       effet à l'image suivante) : l'image du rebond est la plus chargée ;
+       la poussière est posée au point de rebond (balle moins sa vitesse) */
+    if (bounces != (u8)(fx_bounces & 0x7F)) {
+        if (!(fx_bounces & 0x80)) fx_bounces |= 0x80;
+        else {
+            fx_bounces = bounces;
+            if (bounces && bounces < 3 && b_vis) {
+                fx_kind = 0;
+                if (cfg.cond == COND_RAIN) fx_kind = 8;
+                else if ((cfg.surface == 0 || cfg.surface == 4) && cfg.env != ENV_MARGAUX) fx_kind = 6;
+                if (fx_kind) { fx_t = 12; fx_x = PXU(bx - bvx); fx_y = PXU(by - bvy); }
+            }
         }
     }
     if (fx_t) {

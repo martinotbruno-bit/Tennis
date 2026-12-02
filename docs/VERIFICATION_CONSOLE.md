@@ -253,6 +253,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.15 | Version 3.30 | Match interrompu (éteindre après quelques jeux), puis reprise : le graphique des vitesses de service du bandeau garde les moyennes | |
 | 11.16 | Version 3.31 | Receveur nettement derrière la ligne en première balle, contre la ligne en seconde ; serveur du bas les pieds contre sa ligne ; montée au filet plus lente qu'un déplacement latéral ; sur terre battue, démarrage progressif | |
 | 11.17 | Version 3.32 | Double vu en perspective sur terre battue et moquette : mouvement plus régulier qu'en 3.31 ; le jeu se déroule comme avant | |
+| 11.18 | Version 3.33 | Double en perspective sur terre battue : mouvement régulier aux rebonds ; le « poc » et la poussière du rebond restent synchrones à l'œil et à l'oreille | |
 
 ## 11. Ce qu'il faut renvoyer
 

@@ -431,3 +431,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.31** : au service, le receveur se tient environ 1 m derrière sa ligne sur une première balle (un peu plus sur les surfaces rapides, un peu moins sur terre battue et sable) et avance contre la ligne sur une seconde balle ; le serveur a les pieds contre la ligne. Les joueurs courent moins vite vers le filet et en reculant que sur le côté (le court est bien plus long que large) : la montée au filet se prépare. En diagonale, la vitesse n'est plus plus grande qu'en ligne droite. Sur terre battue, le départ est progressif (appuis moins fermes). La glissade en montant au filet est plus courte que sur le côté, puisqu'on y arrive moins vite.
 
 **Version 3.32** : jeu plus fluide, surtout en double vu en perspective (moins d'images sautées), à partie strictement identique.
+
+**Version 3.33** : double en perspective encore plus fluide, notamment sur terre battue ; le son et la poussière du rebond partent une image plus tard (1/60 s, imperceptible).

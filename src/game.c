@@ -24,6 +24,7 @@ u8 match_quit;
 u8 st_points[2], st_aces[2], st_dfaults[2], st_winners[2], st_errors[2];
 u8 st_first_in[2], st_first_tot[2], st_longest;
 #pragma bss-name(push, "ZEROPAGE")   /* (3.27 : la RAM est pleine) */
+u8 bnc_pend;                     /* (3.33) son du rebond à jouer (force + 1), à la trame logique suivante */
 u16 st_vsum[2];                  /* somme des vitesses des premières balles (km/h - 80), par équipe */
 #pragma bss-name(pop)
 u8 st_canon[2], st_ctry[2];      /* services canon réussis, services A tentés (humains) */
@@ -316,7 +317,7 @@ static void ball_bounce(void)
     bvx = mulfrac(bvx, fric);
     bvy = mulfrac(bvy, fric);
     bz = 0;
-    if (b_vis) far_call(BANK_X2, (void *)bounce_f, (u16)(bvz < 64 ? 0 : bvz < 128 ? 1 : bvz < 160 ? 2 : 3));   /* rebond : poc et volume selon sa force (extra2.c) */
+    if (b_vis) bnc_pend = (u8)(bvz < 64 ? 1 : bvz < 128 ? 2 : bvz < 160 ? 3 : 4);   /* rebond : poc et volume selon sa force (extra2.c) ; (3.33) joué à la trame logique suivante : la trame du rebond est la plus chargée (calcul du rebond, poussière, public) */
 
     if (!b_live) { ++bounces; return; }
 
@@ -1127,6 +1128,9 @@ static void after_point(void)
 u8 match_tick(void)
 {
     u8 p, ctrl, pad, pressed;
+
+    /* (3.33) son du rebond de la trame précédente */
+    if (bnc_pend) { far_call(BANK_X2, (void *)bounce_f, (u16)(bnc_pend - 1)); bnc_pend = 0; }
 
     /* portrait du vainqueur (fin du match, banque 15), puis les résultats */
     /* ramasseuse au changement de côté (hl_mode 4) */

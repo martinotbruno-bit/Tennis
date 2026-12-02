@@ -8,10 +8,11 @@
 #                                 cycles par fonction (moyenne, images lourdes)
 cd "$(dirname "$0")"
 n=$(grep -n "^if (sec(" emu_test.mjs | head -1 | cut -d: -f1)
-head -$((n - 1)) emu_test.mjs > _bench_head.mjs
-echo "export { boot, toMenu, setOpts, MODE, scr, SS, app, AS, runUntil, allCpu };" >> _bench_head.mjs
+export BENCH_HEAD="$PWD/_bench_head_$$.mjs"   # (un fichier par processus : bancs en parallèle)
+head -$((n - 1)) emu_test.mjs > "$BENCH_HEAD"
+echo "export { boot, toMenu, setOpts, MODE, scr, SS, app, AS, runUntil, allCpu };" >> "$BENCH_HEAD"
 what=$1; shift
 node "$what.mjs" "$@"
 r=$?
-rm -f _bench_head.mjs
+rm -f "$BENCH_HEAD"
 exit $r
