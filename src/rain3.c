@@ -13,8 +13,6 @@ extern u16 rd_cov;
 
 #define T_TARP 0x3E
 #define T_ROLL 0x3F
-#define T_UL   0x2B
-#define T_UR   0x2C
 /* rangées couvertes, du fond de court vers le filet, et colonnes */
 static const u8 top_f[9]  = { 6, 7, 8, 9, 10, 11, 12, 13, 14 };
 static const u8 bot_f[11] = { 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17 };
@@ -61,10 +59,6 @@ static void cov(u8 p, u8 back)
     u16 m = 1u << p;
     if (back) rd_cov &= ~m; else rd_cov |= m;
     push((u8)(0x80 | (p >> 1)));
-    /* plis (rangées 6 à 28) : posés, ou rendus au court */
-    p <<= 1;
-    if (p >= 6 && p <= 28) push((u8)(p | (back ? 0 : 0x60)));
-    if (++p >= 6 && p <= 28) push((u8)(p | (back ? 0 : 0x60)));
 }
 u16 __fastcall__ rd_step_f(u16 a)
 {

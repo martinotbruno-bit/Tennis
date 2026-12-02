@@ -13,8 +13,6 @@ extern u16 rd_cov;
 
 #define T_TARP 0x3E
 #define T_ROLL 0x3F
-#define T_FOLD 0x2B
-#define T_PFOLD 0x2C         /* (« , » : pli de la toile en perspective, couleurs 1 et 0) */
 
 #pragma bss-name(push, "RAINBUF")
 #pragma static-locals(on)
@@ -24,7 +22,7 @@ extern u16 rd_cov;
    2 rouleau */
 static u8 send(u8 op)
 {
-    u8 a, n, k, f, v, q;
+    u8 a, n, k, v, q;
     u16 o;
     if (op & 0x80) {
         /* rangée d'attributs : chaque zone de la palette du court (0), dans
@@ -39,19 +37,12 @@ static u8 send(u8 op)
         return vbuf_raw(0x23C0 + k, rd_row, 8);
     }
     k = (u8)(op & 31);
-    if (persp) { a = 8; n = 16; }        /* (perspective : plis sur la toile, colonnes 8 à 23) */
-    else { a = 6; n = 20; }
+    a = 6; n = 20;
     o = (u16)(k - 6) * 32 + a;
-    f = (u8)(k * 5 + a);               /* (plis : une tuile sur 7, décalés d'une rangée à l'autre) */
     k = (u8)(op >> 5);
     if (!k) return vbuf_raw(0x20C0 + o, rd_nt + o, n);
-    if (k == 3) {
-        /* perspective, rangée couverte : quelques tuiles pleines du court
-           (01) deviennent des plis (ombre en biais sur la couleur de la toile) */
-        for (a = 0; a < n; ++a, ++f) rd_row[a] = (rd_nt[o + a] == 1 && !(f % 7)) ? T_PFOLD : rd_nt[o + a];
-        return vbuf_raw(0x20C0 + o, rd_row, n);
-    }
-    for (a = 0; a < n; ++a, ++f) rd_row[a] = k == 2 ? T_ROLL : (f % 7) ? T_TARP : T_FOLD;   /* (pas de memset : il entrerait dans la banque fixe, pleine) */
+    k = k == 2 ? T_ROLL : T_TARP;
+    for (a = 0; a < n; ++a) rd_row[a] = k;   /* (pas de memset : il entrerait dans la banque fixe, pleine) */
     return vbuf_raw(0x20C0 + o, rd_row, n);
 }
 u16 __fastcall__ rd_flush_f(u16 u)

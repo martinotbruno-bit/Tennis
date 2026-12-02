@@ -25,7 +25,7 @@ u8 rd_st;             /* 1 : interruption en cours */
 u8 rd_done;           /* interruption déjà faite dans ce match */
 u16 rd_t;             /* trames depuis le début */
 u8 rq_n, rq_a[12];
-u8 rd_pk;             /* motifs à envoyer (4 -> 0), rd_pm : 0 ceux de la pluie, 1 ceux d'origine */
+u8 rd_pk;             /* motifs à envoyer (2 -> 0), rd_pm : 0 ceux de la pluie, 1 ceux d'origine */
 u8 rd_pm;     /* écritures en attente (index d'opération), envoyées dès que le budget VBlank le permet */
 #pragma bss-name(pop)
 #pragma bss-name(push, "RAINBUF")
@@ -47,7 +47,6 @@ u16 __fastcall__ venue_pal_f(u16 cw);   /* banque 30 */
 
 #define T_TARP 0x3E
 #define T_ROLL 0x3F
-#define T_FOLD 0x2B          /* (« + » : toile avec un pli) */
 #define TARP_C 0x00          /* gris de la toile (couleur 3 du court, celle du filet, le temps de l'interruption) */
 u16 __fastcall__ rd_keep_f(u16 u);    /* rain3.c, banque 1 */
 u16 __fastcall__ rd_flush_f(u16 u);
@@ -59,14 +58,12 @@ u16 __fastcall__ rd_step_f(u16 a);
 #define RD_DRY   300         /* la pluie cesse : enroulement */
 
 /* motifs : toile unie (couleur 3, passée au gris), rouleau (clair, bords
-   de la couleur de la toile), toile avec un pli (ombre en biais, couleur 0) */
-static const u8 pat[64] = {
+   de la couleur de la toile) */
+static const u8 pat[32] = {
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-    0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-    0xFF, 0xFD, 0xFB, 0xE7, 0xDF, 0xBF, 0xFF, 0xFF,  0xFF, 0xFD, 0xFB, 0xE7, 0xDF, 0xBF, 0xFF, 0xFF,
-    0xFF, 0xFD, 0xFB, 0xE7, 0xDF, 0xBF, 0xFF, 0xFF,  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
 };
-static const u8 pat_t[4] = { T_TARP, T_ROLL, T_FOLD, 0x2C };   /* (« , » : pli en perspective, couleur 1 de la toile) */
+static const u8 pat_t[2] = { T_TARP, T_ROLL };
 static u8 rd_net;                  /* couleur du filet (ou du contour des textes), rendue à la fin */
 
 void rain_reset(void) { rd_st = 0; rd_done = 0; }
@@ -92,10 +89,10 @@ u16 __fastcall__ rain_delay_f(u16 unused)
         if (!(t & 31) && !noise_hold) sfx_crowd(1);   /* bruit de la pluie */
         if (t > 60 && ((pad1_new | pad2_new) & (PAD_A | PAD_START))) rd_t = t = RD_DRY;   /* A : abréger */
     }
-    if (t == 1) { set_msg("INTERRUPTION", "AVERSE", 250); sfx_whistle(); R3(rd_keep_f, 0); rd_pk = 4; rd_pm = 0; rd_k = 0; rd_back = 0; }
+    if (t == 1) { set_msg("INTERRUPTION", "AVERSE", 250); sfx_whistle(); R3(rd_keep_f, 0); rd_pk = 2; rd_pm = 0; rd_k = 0; rd_back = 0; }
     /* motifs : un par trame, renvoyé tant que le budget VBlank est plein */
     if (rd_pk) {
-        k = (u8)(4 - rd_pk);
+        k = (u8)(2 - rd_pk);
         if (rd_pm) bank_read(BANK_CHR, rd_buf, chr_data + ((u16)pat_t[k] << 4), 16);
         if (vbuf_raw((u16)pat_t[k] << 4, rd_pm ? (const u8 *)rd_buf : pat + k * 16, 16)) --rd_pk;
     }
@@ -116,7 +113,7 @@ u16 __fastcall__ rain_delay_f(u16 unused)
     if (t >= RD_COVER && rd_k != 255 && (rd_back || rd_k <= n) && !--rd_sc) {
         rd_sc = RD_STEP;
         R3(rd_step_f, (u8)(rd_k | (rd_back << 7)));
-        if (rd_back) { if (!rd_k--) { rd_pk = 4; rd_pm = 1; pal_buf[pi] = rd_net; pal_dirty = 1; } }
+        if (rd_back) { if (!rd_k--) { rd_pk = 2; rd_pm = 1; pal_buf[pi] = rd_net; pal_dirty = 1; } }
         else ++rd_k;
     }
     k = (u8)R2(rd_flush_f, 0);
