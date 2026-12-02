@@ -8,11 +8,11 @@ static const u8 surf_pal[NSURF + 1][4] = {
     /* couleurs choisies pour se distinguer des 5 teintes de peau, des tenues
        et des cheveux, de jour, de nuit et sous la pluie (tools/contrast.py) */
     { 0x05, 0x26, 0x30, 0x0F },   /* terre battue : brique clair, abords lie-de-vin */
-    { 0x1A, 0x2A, 0x30, 0x0F },   /* gazon : vert clair, abords vert */
+    { 0x0A, 0x1A, 0x30, 0x0F },   /* gazon : vert franc, abords vert foncé (3.35 ; avant vert citron $2A, trop fluo) */
     { 0x02, 0x12, 0x30, 0x0F },   /* dur : bleu, abords bleu nuit */
     { 0x03, 0x13, 0x30, 0x0F },   /* moquette : violet, abords violet sombre */
-    { 0x38, 0x28, 0x16, 0x0F },   /* plage : sable jaune, abords de sable pâle (le bleu de la mer ne collait pas) */
-    { 0x12, 0x21, 0x30, 0x0F },   /* glace : bleu ciel, abords bleu */
+    { 0x26, 0x28, 0x16, 0x0F },   /* plage : sable jaune, abords de sable orangé (3.35 : le sable pâle $38 se confondait avec les tenues claires et les peaux, et de nuit, assombri, avec le court) */
+    { 0x12, 0x21, 0x16, 0x0F },   /* glace : bleu ciel, abords bleu, lignes rouges de patinoire (3.35 : plus lisibles que les blanches, et la glace ne ressemble plus au dur) */
     { 0x14, 0x25, 0x30, 0x0F },   /* court Margaux : rose bonbon, abords prune */
 };
 /* palette 2 (bords du court) selon le lieu */
@@ -71,6 +71,7 @@ u16 __fastcall__ pal_court_f(u16 sc)
         pal_buf[0] = darken(pal_buf[0]);
         for (i = 4; i < 16; i += 4) pal_buf[i] = pal_buf[0];
         pal_buf[1] = darken(pal_buf[1]);
+        if (pal_buf[1] == pal_buf[0]) pal_buf[1] = p[1];   /* (3.35) court assombri de la couleur des abords (gazon) : il garde la sienne */
         pal_buf[16 + 8] = pal_buf[16 + 12] = pal_buf[0];
         pal_buf[16 + 14] = 0x31;   /* gouttes et éclaboussures bleu clair */
     }

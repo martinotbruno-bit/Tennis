@@ -255,6 +255,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.17 | Version 3.32 | Double vu en perspective sur terre battue et moquette : mouvement plus régulier qu'en 3.31 ; le jeu se déroule comme avant | |
 | 11.18 | Version 3.33 | Double en perspective sur terre battue : mouvement régulier aux rebonds ; le « poc » et la poussière du rebond restent synchrones à l'œil et à l'oreille | |
 | 11.19 | Version 3.34 | Match en 3 sets : à la fin du 1er set, gros plan du joueur, « COUP DU SET » en haut, le coup en bas, lisibles (pas de lettre manquante) ; un bouton passe à l'écran du set | |
+| 11.20 | Version 3.35 | Gazon vert naturel ; plage bordée de sable orangé (de jour et de nuit) ; glace à lignes rouges ; pluie sur gazon, dur et moquette : le court reste distinct de ses abords ; balle et joueurs lisibles partout | |
 
 ## 11. Ce qu'il faut renvoyer
 

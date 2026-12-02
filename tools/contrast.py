@@ -26,14 +26,17 @@ def lab(c):
 def dE(a, b):
     A, B = lab(a), lab(b)
     return sum((x - y) ** 2 for x, y in zip(A, B)) ** 0.5
-def darken(c):          # même règle que gfx.c
+def darken(c):          # même règle que palbank.c
     if c in (0x0F, 0x30): return c
     return c - 0x10 if c >= 0x10 else c
 
 src = open(os.path.join(ROOT, 'src', 'gfx.c')).read()
 names = re.findall(r'"(\w+) ?"', src[src.index('char_name'):src.index('char_female')])
 cp = [tuple(int(x, 16) for x in m) for m in re.findall(r'\{ 0x(\w\w), 0x(\w\w), 0x(\w\w) \}', src[src.index('char_pal'):src.index('style_name')])]
-sp = [tuple(int(x, 16) for x in m) for m in re.findall(r'\{ 0x(\w\w), 0x(\w\w), 0x(\w\w), 0x(\w\w) \}', src[src.index('surf_pal'):src.index('env_pal')])]
+# (3.35) palettes des courts et couleur de la balle : palbank.c depuis la
+# 3.12 (le contrôle ne trouvait plus surf_pal dans gfx.c)
+pb = open(os.path.join(ROOT, 'src', 'palbank.c')).read()
+sp = [tuple(int(x, 16) for x in m) for m in re.findall(r'\{ 0x(\w\w), 0x(\w\w), 0x(\w\w), 0x(\w\w) \}', pb[pb.index('surf_pal'):pb.index('env_pal')])]
 surf = ['TERRE', 'GAZON', 'DUR', 'MOQUETTE', 'PLAGE', 'GLACE', 'MARGAUX']
 SEUIL = float(sys.argv[1]) if len(sys.argv) > 1 else 20.0
 worst = []
@@ -41,6 +44,7 @@ for si, (univ, court, lines, net) in enumerate(sp):
     for cond in ('jour', 'nuit', 'pluie'):
         u, c = univ, court
         if cond == 'pluie': u, c = darken(univ), darken(court)
+        if cond == 'pluie' and c == u: c = court   # (3.35, palbank.c : court qui garde sa couleur)
         if cond == 'nuit': u = darken(univ)
         for ci, (skin, outfit, dark) in enumerate(cp):
             if names[ci] == 'MARGAUX' and surf[si] == 'PLAGE':
@@ -53,11 +57,12 @@ for si, (univ, court, lines, net) in enumerate(sp):
 # balle (palette des effets, couleur 1) : couleur propre à chaque court
 # (table ball_col de gfx.c), contre le court et ses abords, de jour, de nuit
 # et sous la pluie
-bc = [int(x, 16) for x in re.findall(r'0x(\w\w)', src[src.index('ball_col[NSURF + 1] ='):].split(';')[0])]
+bc = [int(x, 16) for x in re.findall(r'0x(\w\w)', pb[pb.index('ball_col[NSURF + 1] ='):].split(';')[0])]
 for si, (univ, court, lines, net) in enumerate(sp):
     ball = bc[si]
     for cond in ('jour', 'nuit', 'pluie'):
         c = darken(court) if cond == 'pluie' else court
+        if cond == 'pluie' and c == darken(univ): c = court
         u = darken(univ) if cond != 'jour' else univ
         for bgn, bg in (('court', c), ('abords', u)):
             d = dE(ball, bg)

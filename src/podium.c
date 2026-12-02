@@ -73,7 +73,7 @@ static const u8 dbl[16] = { 0x00, 0x03, 0x0C, 0x0F, 0x30, 0x33, 0x3C, 0x3F,
                             0xC0, 0xC3, 0xCC, 0xCF, 0xF0, 0xF3, 0xFC, 0xFF };
 /* variante de bras de la tête de Margaux par pose (comme sprp.s) */
 /* couleur de la surface (fond universel) ; Margaux : rose */
-static const u8 surf_col[7] = { 0x26, 0x2A, 0x12, 0x13, 0x28, 0x21, 0x25 };
+static const u8 surf_col[7] = { 0x26, 0x1A, 0x12, 0x13, 0x28, 0x21, 0x25 };   /* (3.35 : gazon $1A, comme le court) */
 
 /* une tuile source (adresse PPU sa) -> 4 tuiles agrandies (haut-gauche,
    haut-droite, bas-gauche, bas-droite) à partir de l'adresse PPU da */
