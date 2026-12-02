@@ -4466,34 +4466,40 @@ for (const view of [0, 1]) {
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 1, COND: 2, VIEW: view }); allCpu(e); e.cerSkip = false;
   const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
   let poked = false, before = '';
-  const chStart = Array.from(e.nes.ppu.vramMem.slice(0x2B0, 0x2C0)).join() + '|' + Array.from(e.nes.ppu.vramMem.slice(0x3E0, 0x400)).join();   /* (motifs « + > ? » au début du match) */
+  const chStart = Array.from(e.nes.ppu.vramMem.slice(0x2B0, 0x2D0)).join() + '|' + Array.from(e.nes.ppu.vramMem.slice(0x3E0, 0x400)).join();   /* (motifs « + , > ? » au début du match) */
   runUntil(e, () => e.peek('rd_st') === 1 || app(e) !== AS.MATCH, 60 * 60 * 12, () => {
     if (e.peek('ms') === 0 && !e.peek('cer') && !e.peek('rd_done') && e.peek('sc_games', 0) + e.peek('sc_games', 1) < 6) { e.poke('sc_games', 3, 0); e.poke('sc_games', 3, 1); e.poke('sc_points', 3, 0); e.poke('sc_points', 3, 1); poked = true; }
   });
   const g = e.peek('sc_games', 0) + e.peek('sc_games', 1), started = e.peek('rd_st') === 1;
   e.run(12); before = hud();
   let cover = 0, umb = 0, after = '', cond = -1, same = -1, seated = 1, glyph = -1;
-  const vm = e.nes.ppu.vramMem, nt0 = Array.from(vm.slice(0x2000, 0x23C0));
-  /* (3.38) perspective : de la première à la dernière tuile pleine (01) de la rangée, élargies de 2 tuiles, colonnes 6 à 25 */
-  const span = (y) => { const r = nt0.slice(y * 32, y * 32 + 32); return [y, Math.max(6, r.indexOf(1) - 2), Math.min(25, r.lastIndexOf(1) + 2)]; };
-  const rows = view ? [7, 10, 13, 17, 22, 26].map(span) : [[6, 6, 25], [10, 6, 25], [14, 6, 25], [17, 6, 25], [22, 6, 25], [27, 6, 25]];
-  let total = 0; for (const [, x0, x1] of rows) total += x1 - x0 + 1;
+  const vm = e.nes.ppu.vramMem, nt0 = Array.from(vm.slice(0x2000, 0x2400));
+  /* vue de dessus : rangées de tuiles de la toile ; (3.38) perspective : la
+     toile se propage par la palette, zones de la palette du court (0) des
+     paires de rangées 2 à 6 et 8 à 14 passées sur la palette 1 */
+  const rows = [[6, 6, 25], [10, 6, 25], [14, 6, 25], [17, 6, 25], [22, 6, 25], [27, 6, 25]];
+  const pairs = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14], quad = (at, p, x) => (at[0x3C0 + (p >> 1) * 8 + (x >> 1)] >> ((p & 1) * 4 + (x & 1) * 2)) & 3;
+  let total = 0;
+  if (view) { for (const p of pairs) for (let x = 0; x < 16; x++) if (quad(nt0, p, x) === 0) total++; }
+  else for (const [, x0, x1] of rows) total += x1 - x0 + 1;
   for (let f = 0; f < 700 && e.peek('rd_st'); f++) {
     e.run(1);
     if (e.peek('cer') !== 5) seated = 0;
     if (e.peek16('rd_t') >= 20 && !before.startsWith('INTER')) before = hud();   /* (perspective : images rattrapées, le compteur peut sauter de 2) */
     if (e.peek16('rd_t') >= 290 && e.peek16('rd_t') < 300 && cover === 0) {
-      for (const [y, x0, x1] of rows) for (let x = x0; x <= x1; x++) if (vm[0x2000 + y * 32 + x] === 0x3E || vm[0x2000 + y * 32 + x] === 0x2B) cover++;   /* (3.38 : toile unie, ou avec un pli) */
-      umb = e.peek('pal_buf', 3);   /* (gris de la toile) */
+      if (view) { const at = Array.from(vm.slice(0x2000, 0x2400)); for (const p of pairs) for (let x = 0; x < 16; x++) if (quad(nt0, p, x) === 0 && quad(at, p, x) === 1) cover++; }
+      else for (const [y, x0, x1] of rows) for (let x = x0; x <= x1; x++) if (vm[0x2000 + y * 32 + x] === 0x3E || vm[0x2000 + y * 32 + x] === 0x2B) cover++;   /* (3.38 : toile unie, ou avec un pli) */
+      umb = e.peek('pal_buf', view ? 5 : 3);   /* (gris de la toile) */
     }
   }
   e.run(4); after = hud(); cond = e.peek('cfg', 15);
   /* court rendu tuile pour tuile (rangées 6 à 28), motifs « > » et « ? » d'origine */
-  same = 0; const dif = []; for (let i = 6 * 32; i < 29 * 32; i++) if ((i & 31) >= 4 && (i & 31) < 28 && vm[0x2000 + i] !== nt0[i]) { same++; if (dif.length < 12) dif.push((i >> 5) + ',' + (i & 31) + ':' + nt0[i].toString(16) + '>' + vm[0x2000 + i].toString(16)); }
+  same = 0; const dif = []; for (let i = 0x3C0; i < 0x400; i++) if (vm[0x2000 + i] !== nt0[i]) same++;   /* (attributs rendus) */
+  for (let i = 6 * 32; i < 29 * 32; i++) if ((i & 31) >= 4 && (i & 31) < 28 && vm[0x2000 + i] !== nt0[i]) { same++; if (dif.length < 12) dif.push((i >> 5) + ',' + (i & 31) + ':' + nt0[i].toString(16) + '>' + vm[0x2000 + i].toString(16)); }
   if (same && process.env.DBG) console.log(dif.join(' '));
-  glyph = Array.from(vm.slice(0x2B0, 0x2C0)).join() + '|' + Array.from(vm.slice(0x3E0, 0x400)).join() === chStart ? 1 : 0;
-  check(started && g >= 5 && before === 'INTERRUPTION / AVERSE' && cover === total && umb === 0x00 && e.peek('pal_buf', 3) !== 0x10 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1,
-    `pluie (${view ? 'perspective' : 'vue de dessus'}) : après ${g} jeux, « ${before} », joueurs assis (${seated}), toile grise (${umb.toString(16)}, filet rendu : ${e.peek('pal_buf', 3).toString(16)}), bâche déroulée (${cover}/${total} tuiles), puis « ${after} », condition ${cond}, bâche enroulée (${same} tuiles différentes du court d'origine, motifs rétablis ${glyph})`);
+  glyph = Array.from(vm.slice(0x2B0, 0x2D0)).join() + '|' + Array.from(vm.slice(0x3E0, 0x400)).join() === chStart ? 1 : 0;
+  check(started && g >= 5 && before === 'INTERRUPTION / AVERSE' && cover === total && total > 0 && umb === 0x00 && e.peek('pal_buf', view ? 5 : 3) !== 0x00 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1,
+    `pluie (${view ? 'perspective' : 'vue de dessus'}) : après ${g} jeux, « ${before} », joueurs assis (${seated}), toile grise (${umb.toString(16)}, couleur rendue : ${e.peek('pal_buf', view ? 5 : 3).toString(16)}), bâche déroulée (${cover}/${total} ${view ? 'zones' : 'tuiles'}), puis « ${after} », condition ${cond}, bâche enroulée (${same} tuiles différentes du court d'origine, motifs rétablis ${glyph})`);
 }
 }
 if (sec('Version 3.37 : vitrine des trophées')) {

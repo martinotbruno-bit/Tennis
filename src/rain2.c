@@ -5,14 +5,16 @@
 #include "gfx.h"
 #include "assets.h"
 
-extern u8 rq_n, rq_a[8], npl;
-extern s16 plx[4], ply[4];
-extern u8 psh_x[4], psh_y[4];
-extern u8 rd_nt[23 * 32], rd_buf[64], rd_row[32];
+extern u8 rq_n, rq_a[12], npl;
+
+
+extern u8 rd_nt[23 * 32], rd_buf[64], rd_row[32], rd_at[64];
+extern u16 rd_cov;
 
 #define T_TARP 0x3E
 #define T_ROLL 0x3F
 #define T_FOLD 0x2B
+#define T_PFOLD 0x2C         /* (« , » : pli de la toile en perspective, couleurs 1 et 0) */
 
 #pragma bss-name(push, "RAINBUF")
 #pragma static-locals(on)
@@ -22,26 +24,33 @@ extern u8 rd_nt[23 * 32], rd_buf[64], rd_row[32];
    2 rouleau */
 static u8 send(u8 op)
 {
-    u8 a, n, k, f;
+    u8 a, n, k, f, v, q;
     u16 o;
+    if (op & 0x80) {
+        /* rangée d'attributs : chaque zone de la palette du court (0), dans
+           une paire de rangées couverte, passe sur la palette 1 (la toile) */
+        k = (u8)((op & 7) << 3);
+        for (a = 0; a < 8; ++a) {
+            v = rd_at[k + a];
+            for (q = 0; q < 8; q += 2)
+                if (!((v >> q) & 3) && ((rd_cov >> ((op & 7) * 2 + (q >> 2))) & 1)) v |= (u8)(1 << q);
+            rd_row[a] = v;
+        }
+        return vbuf_raw(0x23C0 + k, rd_row, 8);
+    }
     k = (u8)(op & 31);
-    if (persp) {
-        /* perspective : de la première à la dernière tuile pleine du court
-           (01) de la rangée, élargies de 2 tuiles (lignes de côté en biais,
-           angles) ; lignes de fond : la rangée voisine */
-        f = (u8)(k == 6 ? 7 : k == 27 ? 26 : k);
-        o = (u16)(f - 6) * 32;
-        for (a = 0; a < 31 && rd_nt[o + a] != 1; ++a) ;
-        for (n = 31; n && rd_nt[o + n] != 1; --n) ;
-        a -= 2; n += 2;
-        if (a < 6) a = 6;
-        if (n > 25) n = 25;   /* (au-delà : palette des tribunes) */
-        n = (u8)(n + 1 - a);
-    } else { a = 6; n = 20; }
+    if (persp) { a = 8; n = 16; }        /* (perspective : plis sur la toile, colonnes 8 à 23) */
+    else { a = 6; n = 20; }
     o = (u16)(k - 6) * 32 + a;
     f = (u8)(k * 5 + a);               /* (plis : une tuile sur 7, décalés d'une rangée à l'autre) */
     k = (u8)(op >> 5);
     if (!k) return vbuf_raw(0x20C0 + o, rd_nt + o, n);
+    if (k == 3) {
+        /* perspective, rangée couverte : quelques tuiles pleines du court
+           (01) deviennent des plis (ombre en biais sur la couleur de la toile) */
+        for (a = 0; a < n; ++a, ++f) rd_row[a] = (rd_nt[o + a] == 1 && !(f % 7)) ? T_PFOLD : rd_nt[o + a];
+        return vbuf_raw(0x20C0 + o, rd_row, n);
+    }
     for (a = 0; a < n; ++a, ++f) rd_row[a] = k == 2 ? T_ROLL : (f % 7) ? T_TARP : T_FOLD;   /* (pas de memset : il entrerait dans la banque fixe, pleine) */
     return vbuf_raw(0x20C0 + o, rd_row, n);
 }
