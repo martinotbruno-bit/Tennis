@@ -67,7 +67,7 @@ static const u8 pat[64] = {
     0xFF, 0xFD, 0xFB, 0xE7, 0xDF, 0xBF, 0xFF, 0xFF,  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
 static const u8 pat_t[4] = { T_TARP, T_ROLL, T_FOLD, 0x2C };   /* (« , » : pli en perspective, couleur 1 de la toile) */
-static u8 rd_net;                  /* couleur du filet, rendue à la fin */
+static u8 rd_net;                  /* couleur du filet (ou du contour des textes), rendue à la fin */
 
 void rain_reset(void) { rd_st = 0; rd_done = 0; }
 
