@@ -266,7 +266,7 @@ static void point_over(u8 winner, u8 reason)
     if (cfg.replays == 2 && !hl_quick) rp_pending = 0;
     /* balle de match gagnée : pas de ralenti, la fête tout de suite */
     if (!cfg.replays || cfg.demo || ((sc_crit & 4) && ((sc_crit >> winner) & 1))) rp_pending = 0;
-    if (ang) rp_pending = 0;        /* (3.38) la colère plutôt que le ralenti */
+    if (ang) { rp_pending = 0; ms_timer = 140; }   /* (3.38) la colère plutôt que le ralenti ; (3.39) point mort allongé : la scène entière, puis l'annonce */
     if (rp_pending) ms_timer = 110;
 }
 
@@ -1205,6 +1205,7 @@ u8 match_tick(void)
         if (hud_dirty) bank_call(BANK_EXTRAS, hud_update);
         bank_call(BANK_EXTRAS, crowd_tick);
         bank_call(BANK_X2, decor_tick);
+        if (cfg.cond == COND_RAIN) bank_call(BANK_EXTRAS, rain_tick);   /* (3.39) la pluie tombe aussi pendant les séquences (chaises, retour au court) */
         return 0;
     }
 

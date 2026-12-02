@@ -4436,9 +4436,9 @@ console.log('Version 3.37 : coup de colère');
     if (a0 || !e.peek('ang_t')) continue;
     scenes++; const p = e.peek('ang_p');
     let s = '', sl = 0, m = '';
-    for (let k = 0; k < 70 && !m; k++) {
+    for (let k = 0; k < 110 && !m; k++) {
       const q = e.peek('pose_force', p); s += q === 10 ? 'H' : q === 17 ? 'A' : '?';
-      if (e.peek('band_vis') && e.peek('ang_t') && e.peek('ang_t') < 50) bandIn++;   /* (3.38 : le bandeau attend la fin de la scène) */
+      if (e.peek('band_vis') && e.peek('ang_t') && e.peek('ang_t') < 80) bandIn++;   /* (3.38 : le bandeau attend la fin de la scène) */
       if (e.peek('perf_t') === 8) sl++;
       if (process.env.SHOT && scenes === 1 && [5, 11, 22, 60].includes(k)) { e.setRender(true); e.run(1); e.screenshot(process.env.SHOT + '_colere' + k + '.png'); k++; }
       e.run(1);
@@ -4453,7 +4453,7 @@ console.log('Version 3.37 : coup de colère');
       if (e.peek('st_points', w) === pts + 1 && e.peek('pen_pend') === 0) penOk++;
     }
   }
-  check(scenes >= 2 && /^\?{0,3}H{4,6}A{5,7}H{5,7}A{5,7}H{5,7}A+$/.test(seq) && slams === 3 && warn === 'AVERTISSEMENT / ABUS RAQUETTE' && pen === 'PENALITE / UN POINT' && penOk === 1 && tossDuringPen === 0 && bandIn === 0,
+  check(scenes >= 2 && /^\?{0,3}H{8,10}A{9,11}H{9,11}A{9,11}H{9,11}A+$/.test(seq) && slams === 3 && warn === 'AVERTISSEMENT / ABUS RAQUETTE' && pen === 'PENALITE / UN POINT' && penOk === 1 && tossDuringPen === 0 && bandIn === 0,
     `colère : ${scenes} scènes (${seq}, ${slams} chocs au sol ; annonces : ${msgs.join(', ')}), « ${warn} », puis « ${pen} » et le point donné à l'adversaire sans service (${penOk}, lancers ${tossDuringPen}) ; bandeau pendant la scène : ${bandIn} trames`);
 }
 }
@@ -4467,8 +4467,11 @@ for (const view of [0, 1]) {
   const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
   let poked = false, before = '';
   const chStart = Array.from(e.nes.ppu.vramMem.slice(0x3E0, 0x3E0)).join() + '|' + Array.from(e.nes.ppu.vramMem.slice(0x3E0, 0x400)).join();   /* (motifs « > ? » au début du match) */
+  let walk = 0, moved = 0, ry = -1;
   runUntil(e, () => e.peek('rd_st') === 1 || app(e) !== AS.MATCH, 60 * 60 * 12, () => {
     if (e.peek('ms') === 0 && !e.peek('cer') && !e.peek('rd_done') && e.peek('sc_games', 0) + e.peek('sc_games', 1) < 6) { e.poke('sc_games', 3, 0); e.poke('sc_games', 3, 1); e.poke('sc_points', 3, 0); e.poke('sc_points', 3, 1); poked = true; }
+    if (e.peek('cer') === 4) { walk++; if (e.peek('rain_y') !== ry) moved++; }   /* (3.39 : la pluie tombe pendant la marche vers les chaises) */
+    ry = e.peek('rain_y');
   });
   const g = e.peek('sc_games', 0) + e.peek('sc_games', 1), started = e.peek('rd_st') === 1;
   e.run(12); before = hud();
@@ -4498,8 +4501,8 @@ for (const view of [0, 1]) {
   for (let i = 6 * 32; i < 29 * 32; i++) if ((i & 31) >= 4 && (i & 31) < 28 && vm[0x2000 + i] !== nt0[i]) { same++; if (dif.length < 12) dif.push((i >> 5) + ',' + (i & 31) + ':' + nt0[i].toString(16) + '>' + vm[0x2000 + i].toString(16)); }
   if (same && process.env.DBG) console.log(dif.join(' '));
   glyph = Array.from(vm.slice(0x3E0, 0x3E0)).join() + '|' + Array.from(vm.slice(0x3E0, 0x400)).join() === chStart ? 1 : 0;
-  check(started && g >= 5 && before === 'INTERRUPTION / AVERSE' && cover === total && total > 0 && umb === 0x00 && e.peek('pal_buf', view ? 5 : 3) !== 0x00 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1,
-    `pluie (${view ? 'perspective' : 'vue de dessus'}) : après ${g} jeux, « ${before} », joueurs assis (${seated}), toile grise (${umb.toString(16)}, couleur rendue : ${e.peek('pal_buf', view ? 5 : 3).toString(16)}), bâche déroulée (${cover}/${total} ${view ? 'zones' : 'tuiles'}), puis « ${after} », condition ${cond}, bâche enroulée (${same} tuiles différentes du court d'origine, motifs rétablis ${glyph})`);
+  check(started && g >= 5 && walk > 10 && moved >= walk * 0.6 && before === 'INTERRUPTION / AVERSE' && cover === total && total > 0 && umb === 0x00 && e.peek('pal_buf', view ? 5 : 3) !== 0x00 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1,
+    `pluie (${view ? 'perspective' : 'vue de dessus'}) : gouttes en mouvement vers les chaises (${moved}/${walk} images), après ${g} jeux, « ${before} », joueurs assis (${seated}), toile grise (${umb.toString(16)}, couleur rendue : ${e.peek('pal_buf', view ? 5 : 3).toString(16)}), bâche déroulée (${cover}/${total} ${view ? 'zones' : 'tuiles'}), puis « ${after} », condition ${cond}, bâche enroulée (${same} tuiles différentes du court d'origine, motifs rétablis ${glyph})`);
 }
 }
 if (sec('Version 3.37 : vitrine des trophées')) {

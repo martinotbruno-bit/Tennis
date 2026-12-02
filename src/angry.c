@@ -20,17 +20,18 @@ u16 __fastcall__ ump_dead_f(u16 unused)
     (void)unused;
     if (ms != MS_DEAD) { pose_force[p] = 0xFF; ang_t = 0; return 0; }
     k = (u8)(ang_t - 1);
-    if (k < 36) {
-        u8 ph = (u8)(k % 12);
-        pose_force[p] = ph < 6 ? POSE_SRVHIT : POSE_ANGRY;
-        if (ph == 6) {
+    if (k < 60) {
+        /* (3.39) plus lente : 10 trames raquette levée, 10 au sol, 3 fois */
+        u8 ph = (u8)(k % 20);
+        pose_force[p] = ph < 10 ? POSE_SRVHIT : POSE_ANGRY;
+        if (ph == 10) {
             sfx_perfect();
             perf_t = 8;
             perf_x = (u8)((u8)(plx[p] >> 6) + 8);
             perf_y = (u8)((u8)(ply[p] >> 6) - 2);
         }
     } else pose_force[p] = POSE_ANGRY;
-    if (k == 40) {
+    if (k == 70) {
         u8 t = (u8)(p & 1);
         sfx_fault();
         if (!ang_v[t]) { ang_v[t] = 1; set_msg("AVERTISSEMENT", "ABUS RAQUETTE", 90); }

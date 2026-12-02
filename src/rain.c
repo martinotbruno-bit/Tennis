@@ -88,8 +88,7 @@ u16 __fastcall__ rain_delay_f(u16 unused)
     u8 n = (u8)(persp ? 7 : 11), k, pi = (u8)(persp ? 5 : 3);   /* (pas ; couleur de la toile : perspective, couleur 1 de la palette 1, vue de dessus, couleur 3 du court) */
     (void)unused;
     if (t < RD_DRY) {
-        bank_call(BANK_EXTRAS, rain_tick);   /* averse : les gouttes tombent deux fois plus vite */
-        bank_call(BANK_EXTRAS, rain_tick);
+        bank_call(BANK_EXTRAS, rain_tick);   /* averse : les gouttes tombent deux fois plus vite (l'autre pas : game.c, comme pendant toutes les séquences) */
         if (!(t & 31) && !noise_hold) sfx_crowd(1);   /* bruit de la pluie */
         if (t > 60 && ((pad1_new | pad2_new) & (PAD_A | PAD_START))) rd_t = t = RD_DRY;   /* A : abréger */
     }

@@ -259,6 +259,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.21 | Version 3.36 | Château, NUIT (et fin du crépuscule) : lumière chaude, murailles brun orangé, flammes et bannières rouge vif ; balle et joueurs lisibles | |
 | 11.22 | Version 3.37 | Long échange gagné : « SILENCE / MERCI » avant le service ; 15 s sans servir : avertissement puis service perdu ; fautes de suite : raquette fracassée, avertissement puis point de pénalité ; PLUIE, après 5 jeux : bâche, reprise au sec ; palmarès, page VITRINE : coupes des titres, conservées après extinction | |
 | 11.23 | Version 3.38 | PLUIE, après 5 jeux : en vue de dessus, bâche gris foncé unie qui se déroule rangée par rangée ; en perspective, elle se propage en suivant exactement le court, sans déborder sur les abords ni les tribunes ; retrait progressif, aucune coupure, court intact après la reprise ; 10 s sans servir : avertissement ; raquette fracassée entièrement visible avant le bandeau | |
+| 11.24 | Version 3.39 | Raquette fracassée : trois gestes lents et bien visibles ; PLUIE : les gouttes tombent pendant la marche vers les chaises et le retour sur le court | |
 
 ## 11. Ce qu'il faut renvoyer
 
