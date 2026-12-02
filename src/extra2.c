@@ -192,6 +192,12 @@ u16 __fastcall__ venue_pal_f(u16 cw)
         pal_buf[1] = c;
     }
     if (cfg.env == ENV_PARK && cond != COND_RAIN) pal_buf[16 + 14] = 0x27;   /* feuilles d'automne orangées (couleur de la pluie et de la sueur) */
+    if (cfg.env == ENV_CASTLE && cond == COND_NIGHT) {
+        /* (3.36) nuit aux torches (accentuation du rouge, sunset.c) :
+           pierre brun orangé éclairée par les flammes, joints noirs ;
+           flammes et bannières gardent leur rouge vif */
+        pal_buf[9] = 0x17; pal_buf[10] = 0x0F; pal_buf[11] = 0x16;
+    }
     if (cfg.env == ENV_HALL && cond == COND_NIGHT) {
         pal_set_court(cfg.surface, COND_DAY, ENV_HALL);
         pal_buf[9] = 0x2D; pal_buf[10] = 0x3A; pal_buf[11] = 0x0F;   /* murs sombres, panneaux allumés */

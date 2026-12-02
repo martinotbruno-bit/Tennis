@@ -64,7 +64,7 @@ static void sun_light(void)
         pal_buf[9] = sun_st == 1 ? 0x37 : 0x27;
         pal_buf[10] = sun_st == 1 ? 0x27 : 0x17;
     }
-    ppu_emph = sun_st == 1 ? red : sun_st == 2 ? (u8)(red | 0x80) : (u8)(sun_st == 3 ? 0x80 : 0);   /* (3.35 : la nuit, bleutée, et non plus le plein jour) */
+    ppu_emph = sun_st == 1 ? red : sun_st == 2 ? (u8)(red | 0x80) : (u8)(sun_st == 3 ? (cfg.env == ENV_CASTLE ? red : 0x80) : 0);   /* (3.35 : la nuit, bleutée, et non plus le plein jour) */
 }
 /* la lumière ne change plus en plein jeu : la nouvelle phase attend
    le changement de côté suivant, où un plan du soleil couchant la montre
@@ -76,7 +76,7 @@ void sun_apply(void)
        terre, gazon, dur et moquette, les abords sont déjà au plus sombre
        avant le noir, et la palette de nuit seule ne changeait que le public ;
        pas en salle (soirée, salle éclairée) */
-    if (cfg.cond == COND_NIGHT) { ppu_emph = (u8)(cfg.env == ENV_HALL ? 0 : 0x80); return; }
+    if (cfg.cond == COND_NIGHT) { ppu_emph = (u8)(cfg.env == ENV_HALL ? 0 : cfg.env == ENV_CASTLE ? (is_pal ? 0x40 : 0x20) : 0x80); return; }   /* (3.36 : château, nuit aux torches : accentuation du rouge) */
     if (cfg.cond != COND_SUNSET || cfg.mode != GM_MATCH) return;
     if (!sun_pend) sun_st = sun_calc();
     sun_light();
