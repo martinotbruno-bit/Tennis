@@ -260,7 +260,7 @@ static void draw_court(void)
     /* crépuscule : la lumière du couchant (accentuation rouge) */
     pal_set_court(cfg.surface, cfg.cond == COND_SUNSET ? COND_DAY : cfg.cond, cfg.env);
     far_call(BANK_X2, (void *)venue_pal_f, cfg.cond == COND_SUNSET ? COND_DAY : cfg.cond);   /* (court Margaux selon la surface, soirée en salle) */
-    ppu_emph = (u8)(cfg.cond == COND_SUNSET ? (is_pal ? 0x40 : 0x20) : 0);
+    ppu_emph = (u8)(cfg.cond == COND_SUNSET ? (is_pal ? 0x40 : 0x20) : cfg.cond == COND_NIGHT && cfg.env != ENV_HALL ? 0x80 : 0);   /* (3.35 : nuit bleutée, comme en match) */
     if (cfg.cond == COND_SUNSET && cfg.env == ENV_CASTLE) { pal_buf[9] = 0x37; pal_buf[10] = 0x27; }   /* (pierre dorée, comme en match) */
     pal_players_match(cfg.chr[0], cfg.chr[1]);                                 /* (comme en match) */
     vram_adr(0x2000); vram_fill(0, 128);                 /* (rangées du score : le texte) */
