@@ -872,7 +872,7 @@ Pour loger ce contenu, la cartouche passe de NROM (32 Ko) à **MMC1** : 128 Ko d
 | Relecture des textes (`check_texts.py`) | 0 problème |
 | Contraste (`contrast.py 25`) | 0 paire sous ΔE 25 (personnages, courts, balle, tenues) |
 | Profil CPU, double, 6 000 trames | 27 trames d'échange en dépassement (0,45 %), sans défaut d'image |
-| Compilation | Reproductible : SHA-256 `9a1aec54f36239509d4a1f793f4f2ff8bb18b151f68fa98c814bbe8a7f56a9bd` sur deux compilations propres |
+| Compilation | Reproductible : SHA-256 `35aa666896da22dda02572399d069fba4204384edb4cc1ee2ca7aed0fecab43e` sur deux compilations propres |
 
 ## 3. Conformité par section du CDC
 
@@ -937,7 +937,7 @@ Légende : ✅ réalisé et testé en émulation · 🟡 partiel · 🔧 nécess
 - **Version 2.93** : impacts balle-raquette en échantillons réalistes (« tac », « ploc », « poc ») ; suite complète : 441 vérifications réussies et 1 échec (le test des poses, dont le match de 4 jeux s'est fini avant toute volée ou amortie ; le joueur y monte maintenant au filet dès 30 s : section repassée, ROM inchangée).
 - **Version 2.94** : impact et rebond équilibrés (mesures : rebond de 0,3 à 0,5 fois l'impact au lieu de 1 à 1,17) ; suite complète : 442 vérifications réussies, 0 échec.
 - **Version 2.95** : impact de raquette deux fois plus fort (son audible), rebond à 0,33-0,42 de l'impact ; mesure de la 2.94 corrigée ; suite complète : 442 vérifications réussies, 0 échec.
-- **Version 3.39** : colère plus lente et sans bandeau, pluie animée pendant les séquences, bâche 8 s sans abrègement ; SUITE_RES
+- **Version 3.39** : colère plus lente et sans bandeau, pluie animée pendant les séquences, bâche 8 s sans abrègement ; 526 vérifications, 0 échec
 - **Version 3.38** : bâche progressive et unie, service en 10 s, bandeau après la colère ; 526 vérifications, 0 échec
 - **Version 3.37** : arbitre vivant, coup de colère, interruption pour la pluie, vitrine des trophées ; 526 vérifications, 0 échec
 - **Version 3.36** : château de nuit aux torches ; 518 vérifications, 0 échec
