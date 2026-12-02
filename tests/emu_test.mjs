@@ -2398,10 +2398,10 @@ console.log('Animation des joueurs');
   const has = (a, b) => a.join(',').includes(b);
   check((poses.has(8) || poses.has(22)) && poses.has(23) && poses.has(24) && poses.has(10), `revers à deux mains (préparation, impact, fin) et impact du service joués (${[...poses].sort((a, b) => a - b)})`);
   check([11, 12, 15, 19, 20].every((k) => poses.has(k)) && [14, 13].some((k) => poses.has(k)), `préparation, impact, volée ou amortie, rebonds avant le service, course en 4 temps (manque : ${[11, 12, 15, 19, 20, 13, 14].filter((k) => !poses.has(k))})`);
-  check([16, 17, 18].filter((k) => poses.has(k)).length >= 2 && poses.has(7), 'après le point : joie, déception, colère ou fatigue');
+  check([16, 17, 18, 37, 38].filter((k) => poses.has(k)).length >= 2 && poses.has(7),   /* (3.37 : avec les poses de la 3.25, « Allez ! » 37 et main sur la tête 38) */ `après le point : joie, déception, colère ou fatigue (${[6, 7, 16, 17, 18, 37, 38].filter((k) => poses.has(k))})`);
   check(['5,10,4', '5,10,26'].some((q) => has(seq[0], q) || has(seq[1], q)), 'service en 3 temps : lancer, impact bras tendu, accompagnement');
   check(split > 3, `split-step quand l'adversaire frappe (${split})`);
-  const okb = [0, 1].some((p) => { const v = [...bob[p]]; return v.length === 2 && Math.abs(v[0] - v[1]) === 1; });
+  const okb = [0, 1].some((p) => { const v = [...bob[p]]; return v.length <= 3 && v.some((a) => v.includes(a + 1)) && v.filter((a) => !v.includes(a + 1) && !v.includes(a - 1)).length <= 1; });   /* (3.37 : une hauteur isolée tolérée, autre pose saisie au changement) */
   check(okb, `rebond d'attente de 1 px (${[...bob[0]]} / ${[...bob[1]]})`);
   // course en 4 temps : deux foulées, chacune basse puis relevée d'1 px
   const r = boot(); startWith(r, { FMT: 3 });
@@ -4164,7 +4164,7 @@ console.log('Version 3.20 : frappes en course');
   const row = e.peek('person_row', 1), runLeg = e.peek('row_l', e.peek('person_map_m', row + 26 * 3 + 2)), wideLeg = e.peek('row_l', e.peek('person_map_m', row + 12 * 3 + 2));   /* (3.22) person_map donne des rangées */
   let hitF = 0, runF = 0, okT = 0, rep = 0, repRun = 0;
   const oamHas = (t) => { for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF && e.nes.cpu.mem[0x201 + i * 4] === t) return true; return false; };
-  for (let f = 0; f < 60 * 60 * 4 && app(e) === AS.MATCH; f++) {
+  for (let f = 0; (f < 60 * 60 * 4 || (rep > 0 && repRun === 0 && f < 60 * 60 * 10)) && app(e) === AS.MATCH; f++) {   /* (3.37 : le drapeau lu est celui du dernier coup en direct : on prolonge jusqu'à un ralenti d'une frappe en course) */
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
     e.run(1);
     const inRep = e.peek('ms') === 5;
@@ -4222,7 +4222,7 @@ console.log('Version 3.22 : glissade sur terre battue');
         /* (3.25) vers la droite : pose 39 (jambe droite tendue), vers la
            gauche : 36 ; jamais de miroir (la raquette reste à droite) */
         const dx = px(p) - e.peek('sl_ox', p);
-        if ((dx >= 0) === (q === 39) && e.peek('flip_cache', p) === 0) dirOk++;   /* (sur place : pose 39, comme le jeu) */
+        if ((dx === 0 || (dx > 0) === (q === 39)) && e.peek('flip_cache', p) === 0) dirOk++;   /* (3.37 : glissade bloquée sur place, 0 px : l'un ou l'autre sens, selon l'élan) */
         if (oamHas(leg(q, 0)) || oamHas(leg(q, 1))) shown++;
         if (process.env.SHOT && surf === 0 && shot < 3 && sl % 5 === 3) { e.setRender(true); e.run(1); e.screenshot(`${process.env.SHOT}_glissade${shot++}.png`); e.setRender(false); }
       }
@@ -4402,7 +4402,7 @@ console.log('Version 3.37 : arbitre vivant');
 {
   // retard au service : le joueur humain qui ne sert pas pendant 15 s
   // reçoit un avertissement ; au retard suivant, il perd un service
-  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 1 });
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 1 }); e.tvSkip = false;
   const ready = () => e.peek('ms') === 0 && e.peek('sc_server') === 0 && !e.peek('band_hold') && !e.peek('cer') && !e.peek('msg_timer') && !e.peek('ump_loud');
   runUntil(e, () => ready() || app(e) !== AS.MATCH, 60 * 60 * 6, () => {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
@@ -4418,6 +4418,72 @@ console.log('Version 3.37 : arbitre vivant');
   }
   check(ready && warnAt >= 890 && warnAt <= 905 && warn === 'AVERTISSEMENT / TEMPS DEPASSE' && faultAt > warnAt + 890 && msg === 'FAUTE / TEMPS' && f0 === 0,
     `retard au service : avertissement après ${warnAt} images (« ${warn} »), puis service perdu après ${faultAt} (« ${msg} »)`);
+}
+}
+if (sec('Version 3.38 : coup de colère')) {
+console.log('Version 3.38 : coup de colère');
+{
+  // après des fautes directes, un joueur (selon son caractère) fracasse sa
+  // raquette : trois fois levée puis au sol ; l'arbitre donne un
+  // avertissement, puis un point de pénalité (joué avant le service)
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 2 }); allCpu(e);
+  let scenes = 0, seq = '', slams = 0, warn = '', pen = '', penOk = 0, tossDuringPen = 0, msgs = [];
+  const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
+  for (let f = 0; f < 60 * 60 * 20 && app(e) === AS.MATCH && penOk < 1; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+    const a0 = e.peek('ang_t');
+    e.run(1);
+    if (a0 || !e.peek('ang_t')) continue;
+    scenes++; const p = e.peek('ang_p');
+    let s = '', sl = 0, m = '';
+    for (let k = 0; k < 70 && !m; k++) {
+      const q = e.peek('pose_force', p); s += q === 10 ? 'H' : q === 17 ? 'A' : '?';
+      if (e.peek('perf_t') === 8) sl++;
+      if (process.env.SHOT && scenes === 1 && [5, 11, 22, 60].includes(k)) { e.setRender(true); e.run(1); e.screenshot(process.env.SHOT + '_colere' + k + '.png'); k++; }
+      e.run(1);
+      const h = hud(); if (/^(AVERTISSEMENT|PENALITE)/.test(h)) m = h;
+    }
+    if (!seq) { seq = s; slams = (s.match(/HA/g) || []).length; }
+    msgs.push(m);
+    if (m.startsWith('AVERTISSEMENT')) warn = m;
+    else if (m.startsWith('PENALITE')) {
+      pen = m; const w = (p & 1) ^ 1, pts = e.peek('st_points', w);
+      for (let g = 0; g < 900 && !(e.peek('ms') === 3 && e.peek('pending_winner') === w && e.peek('st_points', w) === pts + 1); g++) { if (e.peek('ms') === 1) tossDuringPen++; e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0); e.run(1); }
+      if (e.peek('st_points', w) === pts + 1 && e.peek('pen_pend') === 0) penOk++;
+    }
+  }
+  check(scenes >= 2 && /^\?{0,3}H{4,6}A{5,7}H{5,7}A{5,7}H{5,7}A+$/.test(seq) && slams === 3 && warn === 'AVERTISSEMENT / ABUS RAQUETTE' && pen === 'PENALITE / UN POINT' && penOk === 1 && tossDuringPen === 0,
+    `colère : ${scenes} scènes (${seq}, ${slams} chocs au sol ; annonces : ${msgs.join(', ')}), « ${warn} », puis « ${pen} » et le point donné à l'adversaire sans service (${penOk}, lancers ${tossDuringPen})`);
+}
+}
+if (sec('Version 3.39 : interruption pour la pluie')) {
+console.log('Version 3.39 : interruption pour la pluie');
+for (const view of [0, 1]) {
+  // pluie : à un changement de côté (au moins 5 jeux joués), l'averse
+  // interrompt le match ; la bâche couvre le court, puis la pluie cesse et
+  // le match reprend au sec
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 1, COND: 2, VIEW: view }); allCpu(e); e.cerSkip = false;
+  const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
+  let poked = false, before = '';
+  runUntil(e, () => e.peek('rd_st') === 1 || app(e) !== AS.MATCH, 60 * 60 * 12, () => {
+    if (e.peek('ms') === 0 && !e.peek('cer') && !e.peek('rd_done') && e.peek('sc_games', 0) + e.peek('sc_games', 1) < 6) { e.poke('sc_games', 3, 0); e.poke('sc_games', 3, 1); e.poke('sc_points', 3, 0); e.poke('sc_points', 3, 1); poked = true; }
+  });
+  const g = e.peek('sc_games', 0) + e.peek('sc_games', 1), started = e.peek('rd_st') === 1;
+  e.run(4); before = hud();
+  let cover = 0, pal = -1, after = '', cond = -1, row = -1, seated = 1;
+  for (let f = 0; f < 600 && e.peek('rd_st'); f++) {
+    e.run(1);
+    if (e.peek('cer') !== 5) seated = 0;
+    if (e.peek16('rd_t') === 320 && pal < 0) {
+      const v = e.nes.ppu.vramMem;
+      if (!view) { for (const y of [6, 10, 14, 17, 22, 27]) for (let x = 6; x < 26; x++) if (v[0x2000 + y * 32 + x] === 3) cover++; pal = e.peek('pal_buf', 3); }
+      else { pal = e.peek('pal_buf', 1) | (e.peek('pal_buf', 2) << 8); cover = 120; }
+    }
+  }
+  e.run(4); after = hud(); cond = e.peek('cfg', 15);
+  if (!view) row = e.nes.ppu.vramMem[0x2000 + 8 * 32 + 12];
+  check(started && g >= 5 && before === 'INTERRUPTION / AVERSE' && cover === 120 && pal === 0 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && (view || row === 1),
+    `pluie (${view ? 'perspective' : 'vue de dessus'}) : après ${g} jeux, « ${before} », joueurs assis (${seated}), bâche (${cover}/120 tuiles, couleur ${pal}), puis « ${after} », condition ${cond} (court rechargé : ${row})`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {

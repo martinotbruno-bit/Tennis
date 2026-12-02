@@ -282,11 +282,16 @@ static u8 seat_human(void)
     for (i = 0; i < npl; ++i) if (cfg.ctrl[i] != CTRL_CPU) return 1;
     return 0;
 }
+extern u8 rd_st;
+#define BANK_RAIN 1   /* (app.h) */
+u16 __fastcall__ rain_go_f(u16 u);
+u16 __fastcall__ rain_delay_f(u16 u);
 void cer_tick(void)
 {
     u8 p, done = 1, win, top;
     if (cer >= CER_CHAIRS) return;
     ++cer_t;
+    if (rd_st) { if (!far_call(BANK_RAIN, (void *)rain_delay_f, 0)) cer_t = 200; return; }   /* (3.39) interruption pour la pluie : les joueurs restent assis (rain.c) */
     if (cer_skip || (((pad1_new | pad2_new) & (PAD_A | PAD_START)) && cer != CER_CHOOSE && !((cer == CER_SEAT || cer == CER_CHAIR) && cfg.mode == GM_MATCH && seat_human()))) {   /* (le choix du tirage se fait par A ou B) */   /* (assis, l'appui fait défiler les statistiques ; 2.97 : en allant aux chaises, il ne saute plus la pause) */
         /* passer : fin du match, il reste peu de temps (sauf pour les
            tests, qui gardent la durée d'avant) */
@@ -382,6 +387,7 @@ void cer_tick(void)
         break;
     case CER_SEAT:
         for (p = 0; p < npl; ++p) pose_force[p] = POSE_SIT;
+        if (cer_t == 1 && !brk_pend && cfg.cond == COND_RAIN && far_call(BANK_RAIN, (void *)rain_go_f, 0)) break;   /* (3.39) */
         /* fin de set : une fois assis, l'écran du set (game.c) */
         /* avec un joueur humain, le bandeau du set attend un appui
            (A, B ou START), une fois affiché ; sinon 40 trames */

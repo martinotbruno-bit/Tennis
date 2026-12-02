@@ -9,7 +9,7 @@ ROM = $(BUILD)/royal_martinot.nes
 FIXED = main rules_far gfx audio assets_data gamefix
 # banques commutables ($8000)
 BANK0 = game
-BANK1 = screens
+BANK1 = screens rain
 BANK5 = comp stats password
 BANK3 = extras assets_court assets_persp3
 BANK2 = assets_tz2 assets_nz2 outmsg
@@ -27,7 +27,7 @@ BANK15 = highlight
 BANK16 = assets_pnet assets_tz16 assets_nz16
 BANK17 = assets_tz17 assets_nz17
 BANK18 = rules assets_tz18 assets_nz18 zbox
-BANK19 = career assets_nz19
+BANK19 = career angry assets_nz19
 BANK20 = fly assets_tz20 train
 BANK21 = assets_tz21 assets_nz21
 BANK22 = sunset mdraw assets_sun

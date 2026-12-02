@@ -217,10 +217,13 @@ void cds_reset(void);
 u16 __fastcall__ ump_point_f(u16 r);   /* (3.37, ump.c, banque 7) l'arbitre vivant */
 u16 __fastcall__ ump_serve_f(u16 sp);
 void ump_reset(void);
-extern u8 ump_loud;
+void rain_reset(void);
+u16 __fastcall__ ump_dead_f(u16 u);   /* (3.38) coup de colère */
+extern u8 ump_loud, ang_t, ang_p, pen_pend;
 extern u16 tv_idle;
 static void point_over(u8 winner, u8 reason)
 {
+    u8 ang;
     /* reason : 0 normal, 1 faute adverse (filet/dehors), 2 coup gagnant */
     if (ms != MS_RALLY && ms != MS_TOSS) return;
     ms = MS_DEAD;
@@ -239,7 +242,7 @@ static void point_over(u8 winner, u8 reason)
         ms_timer = 40;
         return;
     }
-    far_call(BANK_UMP, (void *)ump_point_f, reason);   /* (3.37) public encore bruyant au service ? */
+    ang = (u8)far_call(BANK_UMP, (void *)ump_point_f, (u16)(reason | (hitter_p << 8) | (winner << 12)));   /* (3.37) public encore bruyant au service ? (3.38) coup de colère après une faute directe */
     if (reason == 2) {
         ++st_winners[winner];
         if (rally_hits == 1) { ++st_aces[winner]; bank_call(BANK_X2, hl_ace_msg); HL_SELECT(winner, msg1); }   /* « ACE ! » et la vitesse du service */
@@ -263,7 +266,17 @@ static void point_over(u8 winner, u8 reason)
     if (cfg.replays == 2 && !hl_quick) rp_pending = 0;
     /* balle de match gagnée : pas de ralenti, la fête tout de suite */
     if (!cfg.replays || cfg.demo || ((sc_crit & 4) && ((sc_crit >> winner) & 1))) rp_pending = 0;
+    if (ang) rp_pending = 0;        /* (3.38) la colère plutôt que le ralenti */
     if (rp_pending) ms_timer = 110;
+}
+
+/* (3.38) point de pénalité (abus de raquette répété), joué avant le service */
+static void point_pen(u8 w)
+{
+    ms = MS_DEAD; ms_timer = 60; b_live = 0; b_vis = 0;
+    end_reason = END_POINT; ump_arm = 0;
+    pending_winner = w;
+    ++st_points[w];
 }
 
 static void serve_fault(const char *why)
@@ -1020,7 +1033,8 @@ void match_start(void)
     rp_pending = 0;
     recap_pend = brk_pend = 0;
     bank_call(BANK_CDS, cds_reset);
-    bank_call(BANK_UMP, ump_reset);   /* (3.37) */   /* (3.34) coup du set : rien encore */
+    bank_call(BANK_UMP, ump_reset);   /* (3.37) */
+    bank_call(BANK_RAIN, rain_reset);   /* (3.39) */   /* (3.34) coup du set : rien encore */
     if (cfg.mode == GM_TRAIN) {
         bank_call(BANK_TRAIN, train_start);
         sc_server = (u8)(tr_human_serves ? 0 : 1);
@@ -1249,8 +1263,11 @@ u8 match_tick(void)
     }
     if (ms == MS_SERVE && cfg.mode == GM_MATCH) {   /* (3.37) arbitre : SILENCE, retard au service (ump.c) */
         p = server_p();
-        if (far_call(BANK_UMP, (void *)ump_serve_f, (u16)(p | (cfg.ctrl[p] != CTRL_CPU ? 0x80 : 0)))) serve_fault("TEMPS");
+        p = (u8)far_call(BANK_UMP, (void *)ump_serve_f, (u16)(p | (cfg.ctrl[p] != CTRL_CPU ? 0x80 : 0)));
+        if (p == 1) serve_fault("TEMPS");
+        else if (p == 2) { point_pen((u8)(pen_pend - 1)); pen_pend = 0; }
     }
+    if (ang_t) far_call(BANK_ANGRY, (void *)ump_dead_f, 0);   /* (3.38) scène de colère */
     bank_call(BANK_EXTRAS, slip_tick);   /* dérapages : glace, terre battue, sable (src/slip.s) */
 
     if (ms == MS_TOSS) {
@@ -1273,6 +1290,7 @@ u8 match_tick(void)
             ms = MS_REPLAY;
             set_msg("RALENTI", "A : PASSER", 255);
         } else if (--ms_timer == 0) {
+            if (ang_t) { pose_force[ang_p] = 0xFF; ang_t = 0; }   /* (3.38) */
             after_point();
             if (brk_pend && !cer) { brk_pend = 0; return 2; }   /* fin de set sans passage aux chaises : écran du set */
         }

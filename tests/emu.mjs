@@ -43,6 +43,10 @@ class Emu {
     // (2.76) pages de choix illustrées (joueurs, tournoi, lieu, surface) :
     // validées d'office avec START (pickSkip = false pour les tester)
     this.pickSkip = true;
+    // (3.37) retard au service : le chronomètre de l'arbitre (tv_idle) est
+    // remis à zéro à chaque trame (les tests laissent souvent le joueur
+    // humain sans servir), sauf pour les tests qui le regardent (tvSkip = false)
+    this.tvSkip = true; this.tvAddr = this.labels['_tv_idle'];
     this.tossSkip = true; this._tsPress = false;
     this.scrAddr = this.labels['_scr_state']; this.appAddr = this.labels['_app_state'];
     this.bandDis = this.labels['_band_dis']; this.bandHold = this.labels['_band_hold'];
@@ -121,6 +125,7 @@ class Emu {
     for (let i = 0; i < n; i++) {
       this.nes.frame(); this.frames++;
       if (this.cerAddr !== undefined) this.nes.cpu.mem[this.cerAddr] = this.cerSkip ? 1 : 0;
+      if (this.tvSkip && this.tvAddr !== undefined) { this.nes.cpu.mem[this.tvAddr] = 0; this.nes.cpu.mem[this.tvAddr + 1] = 0; }
       if (this.bandSkip && this.bandHold !== undefined && this.human()) {
         const m = this.nes.cpu.mem;
         if (m[this.bandHold] === 1) { m[this.bandDis] = 1; m[this.bandHold] = 0; }
