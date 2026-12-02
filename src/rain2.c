@@ -38,10 +38,19 @@ static u8 send(u8 op)
     }
     k = (u8)(op & 31);
     a = 6; n = 20;
+    if (persp) {
+        /* perspective (rouleau) : entre la première et la dernière tuile
+           pleine du court (01) de la rangée */
+        o = (u16)(k - 6) * 32;
+        for (a = 0; a < 32 && rd_nt[o + a] != 1; ++a) ;
+        if (a == 32) return 1;
+        for (n = 31; rd_nt[o + n] != 1; --n) ;
+        n = (u8)(n + 1 - a);
+    }
     o = (u16)(k - 6) * 32 + a;
     k = (u8)(op >> 5);
     if (!k) return vbuf_raw(0x20C0 + o, rd_nt + o, n);
-    k = k == 2 ? T_ROLL : T_TARP;
+    k = (k == 2 && !persp) ? T_ROLL : T_TARP;   /* (perspective : $3E porte le rouleau, la toile est une couleur) */
     for (a = 0; a < n; ++a) rd_row[a] = k;   /* (pas de memset : il entrerait dans la banque fixe, pleine) */
     return vbuf_raw(0x20C0 + o, rd_row, n);
 }

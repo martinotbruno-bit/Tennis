@@ -48,11 +48,12 @@ u16 __fastcall__ venue_pal_f(u16 cw);   /* banque 30 */
 #define T_TARP 0x3E
 #define T_ROLL 0x3F
 #define TARP_C 0x00          /* gris de la toile (couleur 3 du court, celle du filet, le temps de l'interruption) */
-u16 __fastcall__ rd_keep_f(u16 u);    /* rain3.c, banque 1 */
+u16 __fastcall__ rd_keep_f(u16 u);    /* rain4.c, banque 23 */
 u16 __fastcall__ rd_flush_f(u16 u);
 u16 __fastcall__ rd_step_f(u16 a);
 #define R2(f, a) far_call(BANK_RAIN2, (void *)(f), (a))
-#define R3(f, a) far_call(1, (void *)(f), (a))   /* (rain3.c, banque 1) */
+#define R3(f, a) far_call(17, (void *)(f), (a))   /* (rain3.c, banque 17) */
+#define R4(f, a) far_call(23, (void *)(f), (a))   /* (rain4.c, banque 23) */
 #define RD_COVER 50          /* début du déroulé */
 #define RD_STEP  7           /* trames par rangée */
 #define RD_DRY   300         /* la pluie cesse : enroulement */
@@ -64,6 +65,9 @@ static const u8 pat[32] = {
     0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
 };
 static const u8 pat_t[2] = { T_TARP, T_ROLL };
+/* perspective : rouleau en $3E, dans la palette de la toile (couleur 2 : gris
+   de la toile, couleur 3 : blanc) : tube clair bordé de gris */
+static const u8 pat_pr[16] = { 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
 static u8 rd_net;                  /* couleur du filet (ou du contour des textes), rendue à la fin */
 
 void rain_reset(void) { rd_st = 0; rd_done = 0; }
@@ -89,12 +93,12 @@ u16 __fastcall__ rain_delay_f(u16 unused)
         if (!(t & 31) && !noise_hold) sfx_crowd(1);   /* bruit de la pluie */
         if (t > 60 && ((pad1_new | pad2_new) & (PAD_A | PAD_START))) rd_t = t = RD_DRY;   /* A : abréger */
     }
-    if (t == 1) { set_msg("INTERRUPTION", "AVERSE", 250); sfx_whistle(); R3(rd_keep_f, 0); rd_pk = 2; rd_pm = 0; rd_k = 0; rd_back = 0; }
+    if (t == 1) { set_msg("INTERRUPTION", "AVERSE", 250); sfx_whistle(); R4(rd_keep_f, 0); rd_pk = 2; rd_pm = 0; rd_k = 0; rd_back = 0; }
     /* motifs : un par trame, renvoyé tant que le budget VBlank est plein */
     if (rd_pk) {
         k = (u8)(2 - rd_pk);
         if (rd_pm) bank_read(BANK_CHR, rd_buf, chr_data + ((u16)pat_t[k] << 4), 16);
-        if (vbuf_raw((u16)pat_t[k] << 4, rd_pm ? (const u8 *)rd_buf : pat + k * 16, 16)) --rd_pk;
+        if (vbuf_raw((u16)pat_t[k] << 4, rd_pm ? (const u8 *)rd_buf : (persp && !k) ? pat_pr : pat + k * 16, 16)) --rd_pk;
     }
     if (t == RD_COVER) { rd_sc = 1; rd_cov = 0; rd_net = pal_buf[pi]; pal_buf[pi] = TARP_C; pal_dirty = 1; }   /* (la toile grise ; vue de dessus : le filet aussi ; perspective : le contour des textes du score, le temps de l'interruption) */
     if (t == 250) set_msg("LA PLUIE", "A CESSE", 250);

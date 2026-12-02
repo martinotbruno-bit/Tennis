@@ -1,5 +1,5 @@
 /* Royal Martinot — (3.37) interruption pour la pluie : écritures du court,
-   bâche et parapluies (banque 1 : court d'origine, déroulé ; rain2.c, banque 18 : envoi des rangées). */
+   bâche et parapluies (banque 17 : court d'origine, déroulé ; rain2.c, banque 18 : envoi des rangées). */
 #include "game_int.h"
 #include "app.h"
 #include "gfx.h"
@@ -22,34 +22,8 @@ static const u8 top_p[5] = { 2, 3, 4, 5, 6 };
 static const u8 bot_p[7] = { 14, 13, 12, 11, 10, 9, 8 };
 
 #pragma bss-name(push, "RAINBUF")
-static const u8 *rd_src;
-static u8 rd_bank, rd_i;
 #pragma static-locals(on)
 static void push(u8 op) { if (rq_n < 12) rq_a[rq_n++] = op; }
-static u8 get(void)
-{
-    if (rd_i == 64) { bank_read(rd_bank, rd_buf, rd_src, 64); rd_src += 64; rd_i = 0; }
-    return rd_buf[rd_i++];
-}
-u16 __fastcall__ rd_keep_f(u16 u)
-{
-    u8 tag, v, n;
-    u16 pos = 0;
-    (void)u;
-    rd_bank = persp ? BANK_PERSP : BANK_COURTS; rd_i = 64;
-    bank_read(BANK_EXTRAS, &rd_src, persp ? &persp_rle[cfg.env] : &court_nt_rle[cfg.env], 2);
-    tag = get();
-    while (pos < 1024) {
-        v = get(); n = 1;
-        if (v == tag) { v = get(); n = get(); if (!n) break; }
-        do {
-            if (pos >= 192 && pos < 29 * 32) rd_nt[pos - 192] = v;
-            else if (pos >= 960 && pos < 1024) rd_at[pos - 960] = v;   /* (attributs) */
-            ++pos;
-        } while (--n);
-    }
-    return 0;
-}
 
 /* un pas de déroulé (s croissant) ou d'enroulement (s décroissant) sur les
    deux moitiés : rangée s en rouleau, la précédente (vers le fond) en toile
@@ -60,6 +34,19 @@ static void cov(u8 p, u8 back)
     if (back) rd_cov &= ~m; else rd_cov |= m;
     push((u8)(0x80 | (p >> 1)));
 }
+/* perspective : rouleau sur la rangée de tête de la paire (vers le filet),
+   en tuiles, entre les tuiles pleines du court de la rangée */
+static void row(u8 y, u8 op) { if (y >= 6 && y <= 28) push((u8)(y | op)); }
+static void half(const u8 *l, u8 m, u8 top, u8 s, u8 back)
+{
+    if (!back) {
+        if (s < m) { cov(l[s], 0); row((u8)(l[s] * 2 + top), 0x40); }
+        if (s && s <= m) row((u8)(l[s - 1] * 2 + top), 0);
+    } else {
+        if (s < m) { row((u8)(l[s] * 2 + top), 0); cov(l[s], 1); }
+        if (s && s <= m) row((u8)(l[s - 1] * 2 + top), 0x40);
+    }
+}
 u16 __fastcall__ rd_step_f(u16 a)
 {
     u8 s = (u8)(a & 0x7F), back = (u8)(a & 0x80);
@@ -68,8 +55,8 @@ u16 __fastcall__ rd_step_f(u16 a)
     if (persp) {
         /* (3.38) perspective : la toile se propage par la couleur (palette des
            zones du court), elle en suit exactement la forme */
-        if (s < 5) cov(top_p[s], back);
-        if (s < 7) cov(bot_p[s], back);
+        half(top_p, 5, 1, s, back);
+        half(bot_p, 7, 0, s, back);
         return 0;
     }
     if (!back) {
