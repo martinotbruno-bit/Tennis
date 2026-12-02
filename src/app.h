@@ -28,6 +28,7 @@
 #define BANK_MDRAW  22   /* dessin du match (mdraw.c) */
 #define BANK_X2     30   /* fonctions de match ajoutées (extra2.c) */
 #define BANK_CDS    26   /* (3.34) le coup du set (cds.c) */
+#define BANK_UMP    7    /* (3.37) l'arbitre vivant (ump.c) */
 #define BANK_PICK   29   /* pages de choix illustrées : joueurs, lieu, surface, tournoi (pick.c) */
 
 /* état de l'application (lu par la boucle principale, banque fixe) */

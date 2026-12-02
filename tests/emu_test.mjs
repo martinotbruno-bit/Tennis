@@ -4378,6 +4378,48 @@ console.log('Version 3.34 : le coup du set');
     `coup du set : carte ${card} images (note ${sc}, joueur ${sp}, « ${title} », « ${txt} »), puis l'écran du set (« ${after} ») ; note remise à zéro (${e.peek('cds_sc')})`);
 }
 }
+if (sec('Version 3.37 : arbitre vivant')) {
+console.log('Version 3.37 : arbitre vivant');
+{
+  // SILENCE : après un grand point, le public crie encore au service ;
+  // l'arbitre l'annonce (bandeau fermé) et le service attend la fin
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 1 }); allCpu(e);
+  let natural = 0, forced = 0, shown = '', tossEarly = 0, served = 0, prevMs = -1, pts = 0;
+  for (let f = 0; f < 60 * 60 * 6 && app(e) === AS.MATCH && served < 3; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+    const ms = e.peek('ms');
+    if (ms === 3 && prevMs !== 3) { pts++; if (e.peek('ump_loud') === 1) natural++; else if (pts % 4 === 0 && e.peek('end_reason') !== 1) { e.poke('ump_loud', 1); e.poke('ump_t', 0); forced++; } }
+    prevMs = ms;
+    const loud = e.peek('ump_loud');
+    e.run(1);
+    if (loud && e.peek('ms') === 1) tossEarly++;
+    if (loud === 1 && e.peek('ump_loud') === 2) { e.run(2); shown = e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim(); }
+    if (loud === 2 && e.peek('ump_loud') === 0) served++;
+  }
+  check(served >= 3 && shown === 'SILENCE / MERCI' && tossEarly === 0,
+    `silence : annonce « ${shown} » (${served} fois ; ${natural} après un grand point, ${forced} provoquées), aucun lancer pendant l'annonce (${tossEarly})`);
+}
+{
+  // retard au service : le joueur humain qui ne sert pas pendant 15 s
+  // reçoit un avertissement ; au retard suivant, il perd un service
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 1 });
+  const ready = () => e.peek('ms') === 0 && e.peek('sc_server') === 0 && !e.peek('band_hold') && !e.peek('cer') && !e.peek('msg_timer') && !e.peek('ump_loud');
+  runUntil(e, () => ready() || app(e) !== AS.MATCH, 60 * 60 * 6, () => {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+    if (e.peek('band_hold')) e.tap('A');
+  });
+  const f0 = e.peek('faults');
+  let warnAt = -1, warn = '', faultAt = -1, msg = '';
+  for (let f = 0; f < 2000; f++) {
+    e.run(1);
+    const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
+    if (warnAt < 0 && e.peek('msg_timer')) { warnAt = f; e.run(3); f += 3; warn = hud(); }
+    if (e.peek('ms') === 3) { faultAt = f; e.run(3); msg = hud(); break; }
+  }
+  check(ready && warnAt >= 890 && warnAt <= 905 && warn === 'AVERTISSEMENT / TEMPS DEPASSE' && faultAt > warnAt + 890 && msg === 'FAUTE / TEMPS' && f0 === 0,
+    `retard au service : avertissement après ${warnAt} images (« ${warn} »), puis service perdu après ${faultAt} (« ${msg} »)`);
+}
+}
 if (sec('Compensation 50 Hz (PAL)')) {
 console.log('Compensation 50 Hz (PAL)');
 {

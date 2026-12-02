@@ -214,6 +214,11 @@ u16 __fastcall__ bdist_fin_f(u16 u);   /* (3.19, palbank.c) */
 u16 __fastcall__ out_msg_f(u16 u);     /* (3.25, outmsg.c, banque 2) */
 u16 __fastcall__ cds_point_f(u16 w);   /* (3.34, cds.c, banque 26) */
 void cds_reset(void);
+u16 __fastcall__ ump_point_f(u16 r);   /* (3.37, ump.c, banque 7) l'arbitre vivant */
+u16 __fastcall__ ump_serve_f(u16 sp);
+void ump_reset(void);
+extern u8 ump_loud;
+extern u16 tv_idle;
 static void point_over(u8 winner, u8 reason)
 {
     /* reason : 0 normal, 1 faute adverse (filet/dehors), 2 coup gagnant */
@@ -234,6 +239,7 @@ static void point_over(u8 winner, u8 reason)
         ms_timer = 40;
         return;
     }
+    far_call(BANK_UMP, (void *)ump_point_f, reason);   /* (3.37) public encore bruyant au service ? */
     if (reason == 2) {
         ++st_winners[winner];
         if (rally_hits == 1) { ++st_aces[winner]; bank_call(BANK_X2, hl_ace_msg); HL_SELECT(winner, msg1); }   /* « ACE ! » et la vitesse du service */
@@ -591,6 +597,7 @@ static void place_for_serve(void)
 
 static void toss(u8 p)
 {
+    tv_idle = 0;   /* (3.37) */
     bx = plx[p] + 5 * FP;
     by = ply[p];
     bz = 18 * FP;
@@ -706,7 +713,7 @@ static void human_update(u8 p, u8 pad, u8 pressed)
     u8 st = pl_state[p];
 
     if (ms == MS_SERVE && p == server_p()) {
-        if (pressed & (PAD_A | PAD_B)) { if (!band_hold) toss(p); return; }   /* (bandeau affiché : l'appui le ferme seulement) */
+        if (pressed & (PAD_A | PAD_B)) { if (!band_hold && !ump_loud) toss(p); return; }   /* (3.37 : pas pendant l'annonce SILENCE) */   /* (bandeau affiché : l'appui le ferme seulement) */
         if (pad & PAD_LEFT) plx[p] -= 64;
         if (pad & PAD_RIGHT) plx[p] += 64;
         {
@@ -838,7 +845,7 @@ static void ai_update(u8 p)
                 sfx_hit(1);
                 return;
             }
-            if (band_hold) { if (ms_timer < 30) ms_timer = (u8)(30 + (rand8() & 63)); pl_moving[p] = 0; return; }   /* (bandeau affiché : l'ordinateur attend l'appui du joueur ; 3.28 : puis un délai au hasard, 0,5 à 1,5 s, tiré une fois) */
+            if (band_hold || ump_loud) { if (ms_timer < 30) ms_timer = (u8)(30 + (rand8() & 63)); pl_moving[p] = 0; return; }   /* (bandeau affiché : l'ordinateur attend l'appui du joueur ; 3.28 : puis un délai au hasard, 0,5 à 1,5 s, tiré une fois) */
             if (far_call(BANK_X2, (void *)srv_walk_f, p)) return;   /* (2.97) pas chassés jusqu'à sa place */
             if (--ms_timer == 0) toss(p);
         }
@@ -1012,7 +1019,8 @@ void match_start(void)
     crowd_timer = 0;
     rp_pending = 0;
     recap_pend = brk_pend = 0;
-    bank_call(BANK_CDS, cds_reset);   /* (3.34) coup du set : rien encore */
+    bank_call(BANK_CDS, cds_reset);
+    bank_call(BANK_UMP, ump_reset);   /* (3.37) */   /* (3.34) coup du set : rien encore */
     if (cfg.mode == GM_TRAIN) {
         bank_call(BANK_TRAIN, train_start);
         sc_server = (u8)(tr_human_serves ? 0 : 1);
@@ -1238,6 +1246,10 @@ u8 match_tick(void)
         }
         /* (3.11 : ici, sans changement de banque, IA de double une trame sur deux, pas doublé, comme ses déplacements ; 3.10 : balle déjà dans son camp ; 3.03) pas vers une balle un peu loin (play2.c) */
         if (pl_moving[p]) ++pl_walk[p];
+    }
+    if (ms == MS_SERVE && cfg.mode == GM_MATCH) {   /* (3.37) arbitre : SILENCE, retard au service (ump.c) */
+        p = server_p();
+        if (far_call(BANK_UMP, (void *)ump_serve_f, (u16)(p | (cfg.ctrl[p] != CTRL_CPU ? 0x80 : 0)))) serve_fault("TEMPS");
     }
     bank_call(BANK_EXTRAS, slip_tick);   /* dérapages : glace, terre battue, sable (src/slip.s) */
 
