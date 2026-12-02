@@ -28,8 +28,11 @@
 #define SS_CUSTOM   13   /* joueur personnalisé avant une compétition (career.c) */
 #define SS_CHAMP    14   /* le champion brandit la coupe (highlight.c) */
 #define SS_PICK     15   /* pages de choix illustrées (pick.c) */
+#define SS_CDS      16   /* (3.34) le coup du set, avant la fin de set (highlight.c) */
 u16 __fastcall__ pick_begin(u16 first); u16 __fastcall__ pick_tick(u16 pad); u16 __fastcall__ comp_opts_f(u16 unused);
 u16 __fastcall__ champ_tick(u16 a);
+u16 __fastcall__ cds_tick(u16 a);      /* (3.34, highlight.c) */
+extern u8 cds_sc;                      /* (3.34) note du coup du set (cds.c) ; 0 : aucun */
 u16 __fastcall__ cust_build(u16 arg);   /* joueur personnalisé (career.c, banque 19) */
 u16 __fastcall__ cust_tick(u16 pad);
 void cust_page(void);
@@ -899,6 +902,7 @@ static void setbreak_screen(void)
 {
     u8 n;
     char b[6];
+    cds_sc = 0;                         /* (3.34) un nouveau set commence : nouveau coup du set */
     screen_begin();
     deco("FIN DE SET", 0, 24);          /* (titre et cadre comme les autres écrans) */
     n = sets_done();
@@ -1028,7 +1032,10 @@ void screens_enter(u8 scr)
     switch (scr) {
     case SCR_MENU: menu_screen(); break;
     case SCR_AFTER_MATCH: after_match(); break;
-    case SCR_SETBREAK: setbreak_screen(); break;
+    case SCR_SETBREAK:                 /* (3.34) d'abord le coup du set, s'il y en a un */
+        if (cds_sc) { far_call(BANK_HL, (void *)cds_tick, 0x100); scr_state = SS_CDS; }
+        else setbreak_screen();
+        break;
     default: title_screen(); break;
     }
 }
@@ -1180,6 +1187,9 @@ void screens_tick(void)
         break;
     case SS_FLY:
         if (far_call(BANK_FLY, (void *)fly_tick, pad1_new)) present_screen();
+        break;
+    case SS_CDS:
+        if (far_call(BANK_HL, (void *)cds_tick, (u16)(pad1_new | pad2_new))) setbreak_screen();
         break;
     case SS_SETBREAK:
         /* n'importe quel bouton (manette 1 ou 2) ferme l'écran aussitôt,

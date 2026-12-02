@@ -433,3 +433,5 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.32** : jeu plus fluide, surtout en double vu en perspective (moins d'images sautées), à partie strictement identique.
 
 **Version 3.33** : double en perspective encore plus fluide, notamment sur terre battue ; le son et la poussière du rebond partent une image plus tard (1/60 s, imperceptible).
+
+**Version 3.34** : le coup du set. À la fin de chaque set (sauf le dernier, suivi des résultats), avant l'écran du set, le plus beau coup du set revient en gros plan : le joueur qui l'a réussi, « COUP DU SET » et le coup (« ACE / 198 KM/H », « PASSING / GAGNANT », « SMASH SAUTE », « ECHANGE / DE 26 »...), sous les confettis. Un bouton passe. Sont retenus, du plus beau au moins beau : plongeon gagnant, smash sauté, passing et lob gagnants, amortie et coup parfait, volée et retour gagnants, smash, coup gagnant ; un ace compte d'autant plus qu'il est rapide, un long échange d'autant plus qu'il est long ; joué sur une balle de set, un coup compte davantage.

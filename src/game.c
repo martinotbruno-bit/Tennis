@@ -212,6 +212,8 @@ extern u8 hl_quick;              /* balle proche de la ligne (highlight.c) */
 u16 __fastcall__ mk_set_f(u16 a);     /* (3.05, play2.c) */
 u16 __fastcall__ bdist_fin_f(u16 u);   /* (3.19, palbank.c) */
 u16 __fastcall__ out_msg_f(u16 u);     /* (3.25, outmsg.c, banque 2) */
+u16 __fastcall__ cds_point_f(u16 w);   /* (3.34, cds.c, banque 26) */
+void cds_reset(void);
 static void point_over(u8 winner, u8 reason)
 {
     /* reason : 0 normal, 1 faute adverse (filet/dehors), 2 coup gagnant */
@@ -246,6 +248,7 @@ static void point_over(u8 winner, u8 reason)
         sfx_crowd(2);
     }
     if (rally_hits >= 12) { set_msg("QUEL ECHANGE !", "", 70); sfx_crowd(7); crowd_timer = 64; rp_pending = 1; HL_SELECT(winner, msg1); }
+    if (!cfg.demo) far_call(BANK_CDS, (void *)cds_point_f, winner);   /* (3.34) le coup du set : note du point (cds.c) */
     hl_quick = 0;                   /* (repère du point précédent oublié) */
     bank_call(BANK_PICK, hl_out);     /* balle limite (dehors de peu, bonne sur la ligne) : zoom rapide (highlight.c) */
     far_call(BANK_PICK, (void *)mk_set_f, 0);   /* (3.05) marque au sol d'une balle près d'une ligne (play2.c) */
@@ -1009,6 +1012,7 @@ void match_start(void)
     crowd_timer = 0;
     rp_pending = 0;
     recap_pend = brk_pend = 0;
+    bank_call(BANK_CDS, cds_reset);   /* (3.34) coup du set : rien encore */
     if (cfg.mode == GM_TRAIN) {
         bank_call(BANK_TRAIN, train_start);
         sc_server = (u8)(tr_human_serves ? 0 : 1);

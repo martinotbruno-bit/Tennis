@@ -4355,6 +4355,29 @@ console.log('Version 3.31 : placement au service, vitesse vers le filet');
   check(c0 <= 20 && c11 >= L - 4 && g.lat[0][0] >= L - 4, `terre battue : départ progressif (${c.lat.map(v => v[0]).join(' ')} ; gazon : ${g.lat[0][0]} dès la première trame)`);
 }
 }
+if (sec('Version 3.34 : le coup du set')) {
+console.log('Version 3.34 : le coup du set');
+{
+  // chaque point gagné sur un coup est noté (cds.c) ; à la fin du set, avant
+  // l'écran du set, le gros plan HD du joueur avec « COUP DU SET » et le coup
+  const e = boot(); startWith(e, { FMT: 1, REPLAY: 0, SURF: 1 }); allCpu(e);
+  let card = 0, txt = '', title = '', after = '', sc = 0, sp = -1;
+  for (let f = 0; f < 60 * 60 * 10; f++) {
+    if (app(e) === AS.MATCH) {
+      e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+      if (e.peek('ms') === 0 && e.peek('sc_set_no') === 0 && e.peek('cds_sc') > 0) { e.poke('sc_games', 5, 0); e.poke('sc_games', 0, 1); }   /* (un coup noté : fin du set rapprochée) */
+    }
+    e.run(1);
+    if (app(e) !== AS.MATCH && scr(e) === 16) {
+      if (!card) { sc = e.peek('cds_sc'); sp = e.peek('cds_p'); for (let i = 0; i < 16 && e.peek('cds_txt', i); i++) txt += String.fromCharCode(e.peek('cds_txt', i)); }
+      if (++card === 60) { for (let i = 0; i < 11; i++) title += String.fromCharCode(e.peek('hl_txt', i)); }
+    }
+    if (app(e) !== AS.MATCH && scr(e) === SS.SETBREAK) { e.run(40); after = e.text(8, 4, 12).replace(/\0/g, ' '); break; }
+  }
+  check(card > 30 && sc > 0 && sp >= 0 && sp < 2 && title === 'COUP DU SET' && txt.length > 3 && after === '1ER SET POUR' && e.peek('cds_sc') === 0,
+    `coup du set : carte ${card} images (note ${sc}, joueur ${sp}, « ${title} », « ${txt} »), puis l'écran du set (« ${after} ») ; note remise à zéro (${e.peek('cds_sc')})`);
+}
+}
 if (sec('Compensation 50 Hz (PAL)')) {
 console.log('Compensation 50 Hz (PAL)');
 {

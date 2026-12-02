@@ -1219,6 +1219,70 @@ u16 __fastcall__ champ_tick(u16 a)
 }
 
 /* ---------------------------------------------------------------------- */
+/* (3.34) Le coup du set : avant l'écran de fin de set (screens.c), le     */
+/* gros plan HD du joueur qui a réussi le plus beau coup du set (noté      */
+/* par cds_point_f, extra2.c), « COUP DU SET » en haut, le coup en bas     */
+/* (« ACE / 198 KM/H », « PASSING / GAGNANT »...), confettis. a = $100     */
+/* pour commencer, puis les manettes ; 1 à la fin (un bouton après 1 s,    */
+/* ou 4 s).                                                                */
+/* ---------------------------------------------------------------------- */
+extern u8 cds_p, cds_k, cds_n, cds_brk;
+extern char cds_txt[16];
+#define CDS_T (SWAP_BASE + 16)          /* lettres du coup, après celles du titre */
+#pragma static-locals(push, off)        /* (RAM pleine : locales sur la pile) */
+static void cds_load(void)
+{
+    u8 i, c;
+    cds_brk = 0xFF;
+    for (i = 0; cds_txt[i]; ++i) {
+        c = (u8)cds_txt[i];
+        if (c == ' ' && cds_brk == 0xFF && i >= 3) cds_brk = i;
+        if (c > ' ' && c < 0x60) chr_copy(BANK_CHR, chr_data + ((u16)c << 4), 0x1000 + ((u16)(CDS_T + i) << 4), 16);
+    }
+    cds_n = i;
+}
+static void cds_draw(u8 y, u8 shown)
+{
+    u8 i, x, l0 = cds_brk == 0xFF ? cds_n : cds_brk;
+    x = (u8)(128 - l0 * 4);
+    for (i = 0; i < cds_n && i < shown; ++i) {
+        if (i == cds_brk) { x = (u8)(128 - (cds_n - i - 1) * 4); y = (u8)(y + 10); continue; }
+        if (cds_txt[i] != ' ') spr1(x, y, (u8)(CDS_T + i), 2);
+        x += 8;
+    }
+}
+u16 __fastcall__ cds_tick(u16 a)
+{
+    static const char tt[] = "COUP DU SET";
+    u8 i;
+    if (a & 0x100) {
+        for (i = 0; i < sizeof tt; ++i) hl_txt[i] = tt[i];
+        hl_t = 0; hl_sp = cds_p; hl_sk = cds_k;
+        flash(0x30);
+        return 0;
+    }
+    ++hl_t;
+    if (hl_t == 3) {
+        cut_build(hl_sk == 4 ? TZ_SLIDE : hl_sk == 3 ? TZ_BACKHAND : hl_sk == 1 ? TZ_SMASH_AIR : hl_sk ? TZ_SMASH : TZ_IMPACT);
+        fade_skip = 1; ppu_off(); cds_load(); fade_skip = 1; ppu_on();   /* (lettres du coup : rendu coupé ; sans fondu) */
+        sfx_crowd(7);
+    }
+    if (hl_t < 4) return 0;
+    if ((hl_t > 60 && ((u8)a & (PAD_A | PAD_B | PAD_START))) || hl_t >= 240) { final_end(); return 1; }
+    hl_c = (u8)(hl_t - 3);
+    hl_cam = hl_c < 6 ? -(s16)whip_in[hl_c] : 0;
+    scroll_x = (u8)hl_cam; scroll_nt = (u8)((hl_cam >> 8) & 1);
+    spr_begin();
+    if (hl_t >= 14) label_draw(12, (u8)((hl_t - 14) >> 1));   /* « COUP / DU SET » en haut */
+    if (hl_t >= 34) cds_draw(196, (u8)((hl_t - 34) >> 1));    /* le coup, en bas */
+    confetti();
+    spr_end();
+    if (hl_t == 60) sfx_clap();
+    return 0;
+}
+#pragma static-locals(pop)
+
+/* ---------------------------------------------------------------------- */
 /* Soleil couchant (hl_mode 5) : au crépuscule, quand la     */
 /* lumière change, un plan plein écran du soleil façon jeux de course des  */
 /* années 80 (sunset.c, banques 22-27), au changement de côté ; premier   */
