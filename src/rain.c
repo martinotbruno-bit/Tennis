@@ -12,7 +12,7 @@
 /* Tuiles : « > » ($3E, toile) et « ? » ($3F, rouleau), absentes des       */
 /* écrans de match, redessinées                                             */
 /* pendant l'interruption, puis rétablies (motifs de la police).           */
-/* A ou START (joueur humain) abrège l'attente.                            */
+/* (3.39) bâche entièrement déroulée 8 s ; rien ne l'abrège.               */
 /* ---------------------------------------------------------------------- */
 #include "game_int.h"
 #include "app.h"
@@ -56,7 +56,7 @@ u16 __fastcall__ rd_step_f(u16 a);
 #define R4(f, a) far_call(23, (void *)(f), (a))   /* (rain4.c, banque 23) */
 #define RD_COVER 50          /* début du déroulé */
 #define RD_STEP  7           /* trames par rangée */
-#define RD_DRY   300         /* la pluie cesse : enroulement */
+#define RD_FULL  480         /* (3.39) bâche entièrement déroulée : 8 s (NTSC) */
 
 /* motifs : toile unie (couleur 3, passée au gris), rouleau (clair, bords
    de la couleur de la toile) */
@@ -85,12 +85,13 @@ u16 __fastcall__ rain_go_f(u16 unused)
 u16 __fastcall__ rain_delay_f(u16 unused)
 {
     u16 t = ++rd_t;
+    u16 dry;
     u8 n = (u8)(persp ? 7 : 11), k, pi = (u8)(persp ? 5 : 3);   /* (pas ; couleur de la toile : perspective, couleur 1 de la palette 1, vue de dessus, couleur 3 du court) */
     (void)unused;
-    if (t < RD_DRY) {
-        bank_call(BANK_EXTRAS, rain_tick);   /* averse : les gouttes tombent deux fois plus vite (l'autre pas : game.c, comme pendant toutes les séquences) */
+    dry = (u16)(RD_COVER + n * RD_STEP + RD_FULL);   /* la pluie cesse : retrait */
+    if (t < dry) {
+        bank_call(BANK_EXTRAS, rain_tick);   /* averse : les gouttes tombent deux fois plus vite (l'autre pas : game.c, comme pendant toutes les séquences) ; (3.39) ni accélérée ni passée */
         if (!(t & 31) && !noise_hold) sfx_crowd(1);   /* bruit de la pluie */
-        if (t > 60 && ((pad1_new | pad2_new) & (PAD_A | PAD_START))) rd_t = t = RD_DRY;   /* A : abréger */
     }
     if (t == 1) { set_msg("INTERRUPTION", "AVERSE", 250); sfx_whistle(); R4(rd_keep_f, 0); rd_pk = 2; rd_pm = 0; rd_k = 0; rd_back = 0; }
     /* motifs : un par trame, renvoyé tant que le budget VBlank est plein */
@@ -100,8 +101,9 @@ u16 __fastcall__ rain_delay_f(u16 unused)
         if (vbuf_raw((u16)pat_t[k] << 4, rd_pm ? (const u8 *)rd_buf : (persp && !k) ? pat_pr : pat + k * 16, 16)) --rd_pk;
     }
     if (t == RD_COVER) { rd_sc = 1; rd_cov = 0; rd_net = pal_buf[pi]; pal_buf[pi] = TARP_C; pal_dirty = 1; }   /* (la toile grise ; vue de dessus : le filet aussi ; perspective : le contour des textes du score, le temps de l'interruption) */
-    if (t == 250) set_msg("LA PLUIE", "A CESSE", 250);
-    if (t == RD_DRY) {
+    if (t == 240) set_msg("INTERRUPTION", "AVERSE", 250);   /* (l'annonce reste affichée) */
+    if (t == dry - 60) set_msg("LA PLUIE", "A CESSE", 250);
+    if (t == dry) {
         /* le soleil revient : couleurs du jour (sans recharger le court) */
         cfg.cond = COND_DAY;
         pal_set_court(cfg.surface, COND_DAY, cfg.env);

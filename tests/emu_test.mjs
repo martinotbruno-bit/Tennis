@@ -4486,11 +4486,13 @@ for (const view of [0, 1]) {
   let total = 0;
   if (view) { for (const p of pairs) for (let x = 0; x < 16; x++) if (quad(nt0, p, x) === 0) total++; }
   else for (const [, x0, x1] of rows) total += x1 - x0 + 1;
-  for (let f = 0; f < 700 && e.peek('rd_st'); f++) {
-    e.run(1);
+  let presses = 0, endT = 0;
+  for (let f = 0; f < 1200 && e.peek('rd_st'); f++) {
+    if (e.peek16('rd_t') > 70 && e.peek16('rd_t') < 500 && f % 25 === 0) { e.tap(f % 50 ? 'START' : 'A', 1, 2, 0); presses++; }   /* (3.39 : ni accélérée ni passée) */
+    e.run(1); endT = Math.max(endT, e.peek16('rd_t'));
     if (e.peek('cer') !== 5) seated = 0;
     if (e.peek16('rd_t') >= 20 && !before.startsWith('INTER')) before = hud();   /* (perspective : images rattrapées, le compteur peut sauter de 2) */
-    if (e.peek16('rd_t') >= 290 && e.peek16('rd_t') < 300 && cover === 0) {
+    if (e.peek16('rd_t') >= 450 && e.peek16('rd_t') < 460 && cover === 0) {
       if (view) { const at = Array.from(vm.slice(0x2000, 0x2400)); for (const p of pairs) for (let x = 0; x < 16; x++) if (quad(nt0, p, x) === 0 && quad(at, p, x) === 1) cover++; }
       else for (const [y, x0, x1] of rows) for (let x = x0; x <= x1; x++) if (vm[0x2000 + y * 32 + x] === 0x3E) cover++;   /* (3.38 : toile unie) */
       umb = e.peek('pal_buf', view ? 5 : 3);   /* (gris de la toile) */
@@ -4502,8 +4504,8 @@ for (const view of [0, 1]) {
   for (let i = 6 * 32; i < 29 * 32; i++) if ((i & 31) >= 4 && (i & 31) < 28 && vm[0x2000 + i] !== nt0[i]) { same++; if (dif.length < 12) dif.push((i >> 5) + ',' + (i & 31) + ':' + nt0[i].toString(16) + '>' + vm[0x2000 + i].toString(16)); }
   if (same && process.env.DBG) console.log(dif.join(' '));
   glyph = Array.from(vm.slice(0x3E0, 0x3E0)).join() + '|' + Array.from(vm.slice(0x3E0, 0x400)).join() === chStart ? 1 : 0;
-  check(started && g >= 5 && walk > 10 && moved >= walk * 0.6 && before === 'INTERRUPTION / AVERSE' && cover === total && total > 0 && umb === 0x00 && e.peek('pal_buf', view ? 5 : 3) !== 0x00 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1,
-    `pluie (${view ? 'perspective' : 'vue de dessus'}) : gouttes en mouvement vers les chaises (${moved}/${walk} images), après ${g} jeux, « ${before} », joueurs assis (${seated}), toile grise (${umb.toString(16)}, couleur rendue : ${e.peek('pal_buf', view ? 5 : 3).toString(16)}), bâche déroulée (${cover}/${total} ${view ? 'zones' : 'tuiles'}), puis « ${after} », condition ${cond}, bâche enroulée (${same} tuiles différentes du court d'origine, motifs rétablis ${glyph})`);
+  check(started && endT >= (view ? 600 : 650) && presses > 10 && g >= 5 && walk > 10 && moved >= walk * 0.6 && before === 'INTERRUPTION / AVERSE' && cover === total && total > 0 && umb === 0x00 && e.peek('pal_buf', view ? 5 : 3) !== 0x00 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1,
+    `pluie (${view ? 'perspective' : 'vue de dessus'}) : durée ${endT} trames malgré ${presses} appuis, gouttes en mouvement vers les chaises (${moved}/${walk} images), après ${g} jeux, « ${before} », joueurs assis (${seated}), toile grise (${umb.toString(16)}, couleur rendue : ${e.peek('pal_buf', view ? 5 : 3).toString(16)}), bâche déroulée (${cover}/${total} ${view ? 'zones' : 'tuiles'}), puis « ${after} », condition ${cond}, bâche enroulée (${same} tuiles différentes du court d'origine, motifs rétablis ${glyph})`);
 }
 }
 if (sec('Version 3.37 : vitrine des trophées')) {
