@@ -103,7 +103,7 @@ u8 srv_slot[2];                 /* double : quel partenaire sert pour l'équipe 
 #define ST_IDLE   0
 #define ST_CHARGE 1
 #define ST_SWING  2
-#pragma bss-name(push, "SAVETAIL")      /* (fin de zone : rien de sauvegardé ne bouge) */
+#pragma bss-name(push, "VRAMBUF")       /* (3.38 : en RAM interne ; SAVETAIL garde l'album) */
 u8 srv_stp;                          /* (3.18) trames du pas dans le court après le service */
 #pragma bss-name(pop)
 #define SRV_STEP_T 20                  /* (3.18) pas après le service : 10 trames en avant, 10 en arrière, */

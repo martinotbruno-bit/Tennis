@@ -1240,8 +1240,8 @@ void screens_tick(void)
         else if (v == 3) menu_screen();
         break;
     case SS_PALMARES:
-        if (pad1_new & PAD_RIGHT) { pal_page = (u8)(pal_page == 3 ? 0 : pal_page + 1); fade_skip = 1; palmares_screen(); break; }
-        if (pad1_new & PAD_LEFT) { pal_page = (u8)(pal_page == 0 ? 3 : pal_page - 1); fade_skip = 1; palmares_screen(); break; }
+        if (pad1_new & PAD_RIGHT) { pal_page = (u8)(pal_page == 4 ? 0 : pal_page + 1); fade_skip = 1; palmares_screen(); break; }
+        if (pad1_new & PAD_LEFT) { pal_page = (u8)(pal_page == 0 ? 4 : pal_page - 1); fade_skip = 1; palmares_screen(); break; }
         if (pad1_new & PAD_SELECT) {
             if (++pal_confirm == 2) { SV(sv_clear); pal_confirm = 0; fade_skip = 1; palmares_screen(); sfx_fault(); }
             else { vbuf_reset(); vbuf_text(2, 22, "SELECT ENCORE : EFFACER", 24); }

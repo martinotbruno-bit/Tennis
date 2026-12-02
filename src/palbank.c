@@ -194,7 +194,7 @@ void defis_build(void)
 extern u8 hl_bx, hl_by, hl_bin, hl_bok, hl_sok, hl_sbok, hl_sbi, hl_sbx, hl_sby, hl_sbin, hl_bi, hl_quick, rp_pending;
 extern u16 hl_bf, hl_sbf, hl_bd, hl_sbd;
 extern u8 b_serve, hitter;
-#pragma bss-name(push, "SAVETAIL")      /* (3.18c : fin de zone, rien de sauvegardé ne bouge) */
+#pragma bss-name(push, "VRAMBUF")       /* (3.38 : en RAM interne ; SAVETAIL garde l'album) */
 u8 st_lim[2], st_close;              /* balles limites par équipe ; balle dehors la plus serrée */
 #pragma bss-name(pop)
 /* balle limite : le point s'arrête, ralenti court (12 trames avant le
@@ -240,7 +240,7 @@ void hl_out(void)
    (à moins de 1 m de la ligne) ; bits 0-9 : centimètres, ou millimètres
    si le bit 10 est mis (moins de 1 cm : 1/64 px = 2,2 mm).
    a : bit 0 carré gauche (service), 1 service, 2 bonne, 3 filet passé. */
-#pragma bss-name(push, "SAVETAIL")      /* (fin de zone : rien de sauvegardé ne bouge) */
+#pragma bss-name(push, "VRAMBUF")       /* (3.38 : en RAM interne ; SAVETAIL garde l'album) */
 u16 hl_bd, hl_sbd;
 #pragma bss-name(pop)
 #pragma static-locals(push, off)

@@ -22,6 +22,13 @@ u8 sw_h2h[NCHARS + 2];
    classement, derniers points gagnés (2 octets), option CARRIERE, -, -, contrôle */
 u8 sw_car[12];
 #pragma bss-name(pop)
+/* (3.38) album des trophées, bloc à part en fin de zone sauvegardée
+   (SAVETAIL) : 'A', nombre, 10 titres (les plus récents en tête) de 3
+   octets : type | surface << 4, numéro de la compétition, adversaire en
+   finale ou dauphin (personnage, 255 : aucun), contrôle */
+#pragma bss-name(push, "SAVETAIL")
+u8 sw_alb[33];
+#pragma bss-name(pop)
 u8 sp_new;              /* 1 : record battu au dernier match (écran des résultats) */
 extern u8 st_vmax[2], st_vmaxp[2];
 
@@ -107,6 +114,31 @@ static u8 compute_sum(void)
 
 static void commit(void) { sv.sum = compute_sum(); }
 
+#pragma static-locals(push, off)   /* (3.38 : la RAM de cartouche de travail est pleine) */
+static u8 alb_sum(void)
+{
+    u8 s = 0x5A, i;
+    for (i = 0; i < 32; ++i) s = (u8)((s << 1 | s >> 7) ^ sw_alb[i]);
+    return s;
+}
+void alb_check(void)
+{
+    if (sw_alb[0] != 'A' || sw_alb[1] > 10 || sw_alb[32] != alb_sum()) { sw_alb[0] = 'A'; sw_alb[1] = 0; sw_alb[32] = alb_sum(); }
+}
+static void alb_add(u8 type, u8 surf)
+{
+    u8 i, o, c = 255;
+    alb_check();
+    COMP(comp_podium, 0);
+    o = c_pod[1];
+    if (o < 16) c = c_pl[o];
+    for (i = 31; i >= 5; --i) sw_alb[i] = sw_alb[i - 3];
+    sw_alb[2] = (u8)(type | (surf << 4)); sw_alb[3] = sv.comps; sw_alb[4] = c;
+    if (sw_alb[1] < 10) ++sw_alb[1];
+    sw_alb[32] = alb_sum();
+}
+#pragma static-locals(pop)
+
 u8 __fastcall__ sv_clear(u8 unused)
 {
     u8 *p = (u8 *)&sv;
@@ -118,6 +150,7 @@ u8 __fastcall__ sv_clear(u8 unused)
     sw_best[0] = 0; sb_check();
     sw_spd[0] = 0; sp_check();
     sw_h2h[0] = sw_car[0] = 0; hc_check();
+    sw_alb[0] = 0; alb_check();
     return unused;
 }
 
@@ -207,6 +240,7 @@ u8 __fastcall__ sv_comp_end(u8 unused)
     sv.hist[0][0] = type; sv.hist[0][1] = rank; sv.hist[0][2] = chr; sv.hist[0][3] = surf;
     if (sv.hist_n < 8) ++sv.hist_n;
     commit();
+    if (rank == 1) alb_add(type, surf);   /* (3.38) album des trophées */
     if (rank == 1) defi(0, (u8)(2 | (type == CT_GRAND ? 4 : 0)));   /* (3.16) défis : un titre ; le Grand Martinot */
     bank_call(BANK_CAR, car_comp_end);   /* carrière : points et classement (career.c) */
     return 0;

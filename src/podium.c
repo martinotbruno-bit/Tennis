@@ -63,7 +63,7 @@ u8 pod_buf[144];
 #define out (pod_buf + 16)
 #define at (pod_buf + 80)
 static u8 cup_t, fw_c, third_c;
-#pragma bss-name(push, "SAVETAIL")      /* (3.17 : fin de zone, rien de sauvegardé ne bouge) */
+#pragma bss-name(push, "VRAMBUF")       /* (3.38 : en RAM interne ; SAVETAIL garde l'album) */
 static u8 win_x, win_p;                /* (3.17) colonne du vainqueur (agrandi) ; pose affichée : 0 repos, 1 poing, 2 bras levés */
 #pragma bss-name(pop)
 #pragma bss-name(pop)

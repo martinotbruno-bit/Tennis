@@ -284,10 +284,20 @@ extern u8 pal_page;
 #include "comp.h"
 /* page des résultats : une médaille devant chaque meilleur résultat et
    chaque compétition de l'historique terminée sur le podium (1er, 2e, 3e) */
+/* (3.38) vitrine des trophées : album.c (banque 4) ; ici, les coupes */
+extern u8 sw_alb[33];
 void palmares_sprites(void)
 {
     u8 i, t;
     spr_begin();
+    if (pal_page == 4) {
+        /* une coupe (2 x 2 tuiles, or) devant chaque titre */
+        for (i = 0; i < sw_alb[1] && i < 8; ++i) {
+            t = (u8)((7 + i * 2) * 8 - 1);
+            spr1(18, t, trophy_tile, 0); spr1(26, t, (u8)(trophy_tile + 1), 0);
+            spr1(18, (u8)(t + 8), (u8)(trophy_tile + 2), 0); spr1(26, (u8)(t + 8), (u8)(trophy_tile + 3), 0);
+        }
+    }
     if (pal_page == 1) {
         for (i = 0; i < NCT; ++i) {
             t = (u8)(i < 5 ? sv.comp_best[i] : sw_best[i - 4]);

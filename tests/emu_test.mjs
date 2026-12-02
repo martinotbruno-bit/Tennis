@@ -508,7 +508,7 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
   const seq = said.map(a => names[a] ?? '?').filter(n => n !== 'pok');
   check(['deuce', 'adv', 'game'].every(n => seq.includes(n)), `annonces de l'arbitre : ${['deuce', 'adv', 'game'].map(n => n + ' ' + seq.filter(x => x === n).length).join(', ')}`);
   const red = 0x20;
-  const okEmph = [...emph].every(v => { const st = v >> 8, em = v & 255; return em === (st === 1 ? red : st === 2 ? (red | 0x80) : 0); });
+  const okEmph = [...emph].every(v => { const st = v >> 8, em = v & 255; return em === (st === 1 ? red : st === 2 ? (red | 0x80) : st === 3 ? 0x80 : 0); });   /* (3.35 : étape 3, la nuit bleutée) */
   check(stages.has(1) && stages.has(2) && okEmph, `crépuscule : paliers ${[...stages].sort().join(',')}, accentuation rouge puis rouge et bleu, projecteurs (${[...emph].map(v => (v >> 8) + ':' + (v & 255).toString(16)).join(' ')})`);
   runUntil(e, () => scr(e) === SS.RESULTS, 60 * 60 * 10, () => e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0));   /* (3.24 : jusqu'à la fin du match, même s'il dure plus longtemps) */
   check(e.peek('ppu_emph') === 0 && e.peek('band_vis') === 0 || scr(e) === SS.RESULTS && e.peek('ppu_emph') === 0, `hors du court : pas d'accentuation (${e.peek('ppu_emph')})`);
@@ -721,7 +721,7 @@ console.log('Version 2.73 : bandes du ralenti, survol, bandeau, dehors de peu');
     if (m === 5 && hm && !modes.endsWith(String(hm))) modes += hm;
     if (m !== 5 && pm === 5 && modes === '2') { quick++; quickLen = Math.max(quickLen, f - start); }
     if (m === 0 && !e.peek('cer') && e.peek('band_vis') === 3) bandServe++;
-    if (m === 3 && pm !== 3 && pm !== 5 && !e.peek('rp_pending')) endF = f;   /* (2.76 : après un ralenti, le bandeau vient sans délai : non compté)                        /* (2.74 : délai, puis montée) */
+    if (m === 3 && pm !== 3 && pm !== 5 && pm !== 0 && !e.peek('rp_pending')) endF = f;   /* (3.37 : pas les points joués depuis le service : pénalité, retard, bandeau déjà là) */   /* (2.76 : après un ralenti, le bandeau vient sans délai : non compté)                        /* (2.74 : délai, puis montée) */
     if (endF >= 0 && (e.peek('hl_mode') || e.peek('rp_pending'))) endF = -1;           /* (2.76 : après un ralenti ou un zoom, pas de délai) */
     if (endF >= 0 && e.peek('band_vis') === 3 && !e.peek('cer')) { minDelay = Math.min(minDelay, f - endF); endF = -1; }
     if (e.peek('band_vis') === 3 && !e.peek('cer')) rise.add(e.peek('split_l'));
@@ -4420,8 +4420,8 @@ console.log('Version 3.37 : arbitre vivant');
     `retard au service : avertissement après ${warnAt} images (« ${warn} »), puis service perdu après ${faultAt} (« ${msg} »)`);
 }
 }
-if (sec('Version 3.38 : coup de colère')) {
-console.log('Version 3.38 : coup de colère');
+if (sec('Version 3.37 : coup de colère')) {
+console.log('Version 3.37 : coup de colère');
 {
   // après des fautes directes, un joueur (selon son caractère) fracasse sa
   // raquette : trois fois levée puis au sol ; l'arbitre donne un
@@ -4456,8 +4456,8 @@ console.log('Version 3.38 : coup de colère');
     `colère : ${scenes} scènes (${seq}, ${slams} chocs au sol ; annonces : ${msgs.join(', ')}), « ${warn} », puis « ${pen} » et le point donné à l'adversaire sans service (${penOk}, lancers ${tossDuringPen})`);
 }
 }
-if (sec('Version 3.39 : interruption pour la pluie')) {
-console.log('Version 3.39 : interruption pour la pluie');
+if (sec('Version 3.37 : interruption pour la pluie')) {
+console.log('Version 3.37 : interruption pour la pluie');
 for (const view of [0, 1]) {
   // pluie : à un changement de côté (au moins 5 jeux joués), l'averse
   // interrompt le match ; la bâche couvre le court, puis la pluie cesse et
@@ -4484,6 +4484,30 @@ for (const view of [0, 1]) {
   if (!view) row = e.nes.ppu.vramMem[0x2000 + 8 * 32 + 12];
   check(started && g >= 5 && before === 'INTERRUPTION / AVERSE' && cover === 120 && pal === 0 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && (view || row === 1),
     `pluie (${view ? 'perspective' : 'vue de dessus'}) : après ${g} jeux, « ${before} », joueurs assis (${seated}), bâche (${cover}/120 tuiles, couleur ${pal}), puis « ${after} », condition ${cond} (court rechargé : ${row})`);
+}
+}
+if (sec('Version 3.37 : vitrine des trophées')) {
+console.log('Version 3.37 : vitrine des trophées');
+{
+  // un tournoi gagné : une coupe de plus dans l'album (sauvegardé), avec le
+  // numéro de la compétition et l'adversaire battu en finale ; page 5 du
+  // palmarès, VITRINE DES TROPHEES
+  const { e } = playComp(0, {}, () => true);
+  const a = (k) => e.peek('sw_alb', k), opp = e.peek('c_pl', e.peek('c_pod', 1));
+  const okA = a(0) === 65 && a(1) === 1 && (a(2) & 15) === 0 && a(3) === e.peek('sv', 29) && a(3) > 0 && a(4) === opp;
+  for (let k = 0; k < 40 && !(app(e) === AS.SCREENS && scr(e) === SS.TITLE); k++) { e.tap(k & 1 ? 'B' : 'A'); e.run(20); }   /* (retour à l'écran titre) */
+  e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(40);
+  for (let k = 0; k < 4; k++) { e.tap('RIGHT'); e.run(30); }
+  const tx = (y) => e.text(0, y, 32).replace(/\0/g, ' ');
+  let t = ''; for (let y = 5; y < 24; y++) t += tx(y) + '|';
+  let cups = 0; for (let i = 0; i < 64; i++) { const y = e.nes.cpu.mem[0x200 + i * 4], x = e.nes.cpu.mem[0x203 + i * 4]; if ((x === 18 || x === 26) && (y === 54 || y === 62)) cups++; }
+  const l7 = tx(7).trim(), l8 = tx(8).trim();
+  check(okA && e.peek('pal_page') === 4 && t.includes('VITRINE DES TROPHEES') && l7.startsWith('TOURNOI') && l8.startsWith('FINALE') && l8.endsWith('#' + a(3)) && cups === 4,
+    `vitrine : album ${okA ? 'à jour' : 'faux'} (${[0, 1, 2, 3, 4].map(a)}), page ${e.peek('pal_page')} : « ${l7.replace(/ +/g, ' ')} » / « ${l8.replace(/ +/g, ' ')} », coupe ${cups}/4 sprites`);
+  // effacement du palmarès : l'album aussi
+  e.tap('SELECT'); e.run(4); e.tap('SELECT'); e.run(40);
+  let t2 = ''; for (let y = 5; y < 14; y++) t2 += tx(y) + '|';
+  check(a(1) === 0 && t2.includes('PAS ENCORE DE TITRE'), `vitrine vidée avec le palmarès (« ${t2.replace(/ +/g, ' ').slice(0, 60)} »)`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {

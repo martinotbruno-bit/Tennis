@@ -47,7 +47,7 @@ u8 cu_sav[25];
 #pragma bss-name(pop)
 /* profils de travail des joueurs 3 et 4 (compétition à 4) : RAM de
    cartouche, refaits depuis la bibliothèque à chaque compétition */
-#pragma bss-name(push, "SAVETAIL")      /* (en fin de zone : ne décale aucune adresse sauvegardée) */
+#pragma bss-name(push, "VRAMBUF")       /* (3.38 : en RAM interne ; SAVETAIL garde l'album) */
 u8 cu_x[24];
 char *tl_out;                           /* (3.15) relais de team_label */
 #pragma bss-name(pop)
