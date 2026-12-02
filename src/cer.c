@@ -283,7 +283,7 @@ static u8 seat_human(void)
     return 0;
 }
 extern u8 rd_st;
-#define BANK_RAIN 1   /* (app.h) */
+#define BANK_RAIN 9   /* (app.h) */
 u16 __fastcall__ rain_go_f(u16 u);
 u16 __fastcall__ rain_delay_f(u16 u);
 void cer_tick(void)

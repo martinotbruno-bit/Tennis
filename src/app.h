@@ -29,7 +29,8 @@
 #define BANK_X2     30   /* fonctions de match ajoutées (extra2.c) */
 #define BANK_CDS    26   /* (3.34) le coup du set (cds.c) */
 #define BANK_UMP    7    /* (3.37) l'arbitre vivant (ump.c) */
-#define BANK_RAIN   1    /* (3.39) interruption pour la pluie (rain.c) */
+#define BANK_RAIN   9    /* (3.37) interruption pour la pluie (rain.c) */
+#define BANK_RAIN2  18   /* (3.37) ... écritures du court, bâche, parapluies (rain2.c) */
 #define BANK_ANGRY  19   /* (3.38) la scène du coup de colère (angry.c) */
 #define BANK_PICK   29   /* pages de choix illustrées : joueurs, lieu, surface, tournoi (pick.c) */
 

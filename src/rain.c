@@ -1,46 +1,70 @@
-/* Royal Martinot — (3.39) interruption pour la pluie (banque 1).          */
+/* Royal Martinot — (3.37) interruption pour la pluie (banque 9).          */
 /* ---------------------------------------------------------------------- */
 /* En condition PLUIE, une fois par match, à un changement de côté (après  */
 /* au moins 5 jeux) : l'averse redouble, l'arbitre annonce l'interruption, */
-/* les joueurs restent assis et la bâche se déroule depuis chaque fond de  */
-/* court jusqu'au filet (vue de dessus : une rangée de tuiles à la fois,   */
-/* toile grise et rouleau clair ; en perspective, le court prend la      */
-/* couleur de la toile). Puis la pluie cesse : court rechargé au sec       */
-/* (condition JOUR), « REPRISE DU JEU », et le changement de côté reprend. */
+/* les joueurs restent assis ; la bâche (toile                           */
+/* grise, rouleau clair) se déroule depuis chaque fond de court jusqu'au   */
+/* filet, une rangée de tuiles à la fois, en vue de dessus comme en        */
+/* perspective. Puis la pluie cesse, le soleil revient (condition JOUR),   */
+/* la bâche s'enroule vers les fonds de court                             */
+/* le court d'origine revient rangée par rangée (gardé au début, */
+/* décompressé de la ROM dans RAINBUF), sans coupure de l'écran.           */
+/* Tuiles : « > » ($3E, toile) et « ? » ($3F, rouleau), absentes des       */
+/* écrans de match, redessinées                                             */
+/* pendant l'interruption, puis rétablies (motifs de la police).           */
 /* A ou START (joueur humain) abrège l'attente.                            */
 /* ---------------------------------------------------------------------- */
 #include "game_int.h"
 #include "app.h"
 #include "audio.h"
 #include "gfx.h"
+#include "assets.h"
 
 #pragma bss-name(push, "VRAMBUF")
 u8 rd_st;             /* 1 : interruption en cours */
 u8 rd_done;           /* interruption déjà faite dans ce match */
 u16 rd_t;             /* trames depuis le début */
-u8 rd_row;            /* rangées de bâche déroulées */
-u8 rq_n, rq_y[6];     /* rangées à écrire (bit 7 : rouleau), envoyées dès que le budget VBlank le permet */
+u8 rq_n, rq_a[8];
+u8 rd_pk;             /* motifs à envoyer (3 -> 0), rd_pm : 0 ceux de la pluie, 1 ceux d'origine */
+u8 rd_pm;     /* écritures en attente (index d'opération), envoyées dès que le budget VBlank le permet */
+#pragma bss-name(pop)
+#pragma bss-name(push, "RAINBUF")
+u8 rd_nt[23 * 32];                 /* rangées 6 à 28 du court d'origine */
+u8 rd_buf[64];                     /* décompression (lecture par blocs), motifs d'origine */
+u8 rd_row[32];                     /* rangée à écrire */
+static u8 rd_k, rd_sc, rd_back;   /* pas de la bâche, trames avant le suivant, enroulement */
 #pragma bss-name(pop)
 
 extern u8 sc_games[2], pal_buf[32];
 void set_msg(const char *a, const char *b, u8 t);
 u8 rand8(void);
 void rain_tick(void);        /* banque 3 (extras.c) */
-void court_reload(void);     /* banque 0 (game.c) */
-#pragma static-locals(off)
+u16 __fastcall__ venue_pal_f(u16 cw);   /* banque 30 */
+#pragma bss-name(push, "RAINBUF")   /* (variables locales statiques : code plus court) */
+#pragma static-locals(on)
 
-#define RD_TOP  6            /* rangées du court (vue de dessus) : fond du haut */
-#define RD_BOT  27           /* fond du bas */
-#define RD_NT   14           /* dernière rangée avant le filet (haut) */
-#define RD_NB   17           /* (bas) */
-#define RD_X    6            /* colonnes 6 à 25 : couloirs compris */
-#define RD_W    20
-#define RD_STEP 10           /* trames par rangée */
-#define RD_COVER 40          /* début du déroulé */
-#define RD_DRY  330          /* la pluie cesse */
+#define T_TARP 0x3E
+#define T_ROLL 0x3F
+#define T_FOLD 0x2B          /* (« + » : toile avec un pli) */
+#define TARP_C 0x10          /* gris de la toile (couleur 3 du court, celle du filet, le temps de l'interruption) */
+u16 __fastcall__ rd_keep_f(u16 u);    /* rain3.c, banque 1 */
+u16 __fastcall__ rd_flush_f(u16 u);
+u16 __fastcall__ rd_step_f(u16 a);
+#define R2(f, a) far_call(BANK_RAIN2, (void *)(f), (a))
+#define R3(f, a) far_call(1, (void *)(f), (a))   /* (rain3.c, banque 1) */
+#define RD_COVER 50          /* début du déroulé */
+#define RD_STEP  7           /* trames par rangée */
+#define RD_DRY   300         /* la pluie cesse : enroulement */
 
-static const u8 tarp[RD_W] = { 3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3 };   /* tuile pleine, couleur 3 (celle du filet, toile grise pendant l'interruption) */
-static const u8 roll[RD_W] = { 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2 };   /* couleur 2 (celle des lignes : rouleau clair) */
+/* motifs : toile unie (couleur 3, passée au gris), rouleau (clair, bords
+   de la couleur de la toile), toile avec un pli (trait clair en biais) */
+static const u8 pat[48] = {
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFD, 0xFB, 0xE7, 0xDF, 0xBF, 0xFF, 0xFF,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+};
+static const u8 pat_t[3] = { T_TARP, T_ROLL, T_FOLD };
+static u8 rd_net;                  /* couleur du filet, rendue à la fin */
 
 void rain_reset(void) { rd_st = 0; rd_done = 0; }
 
@@ -49,31 +73,15 @@ u16 __fastcall__ rain_go_f(u16 unused)
 {
     (void)unused;
     if (rd_done || cfg.cond != COND_RAIN || cfg.mode != GM_MATCH || (u8)(sc_games[0] + sc_games[1]) < 5 || (rand8() & 1)) return 0;
-    rd_st = 1; rd_done = 1; rd_t = 0; rd_row = 0; rq_n = 0;
+    rd_st = 1; rd_done = 1; rd_t = 0; rq_n = 0;
     return 1;
-}
-
-static void row(u8 y, const u8 *src)
-{
-    if (rq_n < 6) rq_y[rq_n++] = (u8)(y | (src == roll ? 0x80 : 0));
-}
-static void flush(void)
-{
-    u8 i = 0, y, j;
-    while (i < rq_n) {
-        y = rq_y[i];
-        if (!vbuf_raw((u16)(0x2000 + (u16)(y & 0x7F) * 32 + RD_X), (y & 0x80) ? roll : tarp, RD_W)) break;
-        ++i;
-    }
-    for (j = 0; i < rq_n; ++i, ++j) rq_y[j] = rq_y[i];
-    rq_n = j;
 }
 
 /* chaque trame de l'interruption ; retour 0 : terminée */
 u16 __fastcall__ rain_delay_f(u16 unused)
 {
     u16 t = ++rd_t;
-    u8 k;
+    u8 n = (u8)(persp ? 13 : 11), k;
     (void)unused;
     if (t < RD_DRY) {
         bank_call(BANK_EXTRAS, rain_tick);   /* averse : les gouttes tombent deux fois plus vite */
@@ -81,34 +89,39 @@ u16 __fastcall__ rain_delay_f(u16 unused)
         if (!(t & 31) && !noise_hold) sfx_crowd(1);   /* bruit de la pluie */
         if (t > 60 && ((pad1_new | pad2_new) & (PAD_A | PAD_START))) rd_t = t = RD_DRY;   /* A : abréger */
     }
-    if (t == 1) { set_msg("INTERRUPTION", "AVERSE", 250); sfx_whistle(); }
-    if (t >= RD_COVER && t < RD_DRY && !((t - RD_COVER) % RD_STEP)) {
-        k = rd_row;
-        if (persp) {
-            if (k == 0) { pal_buf[1] = pal_buf[2] = 0x00; pal_dirty = 1; }   /* (perspective : le court prend la couleur de la toile) */
-        } else {
-            if (k == 0) { pal_buf[3] = 0x00; pal_dirty = 1; }   /* (toile grise : couleur 3 du court, celle du filet) */
-        }
-        if (persp) {
-        } else if (k <= (u8)(RD_BOT - RD_NB)) {
-            /* une rangée de chaque côté : la précédente devient toile, la nouvelle le rouleau */
-            if (k) { if ((u8)(RD_TOP + k - 1) <= RD_NT) row((u8)(RD_TOP + k - 1), tarp); row((u8)(RD_BOT - k + 1), tarp); }
-            if ((u8)(RD_TOP + k) <= RD_NT) row((u8)(RD_TOP + k), roll);
-            row((u8)(RD_BOT - k), roll);
-        } else if (k == (u8)(RD_BOT - RD_NB + 1)) row(RD_NB, tarp);
-        ++rd_row;
+    if (t == 1) { set_msg("INTERRUPTION", "AVERSE", 250); sfx_whistle(); R3(rd_keep_f, 0); rd_pk = 3; rd_pm = 0; rd_k = 0; rd_back = 0; }
+    /* motifs : un par trame, renvoyé tant que le budget VBlank est plein */
+    if (rd_pk) {
+        k = (u8)(3 - rd_pk);
+        if (rd_pm) bank_read(BANK_CHR, rd_buf, chr_data + ((u16)pat_t[k] << 4), 16);
+        if (vbuf_raw((u16)pat_t[k] << 4, rd_pm ? (const u8 *)rd_buf : pat + k * 16, 16)) --rd_pk;
     }
-    flush();
+    if (t == RD_COVER) { rd_sc = 1; rd_net = pal_buf[3]; pal_buf[3] = TARP_C; pal_dirty = 1; }   /* (la toile grise ; le filet aussi, le temps de l'interruption) */
     if (t == 250) set_msg("LA PLUIE", "A CESSE", 250);
     if (t == RD_DRY) {
-        /* court sec : rechargé dans les couleurs du jour */
+        /* le soleil revient : couleurs du jour (sans recharger le court) */
         cfg.cond = COND_DAY;
-        ppu_off();
-        bank_call(BANK_GAME, court_reload);
-        ppu_on();
+        pal_set_court(cfg.surface, COND_DAY, cfg.env);
+        far_call(BANK_X2, (void *)venue_pal_f, COND_DAY);
+        pal_players_match(cfg.chr[0], cfg.chr[1]);
+        rd_net = pal_buf[3]; pal_buf[3] = TARP_C;   /* (la toile reste grise jusqu'à la fin de l'enroulement) */
+        rd_back = 1; rd_k = n; rd_sc = 1;
+    }
+    /* un pas de la bâche toutes les RD_STEP trames : déroulée (0 à n), puis
+       enroulée (n à 0) ; ensuite les motifs
+       d'origine reviennent, et le jeu reprend */
+    if (t >= RD_COVER && rd_k != 255 && (rd_back || rd_k <= n) && !--rd_sc) {
+        rd_sc = RD_STEP;
+        R3(rd_step_f, (u8)(rd_k | (rd_back << 7)));
+        if (rd_back) { if (!rd_k--) { rd_pk = 3; rd_pm = 1; pal_buf[3] = rd_net; pal_dirty = 1; } }
+        else ++rd_k;
+    }
+    k = (u8)R2(rd_flush_f, 0);
+    if (rd_back && rd_k == 255 && !k && !rd_pk) {
         set_msg("REPRISE", "DU JEU", 90);
         rd_st = 0;
         return 0;
     }
     return 1;
 }
+#pragma bss-name(pop)

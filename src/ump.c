@@ -33,7 +33,7 @@ extern u8 cer, sc_crit, rally_hits, ms, sc_server, msg_timer;
 void set_msg(const char *a, const char *b, u8 t);
 u8 rand8(void);
 
-#define TV_LIMIT 900   /* 15 s (NTSC ; 18 s en PAL) */
+#define TV_LIMIT 600   /* (3.38) 10 s (NTSC ; 12 s en PAL) */
 #pragma static-locals(off)
 
 void ump_reset(void) { ump_loud = 0; ump_t = 0; tv_idle = 0; tv_warn = 0; ang_t = 0; ang_err[0] = ang_err[1] = 0; ang_v[0] = ang_v[1] = 0; pen_pend = 0; }
