@@ -4474,7 +4474,9 @@ for (const view of [0, 1]) {
   e.run(12); before = hud();
   let cover = 0, umb = 0, after = '', cond = -1, same = -1, seated = 1, glyph = -1;
   const vm = e.nes.ppu.vramMem, nt0 = Array.from(vm.slice(0x2000, 0x23C0));
-  const rows = view ? [[7, 9, 22], [10, 8, 23], [13, 8, 23], [17, 8, 23], [22, 8, 23], [26, 7, 24]] : [[6, 6, 25], [10, 6, 25], [14, 6, 25], [17, 6, 25], [22, 6, 25], [27, 6, 25]];
+  /* (3.38) perspective : de la première à la dernière tuile pleine (01) de la rangée, élargies de 2 tuiles, colonnes 6 à 25 */
+  const span = (y) => { const r = nt0.slice(y * 32, y * 32 + 32); return [y, Math.max(6, r.indexOf(1) - 2), Math.min(25, r.lastIndexOf(1) + 2)]; };
+  const rows = view ? [7, 10, 13, 17, 22, 26].map(span) : [[6, 6, 25], [10, 6, 25], [14, 6, 25], [17, 6, 25], [22, 6, 25], [27, 6, 25]];
   let total = 0; for (const [, x0, x1] of rows) total += x1 - x0 + 1;
   for (let f = 0; f < 700 && e.peek('rd_st'); f++) {
     e.run(1);
@@ -4490,7 +4492,7 @@ for (const view of [0, 1]) {
   same = 0; const dif = []; for (let i = 6 * 32; i < 29 * 32; i++) if ((i & 31) >= 4 && (i & 31) < 28 && vm[0x2000 + i] !== nt0[i]) { same++; if (dif.length < 12) dif.push((i >> 5) + ',' + (i & 31) + ':' + nt0[i].toString(16) + '>' + vm[0x2000 + i].toString(16)); }
   if (same && process.env.DBG) console.log(dif.join(' '));
   glyph = Array.from(vm.slice(0x2B0, 0x2C0)).join() + '|' + Array.from(vm.slice(0x3E0, 0x400)).join() === chStart ? 1 : 0;
-  check(started && g >= 5 && before === 'INTERRUPTION / AVERSE' && cover === total && umb === 0x10 && e.peek('pal_buf', 3) !== 0x10 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1,
+  check(started && g >= 5 && before === 'INTERRUPTION / AVERSE' && cover === total && umb === 0x00 && e.peek('pal_buf', 3) !== 0x10 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1,
     `pluie (${view ? 'perspective' : 'vue de dessus'}) : après ${g} jeux, « ${before} », joueurs assis (${seated}), toile grise (${umb.toString(16)}, filet rendu : ${e.peek('pal_buf', 3).toString(16)}), bâche déroulée (${cover}/${total} tuiles), puis « ${after} », condition ${cond}, bâche enroulée (${same} tuiles différentes du court d'origine, motifs rétablis ${glyph})`);
 }
 }

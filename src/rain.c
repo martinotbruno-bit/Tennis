@@ -46,7 +46,7 @@ u16 __fastcall__ venue_pal_f(u16 cw);   /* banque 30 */
 #define T_TARP 0x3E
 #define T_ROLL 0x3F
 #define T_FOLD 0x2B          /* (« + » : toile avec un pli) */
-#define TARP_C 0x10          /* gris de la toile (couleur 3 du court, celle du filet, le temps de l'interruption) */
+#define TARP_C 0x00          /* gris de la toile (couleur 3 du court, celle du filet, le temps de l'interruption) */
 u16 __fastcall__ rd_keep_f(u16 u);    /* rain3.c, banque 1 */
 u16 __fastcall__ rd_flush_f(u16 u);
 u16 __fastcall__ rd_step_f(u16 a);
@@ -57,11 +57,11 @@ u16 __fastcall__ rd_step_f(u16 a);
 #define RD_DRY   300         /* la pluie cesse : enroulement */
 
 /* motifs : toile unie (couleur 3, passée au gris), rouleau (clair, bords
-   de la couleur de la toile), toile avec un pli (trait clair en biais) */
+   de la couleur de la toile), toile avec un pli (ombre en biais, couleur 0) */
 static const u8 pat[48] = {
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
     0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-    0xFF, 0xFD, 0xFB, 0xE7, 0xDF, 0xBF, 0xFF, 0xFF,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+    0xFF, 0xFD, 0xFB, 0xE7, 0xDF, 0xBF, 0xFF, 0xFF,  0xFF, 0xFD, 0xFB, 0xE7, 0xDF, 0xBF, 0xFF, 0xFF
 };
 static const u8 pat_t[3] = { T_TARP, T_ROLL, T_FOLD };
 static u8 rd_net;                  /* couleur du filet, rendue à la fin */
