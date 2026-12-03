@@ -153,19 +153,22 @@ void sfx_menu_val(u8 right) { menu_tone(0x55, (u8)(right ? 0x9A : 0x92), (u16)(r
 void sfx_menu_back(void)  { menu_tone(0x95, 0xA3, 200); }
 void sfx_toss(void)       { pulse1(0x81, 0x8B, 400); }
 /* pas : bruit sourd très bref à faible volume constant, jamais par-dessus un
-   rebond, une frappe ou le public. (3.41) Un pas au plus toutes les 10
+   rebond, une frappe ou le public. (3.41) Un pas au plus toutes les 6
    trames, tous joueurs confondus : les foulées de 2 à 4 joueurs se suivaient
    toutes les 2 ou 3 trames et finissaient en souffle continu ; timbre selon
-   la surface, un peu plus clair que le rebond (« tap » plutôt que « chhh ») */
+   la surface, un cran plus grave que le rebond (feutré) */
 #pragma bss-name(push, "VRAMBUF")
 static u8 step_t;
 #pragma bss-name(pop)
 void sfx_step(void)
 {
-    if (noise_hold || (u8)(frame_cnt - step_t) < 10) return;
+    u8 p;
+    if (noise_hold || (u8)(frame_cnt - step_t) < 6) return;
     step_t = frame_cnt;
+    p = bnc_per[cfg.surface < 6 ? cfg.surface : 2];
+    if (p < 15) ++p;        /* (3.41b : un cran plus grave que le rebond, feutré) */
     APU(0x400C) = 0x11;     /* volume constant 1, compteur de durée actif */
-    APU(0x400E) = (u8)(bnc_per[cfg.surface < 6 ? cfg.surface : 2] - 2);
+    APU(0x400E) = p;
     APU(0x400F) = 0x18;     /* durée très courte */
 }
 /* coup gagnant : « ting » bref qui monte, sur le canal des bruitages (pas de musique) */
