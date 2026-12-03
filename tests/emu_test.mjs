@@ -4613,6 +4613,55 @@ console.log('Version 3.40 : option INCIDENTS');
   check(row === want && e.peek('st_warn', 0) >= 1 && e.peek('st_sanc', 1) >= 2, `résultats : « ${row} » (compteurs : ${want.slice(17)})`);
 }
 }
+if (sec('Version 3.41 : contestation')) {
+console.log('Version 3.41 : contestation');
+for (const rep of [0, 1]) {
+  // le juge de ligne se trompe parfois sur une balle bonne au ras d'une ligne ;
+  // après un DEHORS serré, l'équipe peut contester (SELECT, ou l'ordinateur) ;
+  // verdict après la vidéo : APPEL CORRIGE (le point change de camp) ou
+  // APPEL CONFIRME (une contestation de moins, 3 par set)
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: rep, SURF: 2 }); allCpu(e);
+  let bad = 0, win = 0, chal = 0, pts = 0, pb = 0, ps = 0, pm = 0, okWin = 0, flip = 0, corr = 0, human = -1, sel = 0;
+  const msgs = {}, left = [];
+  const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + '/' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
+  for (let f = 0; f < 60 * 60 * 25 && app(e) === AS.MATCH; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+    e.run(1);
+    const b = e.peek('ch_bad'), s = e.peek('ch_st'), ms = e.peek('ms');
+    if (b && !pb) bad++;
+    if (s === 1 && ps !== 1) {
+      win++; if (ms === 3) okWin++;
+      /* (avec ralentis) première fenêtre sans décision de l'ordinateur : un humain appuie sur SELECT */
+      if (rep && human < 0 && !e.peek('ch_cpu')) {
+        const t = e.peek('ch_team'), c = e.addr('cfg') + CFG.CTRL + t;
+        human = t; e.nes.cpu.mem[c] = 0; e.tap('SELECT', 1, 2, 0); sel = e.peek('ch_st'); if (sel === 2) chal++; e.nes.cpu.mem[c] = 2;
+      }
+    }
+    if (s === 2 && ps !== 2) chal++;
+    if (ms === 3 && pm !== 3) pts++; pm = ms;
+    if (ps === 2 && s === 0) {
+      if (e.peek('pending_winner') === e.peek('ch_team')) flip++;
+      e.run(30); const m = hud(); msgs[m] = (msgs[m] || 0) + 1;
+      if (m.startsWith('APPEL CORRIGE')) corr++;
+    }
+    left.push(e.peek('ch_left', 0), e.peek('ch_left', 1));
+    pb = b; ps = e.peek('ch_st');
+  }
+  const verd = Object.entries(msgs).filter(([m]) => /^APPEL (CORRIGE\/BALLE BONNE|CONFIRME\/PLUS (QUE [12]|DE VIDEO))$/.test(m)).reduce((a, [, n]) => a + n, 0);
+  check(pts > 30 && win >= 1 && okWin === win && chal >= 1 && verd === chal && flip === corr && Math.max(...left) <= 3 && Math.min(...left) >= 0 && (rep ? sel === 2 : bad >= 1),
+    `contestation (ralentis ${rep ? 'oui' : 'non'}, ${pts} points) : ${bad} appel(s) faux du juge de ligne, ${win} fenêtre(s) au point mort, ${chal} contestation(s)${rep ? `, dont une par SELECT de l'équipe ${human} (état ${sel})` : ''} ; verdicts : ${Object.entries(msgs).map(([m, n]) => n + ' × « ' + m + ' »').join(', ')} ; point rendu ${flip} fois sur ${corr} appel(s) corrigé(s)`);
+}
+{
+  // option INCIDENTS à NON : le juge de ligne ne se trompe jamais
+  const e = boot(); startWith(e, { FMT: 0, REPLAY: 0, SURF: 2 }); allCpu(e); e.poke('inc_off', 1);
+  let bad = 0, win = 0;
+  for (let f = 0; f < 60 * 60 * 12 && app(e) === AS.MATCH; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+    e.run(1); if (e.peek('ch_bad')) bad++; if (e.peek('ch_st')) win++;
+  }
+  check(bad === 0 && app(e) !== AS.MATCH, `INCIDENTS à NON : aucun appel faux (${bad}) sur un match entier ; fenêtres de contestation ${win} trames (seulement sur les vraies balles dehors de peu)`);
+}
+}
 if (sec('Compensation 50 Hz (PAL)')) {
 console.log('Compensation 50 Hz (PAL)');
 {
