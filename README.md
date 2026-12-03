@@ -2,24 +2,23 @@
 
 *Grand Slam Prestige Platinum Diamond Edition* — par Bruno Martinot (anciennement « Pixel Open »).
 
-Jeu de tennis 8 bits original pour **NES / Famicom** (NTSC et PAL), sur cartouche MMC1 :
-- simple et double, à 1 ou 2 joueurs ;
-- 17 personnages aux styles de jeu différents, dont Margaux, IA à 3 niveaux qui s'adapte au joueur ;
-- 6 surfaces (dont plage et glace), 4 lieux (stade, club, salle, court rose « Margaux »), jour, nuit et pluie ;
-- compétitions en simple ou en double (tournoi, poules, championnat, saison, personnalisé) avec codes de reprise et levée de coupe ;
-- un lieu bonus à débloquer : le club nudiste « Les Bronzés » ;
-- 9 exercices d'entraînement dont un tutoriel ;
-- service canon, frappe parfaite, smash sauté, coups gagnants annoncés, vitesse du jeu réglable (lent, normal, rapide), réglage du son ;
-- ombres, poussière et éclaboussures, arbitre de chaise, réglages mémorisés ;
-- générique de lancement d'une modestie exemplaire (fanfare qui déraille, prestige chargé à 117 %) ;
-- récapitulatif du score après chaque jeu et chaque set, fondus entre les écrans ;
-- ralentis, palmarès et mode d'emploi intégré.
+Jeu de tennis 8 bits original pour **NES / Famicom** (NTSC et PAL), sur cartouche **MMC3 de 512 Ko** :
+- simple et double, jusqu'à 4 joueurs humains ;
+- 21 personnages aux styles et aux caractères différents (dont Margaux, Max, Lola, Papi et Titou), IA à 4 niveaux qui s'adapte au score et au joueur ;
+- 6 surfaces (terre battue, gazon, dur, moquette, plage, glace), 7 lieux (stade, club, salle, court Margaux, château, parc, et le club nudiste « Les Bronzés » à débloquer) ;
+- jour, nuit (aux torches au château), pluie et crépuscule ; vue de dessus ou en perspective ;
+- compétitions en simple ou en double : tournoi, poules, championnat, saison, personnalisé, le Grand Martinot et le Martinworld Tour ; mode Carrière, codes de reprise, levée de coupe et podium ;
+- un arbitre vivant : silence demandé au public, retard au service sanctionné, coups de colère (raquette fracassée, avertissement puis point de pénalité), interruption pour la pluie avec bâche ;
+- ralentis, gros plans des coups décisifs, zoom sur les balles limites, « coup du set », statistiques télé au changement de côté ;
+- service canon, frappe parfaite, smash sauté, plongeon, glissades, coups gagnants annoncés ;
+- palmarès avec défis, records et vitrine des trophées ; joueur personnalisé et bibliothèque de profils ;
+- 9 exercices d'entraînement dont un tutoriel, mode d'emploi illustré intégré.
 
 ![Aperçu](docs/img/apercu.png)
 
 ## Jouer
 
-ROM prête à lancer : [`dist/royal_martinot.nes`](dist/royal_martinot.nes) (iNES, mapper 1 / MMC1, 256 Ko). Elle se lance dans un émulateur NES ou sur console via une cartouche flash compatible MMC1.
+ROM prête à lancer : [`dist/royal_martinot.nes`](dist/royal_martinot.nes) (iNES, mapper 4 / MMC3, 512 Ko de programme, 8 Ko de CHR-RAM, 8 Ko de RAM sauvegardée). Elle se lance dans un émulateur NES, ou sur console avec une cartouche flash compatible MMC3 (TGROM).
 
 Commandes de base :
 - **Croix** : se déplacer ;
@@ -34,32 +33,35 @@ Tout est expliqué dans le **mode d'emploi** du jeu (écran titre) et dans le [m
 
 - [Cahier des charges du jeu, version 3.34](docs/CAHIER_DES_CHARGES_3.34.md) : spécification du jeu tel qu'il est livré
 - [Cahier des charges d'origine](CAHIER_DES_CHARGES.md) (novembre 2026)
-- [Manuel du joueur](docs/MANUEL.md)
+- [Manuel du joueur](docs/MANUEL.md), avec l'historique des versions
 - [Documentation technique](docs/TECHNIQUE.md) : cartouche, banques, mémoire, physique, IA, compétitions, codes, optimisations
 - [Rapport de réalisation](docs/RAPPORT.md) : conformité au CDC, tests, limitations
 - [Vérification sur vraie console](docs/VERIFICATION_CONSOLE.md) : liste à cocher, pas à pas
 
 ## Compiler et tester
 
-Outils : `cc65` 2.19, `python3`, `make` ; pour les tests, `gcc` et `node` ≥ 18.
+Outils : `cc65` 2.19, `python3` (avec Pillow), `make` ; pour les tests, `gcc` et `node` ≥ 18.
 
 ```sh
 make          # build/royal_martinot.nes (+ occupation de chaque banque)
 make test     # règles + codes (natif) et la suite complète sur émulateur (jsnes)
+make test-only T=pluie,colère   # seulement les sections dont le nom contient l'un de ces mots
 ```
+
+La compilation est reproductible : deux compilations propres donnent la même ROM (empreinte SHA-256 dans le [rapport](docs/RAPPORT.md)).
 
 ## Organisation
 
 ```
-src/        code du jeu (C cc65 + assembleur 6502), un module par banque MMC1
-tools/      génération des graphismes, rapport d'occupation mémoire
+src/        code du jeu (C cc65 + assembleur 6502), modules répartis dans 31 banques MMC3 de 16 Ko
+tools/      génération des graphismes, de la musique et des voix, contrôles (textes, contrastes), occupation mémoire
 assets/     CHR généré et aperçus
-cfg/        carte mémoire ld65 (MMC1 SNROM)
-tests/      tests unitaires, tests sur émulateur, profileur CPU, captures
-docs/       manuel, documentation technique, rapport, captures
+cfg/        carte mémoire ld65 (MMC3, mmc3.cfg)
+tests/      tests unitaires, tests sur émulateur (plus de 500 vérifications), banc d'équivalence, profileur CPU
+docs/       manuel, cahier des charges, documentation technique, rapport, captures
 dist/       ROM finale
 ```
 
 ## État
 
-Version 2.12 : tout le contenu du cahier des charges est réalisé et testé **en émulation**. Les tests sur consoles réelles restent à faire : suivez la [liste de vérification](docs/VERIFICATION_CONSOLE.md).
+Version 3.40 : tout le contenu du cahier des charges est réalisé et testé **en émulation** (jsnes, et FCEUX pour les effets sensibles). Les tests sur console réelle restent à faire : suivez la [liste de vérification](docs/VERIFICATION_CONSOLE.md).
