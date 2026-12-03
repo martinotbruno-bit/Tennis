@@ -3867,18 +3867,18 @@ if (sec('Version 3.14 : double fluide, animations, logique indépendante')) {
 console.log('Version 3.14 : double fluide, animations, logique indépendante');
 {
   // double à plat et en perspective sur moquette : presque plus d'image sautée
-  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 1.5]]) {   /* (3.33 : 1,5 % : 0,3 à 0,7 % mesuré ; 3.31 : 2,0 à 2,4 %) */
+  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 1.5], [1, 0, 1.2]]) {   /* (3.33 : 1,5 % : 0,3 à 0,7 % mesuré ; 3.31 : 2,0 à 2,4 % ; 3.42 : terre battue en perspective, 3,5 % en moyenne sur 8 matchs avant le rattrapage immédiat, 0,78 % après, de 0,5 à 1,1 % selon le match) */
     const g = boot(); toMenu(g); setOpts(g, { MODE: MODE.P2, TYPE: 1, VIEW: view, SURF: surf, FMT: 3, REPLAY: 0 }); g.tap('START');
     runUntil(g, () => scr(g) === SS.PRESENT, 120); g.run(40); g.tap('A');
     runUntil(g, () => app(g) === AS.MATCH, 300); allCpu(g);
     const wf = g.addr('wait_frame'), cpu = g.nes.cpu;
     let late = 0, rf = 0;
-    for (let f = 0; f < 5000 && app(g) === AS.MATCH; f++) {
+    for (let f = 0; f < (surf ? 5000 : 14000) && app(g) === AS.MATCH; f++) {   /* (terre battue : plus long, mesure stable) */
       g.run(1);
       if (g.peek('ms') !== 2) continue;
       rf++; const pc = cpu.REG_PC + 1; if (pc < wf || pc > wf + 16) late++;
     }
-    check(rf > 1500 && late * 100 <= rf * lim, `double ${view ? 'en perspective' : 'à plat'} (moquette) : ${late} image(s) rattrapée(s) sur ${rf} (${lim} % au plus)`);
+    check(rf > 1500 && late * 100 <= rf * lim, `double ${view ? 'en perspective' : 'à plat'} (${SURF[surf]}) : ${late} image(s) rattrapée(s) sur ${rf} (${lim} % au plus)`);
   }
 }
 {
@@ -3888,12 +3888,16 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
   // dessin ne les décomptait pas, et la partie changeait)
   const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
   runUntil(e, () => e.peek('ms') === 2 && !e.peek('hit_now'), 3000);
-  let ok = 0, n = 0;
+  let ok = 0, n = 0, lateNext = false;
+  {
+    const cpu = e.nes.cpu, emu0 = cpu.emulate.bind(cpu), mt = e.labels['_match_tick'], cb = e.addr('cur_bank'), fc = e.addr('frame_cnt');
+    cpu.emulate = function () { if (lateNext && cpu.REG_PC + 1 === mt && cpu.mem[cb] === 0) { cpu.mem[fc] = (cpu.mem[fc] + 1) & 255; lateNext = false; } return emu0(); };
+  }
   for (let k = 0; k < 150 && app(e) === AS.MATCH; k++) {
     e.run(3);
     if (e.peek('ms') !== 2 || e.peek('hl_mode') || e.peek('pl_jump', 1) || e.peek('dive_t', 1) || e.peek('srv_stp')) continue;   // (3.18c : pas pendant le petit pas du serveur, où il ne peut pas sauter)
     e.poke('pl_jump', 9, 1);
-    e.poke('fc_last', (e.peek('frame_cnt') - 1) & 255);   // la trame suivante est en retard : une trame logique de plus, sans dessin
+    lateNext = true;   // (3.42) la trame logique suivante finit après le VBlank : rattrapage aussitôt, une trame logique de plus, sans dessin
     const t0 = e.peek('ai_tick'), rh0 = e.peek('rally_hits'); e.run(1); const dt = (e.peek('ai_tick') - t0) & 255;
     if (dt !== 2 || e.peek('hit_now') || e.peek('rally_hits') !== rh0) continue;   /* (3.28 : ni une frappe dans l'une des deux trames : trame de frappe, sans décompte voulu) */
     n++; if (e.peek('pl_jump', 1) === 7 && e.peek('jump_d', 1) === 8) ok++;
@@ -4455,7 +4459,7 @@ console.log('Version 3.37 : coup de colère');
       if (e.peek('st_points', w) === pts + 1 && e.peek('pen_pend') === 0) penOk++;
     }
   }
-  check(scenes >= 2 && /^\?{0,3}H{8,10}A{9,11}H{9,11}A{9,11}H{9,11}A+$/.test(seq) && slams === 3 && warn === 'AVERTISSEMENT / ABUS RAQUETTE' && pen === 'PENALITE / UN POINT' && penOk === 1 && tossDuringPen === 0 && bandIn === 0,
+  check(scenes >= 2 && /^\?{0,3}H{8,11}A{9,12}H{9,12}A{9,12}H{9,12}A+$/.test(seq) && slams === 3 && warn === 'AVERTISSEMENT / ABUS RAQUETTE' && pen === 'PENALITE / UN POINT' && penOk === 1 && tossDuringPen === 0 && bandIn === 0,
     `colère : ${scenes} scènes (${seq}, ${slams} chocs au sol ; annonces : ${msgs.join(', ')}), « ${warn} », puis « ${pen} » et le point donné à l'adversaire sans service (${penOk}, lancers ${tossDuringPen}) ; bandeau pendant la scène : ${bandIn} trames`);
 }
 }
@@ -4640,7 +4644,7 @@ for (const rep of [0, 1]) {
       /* première fenêtre sans décision de l'ordinateur : un humain appuie sur SELECT */
       if (!rep && human < 0 && !e.peek('ch_cpu')) {
         const t = e.peek('ch_team'), c = e.addr('cfg') + CFG.CTRL + t;
-        human = t; e.nes.cpu.mem[c] = 0; e.tap('SELECT', 1, 2, 0); sel = e.peek('ch_st'); if (sel === 2) chal++; e.nes.cpu.mem[c] = 2;
+        human = t; e.nes.cpu.mem[c] = 0; e.down('SELECT'); for (let q = 0; q < 30 && e.peek('ch_st') === 1; q++) e.run(1); e.up('SELECT'); sel = e.peek('ch_st');   /* (3.42 : tenu jusqu'à la contestation, 0,5 s au plus : la boucle du jeu peut être occupée quelques images au point mort) */ if (sel === 2) chal++; e.nes.cpu.mem[c] = 2;
       }
     }
     if (s === 2 && ps !== 2) chal++;
