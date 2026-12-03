@@ -2165,6 +2165,7 @@ def persp_build(e):
     else:
         keep = KEEP | ref
     persp_build.flags = flags
+    persp_build.tiles = tiles
     cand = [k for k in range(256) if k not in keep]
     new = {}
     fam = PERSP_FAM.get(e)
@@ -2215,6 +2216,8 @@ def persp_build(e):
     assert 8 <= len(persp_build.net) <= 24, ('filet secoué', e, len(persp_build.net))
     return nt, new, ps, cand
 
+RAIN_ROWS = (7, 9, 11, 13, 16, 18, 20, 22, 24, 26, 28)   # (3.41) rangées du rouleau (rain3.c : 2p + 1 en haut, 2p en bas)
+persp_edges = []
 for e in range(6):
     for PERSP_STEP in (1, 2):                             # rambarde au pixel près si la place suffit
         try:
@@ -2230,6 +2233,31 @@ for e in range(6):
     persp_ps.append(ps if ps else [0] * 12)
     persp_flags.append(persp_build.flags)
     persp_nets.append(persp_build.net)
+    # (3.41) pluie, perspective : bouts du rouleau jusqu'aux bords en biais.
+    # Pour chaque rangée du rouleau, depuis le milieu (colonnes 15 et 16) vers
+    # chaque bord : tuiles de la palette du court (0, celle que la toile
+    # recouvre) qui ne sont pas vides ; arrêt après une tuile en partie hors
+    # du court (bord en biais). Première et dernière colonne, puis le masque
+    # (pixels non nuls) de chaque tuile de bord, 0 si elle est pleine
+    _ed = bytearray()
+    for y in RAIN_ROWS:
+        ends, masks = [], []
+        for x0, d in ((15, -1), (16, 1)):
+            x, mk = x0 - d, [0] * 8
+            while 0 <= x + d < 32:
+                nx = x + d
+                if (nt[0x3C0 + (y >> 2) * 8 + (nx >> 2)] >> (((y & 2) << 1) | (nx & 2))) & 3: break
+                t = persp_build.tiles[(y, nx)]
+                m = [sum(0x80 >> i for i in range(8) if t[r][i]) for r in range(8)]
+                if not any(m): break
+                x = nx
+                if all(v == 0xFF for v in m): continue
+                mk = m
+                break
+            ends.append(x); masks += mk
+        assert ends[1] > ends[0] + 8, ('rouleau', e, y, ends)
+        _ed += bytes(ends) + bytes(masks)
+    persp_edges.append(bytes(_ed))
 proj_tab = bytearray(512)
 for Y in range(256):
     d = (216 - Y) / 168
@@ -2420,6 +2448,13 @@ with open(os.path.join(ROOT, 'src', 'assets_swap.c'), 'w') as f:
 
 # vue en perspective : courts déformés et tables de projection (banque 11) ;
 # places des tuiles et pointeurs (banque 3, lus par load_court)
+assert len(set(persp_edges)) == 1, 'rouleau : bords différents selon les lieux'   # (même court déformé partout)
+with open(os.path.join(ROOT, 'src', 'assets_redge.c'), 'w') as f:
+    f.write('/* Fichier généré par tools/gen_assets.py — ne pas modifier. */\n'
+            '/* (3.41) pluie, perspective : bouts du rouleau (banque 25, rain5.c). Par rangée du\n'
+            '   rouleau (7, 9, 11, 13, 16 à 28) : première et dernière colonne, masques des tuiles\n'
+            '   de bord gauche et droite (pixels du court ; 0 : tuile pleine), les mêmes pour tous les lieux. */\n')
+    f.write(c_array('redge', persp_edges[0]) + '\n')
 src = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
        '/* Vue en perspective : courts déformés, tuiles et tables de projection (banque 11). */',
        '#include "assets.h"', '']

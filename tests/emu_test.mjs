@@ -4467,11 +4467,14 @@ for (const view of [0, 1]) {
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 1, COND: 2, VIEW: view }); allCpu(e); e.cerSkip = false;
   const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
   let poked = false, before = '';
-  const chStart = Array.from(e.nes.ppu.vramMem.slice(0x3E0, 0x3E0)).join() + '|' + Array.from(e.nes.ppu.vramMem.slice(0x3E0, 0x400)).join();   /* (motifs « > ? » au début du match) */
+  const glyphs = (vm) => [0x270, 0x2B0, 0x2C0, 0x3E0, 0x3F0].map(a => Array.from(vm.slice(a, a + 16)).join()).join('|');   /* (motifs « ' + , > ? ») */
+  const chStart = glyphs(e.nes.ppu.vramMem);   /* (au début du match) */
+  const ends = new Set();   /* (3.41) perspective : bouts du rouleau aux bords en biais (glyphes ? ' + ,) */
   let walk = 0, moved = 0, ry = -1;
   runUntil(e, () => e.peek('rd_st') === 1 || app(e) !== AS.MATCH, 60 * 60 * 12, () => {
-    if (e.peek('ms') === 0 && !e.peek('cer') && !e.peek('rd_done') && e.peek('sc_games', 0) + e.peek('sc_games', 1) < 6) { e.poke('sc_games', 3, 0); e.poke('sc_games', 3, 1); e.poke('sc_points', 3, 0); e.poke('sc_points', 3, 1); poked = true; }
-    if (e.peek('cer') === 4) { walk++; if (e.peek('rain_y') !== ry) moved++; }   /* (3.39 : la pluie tombe pendant la marche vers les chaises) */
+    /* (3.41) la pluie ne tombe qu'une fois sur deux au changement de côté : tant qu'elle n'est pas tombée, retour à 2-2 (5 jeux au changement suivant ; le format court finit à 4 jeux) */
+    { const gg = e.peek('sc_games', 0) + e.peek('sc_games', 1); if (e.peek('ms') === 0 && !e.peek('cer') && !e.peek('rd_done') && gg !== 4) { e.poke('sc_games', 2, 0); e.poke('sc_games', 2, 1); e.poke('sc_points', 3, 0); e.poke('sc_points', 3, 1); poked = true; walk = moved = 0; } }
+    if (e.peek('cer') === 4) { walk++; if (e.peek('rain_y') !== ry) moved++; }   /* (3.39 : la pluie tombe pendant la marche vers les chaises ; figée : 0 ; 3.41 : seuil 40 %, en perspective les images rattrapées ne bougent pas les gouttes, environ une sur deux sur une marche courte) */
     ry = e.peek('rain_y');
   });
   const g = e.peek('sc_games', 0) + e.peek('sc_games', 1), started = e.peek('rd_st') === 1;
@@ -4491,6 +4494,7 @@ for (const view of [0, 1]) {
     if (e.peek16('rd_t') > 70 && e.peek16('rd_t') < 500 && f % 25 === 0) { e.tap(f % 50 ? 'START' : 'A', 1, 2, 0); presses++; }   /* (3.39 : ni accélérée ni passée) */
     e.run(1); endT = Math.max(endT, e.peek16('rd_t'));
     if (e.peek('cer') !== 5) seated = 0;
+    if (view && e.peek16('rd_t') < 140) for (let i = 6 * 32; i < 29 * 32; i++) { const t = vm[0x2000 + i]; if (t === 0x3F || t === 0x27 || t === 0x2B || t === 0x2C) ends.add(t.toString(16) + ((i & 31) < 16 ? 'g' : 'd')); }
     if (e.peek16('rd_t') >= 20 && !before.startsWith('INTER')) before = hud();   /* (perspective : images rattrapées, le compteur peut sauter de 2) */
     if (e.peek16('rd_t') >= 450 && e.peek16('rd_t') < 460 && cover === 0) {
       if (view) { const at = Array.from(vm.slice(0x2000, 0x2400)); for (const p of pairs) for (let x = 0; x < 16; x++) if (quad(nt0, p, x) === 0 && quad(at, p, x) === 1) cover++; }
@@ -4503,9 +4507,9 @@ for (const view of [0, 1]) {
   same = 0; const dif = []; for (let i = 0x3C0; i < 0x400; i++) if (vm[0x2000 + i] !== nt0[i]) same++;   /* (attributs rendus) */
   for (let i = 6 * 32; i < 29 * 32; i++) if ((i & 31) >= 4 && (i & 31) < 28 && vm[0x2000 + i] !== nt0[i]) { same++; if (dif.length < 12) dif.push((i >> 5) + ',' + (i & 31) + ':' + nt0[i].toString(16) + '>' + vm[0x2000 + i].toString(16)); }
   if (same && process.env.DBG) console.log(dif.join(' '));
-  glyph = Array.from(vm.slice(0x3E0, 0x3E0)).join() + '|' + Array.from(vm.slice(0x3E0, 0x400)).join() === chStart ? 1 : 0;
-  check(started && endT >= (view ? 600 : 650) && presses > 10 && g >= 5 && walk > 10 && moved >= walk * 0.6 && before === 'INTERRUPTION / AVERSE' && cover === total && total > 0 && umb === 0x00 && e.peek('pal_buf', view ? 5 : 3) !== 0x00 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1,
-    `pluie (${view ? 'perspective' : 'vue de dessus'}) : durée ${endT} trames malgré ${presses} appuis, gouttes en mouvement vers les chaises (${moved}/${walk} images), après ${g} jeux, « ${before} », joueurs assis (${seated}), toile grise (${umb.toString(16)}, couleur rendue : ${e.peek('pal_buf', view ? 5 : 3).toString(16)}), bâche déroulée (${cover}/${total} ${view ? 'zones' : 'tuiles'}), puis « ${after} », condition ${cond}, bâche enroulée (${same} tuiles différentes du court d'origine, motifs rétablis ${glyph})`);
+  glyph = glyphs(vm) === chStart ? 1 : 0;
+  check(started && endT >= (view ? 600 : 650) && presses > 10 && g >= 5 && walk > 10 && moved >= walk * 0.4 && before === 'INTERRUPTION / AVERSE' && cover === total && total > 0 && umb === 0x00 && e.peek('pal_buf', view ? 5 : 3) !== 0x00 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1 && (!view || [...ends].sort().join() === '27d,2bg,2cd,3fg'),
+    `pluie (${view ? 'perspective' : 'vue de dessus'}) : durée ${endT} trames malgré ${presses} appuis, gouttes en mouvement vers les chaises (${moved}/${walk} images), après ${g} jeux, « ${before} », joueurs assis (${seated}), toile grise (${umb.toString(16)}, couleur rendue : ${e.peek('pal_buf', view ? 5 : 3).toString(16)}), bâche déroulée (${cover}/${total} ${view ? 'zones' : 'tuiles'}), puis « ${after} », condition ${cond}, bâche enroulée (${same} tuiles différentes du court d'origine, motifs rétablis ${glyph})${view ? `, bouts du rouleau aux bords en biais : ${[...ends].sort().join(' ')}` : ''}`);
 }
 }
 if (sec('Version 3.37 : vitrine des trophées')) {

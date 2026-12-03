@@ -10,6 +10,8 @@ extern u8 rq_n, rq_a[12], npl;
 
 extern u8 rd_nt[23 * 32], rd_buf[64], rd_row[32], rd_at[64];
 extern u16 rd_cov;
+extern u8 e_x, e_n, e_l, e_r;
+u16 __fastcall__ rd_edge_f(u16 a);   /* (3.41, rain5.c, banque 25) */
 
 #define T_TARP 0x3E
 #define T_ROLL 0x3F
@@ -39,19 +41,18 @@ static u8 send(u8 op)
     k = (u8)(op & 31);
     a = 6; n = 20;
     if (persp) {
-        /* perspective (rouleau) : entre la première et la dernière tuile
-           pleine du court (01) de la rangée */
-        o = (u16)(k - 6) * 32;
-        for (a = 0; a < 32 && rd_nt[o + a] != 1; ++a) ;
-        if (a == 32) return 1;
-        for (n = 31; rd_nt[o + n] != 1; --n) ;
-        n = (u8)(n + 1 - a);
+        /* perspective (rouleau) : (3.41) des tuiles du court jusqu'aux
+           bords en biais (rd_edge_f, rain5.c, banque 25 : étendue de la
+           rangée, bouts du rouleau à la forme des tuiles de bord) */
+        if (!far_call(BANK_RAIN5, (void *)rd_edge_f, (u16)(k | ((u16)(op & 0x40) << 5)))) return 0;   /* (tampon vidéo plein) */
+        a = e_x; n = e_n;
     }
     o = (u16)(k - 6) * 32 + a;
     k = (u8)(op >> 5);
     if (!k) return vbuf_raw(0x20C0 + o, rd_nt + o, n);
     k = (k == 2 && !persp) ? T_ROLL : T_TARP;   /* (perspective : $3E porte le rouleau, la toile est une couleur) */
     for (a = 0; a < n; ++a) rd_row[a] = k;   /* (pas de memset : il entrerait dans la banque fixe, pleine) */
+    if (persp && k == T_TARP && (op & 0x40)) { if (e_l) rd_row[0] = e_l; if (e_r) rd_row[n - 1] = e_r; }
     return vbuf_raw(0x20C0 + o, rd_row, n);
 }
 u16 __fastcall__ rd_flush_f(u16 u)

@@ -64,7 +64,7 @@ static const u8 pat[32] = {
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
     0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
 };
-static const u8 pat_t[2] = { T_TARP, T_ROLL };
+static const u8 pat_t[5] = { T_TARP, T_ROLL, 0x27, 0x2B, 0x2C };   /* (3.41 : perspective, bouts du rouleau aux bords en biais : glyphes ? ' + ,) */
 /* perspective : rouleau en $3E, dans la palette de la toile (couleur 2 : gris
    de la toile, couleur 3 : blanc) : tube clair bordé de gris */
 static const u8 pat_pr[16] = { 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00,  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
@@ -96,7 +96,7 @@ u16 __fastcall__ rain_delay_f(u16 unused)
     if (t == 1) { set_msg("INTERRUPTION", "AVERSE", 250); sfx_whistle(); R4(rd_keep_f, 0); rd_pk = 2; rd_pm = 0; rd_k = 0; rd_back = 0; }
     /* motifs : un par trame, renvoyé tant que le budget VBlank est plein */
     if (rd_pk) {
-        k = (u8)(2 - rd_pk);
+        k = (u8)((rd_pm && persp ? 5 : 2) - rd_pk);
         if (rd_pm) bank_read(BANK_CHR, rd_buf, chr_data + ((u16)pat_t[k] << 4), 16);
         if (vbuf_raw((u16)pat_t[k] << 4, rd_pm ? (const u8 *)rd_buf : (persp && !k) ? pat_pr : pat + k * 16, 16)) --rd_pk;
     }
@@ -118,7 +118,7 @@ u16 __fastcall__ rain_delay_f(u16 unused)
     if (t >= RD_COVER && rd_k != 255 && (rd_back || rd_k <= n) && !--rd_sc) {
         rd_sc = RD_STEP;
         R3(rd_step_f, (u8)(rd_k | (rd_back << 7)));
-        if (rd_back) { if (!rd_k--) { rd_pk = 2; rd_pm = 1; pal_buf[pi] = rd_net; pal_dirty = 1; } }
+        if (rd_back) { if (!rd_k--) { rd_pk = (u8)(persp ? 5 : 2); rd_pm = 1; pal_buf[pi] = rd_net; pal_dirty = 1; } }
         else ++rd_k;
     }
     k = (u8)R2(rd_flush_f, 0);

@@ -33,7 +33,7 @@ BANK21 = assets_tz21 assets_nz21
 BANK22 = sunset mdraw assets_sun
 BANK23 = assets_sun23 assets_nz23 rain4 chalj
 BANK24 = assets_sun24 assets_nz24 chal
-BANK25 = assets_sun25 assets_nz25
+BANK25 = assets_sun25 assets_nz25 rain5 assets_redge
 BANK26 = assets_sun26 assets_nz26 cds
 BANK27 = assets_sun27 assets_nz27
 BANK28 = assets_tz28 assets_nz28
@@ -44,7 +44,7 @@ OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)
 
 all: $(ROM)
 
-assets/tiles.chr src/assets_data.c src/assets_court.c src/assets_nude.c src/assets_persp.c src/assets_persp3.c src/assets_pnet.c src/assets_courts12.c src/assets_swap.c src/assets_clap.c: tools/gen_assets.py
+assets/tiles.chr src/assets_data.c src/assets_court.c src/assets_nude.c src/assets_persp.c src/assets_persp3.c src/assets_pnet.c src/assets_courts12.c src/assets_swap.c src/assets_clap.c src/assets_redge.c: tools/gen_assets.py
 	python3 tools/gen_assets.py
 src/assets_gm.c src/assets_gm2.c: tools/gen_gm.py
 	python3 tools/gen_gm.py
