@@ -218,6 +218,11 @@ u16 __fastcall__ ump_point_f(u16 r);   /* (3.37, ump.c, banque 7) l'arbitre viva
 u16 __fastcall__ ump_serve_f(u16 sp);
 void ump_reset(void);
 void rain_reset(void);
+void chal_reset(void);                 /* (3.41, chal.c, banque 24) juge de ligne, contestation */
+u16 __fastcall__ chal_judge_f(u16 xy);
+u16 __fastcall__ chal_open_f(u16 t);
+u16 __fastcall__ chal_tick_f(u16 a);
+extern u8 ch_st;
 u16 __fastcall__ ump_dead_f(u16 u);   /* (3.38) coup de colère */
 extern u8 ump_loud, ang_t, ang_p, pen_pend;
 extern u16 tv_idle;
@@ -268,6 +273,7 @@ static void point_over(u8 winner, u8 reason)
     if (!cfg.replays || cfg.demo || ((sc_crit & 4) && ((sc_crit >> winner) & 1))) rp_pending = 0;
     if (ang) { rp_pending = 0; ms_timer = 140; }   /* (3.38) la colère plutôt que le ralenti ; (3.39) point mort allongé : la scène entière, puis l'annonce */
     if (rp_pending) ms_timer = 110;
+    if (reason == 1 && !ang) far_call(BANK_CHAL, (void *)chal_open_f, winner ^ 1);   /* (3.41) DEHORS serré : contestation à la vidéo (chal.c) */
 }
 
 /* (3.38) point de pénalité (abus de raquette répété), joué avant le service */
@@ -383,6 +389,12 @@ static void ball_bounce(void)
                 ++bounces;
                 return;
             }
+            point_over(recv, 1);
+            ++bounces;
+            return;
+        } else if (cfg.mode == GM_MATCH && far_call(BANK_CHALJ, (void *)chal_judge_f, (u16)((u8)x | ((u16)(u8)y << 8)))) {
+            /* (3.41) le juge de ligne se trompe : balle bonne annoncée dehors */
+            set_msg("DEHORS", "", 50);
             point_over(recv, 1);
             ++bounces;
             return;
@@ -1034,7 +1046,8 @@ void match_start(void)
     recap_pend = brk_pend = 0;
     bank_call(BANK_CDS, cds_reset);
     bank_call(BANK_UMP, ump_reset);   /* (3.37) */
-    bank_call(BANK_RAIN, rain_reset);   /* (3.39) */   /* (3.34) coup du set : rien encore */
+    bank_call(BANK_RAIN, rain_reset);   /* (3.39) */
+    bank_call(BANK_CHAL, chal_reset);   /* (3.41) */   /* (3.34) coup du set : rien encore */
     if (cfg.mode == GM_TRAIN) {
         bank_call(BANK_TRAIN, train_start);
         sc_server = (u8)(tr_human_serves ? 0 : 1);
@@ -1183,7 +1196,7 @@ u8 match_tick(void)
         /* mise en valeur du point (gros plan, zoom) : banque 15 */
         if (hl_mode) { bank_call(BANK_HL, hl_tick); return 0; }
         bank_call(BANK_EXTRAS, rp_play);
-        if (rp_done) { ms = MS_DEAD; ms_timer = 1; msg_timer = 1; rp_pending = 0; hl_sok = hl_sbok = 0; }   /* (repères non atteints : oubliés) */
+        if (rp_done) { ms = MS_DEAD; ms_timer = 1; msg_timer = 1; rp_pending = 0; hl_sok = hl_sbok = 0; if (ch_st == 2) far_call(BANK_CHAL, (void *)chal_tick_f, 1); }   /* (repères non atteints : oubliés ; 3.41 : verdict de la vidéo) */
         if (msg_timer && --msg_timer == 0) hud_dirty = 1;
         if (hud_dirty) bank_call(BANK_EXTRAS, hud_update);
         return 0;
@@ -1286,6 +1299,7 @@ u8 match_tick(void)
     }
 
     if (ms == MS_DEAD) {
+        if (ch_st) far_call(BANK_CHAL, (void *)chal_tick_f, 0);   /* (3.41) fenêtre de contestation (chal.c) */
         if (rp_pending && ms_timer == 50) {
             bank_call(BANK_EXTRAS, rp_start);
             ms = MS_REPLAY;

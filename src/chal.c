@@ -1,0 +1,109 @@
+/* Royal Martinot — (3.41) le juge de ligne et la contestation à la vidéo
+   (banque 24).
+   ----------------------------------------------------------------------
+   Le juge de ligne se trompe parfois : une balle bonne tout près d'une
+   ligne (moins d'un pixel, 14 cm) est annoncée DEHORS une fois sur six
+   (jamais avec l'option INCIDENTS à NON). Après un DEHORS serré (balle
+   limite : dehors de 30 cm au plus, ou en réalité bonne), l'équipe dont la
+   balle est annoncée dehors peut contester : SELECT pendant environ 1,5 s
+   (« SELECT : VIDEO »), ou l'ordinateur (une fois sur deux sur un appel
+   faux, une fois sur huit sinon). La vidéo : le zoom sur la trace (s'il y
+   a des ralentis), puis le verdict. Appel faux : « APPEL CORRIGE », le point
+   change de camp ; appel juste : « APPEL CONFIRME », une contestation de
+   moins. 3 contestations perdues au plus par set et par équipe.
+   Mémoire : segment VRAMBUF. */
+#include "game_int.h"
+#include "app.h"
+#include "audio.h"
+#include "court.h"
+#include "rules.h"
+
+#pragma bss-name(push, "VRAMBUF")
+u8 ch_bad;            /* appel DEHORS faux (balle bonne) au point en cours */
+u8 ch_st;             /* 1 : fenêtre de contestation ouverte ; 2 : contestation en cours */
+u8 ch_team, ch_cpu, ch_zoom, ch_set;
+u8 ch_left[2];        /* contestations restantes dans le set */
+#pragma bss-name(pop)
+
+extern u8 hl_quick, rp_pending, pending_winner, ms, ms_timer, inc_off, cer;
+extern u8 st_points[2], st_errors[2];
+extern u16 hl_bd;
+void set_msg(const char *a, const char *b, u8 t);
+u8 rand8(void);
+#pragma bss-name(push, "RAINBUF")   /* (variables locales statiques : code plus court ; zone de la pluie, libre pendant le point mort) */
+#pragma static-locals(on)
+
+void chal_reset(void) { ch_bad = 0; ch_st = 0; ch_left[0] = ch_left[1] = 3; ch_set = 0; }
+/* (le juge de ligne, chal_judge_f : chalj.c, banque 23) */
+
+static u8 human(u8 t)
+{
+    return (u8)(cfg.ctrl[t] != CTRL_CPU || (cfg.doubles && cfg.ctrl[t + 2] != CTRL_CPU));
+}
+
+/* fin d'un point sur un DEHORS (point_over) : fenêtre de contestation ?
+   t : équipe dont la balle est annoncée dehors */
+u16 __fastcall__ chal_open_f(u16 t)
+{
+    u8 k = (u8)(hl_bd >> 14), mm = (u8)((hl_bd & 0x400) != 0);
+    u16 v = hl_bd & 0x3FF;
+    u8 nr = (u8)(ch_bad || (k == 1 && (mm || v <= 30)));
+    if (sc_set_no != ch_set) { ch_set = sc_set_no; ch_left[0] = ch_left[1] = 3; }   /* (3 par set) */
+    if (!nr || !ch_left[t] || cfg.demo) { ch_bad = 0; return 0; }
+    ch_st = 1; ch_team = (u8)t;
+    ch_zoom = (u8)(rp_pending && hl_quick);    /* (le zoom sur la trace, montré seulement si contestation) */
+    rp_pending = 0;
+    ms_timer = 150;
+    ch_cpu = 0;
+    if (human((u8)t)) set_msg("DEHORS", "SELECT : VIDEO", 90);
+    else if (!(rand8() & (ch_bad ? 1 : 7))) ch_cpu = 35;
+    return 0;
+}
+
+static void verdict(void)
+{
+    u8 t = ch_team;
+    ch_st = 0;
+    if (ch_bad) {
+        /* appel faux : le point change de camp */
+        pending_winner = t;
+        if (st_points[t ^ 1]) --st_points[t ^ 1];
+        ++st_points[t];
+        if (st_errors[t]) --st_errors[t];
+        set_msg("APPEL CORRIGE", "BALLE BONNE", 90);
+        sfx_crowd(6);
+    } else {
+        if (ch_left[t]) --ch_left[t];
+        set_msg("APPEL CONFIRME", ch_left[t] ? (ch_left[t] == 2 ? "PLUS QUE 2" : "PLUS QUE 1") : "PLUS DE VIDEO", 90);
+        sfx_fault();
+    }
+    ch_bad = 0;
+    ms_timer = 80;
+}
+
+/* chaque trame logique du point mort, fenêtre ou contestation en cours ;
+   a = 1 : fin de la vidéo (zoom terminé) */
+u16 __fastcall__ chal_tick_f(u16 a)
+{
+    u8 t = ch_team, go;
+    if (a) { if (ch_st == 2) verdict(); return 0; }
+    if (ms != MS_DEAD) return 0;
+    if (ch_st == 1) {
+        go = (u8)(ch_cpu && !--ch_cpu);
+        if (cfg.ctrl[t] != CTRL_CPU && (((cfg.ctrl[t] == CTRL_PAD1 ? pad1_new : pad2_new) & PAD_SELECT))) go = 1;
+        if (cfg.doubles && cfg.ctrl[t + 2] != CTRL_CPU && (((cfg.ctrl[t + 2] == CTRL_PAD1 ? pad1_new : pad2_new) & PAD_SELECT))) go = 1;
+        if (go) {
+            ch_st = 2;
+            set_msg("CONTESTATION", "VIDEO", 60);
+            sfx_whistle();
+            if (ch_zoom) { rp_pending = 1; hl_quick = 1; }
+            if (ms_timer < 60) ms_timer = 60;
+        } else if (ms_timer <= 52) {
+            ch_st = 0;                          /* pas de contestation : l'appel reste */
+            if (ch_zoom && !ch_bad) { rp_pending = 1; hl_quick = 1; }   /* (dehors de peu : le zoom habituel) */
+            ch_bad = 0;
+        }
+    } else if (ch_st == 2 && !rp_pending && ms_timer <= 52) verdict();   /* (sans ralentis : verdict sans le zoom) */
+    return 0;
+}
+#pragma bss-name(pop)
