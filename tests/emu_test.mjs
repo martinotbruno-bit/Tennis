@@ -4320,7 +4320,7 @@ console.log('Version 3.31 : placement au service, vitesse vers le filet');
   // 1 m) ; seconde balle, 2 px ; serveur du bas : 3 px (avant 8), du haut 2
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 2 }); allCpu(e);
   const seen = {}, bad = [];
-  for (let f = 0; f < 60 * 60 * 6 && app(e) === AS.MATCH && Object.keys(seen).length < 6; f++) {
+  for (let f = 0; f < 60 * 60 * 15 && app(e) === AS.MATCH && Object.keys(seen).length < 6; f++) {   /* (3.41 : 15 min au plus, un premier jeu à rallonge peut durer 4 min ; arrêt dès les 6 cas vus) */
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
     e.run(1);
     if (e.peek('ms') !== 0 || e.peek('cer')) continue;
@@ -4431,6 +4431,7 @@ console.log('Version 3.37 : coup de colère');
   const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
   for (let f = 0; f < 60 * 60 * 20 && app(e) === AS.MATCH && penOk < 1; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+    e.poke('ang_err', 8, 0); e.poke('ang_err', 8, 1);   /* (3.41 : colères plus rares, une vers la fin du match au mieux ; ici, longue série de fautes maintenue pour en provoquer deux, tirage au sort du jeu compris : le test porte sur la scène, pas sur sa fréquence) */
     const a0 = e.peek('ang_t');
     e.run(1);
     if (a0 || !e.peek('ang_t')) continue;
@@ -4574,8 +4575,8 @@ console.log('Version 3.40 : bras levés');
     `bras levés : ${cheer} images (${longR} après un long échange), tuile du haut à l'écran ${shown} fois ; assise (42) au changement de côté : ${sit} images`);
 }
 }
-if (sec('Version 3.40 : option INCIDENTS')) {
-console.log('Version 3.40 : option INCIDENTS');
+if (sec('Version 3.41 : option INCIDENTS')) {
+console.log('Version 3.41 : option INCIDENTS');
 {
   // page des options : INCIDENTS OUI / NON (inc_off) ; NON : ni colère, ni
   // retard au service sanctionné, ni interruption pour la pluie
@@ -4607,7 +4608,7 @@ console.log('Version 3.40 : option INCIDENTS');
     `option INCIDENTS : « ${before} » puis « ${after} » ; en match (${f} images ; humain ${idle} images sans servir ; ${chg} changements de côté sous la pluie après 7 jeux) : colère ${ang}, avertissement ${warn}, interruption ${rain} ; gardée (${sv})`);
 }
 {
-  // (3.40) écran des résultats : avertissements et sanctions, rangée 23
+  // (3.41) écran des résultats : avertissements et sanctions, rangée 23
   const e = boot(); startWith(e, { FMT: 0, REPLAY: 0, SURF: 2 }); allCpu(e);
   e.run(30); e.poke('st_warn', 1, 0); e.poke('st_sanc', 2, 1);
   runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.RESULTS, 60 * 60 * 20);
