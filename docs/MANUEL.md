@@ -462,3 +462,4 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 - **Bruits de pas** : plus espacés (ils se fondaient en un souffle continu, surtout en double) et plus nets, selon la surface.
 
 **Version 3.41b** : les bruits de pas sont plus feutrés (un cran plus graves que le rebond de la balle) et suivent d'un peu plus près la course des joueurs.
+**Version 3.42** : le double en perspective est plus fluide sur terre battue, glace et sable (moins de 1 % d'images sautées) : quand une image est en retard, le jeu la rattrape aussitôt au lieu d'attendre l'image suivante.

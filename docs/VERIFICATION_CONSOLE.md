@@ -263,6 +263,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.25 | Version 3.40 | Après un échange de 12 frappes ou plus : le gagnant lève le poing et brandit sa raquette en sautillant ; changement de côté : joueurs toujours assis de profil sur leur chaise ; palmarès : vitrine en 2 pages au-delà de 8 titres | |
 | 11.26 | Version 3.41 | Options : INCIDENTS NON, ni colère, ni retard sanctionné, ni pluie ; résultats : ligne AVERT./SANCTIONS ; balle bonne au ras d'une ligne parfois annoncée DEHORS, « SELECT : VIDEO » : SELECT, verdict APPEL CORRIGE (point rendu) ou CONFIRME, seulement avec RALENTIS à NON ; pas des joueurs espacés et nets ; PLUIE en perspective : rouleau jusqu'aux bords en biais, sans déborder (club nudiste, court Margaux) | |
 | 11.27 | Version 3.41b | Bruits de pas : feutrés, un peu plus graves que le rebond, jamais en souffle continu, y compris en double | |
+| 11.28 | Version 3.42 | Double en perspective sur terre battue, glace et sable : jeu fluide, sans à-coups visibles ; après la ramasseuse de balles et après un ralenti, les poses (revers, célébrations) sont dessinées avec leurs propres tuiles | |
 
 ## 11. Ce qu'il faut renvoyer
 

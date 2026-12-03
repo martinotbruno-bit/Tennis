@@ -216,7 +216,9 @@ static void swap_tick(void)
        habituelle (jeu C) */
     /* (dès la 2e trame de la séquence : à la 1re, la pose d'avant est encore dessinée) */
     if (cer && cer < 0xF0 && cer_t && (cer != 7 || cer_t >= 50)) want = 3;
-    if (want != swap_want) { swap_want = want; swap_on = 0; swap_pos = 0; }
+    /* (3.42) une scène télé remet swap_on à zéro (tuiles d'origine) : le
+       chargement reprend du début même si le jeu voulu n'a pas changé */
+    if (want != swap_want || (!swap_on && swap_pos >= swap_ntile[want - 1])) { swap_want = want; swap_on = 0; swap_pos = 0; }
     for (k = 0; k < 3 && !swap_on; ++k) {
         swp_dst = 0x1000 + ((u16)(swap_base + swap_pos) << 4);
         if (!(u8)far_call(BANK_SWAP, (void *)swap_put, (u16)(swap_src(want) + ((u16)swap_pos << 4)))) break;

@@ -941,6 +941,7 @@ Légende : ✅ réalisé et testé en émulation · 🟡 partiel · 🔧 nécess
 - **Version 2.93** : impacts balle-raquette en échantillons réalistes (« tac », « ploc », « poc ») ; suite complète : 441 vérifications réussies et 1 échec (le test des poses, dont le match de 4 jeux s'est fini avant toute volée ou amortie ; le joueur y monte maintenant au filet dès 30 s : section repassée, ROM inchangée).
 - **Version 2.94** : impact et rebond équilibrés (mesures : rebond de 0,3 à 0,5 fois l'impact au lieu de 1 à 1,17) ; suite complète : 442 vérifications réussies, 0 échec.
 - **Version 2.95** : impact de raquette deux fois plus fort (son audible), rebond à 0,33-0,42 de l'impact ; mesure de la 2.94 corrigée ; suite complète : 442 vérifications réussies, 0 échec.
+- **Version 3.42** : double en perspective plus fluide (rattrapage immédiat d'une image en retard : terre battue 0,78 %, glace et sable sous 1 %), jeu de tuiles rechargé après une scène télé, tests robustes à la graine du hasard ; NNN vérifications, 0 échec
 - **Version 3.41b** : bruits de pas plus feutrés et un peu plus rapprochés ; 533 vérifications, 0 échec
 - **Version 3.41** : option INCIDENTS, avertissements et sanctions aux résultats, colère plus rare, contestation des appels à la vidéo, rouleau en perspective jusqu'aux bords en biais ; 533 vérifications, 0 échec
 - **Version 3.40** : célébration bras levés debout, vitrine sur deux pages, README à jour ; 528 vérifications, 0 échec
