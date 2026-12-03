@@ -4623,10 +4623,11 @@ for (const rep of [0, 1]) {
   // le juge de ligne se trompe parfois sur une balle bonne au ras d'une ligne ;
   // après un DEHORS serré, l'équipe peut contester (SELECT, ou l'ordinateur) ;
   // verdict après la vidéo : APPEL CORRIGE (le point change de camp) ou
-  // APPEL CONFIRME (une contestation de moins, 3 par set)
+  // APPEL CONFIRME (une contestation de moins, 3 par set) ; (3.41) seulement
+  // avec RALENTIS à NON : avec les ralentis, ni erreur du juge ni contestation
   const e = boot(); startWith(e, { FMT: 3, REPLAY: rep, SURF: 2 }); allCpu(e);
   let bad = 0, win = 0, chal = 0, pts = 0, pb = 0, ps = 0, pm = 0, okWin = 0, flip = 0, corr = 0, human = -1, sel = 0;
-  const msgs = {}, left = [];
+  const msgs = {}; let lmin = 9, lmax = 0;
   const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + '/' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
   for (let f = 0; f < 60 * 60 * 25 && app(e) === AS.MATCH; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
@@ -4635,8 +4636,8 @@ for (const rep of [0, 1]) {
     if (b && !pb) bad++;
     if (s === 1 && ps !== 1) {
       win++; if (ms === 3) okWin++;
-      /* (avec ralentis) première fenêtre sans décision de l'ordinateur : un humain appuie sur SELECT */
-      if (rep && human < 0 && !e.peek('ch_cpu')) {
+      /* première fenêtre sans décision de l'ordinateur : un humain appuie sur SELECT */
+      if (!rep && human < 0 && !e.peek('ch_cpu')) {
         const t = e.peek('ch_team'), c = e.addr('cfg') + CFG.CTRL + t;
         human = t; e.nes.cpu.mem[c] = 0; e.tap('SELECT', 1, 2, 0); sel = e.peek('ch_st'); if (sel === 2) chal++; e.nes.cpu.mem[c] = 2;
       }
@@ -4648,12 +4649,14 @@ for (const rep of [0, 1]) {
       e.run(30); const m = hud(); msgs[m] = (msgs[m] || 0) + 1;
       if (m.startsWith('APPEL CORRIGE')) corr++;
     }
-    left.push(e.peek('ch_left', 0), e.peek('ch_left', 1));
+    for (const t of [0, 1]) { const v = e.peek('ch_left', t); lmin = Math.min(lmin, v); lmax = Math.max(lmax, v); }
     pb = b; ps = e.peek('ch_st');
   }
   const verd = Object.entries(msgs).filter(([m]) => /^APPEL (CORRIGE\/BALLE BONNE|CONFIRME\/PLUS (QUE [12]|DE VIDEO))$/.test(m)).reduce((a, [, n]) => a + n, 0);
-  check(pts > 30 && win >= 1 && okWin === win && chal >= 1 && verd === chal && flip === corr && Math.max(...left) <= 3 && Math.min(...left) >= 0 && (rep ? sel === 2 : bad >= 1),
-    `contestation (ralentis ${rep ? 'oui' : 'non'}, ${pts} points) : ${bad} appel(s) faux du juge de ligne, ${win} fenêtre(s) au point mort, ${chal} contestation(s)${rep ? `, dont une par SELECT de l'équipe ${human} (état ${sel})` : ''} ; verdicts : ${Object.entries(msgs).map(([m, n]) => n + ' × « ' + m + ' »').join(', ')} ; point rendu ${flip} fois sur ${corr} appel(s) corrigé(s)`);
+  if (rep) check(pts > 30 && bad === 0 && win === 0 && chal === 0,
+    `contestation seulement sans ralentis : avec les ralentis (${pts} points), ni appel faux du juge de ligne (${bad}), ni fenêtre de contestation (${win})`);
+  else check(pts > 30 && bad >= 1 && win >= 1 && okWin === win && chal >= 2 && sel === 2 && verd === chal && flip === corr && lmax <= 3 && lmin >= 0,
+    `contestation (ralentis non, ${pts} points) : ${bad} appel(s) faux du juge de ligne, ${win} fenêtre(s) au point mort, ${chal} contestation(s), dont une par SELECT de l'équipe ${human} (état ${sel}) ; verdicts : ${Object.entries(msgs).map(([m, n]) => n + ' × « ' + m + ' »').join(', ')} ; point rendu ${flip} fois sur ${corr} appel(s) corrigé(s)`);
 }
 {
   // option INCIDENTS à NON : le juge de ligne ne se trompe jamais

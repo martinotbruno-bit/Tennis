@@ -14,7 +14,7 @@ u16 __fastcall__ chal_judge_f(u16 xy)
 {
     u8 x = (u8)xy, y = (u8)(xy >> 8), nr;
     s16 l = cfg.doubles ? IN_DL : IN_SL, r = cfg.doubles ? IN_DR : IN_SR;
-    if (inc_off || cfg.mode != GM_MATCH) return 0;
+    if (inc_off || cfg.mode != GM_MATCH || cfg.replays) return 0;   /* (pas d'erreur du juge avec les ralentis : la contestation n'existe que sans eux) */
     nr = (u8)((s16)x - l <= 1 || r - (s16)x <= 1 || (s16)y - IN_TOP <= 1 || IN_BOT - (s16)y <= 1);
     if (!nr || rand8() >= 43) return 0;
     ch_bad = 1;

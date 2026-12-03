@@ -1,6 +1,8 @@
 /* Royal Martinot — (3.41) le juge de ligne et la contestation à la vidéo
    (banque 24).
    ----------------------------------------------------------------------
+   Seulement avec l'option RALENTIS à NON (avec les ralentis, le zoom sur la
+   trace montre déjà la balle : ni erreur du juge, ni contestation).
    Le juge de ligne se trompe parfois : une balle bonne tout près d'une
    ligne (moins d'un pixel, 14 cm) est annoncée DEHORS une fois sur six
    (jamais avec l'option INCIDENTS à NON). Après un DEHORS serré (balle
@@ -49,7 +51,7 @@ u16 __fastcall__ chal_open_f(u16 t)
     u16 v = hl_bd & 0x3FF;
     u8 nr = (u8)(ch_bad || (k == 1 && (mm || v <= 30)));
     if (sc_set_no != ch_set) { ch_set = sc_set_no; ch_left[0] = ch_left[1] = 3; }   /* (3 par set) */
-    if (!nr || !ch_left[t] || cfg.demo) { ch_bad = 0; return 0; }
+    if (!nr || !ch_left[t] || cfg.demo || cfg.replays) { ch_bad = 0; return 0; }   /* (3.41 : seulement avec RALENTIS à NON) */
     ch_st = 1; ch_team = (u8)t;
     ch_zoom = (u8)(rp_pending && hl_quick);    /* (le zoom sur la trace, montré seulement si contestation) */
     rp_pending = 0;
