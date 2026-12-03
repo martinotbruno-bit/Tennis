@@ -106,6 +106,15 @@ static void logic_tick(void)
     handle_go();
 }
 
+/* trame logique de rattrapage, sans dessin ; les appuis restent pour la
+   trame normale */
+static void catch_up(void)
+{
+    ck1 = pad1_new; ck2 = pad2_new; pad1_new = pad2_new = 0;
+    no_draw = 1; logic_tick(); no_draw = 0;
+    pad1_new = ck1; pad2_new = ck2;
+}
+
 void main(void)
 {
     /* NTSC ~1860 boucles entre deux VBlank, PAL/Dendy > 2050 */
@@ -116,15 +125,6 @@ void main(void)
     for (;;) {
         wait_frame();
         pad_poll();
-        /* rattrapage : une trame manquée (logique trop longue, double
-           en perspective) est rattrapée par une trame logique sans dessin ;
-           le jeu garde sa vitesse, seul l'affichage saute une image ; les
-           appuis restent pour la trame normale */
-        if (app_state == AS_MATCH && (u8)(frame_cnt - fc_last) > 1) {
-            ck1 = pad1_new; ck2 = pad2_new; pad1_new = pad2_new = 0;
-            no_draw = 1; logic_tick(); no_draw = 0;
-            pad1_new = ck1; pad2_new = ck2;
-        }
         fc_last = frame_cnt;
         /* hasard : hors du match, le générateur avance à chaque trame et
            chaque appui y mêle l'instant où il a lieu ; le temps passé dans
@@ -160,5 +160,13 @@ void main(void)
                 logic_tick();
             }
         }
+        /* rattrapage : une trame manquée (logique trop longue, double en
+           perspective) est rattrapée par une trame logique sans dessin ; le
+           jeu garde sa vitesse, seul l'affichage saute une image. (3.42) Elle
+           se fait tout de suite, dans le temps qui reste avant le VBlank
+           suivant, au lieu d'attendre celui-ci puis de faire deux trames
+           logiques dans la même image (elles débordaient souvent à leur
+           tour : un dépassement en entraînait deux ou trois) */
+        if (app_state == AS_MATCH && frame_cnt != fc_last) catch_up();
     }
 }

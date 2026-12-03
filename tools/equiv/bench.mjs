@@ -33,13 +33,14 @@ for (let f = 0; f < N && e.peek('app_state') === 1; f++) {
   cyc = 0; acc = new Map(); e.run(1);
   const ms = e.peek('ms'), rh = e.peek('rally_hits'), pc = cpu.REG_PC + 1, lt = pc < wf || pc > wf + 16;
   const k = ms === 2 ? (rh !== prh ? 'hit' : 'rally') : 'other'; prh = rh;
-  if (k==='hit') since=0; else since++; const bo=e.peek('bounces'); if (bo!==bnc){bnc=bo;} cat[k].push(cyc); if (ms === 2) { rf++; if (lt) { late++; const s2=Math.min(since,40); hist.set(s2,(hist.get(s2)||0)+1); hb.set(bo,(hb.get(bo)||0)+1);} }
+  if (k==='hit') since=0; else since++; const bo=e.peek('bounces'); if (bo!==bnc){bnc=bo;} cat[k].push(cyc); if (A.hist && ms===2) { if (lt) { globalThis.RUN=(globalThis.RUN||0)+cyc; } else if (globalThis.RUN) { const ov=globalThis.RUN+cyc-29240; (globalThis.OV||=[]).push(ov); globalThis.RUN=0; } } if (ms === 2) { rf++; if (lt) { late++; if (A.lst2) console.log("late", f, "since", since, "rh", rh, "bo", e.peek("bounces"), "cyc", cyc); const s2=Math.min(since,40); hist.set(s2,(hist.get(s2)||0)+1); hb.set(bo,(hb.get(bo)||0)+1);} }
   if (prof && lt && ms===2 && k!=='hit' && (globalThis.SHOWN=(globalThis.SHOWN||0)+1) <= +(A.show||0)) console.log('trame', f, 'cyc', cyc, [...acc].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([a,v])=>a+' '+v).join(' | '));
   if (prof && lt && ms===2) { nl++; for (const [n, v] of acc) tot.late.set(n, (tot.late.get(n) || 0) + v); }
   prevAcc = acc;
   if (prof && tot[k]) for (const [n, v] of acc) tot[k].set(n, (tot[k].get(n) || 0) + v);
 }
 const st = (a) => { if (!a.length) return '-'; const s = [...a].sort((x, y) => x - y); return `n ${a.length} moy ${(a.reduce((x, y) => x + y, 0) / a.length).toFixed(0)} méd ${s[s.length >> 1]} p90 ${s[Math.floor(s.length * .9)]} max ${s[s.length - 1]}`; };
+if (A.hist) { const H=new Map(); for (const v of cat.rally.concat(cat.hit)) { const b=Math.floor(v/500)*500; if (b>=24000) H.set(b,(H.get(b)||0)+1);} const OV=(globalThis.OV||[]).sort((a,b)=>a-b); console.log("dépassements", OV.length, OV.filter((_,i)=>i%Math.max(1,OV.length>>4)===0).join(" ")); console.log("histo", [...H].sort((a,b)=>a[0]-b[0]).map(([a,b])=>a+":"+b).join(" ")); }
 console.log(`dbl ${dbl} vue ${view} surf ${surf} env ${env} | sautées ${(100 * late / rf).toFixed(2)}% (${late}/${rf}) | frappe: ${st(cat.hit)} | échange: ${st(cat.rally)} | autre: ${st(cat.other)}`);
 if (prof) for (const k of ['hit', 'rally', 'late']) { const n = k==='late'? nl : cat[k].length; console.log(k, [...tot[k].entries()].sort((a, b) => b[1] - a[1]).slice(0, 22).map(([a, v]) => a + ' ' + (v / n).toFixed(0)).join(' | ')); }
 
