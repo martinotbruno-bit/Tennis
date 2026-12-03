@@ -3917,7 +3917,7 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
     return [ticks - t0, held];
   };
   const [wa, ha] = waitTicks(false), [wb] = waitTicks(true);
-  check(wa > 60 && ha > 20 && Math.abs(wa - wb) <= 4, `délai du bandeau compté en trames logiques, images sautées comprises (${wa} et ${wb} trames, bandeau ${ha} images ; 3.27 : 4 trames d'écart au plus, celles de l'écriture du texte, qui ne se fait qu'aux images dessinées ; avant 3.19, une image sautée allongeait l'attente de dizaines de trames)`);
+  check(wa > 60 && ha > 20 && Math.abs(wa - wb) <= 10, `délai du bandeau compté en trames logiques, images sautées comprises (${wa} et ${wb} trames, bandeau ${ha} images ; 3.27 : quelques trames d'écart, celles de l'écriture du texte, qui ne se fait qu'aux images dessinées ; 3.40 : 10 au plus, le jeu des célébrations, passé à 58 tuiles, se charge pendant le même temps et partage le budget du VBlank ; avant 3.19, une image sautée allongeait l'attente de dizaines de trames)`);
 }
 {
   // animations : service (genoux fléchis puis extension), retour en garde
@@ -4530,6 +4530,21 @@ console.log('Version 3.37 : vitrine des trophées');
   e.tap('SELECT'); e.run(4); e.tap('SELECT'); e.run(40);
   let t2 = ''; for (let y = 5; y < 14; y++) t2 += tx(y) + '|';
   check(a(1) === 0 && t2.includes('PAS ENCORE DE TITRE'), `vitrine vidée avec le palmarès (« ${t2.replace(/ +/g, ' ').slice(0, 60)} »)`);
+}
+{
+  // (3.40) au-delà de 8 titres : seconde page (titres 9 et 10)
+  const e = boot();
+  e.poke('sw_alb', 65, 0); e.poke('sw_alb', 10, 1);
+  for (let i = 0; i < 10; i++) { e.poke('sw_alb', i % 7, 2 + i * 3); e.poke('sw_alb', 20 - i, 3 + i * 3); e.poke('sw_alb', i, 4 + i * 3); }
+  let s = 0x5A; for (let i = 0; i < 32; i++) s = (((s << 1) | (s >> 7)) & 255) ^ e.peek('sw_alb', i); e.poke('sw_alb', s, 32);
+  e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(40);
+  for (let k = 0; k < 5; k++) { e.tap('RIGHT'); e.run(30); }
+  const tx = (y) => e.text(0, y, 32).replace(/\0/g, ' ');
+  const pg = e.peek('pal_page'), head = tx(5).trim().replace(/ +/g, ' '), l7 = tx(7).trim().replace(/ +/g, ' '), l9 = tx(9).trim().replace(/ +/g, ' '), l11 = tx(11).trim();
+  let cups = 0; for (let i = 0; i < 64; i++) { const x = e.nes.cpu.mem[0x203 + i * 4], y = e.nes.cpu.mem[0x200 + i * 4]; if ((x === 18 || x === 26) && y < 0xEF) cups++; }
+  e.tap('RIGHT'); e.run(30); const back = e.peek('pal_page');
+  check(pg === 5 && head === 'VITRINE DES TROPHEES 2/2' && l7.startsWith('POULES') && l9.startsWith('CHAMPIONNAT') && l11 === '' && cups === 8 && back === 0,
+    `vitrine, seconde page (${pg}) : « ${head} », « ${l7} », « ${l9} », ${cups / 4} coupes, puis retour à la page ${back}`);
 }
 }
 if (sec('Version 3.40 : bras levés')) {

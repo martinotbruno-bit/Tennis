@@ -4,7 +4,7 @@
 #include "gfx.h"
 #include "stats.h"
 #include "comp.h"
-extern u8 sw_alb[33];
+extern u8 sw_alb[33], pal_page;
 #pragma static-locals(off)
 
 /* (3.38) vitrine des trophées : page 5 du palmarès, les 8 derniers titres
@@ -22,14 +22,16 @@ static void alb_num(char *b, u8 v)
 }
 void album_build(void)
 {
-    u8 i, n, y, ty, *e;
+    u8 i, n, y, ty, o, *e;
     char b[16];
     bank_call(BANK_X2, alb_check);   /* (stats.c : code en banque 30) */
     n = sw_alb[1];
+    o = (u8)(pal_page == 5 ? 8 : 0);   /* (3.40) seconde page : titres 9 et 10 */
     txt_at(3, 5, "VITRINE DES TROPHEES");
+    if (n > 8) txt_at(24, 5, o ? "2/2" : "1/2");
     if (!n) { txt_at(3, 9, "PAS ENCORE DE TITRE."); txt_at(3, 11, "GAGNEZ UNE COMPETITION :"); txt_at(3, 12, "SA COUPE VIENDRA ICI."); return; }
-    for (i = 0; i < n && i < 8; ++i) {
-        e = sw_alb + 2 + i * 3; y = (u8)(7 + i * 2); ty = (u8)(e[0] & 15);
+    for (i = 0; (u8)(o + i) < n && i < 8; ++i) {
+        e = sw_alb + 2 + (o + i) * 3; y = (u8)(7 + i * 2); ty = (u8)(e[0] & 15);
         COMP(comp_cname, ty); txt_off = 0x40; txt_at(5, y, comp_l2); txt_off = 0;   /* (nom de la compétition en police surlignée) */
         txt_at(22, y, alb_surf[(e[0] >> 4) < 6 ? (e[0] >> 4) : 0]);
         if (e[2] != 255) {
@@ -39,7 +41,7 @@ void album_build(void)
         alb_num(b, e[1]); txt_at(22, (u8)(y + 1), b);
     }
     alb_num(b, sv.titles); b[0] = ' ';
-    txt_at(3, 23, sv.titles > 8 ? "TITRES :     (LES 8 DERNIERS)" : "TITRES :");
+    txt_at(3, 23, sv.titles > 10 ? "TITRES :     (LES 10 DERNIERS)" : "TITRES :");
     txt_at(11, 23, b);
 }
 

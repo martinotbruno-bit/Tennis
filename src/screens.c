@@ -999,6 +999,7 @@ static void training_results(void)
 /* ---------------------------------------------------------------------- */
 /* Palmarès (CDC 12.1-12.2)                                                */
 u8 pal_page;                 /* (lu par menuart.c) */
+extern u8 sw_alb[33];        /* (3.40) album des trophées (stats.c) */
 static u8 pal_confirm;
 static void palmares_screen(void)
 {
@@ -1240,8 +1241,12 @@ void screens_tick(void)
         else if (v == 3) menu_screen();
         break;
     case SS_PALMARES:
-        if (pad1_new & PAD_RIGHT) { pal_page = (u8)(pal_page == 4 ? 0 : pal_page + 1); fade_skip = 1; palmares_screen(); break; }
-        if (pad1_new & PAD_LEFT) { pal_page = (u8)(pal_page == 0 ? 4 : pal_page - 1); fade_skip = 1; palmares_screen(); break; }
+        if (pad1_new & (PAD_RIGHT | PAD_LEFT)) {
+#define LASTP ((u8)(sw_alb[0] == 'A' && sw_alb[1] > 8 ? 5 : 4))   /* (3.40) vitrine sur deux pages au-delà de 8 titres */
+            if (pad1_new & PAD_RIGHT) pal_page = (u8)(pal_page >= LASTP ? 0 : pal_page + 1);
+            else pal_page = (u8)(pal_page == 0 ? LASTP : pal_page - 1);
+            fade_skip = 1; palmares_screen(); break;
+        }
         if (pad1_new & PAD_SELECT) {
             if (++pal_confirm == 2) { SV(sv_clear); pal_confirm = 0; fade_skip = 1; palmares_screen(); sfx_fault(); }
             else { vbuf_reset(); vbuf_text(2, 22, "SELECT ENCORE : EFFACER", 24); }
