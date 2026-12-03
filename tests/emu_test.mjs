@@ -4674,7 +4674,7 @@ if (sec('Compensation 50 Hz (PAL)')) {
 console.log('Compensation 50 Hz (PAL)');
 {
   const e = boot(); e.poke('is_pal', 1); startWith(e, { FMT: 3 }); allCpu(e);
-  check(runUntil(e, () => app(e) === AS.SCREENS, 60 * 60 * 25), 'match complet en mode 50 Hz');
+  check(runUntil(e, () => app(e) === AS.SCREENS, 60 * 60 * 40), 'match complet en mode 50 Hz');   /* (3.41b : 40 min au plus ; un match allé au jeu décisif à 4-4 dure près de 26 min) */
 }
 
 }
