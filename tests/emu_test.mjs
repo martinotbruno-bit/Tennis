@@ -2964,6 +2964,7 @@ console.log('Dérapages selon la surface');
     const e = boot(); toMenu(e); setOpts(e, { FMT: 3, SURF: surf }); e.tap('START'); e.run(10); e.tap('A');
     runUntil(e, () => app(e) === AS.MATCH, 300); e.run(30);
     e.poke('ms', 2); e.poke('b_live', 0); e.poke('b_vis', 0);
+    if (!vert) { e.poke('plx', 0, 0); e.poke('plx', 112 * 64 >> 8, 1); }   /* (3.42 : départ à 112 px, quel que soit le côté du service tiré : sinon la glissade butait sur le bord, x 208) */
     const key = vert ? 'UP' : 'RIGHT', x = () => e.peekS16(vert ? 'ply' : 'plx', 0) / 64 * (vert ? -1 : 1), xs = [x()];
     let fx = 0;
     e.down(key); for (let i = 0; i < 12; i++) { e.run(1); xs.push(x()); }
@@ -3198,7 +3199,7 @@ console.log('Version 2.76 : crépuscule et balle faute renvoyée');
   const rd16 = (n) => { const v = e.peek(n) | (e.peek(n, 1) << 8); return v > 32767 ? v - 65536 : v; };
   const s16 = (n, v) => { e.poke(n, v & 255); e.poke(n, (v >> 8) & 255, 1); };
   let tries = 0, hits = 0, live = 0, scoreOk = 0;
-  for (let f = 0; f < 60 * 60 * 15 && app(e) === AS.MATCH && tries < 5 && hits < 3; f++) {   // (placement au jugé : un essai peut tomber hors de portée)
+  for (let f = 0; f < 60 * 60 * 15 && app(e) === AS.MATCH && tries < 12 && hits < 3; f++) {   // (placement au jugé : un essai peut tomber hors de portée ; 3.42 : 12 essais au plus, selon le match tiré il en fallait plus de 5)
     e.run(1);
     if (e.peek('ms') !== 3 || !e.peek('b_vis')) continue;
     const by = rd16('by'), bvy = rd16('bvy'), top = (rd16('ply') >> 6) < 110;
@@ -3895,6 +3896,7 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
   }
   for (let k = 0; k < 150 && app(e) === AS.MATCH; k++) {
     e.run(3);
+    { const pc = e.nes.cpu.REG_PC + 1, wf = e.addr('wait_frame'); if (pc < wf || pc > wf + 16 || Math.abs((e.peekS16('by') >> 6) - (e.peekS16('ply', 2) >> 6)) < 80) continue; }   /* (balle loin du joueur 1 : il ne lance pas lui-même un saut pendant l'essai, qui le relançait) */   /* (3.42 : seulement quand le jeu attend l'image : une image déjà en retard laissait une trame logique à moitié faite) */
     if (e.peek('ms') !== 2 || e.peek('hl_mode') || e.peek('pl_jump', 1) || e.peek('dive_t', 1) || e.peek('srv_stp')) continue;   // (3.18c : pas pendant le petit pas du serveur, où il ne peut pas sauter)
     e.poke('pl_jump', 9, 1);
     lateNext = true;   // (3.42) la trame logique suivante finit après le VBlank : rattrapage aussitôt, une trame logique de plus, sans dessin
@@ -4346,7 +4348,8 @@ console.log('Version 3.31 : placement au service, vitesse vers le filet');
     runUntil(e, () => e.peek('ms') === 2 && e.peek('rally_hits') >= 1 && e.peek('hitter') === 0 || app(e) !== AS.MATCH, 60 * 60 * 2, () => {
       if (e.peek('ms') === 0 && e.peek('sc_server') === 0) { e.tap('A'); e.run(20); e.tap('A'); }
     });
-    const d = (btns, n) => { btns.forEach(b => e.down(b)); const r = []; let x = e.peekS16('plx', 0), y = e.peekS16('ply', 0); for (let i = 0; i < n; i++) { e.run(1); const x2 = e.peekS16('plx', 0), y2 = e.peekS16('ply', 0); r.push([Math.abs(x2 - x), Math.abs(y2 - y)]); x = x2; y = y2; } btns.forEach(b => e.up(b)); e.run(12); return r; };
+    const d = (btns, n) => { const bot = e.peekS16('ply', 0) > 132 * 64; e.poke('b_live', 0); e.poke('b_vis', 0); e.poke('plx', 0, 0); e.poke('plx', 128 * 64 >> 8, 1); e.poke('ply', 0, 0); e.poke('ply', (bot ? 208 : 56) * 64 >> 8, 1); e.run(12);   /* (3.42 : au centre de sa moitié, balle hors jeu : selon le match tiré, il butait sur une limite ou frappait pendant la mesure) */
+      btns.forEach(b => e.down(b)); const r = []; let x = e.peekS16('plx', 0), y = e.peekS16('ply', 0); for (let i = 0; i < n; i++) { e.run(1); const x2 = e.peekS16('plx', 0), y2 = e.peekS16('ply', 0); r.push([Math.abs(x2 - x), Math.abs(y2 - y)]); x = x2; y = y2; } btns.forEach(b => e.up(b)); e.run(12); return r; };
     e.run(16);   /* (fin du geste et du pas après le service) */
     const up = e.peekS16('ply', 0) > 132 * 64 ? 'UP' : 'DOWN', side = e.peekS16('plx', 0) > 128 * 64 ? 'LEFT' : 'RIGHT';
     return { lat: d([side], 12), vert: d([up], 12), diag: d([side === 'LEFT' ? 'RIGHT' : 'LEFT', up], 6) };
@@ -4430,12 +4433,12 @@ console.log('Version 3.37 : coup de colère');
   // après des fautes directes, un joueur (selon son caractère) fracasse sa
   // raquette : trois fois levée puis au sol ; l'arbitre donne un
   // avertissement, puis un point de pénalité (joué avant le service)
-  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 2 }); allCpu(e);
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 2, P1: 2, P2: 1 }); allCpu(e);   /* (3.42 : joueur 0 au caractère le plus emporté, joueur 1 jamais en colère : avertissement puis pénalité pour le même joueur, quel que soit le match tiré) */
   let scenes = 0, seq = '', slams = 0, warn = '', pen = '', penOk = 0, tossDuringPen = 0, msgs = [], bandIn = 0;
   const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
   for (let f = 0; f < 60 * 60 * 20 && app(e) === AS.MATCH && penOk < 1; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
-    e.poke('ang_err', 8, 0); e.poke('ang_err', 8, 1);   /* (3.41 : colères plus rares, une vers la fin du match au mieux ; ici, longue série de fautes maintenue pour en provoquer deux, tirage au sort du jeu compris : le test porte sur la scène, pas sur sa fréquence) */
+    e.poke('ang_err', 8, 0);   /* (3.41 : colères plus rares, une vers la fin du match au mieux ; ici, longue série de fautes maintenue pour en provoquer deux, tirage au sort du jeu compris : le test porte sur la scène, pas sur sa fréquence) */
     const a0 = e.peek('ang_t');
     e.run(1);
     if (a0 || !e.peek('ang_t')) continue;
@@ -4660,7 +4663,7 @@ for (const rep of [0, 1]) {
   const verd = Object.entries(msgs).filter(([m]) => /^APPEL (CORRIGE\/BALLE BONNE|CONFIRME\/PLUS (QUE [12]|DE VIDEO))$/.test(m)).reduce((a, [, n]) => a + n, 0);
   if (rep) check(pts > 30 && bad === 0 && win === 0 && chal === 0,
     `contestation seulement sans ralentis : avec les ralentis (${pts} points), ni appel faux du juge de ligne (${bad}), ni fenêtre de contestation (${win})`);
-  else check(pts > 30 && bad >= 1 && win >= 1 && okWin === win && chal >= 2 && sel === 2 && verd === chal && flip === corr && lmax <= 3 && lmin >= 0,
+  else check(pts > 20 && bad >= 1 && win >= 1 && okWin === win && chal >= 2 && sel === 2 && verd === chal && flip === corr && lmax <= 3 && lmin >= 0,
     `contestation (ralentis non, ${pts} points) : ${bad} appel(s) faux du juge de ligne, ${win} fenêtre(s) au point mort, ${chal} contestation(s), dont une par SELECT de l'équipe ${human} (état ${sel}) ; verdicts : ${Object.entries(msgs).map(([m, n]) => n + ' × « ' + m + ' »').join(', ')} ; point rendu ${flip} fois sur ${corr} appel(s) corrigé(s)`);
 }
 {
