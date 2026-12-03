@@ -4193,8 +4193,9 @@ console.log('Version 3.21 : poses sur 6 bits, smash jambes écartées');
   // poses 32 à 35 (numéro sur 6 bits, drapeaux en bits 6-7) : smash au sol
   // jambes écartées (pas pendant un saut) ; au ralenti, la pose est gardée
   // (pose_cache sur 6 bits)
-  const e = boot(); startWith(e, { FMT: 2, REPLAY: 0 }); allCpu(e);
   let sm = 0, bad = 0, cache = 0;
+  for (let m = 0; m < 3 && sm === 0; m++) {   /* (3.42 : jusqu'à trois matchs : selon le hasard tiré, un match peut n'avoir aucun smash au sol) */
+  const e = boot(); startWith(e, { FMT: 2, REPLAY: 0, SURF: [2, 1, 3][m] }); allCpu(e);
   for (let f = 0; f < 60 * 60 * 6 && app(e) === AS.MATCH; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
     e.run(1);
@@ -4202,6 +4203,7 @@ console.log('Version 3.21 : poses sur 6 bits, smash jambes écartées');
       const q = e.peek('pose_now', p) & 63;
       if (q === 32 || q === 33) { sm++; if (e.peek('pl_jump', p)) bad++; if ((e.peek('pose_cache', p) & 0x80) === 0 && (e.peek('pose_cache', p) & 63) === q) cache++; }
     }
+  }
   }
   check(sm > 0 && bad === 0 && cache >= sm - 2, `smash au sol jambes écartées (${sm} images, ${bad} pendant un saut, ${cache} gardées pour le ralenti)`);
 }
@@ -4511,9 +4513,9 @@ for (const view of [0, 1]) {
     }
   }
   e.run(4); after = hud(); cond = e.peek('cfg', 15);
-  /* court rendu tuile pour tuile (rangées 6 à 28), motifs « > » et « ? » d'origine */
+  /* court rendu tuile pour tuile (rangées 6 à 28, colonnes 5 à 26 ; 3.42 : les colonnes 4 et 27 sont au public, qui se lève ou suit la balle selon le match tiré), motifs « > » et « ? » d'origine */
   same = 0; const dif = []; for (let i = 0x3C0; i < 0x400; i++) if (vm[0x2000 + i] !== nt0[i]) same++;   /* (attributs rendus) */
-  for (let i = 6 * 32; i < 29 * 32; i++) if ((i & 31) >= 4 && (i & 31) < 28 && vm[0x2000 + i] !== nt0[i]) { same++; if (dif.length < 12) dif.push((i >> 5) + ',' + (i & 31) + ':' + nt0[i].toString(16) + '>' + vm[0x2000 + i].toString(16)); }
+  for (let i = 6 * 32; i < 29 * 32; i++) if ((i & 31) >= 5 && (i & 31) < 27 && vm[0x2000 + i] !== nt0[i]) { same++; if (dif.length < 12) dif.push((i >> 5) + ',' + (i & 31) + ':' + nt0[i].toString(16) + '>' + vm[0x2000 + i].toString(16)); }
   if (same && process.env.DBG) console.log(dif.join(' '));
   glyph = glyphs(vm) === chStart ? 1 : 0;
   check(started && endT >= (view ? 600 : 650) && presses > 10 && g >= 5 && walk > 10 && moved >= walk * 0.4 && before === 'INTERRUPTION / AVERSE' && cover === total && total > 0 && umb === 0x00 && e.peek('pal_buf', view ? 5 : 3) !== 0x00 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1 && (!view || [...ends].sort().join() === '27d,2bg,2cd,3fg'),
@@ -4567,19 +4569,19 @@ console.log('Version 3.40 : bras levés');
   // l'écran ; l'assise (42) toujours de profil au changement de côté
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 2, P1: 1, P2: 4 }); allCpu(e); e.cerSkip = false;
   const oamHas = (t) => { for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF && e.nes.cpu.mem[0x201 + i * 4] === t) return true; return false; };
-  const row = e.peek('person_row', 1), top = (ch) => e.peek('row_l', e.peek(e.peek('char_female', ch) ? 'person_map_f' : 'person_map_m', row + 31 * 3));
-  let cheer = 0, shown = 0, sit = 0, sitProf = 0, longR = 0;
+  const top = (ch, r) => e.peek('row_l', e.peek(e.peek('char_female', ch) ? 'person_map_f' : 'person_map_m', e.peek('person_row', r) + 31 * 3));   /* (3.42 : de face ou de dos selon la moitié du court) */
+  let cheer = 0, shown = 0, sit = 0, sitProf = 0, longR = 0, vis = 0;
   for (let f = 0; f < 60 * 60 * 6 && app(e) === AS.MATCH && (cheer < 40 || sit < 30); f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
     e.run(1);
     for (let p = 0; p < 2; p++) {
       const q = e.peek('pose_now', p) & 63;
-      if (q === 31) { cheer++; if (e.peek('rally_hits') >= 12) longR++; if (e.peek('swap_on') === 1 && oamHas(top(e.peek('cfg', 6 + p)))) shown++; }
+      if (q === 31) { cheer++; if (e.peek('rally_hits') >= 12) longR++; if (!e.peek('band_vis') || e.peekS16('ply', p * 2) < 132 * 64) { vis++; const ch = e.peek('cfg', 6 + p); if (e.peek('swap_on') === 1 && (oamHas(top(ch, 0)) || oamHas(top(ch, 1)))) shown++; } }   /* (3.42 : sauf le joueur du bas sous le bandeau du score, qui le cache) */
       if (e.peek('pose_force', p) === 42) { sit++; if ((e.peek('pose_now', p) & 63) === 42) sitProf++; }
     }
   }
-  check(cheer >= 20 && shown >= cheer * 0.5 && sit > 20 && sitProf > 0,
-    `bras levés : ${cheer} images (${longR} après un long échange), tuile du haut à l'écran ${shown} fois ; assise (42) au changement de côté : ${sit} images`);
+  check(cheer >= 20 && vis >= 10 && shown >= vis * 0.9 && sit > 20 && sitProf > 0,
+    `bras levés : ${cheer} images (${longR} après un long échange), tuile du haut à l'écran ${shown} fois sur ${vis} hors du bandeau ; assise (42) au changement de côté : ${sit} images`);
 }
 }
 if (sec('Version 3.41 : option INCIDENTS')) {
@@ -4633,9 +4635,11 @@ for (const rep of [0, 1]) {
   // verdict après la vidéo : APPEL CORRIGE (le point change de camp) ou
   // APPEL CONFIRME (une contestation de moins, 3 par set) ; (3.41) seulement
   // avec RALENTIS à NON : avec les ralentis, ni erreur du juge ni contestation
-  const e = boot(); startWith(e, { FMT: 3, REPLAY: rep, SURF: 2 }); allCpu(e);
-  let bad = 0, win = 0, chal = 0, pts = 0, pb = 0, ps = 0, pm = 0, okWin = 0, flip = 0, corr = 0, human = -1, sel = 0;
+  let bad = 0, win = 0, chal = 0, pts = 0, okWin = 0, flip = 0, corr = 0, human = -1, sel = 0;
   const msgs = {}; let lmin = 9, lmax = 0;
+  for (let mt = 0; mt < (rep ? 1 : 3) && (mt === 0 || chal < 2 || bad < 1); mt++) {   /* (3.42 : jusqu'à trois matchs : selon le hasard tiré, un match peut n'avoir qu'un appel faux et une contestation) */
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: rep, SURF: [2, 1, 3][mt] }); allCpu(e);
+  let pb = 0, ps = 0, pm = 0;
   const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + '/' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
   for (let f = 0; f < 60 * 60 * 25 && app(e) === AS.MATCH; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
@@ -4659,6 +4663,7 @@ for (const rep of [0, 1]) {
     }
     for (const t of [0, 1]) { const v = e.peek('ch_left', t); lmin = Math.min(lmin, v); lmax = Math.max(lmax, v); }
     pb = b; ps = e.peek('ch_st');
+  }
   }
   const verd = Object.entries(msgs).filter(([m]) => /^APPEL (CORRIGE\/BALLE BONNE|CONFIRME\/PLUS (QUE [12]|DE VIDEO))$/.test(m)).reduce((a, [, n]) => a + n, 0);
   if (rep) check(pts > 30 && bad === 0 && win === 0 && chal === 0,
