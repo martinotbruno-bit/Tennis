@@ -4570,6 +4570,49 @@ console.log('Version 3.40 : bras levés');
     `bras levés : ${cheer} images (${longR} après un long échange), tuile du haut à l'écran ${shown} fois ; assise (42) au changement de côté : ${sit} images`);
 }
 }
+if (sec('Version 3.40 : option INCIDENTS')) {
+console.log('Version 3.40 : option INCIDENTS');
+{
+  // page des options : INCIDENTS OUI / NON (inc_off) ; NON : ni colère, ni
+  // retard au service sanctionné, ni interruption pour la pluie
+  const e = boot(); toMenu(e); openOpts(e);
+  const r = rowOf(e, 30), y = menuY(e, r);
+  const before = e.text(2, y, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
+  e.poke('cursor', r); e.run(4); e.tap('RIGHT'); e.run(10);
+  const after = e.text(2, y, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim(), off = e.peek('inc_off');
+  e.tap('B'); e.run(20);
+  setOpts(e, { FMT: 3, REPLAY: 0, SURF: 2, COND: 2, VIEW: 0 }); e.tap('START');
+  for (let n = 0; n < 90 && app(e) === AS.SCREENS && scr(e) === SS.MENU; n++) e.run(1);
+  passCustom(e); e.run(10);
+  if (app(e) === AS.SCREENS && scr(e) === SS.PRESENT) { e.tap('A'); runUntil(e, () => app(e) === AS.MATCH, 60); e.run(2); }
+  e.cerSkip = false; e.tvSkip = false;
+  let ang = 0, warn = 0, rain = 0, f = 0, idle = 0, cpu = false, chg = 0;
+  for (; f < 60 * 60 * 8 && app(e) === AS.MATCH && !(rain || chg >= 2); f++) {
+    if (e.peek('ms') === 0 && !e.peek('cer') && e.peek('sc_games', 0) + e.peek('sc_games', 1) < 6) { e.poke('sc_games', 3, 0); e.poke('sc_games', 3, 1); }
+    if (e.peek('band_hold')) e.tap('A');
+    /* d'abord, le joueur humain ne sert pas pendant plus de 11 s ; ensuite l'ordinateur joue pour lui (changements de côté sous la pluie) */
+    if (!cpu && e.peek('ms') === 0 && e.peek('sc_server') === 0 && !e.peek('band_hold') && !e.peek('cer')) { if (++idle > 700) { allCpu(e); cpu = true; } }
+    if (e.peek('cer') === 5 && e.peek16('cer_t') === 2) chg++;
+    e.run(1);
+    if (e.peek('ang_t')) ang++;
+    if (e.peek('tv_warn')) warn++;
+    if (e.peek('rd_st') || e.peek('rd_done')) rain++;
+  }
+  const sv = e.peek('sw_view', 1);
+  check(r >= 0 && before.endsWith('OUI') && after.endsWith('NON') && off === 1 && idle > 700 && chg >= 1 && ang === 0 && warn === 0 && rain === 0 && (sv & 4) === 4,
+    `option INCIDENTS : « ${before} » puis « ${after} » ; en match (${f} images ; humain ${idle} images sans servir ; ${chg} changements de côté sous la pluie après 7 jeux) : colère ${ang}, avertissement ${warn}, interruption ${rain} ; gardée (${sv})`);
+}
+{
+  // (3.40) écran des résultats : avertissements et sanctions, rangée 23
+  const e = boot(); startWith(e, { FMT: 0, REPLAY: 0, SURF: 2 }); allCpu(e);
+  e.run(30); e.poke('st_warn', 1, 0); e.poke('st_sanc', 2, 1);
+  runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.RESULTS, 60 * 60 * 20);
+  e.run(30);
+  const row = e.text(2, 23, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
+  const want = `AVERT./SANCTIONS ${e.peek('st_warn', 0)}/${e.peek('st_sanc', 0)} ${e.peek('st_warn', 1)}/${e.peek('st_sanc', 1)}`;
+  check(row === want && e.peek('st_warn', 0) >= 1 && e.peek('st_sanc', 1) >= 2, `résultats : « ${row} » (compteurs : ${want.slice(17)})`);
+}
+}
 if (sec('Compensation 50 Hz (PAL)')) {
 console.log('Compensation 50 Hz (PAL)');
 {

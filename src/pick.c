@@ -449,6 +449,8 @@ u16 __fastcall__ comp_opts_f(u16 unused)
 #define O_VERSUS 27
 #define O_OPTS   28
 #define O_BACK   29
+#define O_INCID  30                  /* (3.40) incidents de match : oui, non (inc_off, ump.c) */
+extern u8 inc_off;
 #define NMODES   6
 extern u8 vis[], nvis, cursor, menu_pg;
 static void __fastcall__ add_opt(u8 o) { vis[nvis++] = o; }
@@ -489,6 +491,7 @@ static void build_visible(void)
         if (m != MODE_TRAIN) add_opt(O_FATIG);
         add_opt(O_VIEW);
         if (m != MODE_TRAIN) add_opt(O_MARK);
+        if (m != MODE_TRAIN) add_opt(O_INCID);
         add_opt(O_SOUND);
         add_opt(O_BACK);
         if (cursor >= nvis) cursor = 0;
@@ -525,6 +528,7 @@ static u8 __fastcall__ help_val(u8 o)
 {
     if (o == O_MODE) return dmode();
     if (o == O_VERSUS || (o == O_TYPE && dmode() == D_1P)) return (u8)(opt_val[O_MODE] == MODE_2P_TEAM);
+    if (o == O_INCID) return inc_off;
     if (o >= NOPT) return 0;
     return opt_val[o];
 }
@@ -540,6 +544,7 @@ static u8 __fastcall__ menu_keys(u8 p)
         cursor = 0;
         return (u8)(menu_pg ? 1 : 2);
     }
+    if (o == O_INCID && (p & (PAD_LEFT | PAD_RIGHT))) { inc_off ^= 1; sfx_menu_val((u8)(p & PAD_RIGHT)); return 1; }   /* (3.40) */
     /* lignes dont la valeur est le mode interne */
     if ((o == O_MODE || o == O_VERSUS || (o == O_TYPE && d == D_1P)) && (p & (PAD_LEFT | PAD_RIGHT))) {
         if (o == O_MODE) set_dmode((u8)((p & PAD_RIGHT) ? (d + 1 == NMODES ? 0 : d + 1) : (d ? d - 1 : NMODES - 1)));

@@ -612,6 +612,23 @@ static void st_row(u8 y, const char *label, u8 a, u8 b)
 }
 static const char st_pc[2] = { 0x25, 0 };   /* « % » */
 static u8 st_pct(u8 a, u8 b) { return b ? (u8)(((u16)a * 100) / b) : 0; }
+/* (3.40) avertissements et sanctions de l'arbitre (rangée y), seulement s'il
+   y en a eu : « 1/0 » par équipe */
+extern u8 st_warn[2], st_sanc[2];
+u16 __fastcall__ inc_row(u16 y)
+{
+    char n[4];
+    u8 t;
+    if (!(st_warn[0] | st_warn[1] | st_sanc[0] | st_sanc[1])) return 0;
+    txt_at(2, (u8)y, "AVERT./SANCTIONS");
+    n[1] = '/'; n[3] = 0;
+    for (t = 0; t < 2; ++t) {
+        n[0] = (char)('0' + (st_warn[t] > 9 ? 9 : st_warn[t]));
+        n[2] = (char)('0' + (st_sanc[t] > 9 ? 9 : st_sanc[t]));
+        txt_at((u8)(20 + t * 6), (u8)y, n);
+    }
+    return 1;
+}
 u16 __fastcall__ res_stats(u16 unused)
 {
     char b[6];

@@ -37,7 +37,7 @@ u16 rd_cov;                        /* (perspective) paires de rangées couvertes
 static u8 rd_k, rd_sc, rd_back;   /* pas de la bâche, trames avant le suivant, enroulement */
 #pragma bss-name(pop)
 
-extern u8 sc_games[2], pal_buf[32];
+extern u8 sc_games[2], pal_buf[32], inc_off;
 void set_msg(const char *a, const char *b, u8 t);
 u8 rand8(void);
 void rain_tick(void);        /* banque 3 (extras.c) */
@@ -76,7 +76,7 @@ void rain_reset(void) { rd_st = 0; rd_done = 0; }
 u16 __fastcall__ rain_go_f(u16 unused)
 {
     (void)unused;
-    if (rd_done || cfg.cond != COND_RAIN || cfg.mode != GM_MATCH || (u8)(sc_games[0] + sc_games[1]) < 5 || (rand8() & 1)) return 0;
+    if (inc_off || rd_done || cfg.cond != COND_RAIN || cfg.mode != GM_MATCH || (u8)(sc_games[0] + sc_games[1]) < 5 || (rand8() & 1)) return 0;
     rd_st = 1; rd_done = 1; rd_t = 0; rq_n = 0;
     return 1;
 }

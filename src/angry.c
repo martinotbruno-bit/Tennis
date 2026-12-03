@@ -5,7 +5,7 @@
 #include "audio.h"
 #include "gfx.h"
 
-extern u8 ang_p, ang_t, ang_v[2], pen_pend, ms;
+extern u8 ang_p, ang_t, ang_v[2], pen_pend, ms, st_warn[2], st_sanc[2];
 extern u8 pose_force[4], perf_t, perf_x, perf_y;
 extern s16 plx[4], ply[4];
 void set_msg(const char *a, const char *b, u8 t);
@@ -34,8 +34,8 @@ u16 __fastcall__ ump_dead_f(u16 unused)
     if (k == 70) {
         u8 t = (u8)(p & 1);
         sfx_fault();
-        if (!ang_v[t]) { ang_v[t] = 1; set_msg("AVERTISSEMENT", "ABUS RAQUETTE", 90); }
-        else { set_msg("PENALITE", "UN POINT", 90); pen_pend = (u8)(1 + (t ^ 1)); }
+        if (!ang_v[t]) { ang_v[t] = 1; ++st_warn[t]; set_msg("AVERTISSEMENT", "ABUS RAQUETTE", 90); }
+        else { ++st_sanc[t]; set_msg("PENALITE", "UN POINT", 90); pen_pend = (u8)(1 + (t ^ 1)); }
     }
     if (ang_t < 255) ++ang_t;
     return 0;

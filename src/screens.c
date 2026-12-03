@@ -97,6 +97,7 @@ void spr_port(u8 x, u8 y, u8 base, u8 attr)
 #define O_VERSUS 27   /* 2 JOUEURS : CONTRE ou ENSEMBLE (modes internes 2 joueurs et en équipe) */
 #define O_OPTS   28   /* ouvre la page des options */
 #define O_BACK   29   /* page des options : retour */
+#define O_INCID  30   /* (3.40) incidents de match (colère, retard au service, interruption pour la pluie) : oui, non */
 
 #define MODE_1P      0
 #define MODE_2P      1
@@ -180,6 +181,7 @@ static const char *row_label(u8 o)
     if (o == O_VERSUS) return "FORMULE";
     if (o == O_OPTS) return "OPTIONS";
     if (o == O_BACK) return "RETOUR";
+    if (o == O_INCID) return "INCIDENTS";
     if (o == O_CPART) return "HUMAINS";
     return opt_label[o];
 }
@@ -193,6 +195,7 @@ static const char *opt_text(u8 o)
     case O_VERSUS: return v ? "ENSEMBLE" : "CONTRE";
     case O_OPTS:   return "A : OUVRIR";
     case O_BACK:   return "A : REGLAGES";
+    case O_INCID:  return v ? "NON" : "OUI";
     case O_TYPE:   return v ? "DOUBLE" : "SIMPLE";
     case O_P1:
     case O_P2:     return chr_nm(v);
@@ -869,6 +872,7 @@ u16 __fastcall__ hl_vmax_row(u16 y);                 /* (highlight.c, banque 15)
 u16 __fastcall__ hl_rally_row(u16 y);
 u16 __fastcall__ hl_time_rows(u16 a);                /* (train.c) */
 u16 __fastcall__ res_stats(u16 unused);
+u16 __fastcall__ inc_row(u16 y);       /* (3.40, train.c) */
 extern u8 st_lim[2], st_close;
 u16 __fastcall__ res_alt_f(u16 ph);   /* (3.18c, palbank.c) */                /* (train.c, banque 20) */
 
@@ -929,6 +933,7 @@ static void setbreak_screen(void)
     stat_row(19, "COUPS PARFAITS", st_perf[0], st_perf[1]);
     far_call(BANK_TRAIN, (void *)hl_vmax_row, 20);
     stat_row(21, "BALLES LIMITES", st_lim[0], st_lim[1]);   /* (3.18c) à 30 cm ou moins de la ligne */
+    far_call(BANK_TRAIN, (void *)inc_row, 23);   /* (3.40) avertissements et sanctions de l'arbitre */
     txt_at(2, 22, "AU SERVICE :");
     if (cfg.doubles) team_label(cfg.chr[sc_server], cfg.chr[sc_server + 2], line); else team_label(cfg.chr[sc_server], 255, line);
     txt_at(15, 22, line);
@@ -956,6 +961,7 @@ static void results_screen(void)
     far_call(BANK_TRAIN, (void *)hl_time_rows, (u16)(6 | (sets_done() << 8)));   /* durées : match (rangée 5), sets (rangée 9) */
     far_call(BANK_TRAIN, (void *)res_stats, 0);   /* statistiques : banque 20 (train.c) */
     far_call(BANK_TRAIN, (void *)hl_rally_row, 20);
+    far_call(BANK_TRAIN, (void *)inc_row, 23);   /* (3.40) avertissements et sanctions de l'arbitre */
     if (last_mode == MODE_COMP) txt_at(4, 25, "A : CONTINUER");
     else txt_at(4, 25, "A : REVANCHE   B : MENU");
     ppu_on();
@@ -1094,7 +1100,7 @@ void screens_tick(void)
             if (v == 2) for (i = 0; i < nvis; ++i) if (vis[i] == O_OPTS) cursor = i;
             break;
         }
-        if (o == O_OPTS || o == O_BACK) o = O_START;
+        if (o == O_OPTS || o == O_BACK || o == O_INCID) o = O_START;
         if (o != O_START && (pad1_new & (PAD_LEFT | PAD_RIGHT))) {
             v = opt_val[o];
             i = opt_max[o];
