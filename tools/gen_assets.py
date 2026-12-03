@@ -1239,6 +1239,13 @@ def draw_person(view, legs, arms, female, nude=False):
         line(c, 4, 9, 2, 3, 1); line(c, 3, 9, 1, 3, 1)
         line(c, 11, 9, 13, 3, 1); line(c, 12, 9, 14, 3, 1)
         fill(c, 1, 1, 2, 2, 1); fill(c, 13, 1, 14, 2, 1)
+    elif arms == 'cheer':
+        # (3.40) bras levés debout : poing gauche au ciel, raquette brandie
+        # dans la main droite, tamis au-dessus de l'épaule
+        line(c, 4, 9, 2, 3, 1); line(c, 3, 9, 1, 3, 1)
+        fill(c, 1, 1, 2, 2, 1)
+        line(c, 11, 9, 13, 5, 1); line(c, 12, 9, 14, 5, 1)
+        racket(c, 13, 4, 13, 1, 5)
     elif arms == 'victory':
         # victoire à genoux : les deux poings levés au ciel, raquette lâchée
         line(c, 4, 9, 2, 3, 1); line(c, 3, 9, 1, 3, 1)
@@ -1307,7 +1314,7 @@ POSES = [  # (jambes, bras) — l'ordre est repris dans src/gfx.c
     ('stand', 'shake'),   # 28 poignée de main au filet (fin du match)
     ('kneel', 'victory'), # 29 victoire à genoux, poings levés (balle de match), 4 px plus bas
     ('supine', 'supine'), # 30 allongé sur le dos (balle de match)
-    ('kneel', 'ready'),   # 31 assis (changement de côté) : dessiné de profil (image 4 de prof_map), 4 px plus bas
+    ('stand', 'cheer'),   # 31 (3.40) bras levés debout, raquette brandie (grand point gagné ; jeu C). L'assise (dessinée de profil, sans rangées dans la table) a pris le numéro 42 : POSE_SIT
     # (3.21) au-delà de 32 : numéro de pose sur 6 bits ; poses composées de
     # rangées existantes (aucune tuile de plus, vérifié par l'assertion
     # du nombre de tuiles)
@@ -1341,9 +1348,9 @@ nude_people = bytearray()
 # coupé, volée) occupent les MÊMES tuiles (« jeu de tuiles par phase ») :
 # load_court et swap_tick (extras.c) y chargent le jeu utile à la phase de
 # jeu (célébrations hors échange, revers pendant l'échange).
-SET_C = {7, 15, 16, 17, 18, 37, 38}   # (3.25 : + « Allez ! », main sur la tête)
+SET_C = {7, 15, 16, 17, 18, 31, 37, 38}   # (3.40 : + 31, bras levés debout)   # (3.25 : + « Allez ! », main sur la tête)
 SET_R = {22, 23, 24, 25, 26, 36, 39, 40, 41}   # (3.29 : + revers à une main, balle lointaine à gauche)   # (3.22 : + la glissade, pendant l'échange)
-SET_F = {28, 29, 30, 31, 34, 35}   # séquences animées (entrée, changement de côté, fin du match ; 3.21 : course de victoire)
+SET_F = {28, 29, 30, 34, 35}   # (3.40 : l'assise, 42, hors de la table des rangées)   # séquences animées (entrée, changement de côté, fin du match ; 3.21 : course de victoire)
 row_use = {}       # clé de rangée -> poses qui l'utilisent ('prof' : course de profil)
 row_data = {}      # clé -> (2 tuiles, 2 tuiles au naturel)
 person_keys = []   # clés dans l'ordre de person_map
@@ -1902,7 +1909,7 @@ def _persp_check_texts():
     modules du match (seuls les écrans de menu, qui rechargent la police, les
     emploient) : sinon leur tuile, prise par une ligne du court, s'afficherait"""
     import glob, re as _re
-    menus = {'screens.c', 'menuart.c', 'manual.c', 'comp.c', 'intro.c', 'credits.c', 'podium.c', 'teaser.c', 'pick.c'}
+    menus = {'screens.c', 'menuart.c', 'manual.c', 'comp.c', 'intro.c', 'credits.c', 'podium.c', 'teaser.c', 'pick.c', 'album.c'}   # (3.40 : album.c, vitrine du palmarès)
     for f in glob.glob(os.path.join(ROOT, 'src', '*.c')):
         b = os.path.basename(f)
         if b in menus or b.startswith('assets') or b == 'music_data.c': continue
@@ -2359,9 +2366,10 @@ src.append(c_array('crowd_norm', b''.join(encode_tile(t) for t in CROWD)))
 # jeu de tuiles par phase : poses de chaque jeu, pose de secours tant que le
 # jeu n'est pas chargé, place et taille de la zone partagée
 POSE_FALLBACK = {7: 0, 15: 0, 16: 6, 17: 0, 18: 0, 22: 8, 23: 12, 24: 4, 25: 8, 26: 12,
-                 28: 9, 29: 27, 30: 21, 31: 27, 34: 1, 35: 2, 36: 0, 37: 6, 38: 0, 39: 0, 40: 8, 41: 8}   # (3.25 : secours toujours permanents)
-src.append(c_array('pose_set', bytes([1 if k in SET_C else 2 if k in SET_R else 3 if k in SET_F else 0 for k in range(NPOSE)])))
-src.append(c_array('pose_fb', bytes([POSE_FALLBACK.get(k, k) for k in range(NPOSE)])))
+                 28: 9, 29: 27, 30: 21, 31: 6, 34: 1, 35: 2, 36: 0, 37: 6, 38: 0, 39: 0, 40: 8, 41: 8}   # (3.25 : secours toujours permanents)
+POSE_SIT = NPOSE   # (3.40) assise, dessinée de profil (jeu F), secours : à genou (27)
+src.append(c_array('pose_set', bytes([1 if k in SET_C else 2 if k in SET_R else 3 if k in SET_F else 0 for k in range(NPOSE)] + [3])))
+src.append(c_array('pose_fb', bytes([POSE_FALLBACK.get(k, k) for k in range(NPOSE)] + [27])))
 src.append('const unsigned char swap_base = 0x%02X, swap_ntile[3] = { %d, %d, %d };\nconst unsigned char ice_tile = 0x%02X, prop_tile = 0x%02X;\n' % (
     SWAP0, len(swap_sets['C'][0]), len(swap_sets['R'][0]), len(swap_sets['F'][0]), ICE_TILE, PROP0))
 # (2.79) la même valeur en constante de compilation : swap_base est rangée en
@@ -2405,7 +2413,7 @@ for k in XP:
     for f in (0, 1):
         _x += list(_row1('back', POSES[k][0], POSES[k][1], f, True))
 _sw.append(c_array('xrow1', b''.join(encode_tile(t) for t in _x)))
-_sw.append(c_array('xpose_idx', bytes([XP.index(k) if k in XP else 255 for k in range(NPOSE)])))
+_sw.append(c_array('xpose_idx', bytes([XP.index(k) if k in XP else 255 for k in range(NPOSE)] + [255])))   # (+ l'assise, 42)
 _sw.append('const unsigned char slot_tile13 = 0x%02X;' % SLOT0)
 with open(os.path.join(ROOT, 'src', 'assets_swap.c'), 'w') as f:
     f.write('\n'.join(_sw) + '\n')

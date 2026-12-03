@@ -79,11 +79,12 @@ pdy:    .res 2
 runfr:  .byte $FF, 0, 3, $FE, $FE, $FF, $FF, $FF, $FE, $FF, $FF
         .byte $FF, $FE, $FE, $FF, $FF, $FF, $FF, $FF, 6, 9, $FF
         .byte $FE, $FE, $FE, $FE, $FF          ; 22-26 : revers
-        .byte $FF, $FF, $FF, $FF, $FF          ; 27-31 (la 31, assis, est dessinée à part : POSE_SIT)
+        .byte $FF, $FF, $FF, $FF, $FF          ; 27-31 (3.40 : la 31, bras levés debout)
         .byte $FF, $FF, $FF, $FF               ; 32-35 (3.21) : smash jambes écartées, course de victoire
         .byte $FF, $FF, $FF, $FF               ; 36 (3.22) glissade ; 37, 38 (3.25) « Allez ! », main sur la tête ; 39 glissade vers la droite
         .byte $FE, $FF                         ; 40, 41 (3.29) revers à une main, balle lointaine à gauche (sans miroir)
-POSE_SIT  = 31
+        .byte $FF                              ; 42 (3.40) assise (POSE_SIT)
+POSE_SIT  = 42                                 ; (3.40 : hors de la table des rangées ; la 31 est les bras levés)
 PROF_SIT  = 12                                 ; image 4 de prof_map : assis de profil
 
 .segment "CODE"

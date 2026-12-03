@@ -79,7 +79,8 @@ void __fastcall__ spr_ball(u8 x, s16 sy, u8 shy, u8 zpx);   /* sprp.s */
 #define POSE_SHAKE  28   /* poignée de main (jeu F) */
 #define POSE_VICTORY 29  /* victoire à genoux, poings levés (jeu F), 4 px plus bas */
 #define POSE_SUPINE 30   /* allongé sur le dos (jeu F) */
-#define POSE_SIT    31   /* assis (jeu F), 4 px plus bas */
+#define POSE_SIT    42   /* assis (jeu F), 4 px plus bas ; (3.40) dessiné de profil, hors de la table des rangées (person_map) : son ancien numéro, 31, est la pose des bras levés */
+#define POSE_CHEER  31   /* (3.40) bras levés debout, raquette brandie (jeu C) */
 #define POSE_SMASHW 32  /* (3.21) smash armé, jambes écartées */
 #define POSE_SMASHHW 33 /* (3.21) impact du smash, jambes écartées */
 #define POSE_VRUN1  34   /* (3.21) course de victoire, poings levés (jeu F) */
@@ -88,7 +89,7 @@ void __fastcall__ spr_ball(u8 x, s16 sy, u8 shy, u8 zpx);   /* sprp.s */
 #define POSE_PUMP   37   /* (3.25) « Allez ! » : poing tiré vers la hanche (jeu C) */
 #define POSE_HEAD   38   /* (3.25) dépit : main sur la tête (jeu C) */
 #define POSE_SLIDER 39   /* (3.25) glissade vers la droite, sans miroir (jeu R) */
-#define POSE_LOW(k) ((k) >= POSE_KNEEL && (k) < 32 && ((k) & 1))   /* poses dessinées 4 px plus bas (27 à 31, impaires) */
+#define POSE_LOW(k) ((k) == POSE_KNEEL || (k) == POSE_VICTORY || (k) == POSE_SIT)   /* poses dessinées 4 px plus bas (27, 29 ; 3.40 : l'assise, 42) */
 #define POSE_LIFT   64   /* drapeau : personnage relevé d'1 px (rebond, foulée) ; 3.21 : bit 6 (pose sur 6 bits) */
 #define POSE_DOWN   128  /* drapeau : personnage abaissé d'1 px (genoux fléchis) ; 3.21 : bit 7 */
 

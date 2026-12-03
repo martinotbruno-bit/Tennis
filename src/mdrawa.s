@@ -100,14 +100,15 @@ _draw_players:
         tay
         lda hop_h,y
         sta dj
-@np:    lda dk                  ; POSE_LOW : 27 à 31, impaire
+@np:    lda dk                  ; POSE_LOW : 27, 29 ; (3.40) l'assise, 42
         and #63
+        cmp #42
+        beq @lo
         cmp #27
-        bcc @nl
-        cmp #32
-        bcs @nl
-        lsr a
-        bcc @nl
+        beq @lo
+        cmp #29
+        bne @nl
+@lo:
         lda dj
         sec
         sbc #4

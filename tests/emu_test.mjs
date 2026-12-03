@@ -2740,7 +2740,7 @@ console.log('Séquences animées du match');
     for (let f = 0; f < 600 && e.peek('cer'); f++) {
       e.run(1);
       if (e.peek('cer') === 5) {
-        seated = seated || (e.peek('pose_force', 0) === 31 && e.peek('pose_force', 1) === 31 && pos(e, 0)[0] === 46);
+        seated = seated || (e.peek('pose_force', 0) === 42 && e.peek('pose_force', 1) === 42 && pos(e, 0)[0] === 46);
         chair = chair || oamHas(e, CHAIR); bottle = bottle || oamHas(e, prop(e)); towel = towel || oamHas(e, prop(e) + 1);
       }
     }
@@ -4530,6 +4530,29 @@ console.log('Version 3.37 : vitrine des trophées');
   e.tap('SELECT'); e.run(4); e.tap('SELECT'); e.run(40);
   let t2 = ''; for (let y = 5; y < 14; y++) t2 += tx(y) + '|';
   check(a(1) === 0 && t2.includes('PAS ENCORE DE TITRE'), `vitrine vidée avec le palmarès (« ${t2.replace(/ +/g, ' ').slice(0, 60)} »)`);
+}
+}
+if (sec('Version 3.40 : bras levés')) {
+console.log('Version 3.40 : bras levés');
+{
+  // nouvelle pose 31 (jeu C) : bras levés debout, raquette brandie, après un
+  // très long échange (tout le monde) ou selon le personnage ; ses tuiles à
+  // l'écran ; l'assise (42) toujours de profil au changement de côté
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 2, P1: 1, P2: 4 }); allCpu(e); e.cerSkip = false;
+  const oamHas = (t) => { for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF && e.nes.cpu.mem[0x201 + i * 4] === t) return true; return false; };
+  const row = e.peek('person_row', 1), top = (ch) => e.peek('row_l', e.peek(e.peek('char_female', ch) ? 'person_map_f' : 'person_map_m', row + 31 * 3));
+  let cheer = 0, shown = 0, sit = 0, sitProf = 0, longR = 0;
+  for (let f = 0; f < 60 * 60 * 6 && app(e) === AS.MATCH && (cheer < 40 || sit < 30); f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
+    e.run(1);
+    for (let p = 0; p < 2; p++) {
+      const q = e.peek('pose_now', p) & 63;
+      if (q === 31) { cheer++; if (e.peek('rally_hits') >= 12) longR++; if (e.peek('swap_on') === 1 && oamHas(top(e.peek('cfg', 6 + p)))) shown++; }
+      if (e.peek('pose_force', p) === 42) { sit++; if ((e.peek('pose_now', p) & 63) === 42) sitProf++; }
+    }
+  }
+  check(cheer >= 20 && shown >= cheer * 0.5 && sit > 20 && sitProf > 0,
+    `bras levés : ${cheer} images (${longR} après un long échange), tuile du haut à l'écran ${shown} fois ; assise (42) au changement de côté : ${sit} images`);
 }
 }
 if (sec('Compensation 50 Hz (PAL)')) {

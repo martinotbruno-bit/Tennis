@@ -64,7 +64,8 @@ P_KNEEL = 27
 P_SHAKE = 28
 P_VICTORY = 29
 P_SUPINE = 30
-P_SIT = 31
+P_SIT = 42              ; (3.40 : la 31 est les bras levés debout)
+P_CHEER = 31
 SH_SLICE = 1
 PAD_B = $40
 LIFT = 64               ; (3.21 : pose sur 6 bits, drapeaux en bits 6-7)
@@ -1365,6 +1366,9 @@ celebrate:
     rts
 @notm:
     tay
+    lda _rally_hits         ; (3.40) après un très long échange (12 frappes ou
+    cmp #12                 ; plus), tout le monde lève les bras
+    bcs @c1
     lda mod3,y
     beq @c0
     cmp #1
@@ -1392,10 +1396,16 @@ celebrate:
 :   lda #P_PUMP | DOWN
     rts
 @c1:
+    ; (3.40) bras levés debout, raquette brandie, en sautillant ; puis la joie
     lda tmp1
-    and #16
-    beq :+
-    lda #P_SERVE            ; bras levés
+    and #32
+    bne :+
+    lda tmp1
+    and #8
+    asl a
+    asl a
+    asl a                   ; (LIFT = 64)
+    ora #P_CHEER
     rts
 :   lda #P_JOY
     rts
