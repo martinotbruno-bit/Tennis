@@ -262,6 +262,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.24 | Version 3.39 | Raquette fracassée : trois gestes lents et bien visibles, aucun bandeau avant le service suivant ; PLUIE : les gouttes tombent pendant la marche vers les chaises et le retour sur le court ; bâche déroulée environ 8 s, A et START ne l'abrègent pas | |
 | 11.25 | Version 3.40 | Après un échange de 12 frappes ou plus : le gagnant lève le poing et brandit sa raquette en sautillant ; changement de côté : joueurs toujours assis de profil sur leur chaise ; palmarès : vitrine en 2 pages au-delà de 8 titres | |
 | 11.26 | Version 3.41 | Options : INCIDENTS NON, ni colère, ni retard sanctionné, ni pluie ; résultats : ligne AVERT./SANCTIONS ; balle bonne au ras d'une ligne parfois annoncée DEHORS, « SELECT : VIDEO » : SELECT, verdict APPEL CORRIGE (point rendu) ou CONFIRME, seulement avec RALENTIS à NON ; pas des joueurs espacés et nets ; PLUIE en perspective : rouleau jusqu'aux bords en biais, sans déborder (club nudiste, court Margaux) | |
+| 11.27 | Version 3.41b | Bruits de pas : feutrés, un peu plus graves que le rebond, jamais en souffle continu, y compris en double | |
 
 ## 11. Ce qu'il faut renvoyer
 
