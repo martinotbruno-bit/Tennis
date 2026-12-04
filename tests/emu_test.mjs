@@ -4129,7 +4129,7 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
   const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
   // (3.18b) et le serveur avance vraiment vers le filet (environ 8 px, 1,2 m)
   let step = 0, srv = 0, prev = [0, 0], st0 = 0, y0 = 0, sp = 0, moved = 0, fw = 0; const dys = [];
-  for (let f = 0; f < 6000 && app(e) === AS.MATCH; f++) {
+  for (let f = 0; f < 9000 && app(e) === AS.MATCH; f++) {   /* (3.47 : 9000 trames, échanges plus longs avec les effets) */
     e.run(1);
     for (let p = 0; p < 2; p++) { const q = e.peek('pose_now', p) & 31; if (q === 10 && prev[p] !== 10) srv++; if (q === 26 && prev[p] !== 26) step++; prev[p] = q; }
     // (3.18c) pas discret (environ 5 px), puis retour à la place de départ
@@ -4146,7 +4146,7 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
   // (« DE 23 CM » ; « LIGNE » seul (3.19) ; « DE 12 CM » sous « DEDANS »)
   const e = boot(); startWith(e, { FMT: 2, REPLAY: 2 }); allCpu(e);
   let z = 0, ok = 0, outs = 0, ins = 0, last = -1, x2n = 0, x2txt = 0; const info = [];
-  for (let f = 0; f < 60 * 60 * 12 && app(e) === AS.MATCH && z < 8; f++) {
+  for (let f = 0; f < 60 * 60 * 12 && app(e) === AS.MATCH && z < 16 && (z < 8 || !ins); f++) {   /* (3.47 : jusqu'à une balle bonne) */
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
     e.run(1);
     const c = e.peek('hl_mode') === 2 && e.peek('hl_quick') ? e.peek('hl_c') : -1;
@@ -4276,12 +4276,12 @@ console.log('Version 3.22 : glissade sur terre battue');
       e.run(1);
       for (let p = 0; p < 2; p++) {
         const q = e.peek('pose_now', p) & 63;
-        if (q !== 36 && q !== 39) continue;
+        if ((q !== 36 && q !== 39) || e.peek('ms') === 5) continue;   /* (3.47 : pas le ralenti vidéo d'une contestation, qui rejoue les poses) */
         sl++;
         /* (3.25) vers la droite : pose 39 (jambe droite tendue), vers la
            gauche : 36 ; jamais de miroir (la raquette reste à droite) */
         const dx = px(p) - e.peek('sl_ox', p);
-        if ((dx === 0 || (dx > 0) === (q === 39)) && e.peek('flip_cache', p) === 0) dirOk++;   /* (3.37 : glissade bloquée sur place, 0 px : l'un ou l'autre sens, selon l'élan) */
+        if ((dx === 0 || (dx > 0) === (q === 39)) && e.peek('flip_cache', p) === 0) dirOk++;
         if (oamHas(leg(q, 0)) || oamHas(leg(q, 1))) shown++;
         if (process.env.SHOT && surf === 0 && shot < 3 && sl % 5 === 3) { e.setRender(true); e.run(1); e.screenshot(`${process.env.SHOT}_glissade${shot++}.png`); e.setRender(false); }
       }
