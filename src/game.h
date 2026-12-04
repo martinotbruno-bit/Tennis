@@ -22,7 +22,9 @@
 #define EX_STATIC    6   /* échanges contre un adversaire immobile */
 #define EX_CUSTOM    7   /* exercice personnalisé */
 #define EX_TUTORIAL  8   /* tutoriel guidé des commandes */
-#define NEX          9
+#define EX_PLACE     9   /* (3.47) placement : balle frappée à côté du corps, sans courir */
+#define NEX          10
+#define NEX_SV       9   /* records d'exercices dans sv (le placement : sw_rec[10], stats.c) */
 
 /* conditions */
 #define COND_DAY   0

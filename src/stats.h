@@ -13,7 +13,7 @@ typedef struct {
     u16 played[2], won[2];         /* simple, double */
     u16 pts_w, pts_l, aces, dfaults, winners, errors, fs_in, fs_tot;
     u8 titles, comps, best_rally, best_aces;
-    u8 best_train[NEX];
+    u8 best_train[NEX_SV];
     u8 hist_n;
     u8 hist[8][4];                 /* type, rang, personnage, surface */
     u8 comp_best[5];               /* meilleur rang par type (0 = jamais joué) */

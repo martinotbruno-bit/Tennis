@@ -33,6 +33,7 @@
 #define T_STAR   0xA4
 #define T_TITLE  0xB2      /* lettres doublées : 4 tuiles chacune, jusqu'à $FB (18 lettres distinctes) */
 
+extern u8 sw_rec[12];   /* (3.47) stats.c */
 extern const u8 menu_font2[], menu_deco[], menu_attr[], menu_big[], menu_grp[], menu_brk[];
 extern const char menu_bigchars[];
 extern u8 bg_dirty;
@@ -152,7 +153,7 @@ void deco_frame(void)
 /* Palmarès (3 pages)                                                      */
 static const char * const ex_name[NEX] = {
     "FRAPPES/CIBLES", "DEPLACEMENTS", "REGULARITE", "PRECISION", "VOLEE", "SERVICE",
-    "JOUEUR FIXE", "PERSONNALISE", "TUTORIEL" };
+    "JOUEUR FIXE", "PERSONNALISE", "PLACEMENT" };   /* (3.47 : PLACEMENT à la place du TUTORIEL, sans record utile) */
 static const char * const rank_txt[6] = { "", "VAINQUEUR !", "FINALISTE", "DEMI-FINALE", "4E", "ELIMINE" };   /* (2.98 : colonne 18, après GRAND MARTINOT) */
 
 static void u16_at(u8 x, u8 y, u16 v)
@@ -218,9 +219,9 @@ void palmares_build(void)
         bank_call(BANK_PICK, defis_build);         /* (3.16) défis (palbank.c) */
     } else {
         txt_at(3, 5, "RECORDS D'ENTRAINEMENT");
-        for (i = 0; i < NEX; ++i) {             /* (3.47 : rangées 6 à 14, puis les records de match) */
+        for (i = 0; i < NEX_SV; ++i) {          /* (3.47 : rangées 6 à 14, puis les records de match) */
             txt_at(3, (u8)(6 + i), ex_name[i]);
-            u16_at(20, (u8)(6 + i), sv.best_train[i]);
+            u16_at(20, (u8)(6 + i), i == 8 ? sw_rec[10] : sv.best_train[i]);
         }
         bank_call(21, rec_rows);                 /* (3.47) records de match (records.c, banque 21) */
         bank_call(BANK_CAR, car_pal_text);       /* carrière (career.c) */

@@ -22,7 +22,7 @@
 void team_name(u8 t, char *out);
 
 static const char * const ex_short[NEX] = {
-    "FRAP", "DEPL", "SERI", "PREC", "VOLE", "SERV", "ECHG", "PERS", "TUTO" };
+    "FRAP", "DEPL", "SERI", "PREC", "VOLE", "SERV", "ECHG", "PERS", "TUTO", "PLAC" };
 
 /* Club nudiste : l'arbitre ajoute son grain de sel aux annonces. */
 /* (3.29) répliques du mode naturiste : nude_quip_f, banque 2 (outmsg.c) */

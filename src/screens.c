@@ -32,6 +32,7 @@
 u16 __fastcall__ pick_begin(u16 first); u16 __fastcall__ pick_tick(u16 pad); u16 __fastcall__ comp_opts_f(u16 unused);
 u16 __fastcall__ champ_tick(u16 a);
 u16 __fastcall__ cds_tick(u16 a);      /* (3.34, highlight.c) */
+extern u8 sw_rec[12];   /* (3.47) stats.c */
 extern u8 cds_sc;                      /* (3.34) note du coup du set (cds.c) ; 0 : aucun */
 u16 __fastcall__ cust_build(u16 arg);   /* joueur personnalisé (career.c, banque 19) */
 u16 __fastcall__ cust_tick(u16 pad);
@@ -119,7 +120,7 @@ static const char * const level_name[4] = { "FACILE", "NORMAL", "EXPERT", "CHAMP
 static const char * const fmt_name[4] = { "1 SET", "3 SETS", "5 SETS", "RAPIDE 4 JEUX" };
 static const char * const ex_name[NEX] = {
     "FRAPPES/CIBLES", "DEPLACEMENTS", "REGULARITE", "PRECISION", "VOLEE", "SERVICE",
-    "JOUEUR FIXE", "PERSONNALISE", "TUTORIEL" };
+    "JOUEUR FIXE", "PERSONNALISE", "TUTORIEL", "PLACEMENT" };
 static const char * const side_name[4] = { "COUP DROIT", "REVERS", "ALTERNE", "ALEATOIRE" };
 static const char * const speed_name[3] = { "LENTE", "MOYENNE", "RAPIDE" };
 static const char * const gspeed_name[3] = { "LENT", "NORMAL", "RAPIDE" };
@@ -1023,7 +1024,11 @@ static void training_results(void)
     if (cfg.ex != EX_STREAK) { txt_at(6, 12, "BALLES :"); num2(b, tr_total); txt_at(24, 12, b); }
     SV(sv_after_train);
     txt_at(6, 14, "RECORD :");
-    num2(b, sv.best_train[cfg.ex]); txt_at(24, 14, b);
+    num2(b, cfg.ex == EX_PLACE ? sw_rec[10] : sv.best_train[cfg.ex]); txt_at(24, 14, b);
+    if (cfg.ex == EX_PLACE && tr_total) {   /* (3.47) part des balles bien placées */
+        txt_at(6, 16, "BIEN PLACEES :");
+        if (tr_score >= tr_total) txt_at(24, 16, "100 %"); else { num2(b, (u8)((u16)tr_score * 100 / tr_total)); b[2] = 0; txt_at(24, 16, b); txt_at(27, 16, "%"); }
+    }
     txt_at(3, 25, "A : RECOMMENCER  B : MENU");
     ppu_on();
     scr_state = SS_TRAIN_RES;

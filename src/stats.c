@@ -37,7 +37,7 @@ u8 ump_side, ump_pend;  /* (3.47) CAMERA FIXE : arbitre à droite, changement en
    de points gagnés, chacun : valeur, adversaire (personnage, 255 : inconnu),
    lieu ; contrôle. Créé depuis les anciens records (sans adversaire ni lieu). */
 #pragma bss-name(push, "SAVEREC")
-u8 sw_rec[11];
+u8 sw_rec[12];   /* (3.47) [10] : record de l'exercice PLACEMENT ; [11] : contrôle */
 #pragma bss-name(pop)
 extern u8 st_brun;
 u8 sp_new;              /* 1 : record battu au dernier match (écran des résultats) */
@@ -83,13 +83,14 @@ static void defi(u8 lo, u8 hi) { hc_check(); sw_car[9] |= lo; sw_car[10] |= hi; 
 static void rc_check(void)
 {
     u8 i;
-    if (sw_rec[0] != 'R' || sw_rec[10] != blk_sum(sw_rec, 10)) {
+    if (sw_rec[0] != 'R' || sw_rec[11] != blk_sum(sw_rec, 11)) {
         sw_rec[0] = 'R';
         for (i = 1; i < 10; ++i) sw_rec[i] = 255;
+        sw_rec[10] = 0;
         sw_rec[1] = sv.best_rally;
         sw_rec[4] = sv.best_aces;
         sw_rec[7] = 0;
-        sw_rec[10] = blk_sum(sw_rec, 10);
+        sw_rec[11] = blk_sum(sw_rec, 11);
     }
 }
 static void __fastcall__ rc_put(u8 k, u8 v)   /* (3.47) record k battu : valeur, adversaire, lieu */
@@ -102,7 +103,7 @@ static void rc_update(void)
 {
     rc_check();
     rc_put(0, st_longest); rc_put(1, st_aces[0]); rc_put(2, st_brun);
-    sw_rec[10] = blk_sum(sw_rec, 10);
+    sw_rec[11] = blk_sum(sw_rec, 11);
 }
 static void sb_check(void)
 {
@@ -256,7 +257,8 @@ u8 __fastcall__ sv_after_match(u8 unused)
 u8 __fastcall__ sv_after_train(u8 unused)
 {
     sv_check(unused);
-    if (tr_score > sv.best_train[cfg.ex]) sv.best_train[cfg.ex] = tr_score;
+    if (cfg.ex == EX_PLACE) { rc_check(); if (tr_score > sw_rec[10]) { sw_rec[10] = tr_score; sw_rec[11] = blk_sum(sw_rec, 11); } }   /* (3.47) */
+    else if (tr_score > sv.best_train[cfg.ex]) sv.best_train[cfg.ex] = tr_score;
     commit();
     return 0;
 }

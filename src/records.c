@@ -8,7 +8,7 @@
 #pragma static-locals(off)              /* (pile : pas de RAM fixe) */
 
 /* « ECHANGE  25 MAYA  CHATEAU » : valeur, adversaire, lieu */
-extern u8 sw_rec[11];
+extern u8 sw_rec[12];
 static const char * const rec_lbl[3] = { "ECHANGE", "ACES", "SERIE" };
 static const char * const env_short[7] = { "STADE", "CLUB", "SALLE", "NUDISTE", "MARGAUX", "CHATEAU", "PARC" };
 void rec_rows(void)

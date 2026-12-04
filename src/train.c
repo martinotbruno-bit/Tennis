@@ -38,6 +38,7 @@ static void tut_show(void)
     tmsg(tut_l1[tr_step], tut_l2[tr_step], 250);
 }
 
+extern u8 hit_hard[2];   /* (3.47) game.c */
 void train_start(void)
 {
     tr_count = cfg.ex == EX_CUSTOM ? cfg.ex_count : 20;
@@ -60,6 +61,7 @@ void train_start(void)
     case EX_STATIC:    tmsg("ECHANGEZ AVEC", "LE JOUEUR FIXE", 120); break;
     case EX_CUSTOM:    tmsg("EXERCICE", "PERSONNALISE", 120); break;
     case EX_TUTORIAL:  tut_show(); break;
+    case EX_PLACE:     tmsg("PLACEMENT :", "BALLE A COTE", 120); break;
     }
     tgt_x = 0;
     if (cfg.ex == EX_SERVE) { tgt_x = 92; tgt_y = 100; }
@@ -114,6 +116,12 @@ void train_feed(void)
     case EX_TUTORIAL:
         T = 60;
         break;
+    case EX_PLACE:   /* (3.47) balles variées : côté, longueur, vitesse, effet */
+        tx = px + rnd(36);
+        ty = BOT_BASE - 18 - (rand8() & 15);
+        T = (u8)(40 + (rand8() & 15));
+        if (rand8() & 1) { feed_spin = SPIN_SLICE; feed_g = 5; }
+        break;
     }
     if (tx < SGL_L + 6) tx = SGL_L + 6;
     if (tx > SGL_R - 6) tx = SGL_R - 6;
@@ -163,6 +171,11 @@ void train_event(void)
             msg1[6] = (char)(tr_streak >= 10 ? '0' + tr_streak / 10 : ' ');
             msg1[7] = (char)('0' + tr_streak % 10);
             if (tr_streak >= 50) { tr_done = 1; }
+            break;
+        }
+        if (cfg.ex == EX_PLACE) {   /* (3.47) bien placé : pas une frappe en difficulté (hit_hard, game.c : balle à 3 à 14 px du corps, sans courir ni plonger) */
+            if (hit_hard[0] & 1) tmsg("MAL PLACE", "", 40);
+            else { ++tr_score; tmsg("BIEN PLACE +1", "", 40); }
             break;
         }
         if (cfg.ex == EX_TARGETS || cfg.ex == EX_PRECISION) {

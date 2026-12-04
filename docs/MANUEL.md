@@ -289,8 +289,9 @@ L'écran d'étape montre, sur une première page, le prochain adversaire (niveau
 | Joueur fixe | Échanges contre un adversaire immobile qui renvoie les balles au centre |
 | Personnalisé | Côté (coup droit, revers, alterné, aléatoire), vitesse, effet (lifté, coupé, lob) et nombre de balles (10, 20, 30) |
 | Tutoriel | Leçon guidée : frapper, amortie, lob, viser, servir |
+| Placement (version 3.47) | 20 balles variées (côté, longueur, vitesse, lifté ou coupé) ; 1 point par balle renvoyée dans le court **bien placé** : balle à côté du corps (ni collée, ni en extension), sans courir ni plonger. Les résultats donnent la part des balles bien placées |
 
-Votre meilleur score de chaque exercice est conservé dans le palmarès.
+Votre meilleur score de chaque exercice est conservé dans le palmarès (depuis la version 3.47, la ligne du tutoriel y est remplacée par celle du placement).
 
 À l'entraînement, chaque coup donne un **retour sur le timing**, pour apprendre le service canon et la frappe parfaite :
 - au service frappé avec A : « SERVICE CANON », ou « TROP TÔT DE 3 IMAGES », « TROP TARD DE 1 IMAGE »… ;
@@ -490,3 +491,4 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 - **Personnalités plus marquées** : les cogneurs (style PUISSANCE) frappent plus fort et plus profond et restent au fond ; les attaquants (style FILET) montent au filet derrière chaque première balle (service-volée) ; les défensifs reculent davantage, coupent et lobent plus souvent, et renvoient tout. La difficulté des niveaux ne change pas.
 - **Effets plus lisibles** : la balle liftée rebondit plus haut (et sa balle reste écrasée moins longtemps au rebond : elle « gicle ») ; la balle coupée reste plus basse et fuse (elle garde plus de vitesse, et on la voit s'écraser au sol plus longtemps). L'ordinateur (à partir de Normal) recule sur une balle liftée et avance pour prendre la balle coupée avant qu'elle ne soit trop basse.
 - **Point faible** : en simple, l'ordinateur (Normal et au-delà) note de quel côté vous faites vos fautes d'échange. Dès 3 fautes, si un côté (coup droit ou revers) en compte au moins deux fois plus que l'autre, il y joue plus souvent (3 balles sur 8 en Normal, 5 sur 8 en Expert et Champion, quand vous êtes près du centre). Remis à zéro à chaque match.
+- **Exercice PLACEMENT** (entraînement) : 20 balles variées ; ne comptent que les balles renvoyées bien placé (balle à côté du corps, sans courir ni plonger). Les résultats donnent la part des balles bien placées ; le record est au palmarès, à la place de celui du tutoriel.

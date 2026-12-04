@@ -227,7 +227,7 @@ const COND = ['jour', 'nuit', 'pluie'];
 
 let totalReplays = 0;
 
-const EXN = ['frappes', 'déplacements', 'régularité', 'précision', 'volée', 'service', 'joueur fixe', 'personnalisé', 'tutoriel'];
+const EXN = ['frappes', 'déplacements', 'régularité', 'précision', 'volée', 'service', 'joueur fixe', 'personnalisé', 'tutoriel', 'placement'];
 
 const litScr = (e) => e.peek('ppu_mask') !== 0 && e.peek('fade_lvl') === 0;
 
@@ -1138,9 +1138,9 @@ console.log('Revanche et palmarès');
 }
 
 }
-if (sec('Entraînement : 9 exercices')) {
-console.log('Entraînement : 9 exercices');
-for (let ex = 0; ex < 9; ex++) {
+if (sec('Entraînement : 10 exercices')) {
+console.log('Entraînement : 10 exercices');
+for (let ex = 0; ex < 10; ex++) {
   const e = boot(); startWith(e, { MODE: MODE.TRAIN, EX: ex, COUNT: 0 });
   let tut = [ ['A'], ['B', 'DOWN'], ['B', 'UP'], ['A', 'LEFT'] ];
   const ok = runUntil(e, () => app(e) === AS.SCREENS, 60 * 60 * 8, () => {
@@ -1157,6 +1157,15 @@ for (let ex = 0; ex < 9; ex++) {
   e.releaseAll(); e.run(20);
   check(ok && scr(e) === SS.TRAIN_RES && e.peek('tr_score') > 0,
     `${EXN[ex]} : exercice terminé (${e.peek('tr_score')} pts / ${e.peek('tr_total')})`);
+  if (ex === 9) {
+    // (3.47) placement : part des balles bien placées sur l'écran des
+    // résultats, record gardé dans le bloc des records (sw_rec[10])
+    const sc = e.peek('tr_score'), tot = e.peek('tr_total');
+    const pct = sc >= tot ? '100 %' : `${String(Math.floor(sc * 100 / tot)).padStart(2, '0')} %`;
+    const row = e.text(6, 16, 14), val = e.text(24, 16, 5).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
+    check(row === 'BIEN PLACEES :' && val === pct.replace(/^0/, ' ').trim() && e.peek('sw_rec', 10) === sc,
+      `placement : « ${row} ${val} » (${sc} / ${tot}, attendu ${pct}), record ${e.peek('sw_rec', 10)}`);
+  }
 }
 
 }
