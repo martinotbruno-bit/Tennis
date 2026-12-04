@@ -549,6 +549,20 @@ for (const view of [0, 1]) {
   runUntil(e, () => scr(e) === SS.RESULTS, 600); e.run(20);
   const v = e.peek('st_vmax', 0) + 80, rec = e.peek('sw_spd', 1) + 80;
   check(e.peek('sp_new') === 1 && rec === v && e.text(2, 19, 16).startsWith('KM/H : RECORD'), `record de vitesse au palmarès (${rec} km/h), annoncé aux résultats (« ${e.text(2, 19, 16).trim()} »)`);
+  // (3.47) records détaillés (échange, aces, série de points), avec l'adversaire et le lieu ; palmarès, page 2
+  {
+    const R = [1, 4, 7].map(i => e.peek('sw_rec', i)), want = [e.peek('st_longest'), e.peek('st_aces', 0), e.peek('st_brun')];
+    const ctx = [2, 3, 5, 6, 8, 9].map(i => e.peek('sw_rec', i));
+    const sram = e.nes.cpu.mem.slice(0x6000, 0x8000);
+    const h = new Emu(rom); for (let i = 0; i < 0x2000; i++) h.nes.cpu.mem[0x6000 + i] = sram[i];
+    h.run(40); h.tap('START', 1, 1, 0); h.run(4); h.tap('START', 1, 1, 0); h.run(40);
+    runUntil(h, () => scr(h) === SS.TITLE, 200); h.run(30);
+    h.tap('DOWN'); h.tap('DOWN'); h.tap('A'); runUntil(h, () => scr(h) === SS.PALMARES, 120); h.run(10);
+    h.tap('RIGHT'); h.run(20); h.tap('RIGHT'); h.run(20);
+    const rows = [15, 16, 17, 18].map(r => h.text(3, r, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim());
+    check(e.peek('sw_rec', 0) === 0x52 && JSON.stringify(R) === JSON.stringify(want) && ctx[0] < 21 && ctx[1] === 0 && rows[0] === 'RECORDS DE MATCH' && rows[1].startsWith('ECHANGE ' + want[0]) && rows[1].endsWith('STADE') && (want[2] ? rows[3].startsWith('SERIE ' + want[2]) && ctx[4] === ctx[0] : rows[3] === 'SERIE -'),   /* (série : 0 si le joueur, qui ne fait que servir, ne gagne aucun point) */
+      `records détaillés : échange ${R[0]}, aces ${R[1]}, série ${R[2]} ; palmarès : « ${rows.join(' / ')} »`);
+  }
   // (2.75) échange le plus long : ligne à part, sous le tableau
   const L = e.peek('st_longest'), lg = [20, 21, 22].map(r => e.text(8, r, 16).replace(/\0/g, ' ').trim()).join(' / ');
   check(lg === `PLUS LONG / ECHANGE / ${L} FRAPPE${L > 1 ? 'S' : ''}`, `résultats : « ${lg} », à part, entre les deux joueurs`);
@@ -4793,6 +4807,10 @@ console.log('Version 3.47 : option COTE FIXE');
   // changement suivant : retour à gauche, court d'origine
   runUntil(e, () => e.peek('ump_side') === 0 && e.peek('ms') === 1 && !e.peek('hl_mode'), 60 * 60 * 12, watch);
   e.run(30);
+  { // (3.47) série de points de l'équipe 1 : la plus longue du match, au moins celle en cours
+    const run = e.peek('st_run'), br = e.peek('st_brun');
+    check(br >= 1 && br >= run && br <= e.peek('st_points', 0), `série de points gagnés de suite (record) : ${br} (en cours ${run}, ${e.peek('st_points', 0)} points gagnés)`);
+  }
   check(moved === 0 && swaps === 2 && nt(4) === l0 && nt(26) === r0, `COTE FIXE : changement suivant, arbitre de retour à gauche, court d'origine (${nt(4) === l0}/${nt(26) === r0})`);
 }
 {

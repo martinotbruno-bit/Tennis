@@ -274,6 +274,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.35 | Version 3.46 : double | Double en perspective sur terre battue, 4 ordinateurs : jeu fluide, sans à-coups | |
 | 11.37 | Version 3.47 : COTE FIXE | Options : COTE FIXE OUI ; match en simple contre l'ordinateur, à plat puis en perspective, et en double : au changement de côté, éclair blanc, l'arbitre et les chaises passent à droite du filet, votre joueur reste en bas ; au changement suivant, retour à gauche ; éteindre en plein match puis REPRENDRE : arbitre du bon côté | |
 | 11.39 | Version 3.47 : reprise rapide | Compétition : sur l'écran de l'étape, éteindre ; au titre, « B : REPRENDRE LA COMPETITION » : B, même étape, même code | |
+| 11.40 | Version 3.47 : records | Après un match contre l'ordinateur : palmarès, page des records d'entraînement : RECORDS DE MATCH, échange, aces, série, avec adversaire et lieu ; une cartouche de la 3.46b garde son palmarès, ses réglages et sa vitrine | |
 | 11.38 | Version 3.47 : résultats | Fin de match : ligne FAUTES DIR/PROV lisible, chiffres alignés sous chaque joueur | |
 
 ## 11. Ce qu'il faut renvoyer

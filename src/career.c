@@ -235,7 +235,7 @@ void car_pal_text(void)
 /* ====================================================================== */
 extern u8 pod_buf[144], sc_crit;
 extern u8 st_points[2], st_aces[2], st_dfaults[2], st_winners[2], st_errors[2], st_first_in[2], st_first_tot[2], st_forced[2];
-extern u8 ump_side, ump_pend, cam_fix;   /* (3.47, cer.c) */
+extern u8 ump_side, ump_pend, cam_fix, st_run, st_brun;   /* (3.47, cer.c, mreset.c) */
 u16 __fastcall__ cam_swap_f(u16 f);     /* (mreset.c, banque 16) */
 extern u16 st_vsum[2];
 #pragma zpsym("st_vsum")
@@ -256,7 +256,8 @@ static const MsvPart msv_tab[] = {
     { st_lim, 2 }, { &st_close, 1 },     /* (3.18c) */
     { (u8 *)st_vsum, 4 },                 /* (3.30) somme des vitesses des premières balles : moyenne du bandeau juste après une reprise */
     { st_forced, 2 },                     /* (3.47) fautes provoquées */
-    { &ump_side, 1 }, { &ump_pend, 1 } }; /* (3.47) CAMERA FIXE : coin de la caméra */
+    { &ump_side, 1 }, { &ump_pend, 1 },   /* (3.47) CAMERA FIXE : coin de la caméra */
+    { &st_run, 1 }, { &st_brun, 1 } };   /* (3.47) série de points (record) */
 #define MSV_N (sizeof(msv_tab) / sizeof(msv_tab[0]))
 static u8 msv_len, msv_sum;
 static void msv_check(void)             /* longueur et contrôle de pod_buf[0 .. msv_len - 1] */

@@ -166,6 +166,7 @@ static void u16_at(u8 x, u8 y, u16 v)
 u16 __fastcall__ pct16(u16 a, u16 b);   /* (3.43) banque fixe, en assembleur (fastmath.s) : (a * 100) / b sans calcul sur 32 bits */
 
 void defis_build(void);
+void rec_rows(void);                     /* (3.47, records.c) */
 void album_build(void);
 void palmares_build(void)
 {
@@ -217,10 +218,11 @@ void palmares_build(void)
         bank_call(BANK_PICK, defis_build);         /* (3.16) défis (palbank.c) */
     } else {
         txt_at(3, 5, "RECORDS D'ENTRAINEMENT");
-        for (i = 0; i < NEX; ++i) {
-            txt_at(3, (u8)(7 + i), ex_name[i]);
-            u16_at(20, (u8)(7 + i), sv.best_train[i]);
+        for (i = 0; i < NEX; ++i) {             /* (3.47 : rangées 6 à 14, puis les records de match) */
+            txt_at(3, (u8)(6 + i), ex_name[i]);
+            u16_at(20, (u8)(6 + i), sv.best_train[i]);
         }
+        bank_call(21, rec_rows);                 /* (3.47) records de match (records.c, banque 21) */
         bank_call(BANK_CAR, car_pal_text);       /* carrière (career.c) */
     }
     {   /* médailles (sprites, palmares_sprites) : or, argent, bronze */

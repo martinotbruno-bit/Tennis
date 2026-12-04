@@ -32,6 +32,14 @@ u8 sw_car[12];
 u8 sw_alb[33];
 u8 ump_side, ump_pend;  /* (3.47) CAMERA FIXE : arbitre à droite, changement en attente (gamefix.c, cer.c ; sauvegarde du match) ; après l'album : les blocs sauvegardés gardent leurs adresses */
 #pragma bss-name(pop)
+/* (3.47) records détaillés, bloc à part après tous les autres (SAVEREC) :
+   'R', puis plus long échange, plus d'aces en un match, plus longue série
+   de points gagnés, chacun : valeur, adversaire (personnage, 255 : inconnu),
+   lieu ; contrôle. Créé depuis les anciens records (sans adversaire ni lieu). */
+#pragma bss-name(push, "SAVEREC")
+u8 sw_rec[11];
+#pragma bss-name(pop)
+extern u8 st_brun;
 u8 sp_new;              /* 1 : record battu au dernier match (écran des résultats) */
 extern u8 st_vmax[2], st_vmaxp[2];
 
@@ -71,6 +79,31 @@ static void car_commit(void) { sw_car[11] = blk_sum(sw_car, 11); }
    les deux octets libres du bloc de la carrière (sauvegardé, contrôlé ;
    remis à zéro avec tout le palmarès), un bit par défi */
 static void defi(u8 lo, u8 hi) { hc_check(); sw_car[9] |= lo; sw_car[10] |= hi; car_commit(); }
+#pragma static-locals(push, off)      /* (3.47 : RAM de cartouche de travail pleine) */
+static void rc_check(void)
+{
+    u8 i;
+    if (sw_rec[0] != 'R' || sw_rec[10] != blk_sum(sw_rec, 10)) {
+        sw_rec[0] = 'R';
+        for (i = 1; i < 10; ++i) sw_rec[i] = 255;
+        sw_rec[1] = sv.best_rally;
+        sw_rec[4] = sv.best_aces;
+        sw_rec[7] = 0;
+        sw_rec[10] = blk_sum(sw_rec, 10);
+    }
+}
+static void __fastcall__ rc_put(u8 k, u8 v)   /* (3.47) record k battu : valeur, adversaire, lieu */
+{
+    k = (u8)(1 + k * 3);
+    if (v > sw_rec[k]) { sw_rec[k] = v; sw_rec[k + 1] = cfg.chr[1]; sw_rec[k + 2] = cfg.env; }
+}
+#pragma static-locals(pop)
+static void rc_update(void)
+{
+    rc_check();
+    rc_put(0, st_longest); rc_put(1, st_aces[0]); rc_put(2, st_brun);
+    sw_rec[10] = blk_sum(sw_rec, 10);
+}
 static void sb_check(void)
 {
     if (sw_best[0] != 'B' || sw_best[3] != sb_sum()) { sw_best[0] = 'B'; sw_best[1] = sw_best[2] = 0; sw_best[3] = sb_sum(); }
@@ -156,6 +189,7 @@ u8 __fastcall__ sv_clear(u8 unused)
     sw_spd[0] = 0; sp_check();
     sw_h2h[0] = sw_car[0] = 0; hc_check();
     sw_alb[0] = 0; alb_check();
+    sw_rec[0] = 0; rc_check();             /* (3.47) (après sv : records à zéro) */
     return unused;
 }
 
@@ -167,6 +201,7 @@ u8 __fastcall__ sv_check(u8 unused)
     sb_check();
     sp_check();
     hc_check();
+    rc_check();
     return 0;
 }
 
@@ -205,6 +240,7 @@ u8 __fastcall__ sv_after_match(u8 unused)
         defi((u8)(1 | (cfg.level[1] >= 2 ? 2 : 0) | (cfg.level[1] >= 3 ? 4 : 0) | (st_dfaults[0] ? 0 : 32)),
              (u8)((d ? 1 : 0) | (cfg.sets_to_win == 3 ? 8 : 0)));
     defi((u8)((st_aces[0] >= 3 ? 8 : 0) | (st_longest >= 25 ? 16 : 0) | (st_canon[0] ? 64 : 0) | (st_perf[0] >= 5 ? 128 : 0)), 0);
+    rc_update();                           /* (3.47) records détaillés */
     if (st_vmax[0] > sw_spd[1]) {          /* service le plus rapide (joueur humain de l'équipe 1) */
         sw_spd[1] = st_vmax[0]; sw_spd[2] = cfg.chr[st_vmaxp[0]]; sw_spd[3] = sp_sum(); sp_new = 1;
     }

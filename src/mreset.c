@@ -20,6 +20,9 @@ void ump_reset(void);
 void rain_reset(void);
 void chal_reset(void);
 void train_start(void);
+#pragma bss-name(push, "SAVEDATA")    /* (zone de sauvegarde libre, hors des blocs sauvegardés) */
+u8 st_run, st_brun;                    /* (3.47) série de points gagnés de suite par l'équipe 1 : en cours, la plus longue du match */
+#pragma bss-name(pop)
 void match_reset(void)
 {
     u8 i;
@@ -32,6 +35,7 @@ void match_reset(void)
     }
     for (i = 0; i < 4; ++i) { pl_flip[i] = 0; plx[i] = 128 * FP; ply[i] = 0; pose_cache[i] = 0; }
     st_longest = 0;
+    st_run = st_brun = 0;                  /* (3.47) */
     st_lim[0] = st_lim[1] = st_close = 0;   /* (3.18c, palbank.c) */
     tr_score = tr_total = tr_best = tr_streak = 0;
     tr_done = 0;

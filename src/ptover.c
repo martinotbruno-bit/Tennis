@@ -13,7 +13,7 @@
 
 extern u8 st_points[2], st_aces[2], st_winners[2], st_errors[2];
 extern u8 crowd_timer, rp_pending, rally_hits, hitter_p, ms_timer;
-extern u8 hl_w, sc_crit, hl_quick, p1_hold, st_forced[2], hit_hard[2];
+extern u8 hl_w, sc_crit, hl_quick, p1_hold, st_forced[2], hit_hard[2], st_run, st_brun;
 extern const char *hl_ptxt;
 void hl_ace_msg(void);
 void win_msg(void);
@@ -41,6 +41,7 @@ static void sfx_point(void)
 u16 __fastcall__ point_tail_f(u16 a)
 {
     u8 winner = (u8)a, reason = (u8)(a >> 8), ang;
+    if (winner) st_run = 0; else if (++st_run > st_brun) st_brun = st_run;   /* (3.47) série de points de l'équipe 1 (record du palmarès) */
     ang = (u8)far_call(BANK_UMP, (void *)ump_point_f, (u16)(reason | (hitter_p << 8) | (winner << 12)));   /* (3.37) public encore bruyant au service ? (3.38) coup de colère après une faute directe */
     if (reason == 2) {
         ++st_winners[winner];
