@@ -311,6 +311,7 @@ u8 title_cur;
 static const char * const title_items[4] = { "JOUER", "MODE D'EMPLOI", "PALMARES", "CODE DE REPRISE" };
 
 u16 __fastcall__ msave_ok(u16 unused); void msave_load_cfg(void); void __fastcall__ msave_mode(u8 m);   /* career.c */
+static u8 comp_saved(void); static void code_go(void);   /* (3.47) reprise rapide de la compétition */
 static u8 opts_loaded;
 static void title_screen(void)
 {
@@ -345,7 +346,7 @@ static void title_screen(void)
     pal_buf[9] = 0x27; pal_buf[10] = 0x28; pal_buf[11] = 0x30;   /* logo et balle : couleurs d'origine */
     for (i = 0; i < 4; ++i) txt_at(10, (u8)(16 + i * 2), title_items[i]);
     /* match interrompu (console éteinte) : on peut le reprendre */
-    txt_at(4, 25, far_call(BANK_CAR, (void *)msave_ok, 0) ? "B : REPRENDRE LE MATCH" : "HAUT/BAS PUIS A - START");
+    txt_at(4, 25, far_call(BANK_CAR, (void *)msave_ok, 0) ? "B : REPRENDRE LE MATCH" : comp_saved() ? "B : REPRENDRE LA COMPETITION" : "HAUT/BAS PUIS A - START");   /* (3.47 : ou la compétition) */
     txt_at(4, 27, "(C) 2026 BRUNO MARTINOT");
     ppu_on();
     if (music_cur != MUS_TITLE) music_play(MUS_TITLE);   /* même polka qu'au menu, sans reprise */
@@ -673,9 +674,26 @@ static void present_screen(void)
 /* Compétitions : écran d'étape avec tableau ou classement et code         */
 static PwData pw;
 static char code_buf[PW_LEN + 1];
+/* (3.47) reprise rapide : le code de l'étape en cours, gardé par la pile
+   après la sauvegarde du match (« C » puis le code ; pod_buf est en RAM de
+   cartouche) ; effacé à la fin de la compétition */
+extern u8 pod_buf[];
+#define CSV (pod_buf + 128)
+#pragma static-locals(push, off)
+static u8 comp_saved(void)
+{
+    u8 i;
+    if (CSV[0] != 'C') return 0;
+    for (i = 0; i < PW_LEN; ++i) code_buf[i] = (char)CSV[1 + i];
+    pw_s = code_buf; pw_p = &pw;
+    return (u8)far_call(BANK_COMP, (void *)pw_dec_far, 0);
+}
+#pragma static-locals(pop)
 
+#pragma static-locals(push, off)
 static void make_code(void)
 {
+    u8 o;
     pw.type = c_type; pw.stage = c_stage; pw.seed = c_seed; pw.chr = c_pl[0];
     pw.surf = c_surf; pw.fmt = c_fmt; pw.cond = c_cond; pw.env = c_env; pw.lvl = c_lvl;
     pw.results = c_results; pw.opts = c_opts; pw.trophies = c_trophies; pw.gres = c_gres;
@@ -683,7 +701,9 @@ static void make_code(void)
     pw_s = code_buf; pw_p = &pw;
     (void)far_call(BANK_COMP, (void *)pw_enc_far, 0);
     code_buf[PW_LEN] = 0;
+    CSV[0] = (u8)'C'; for (o = 0; o < PW_LEN; ++o) CSV[1 + o] = (u8)code_buf[o];   /* (3.47) */
 }
+#pragma static-locals(pop)
 
 static void comp_screen(void)
 {
@@ -771,6 +791,7 @@ static void comp_end_screen(void)
     music_play(c_rank == 1 ? MUS_VICTORY : MUS_DEFEAT);
     if (c_rank == 1) sfx_crowd(7);
     c_active = 0;
+    CSV[0] = 0;                         /* (3.47) plus de reprise rapide */
     scr_state = SS_COMP_END;
 }
 
@@ -833,25 +854,27 @@ static void code_tick(void)
     if (pad1_new & PAD_B) { sfx_menu_back(); title_screen(); return; }
     if (pad1_new & PAD_START) {
         pw_s = code_buf; pw_p = &pw;
-        if ((u8)far_call(BANK_COMP, (void *)pw_dec_far, 0)) {
-            c_type = pw.type; c_stage = pw.stage; c_seed = pw.seed; c_pl[0] = pw.chr;
-            c_surf = pw.surf; c_fmt = pw.fmt; c_cond = pw.cond; c_env = pw.env; c_lvl = pw.lvl;
-            c_results = pw.results; c_opts = pw.opts; c_trophies = pw.trophies; c_gres = pw.gres; c_slam = 0;
-            c_dbl = pw.doubles; c_pl2[0] = pw.partner; c_hum2 = pw.hum2; c_nh = 1;   /* (le code reprend le joueur 1 seul) */
-            if (c_trophies) nude_unlocked = 1;     /* un trophée débloque le club nudiste */
-            COMP(comp_build, 0);
-            bank_call(BANK_CAR, cust_apply);
-            opt_val[O_P1] = c_pl[0];
-            sfx_menu_ok();
-            comp_next();
-            return;
-        }
+        if ((u8)far_call(BANK_COMP, (void *)pw_dec_far, 0)) { code_go(); return; }
         sfx_fault();
         vbuf_text(9, 13, "CODE INVALIDE", 13);
     }
     spr_begin();
     spr1((u8)(9 * 8 + code_pos * 8), 90, 3, 3);
     spr_end();
+}
+/* code valable (pw) : la compétition reprend à son étape */
+static void code_go(void)
+{
+    c_type = pw.type; c_stage = pw.stage; c_seed = pw.seed; c_pl[0] = pw.chr;
+    c_surf = pw.surf; c_fmt = pw.fmt; c_cond = pw.cond; c_env = pw.env; c_lvl = pw.lvl;
+    c_results = pw.results; c_opts = pw.opts; c_trophies = pw.trophies; c_gres = pw.gres; c_slam = 0;
+    c_dbl = pw.doubles; c_pl2[0] = pw.partner; c_hum2 = pw.hum2; c_nh = 1;   /* (le code reprend le joueur 1 seul) */
+    if (c_trophies) nude_unlocked = 1;     /* un trophée débloque le club nudiste */
+    COMP(comp_build, 0);
+    bank_call(BANK_CAR, cust_apply);
+    opt_val[O_P1] = c_pl[0];
+    sfx_menu_ok();
+    comp_next();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1022,7 +1045,6 @@ static void palmares_screen(void)
 }
 
 /* ---------------------------------------------------------------------- */
-extern u8 pod_buf[];
 static void after_match(void)
 {
     pod_buf[0] = 0;                     /* match fini ou abandonné : plus de reprise */
@@ -1064,6 +1086,7 @@ void screens_tick(void)
         if ((pad1_new & PAD_B) && (v = (u8)far_call(BANK_CAR, (void *)msave_ok, 0)) != 0) {
             sfx_menu_ok(); last_mode = (u8)(v - 1); bank_call(BANK_CAR, msave_load_cfg); present_screen(); break;
         }
+        if ((pad1_new & PAD_B) && comp_saved()) { code_go(); break; }   /* (3.47) reprise rapide de la compétition */
         if (pad1_new & (PAD_START | PAD_A)) {
             sfx_menu_ok();
             if ((pad1_new & PAD_START) || title_cur == 0) menu_screen();

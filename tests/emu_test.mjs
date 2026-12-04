@@ -1366,6 +1366,18 @@ console.log('Code de reprise');
   const got = ['c_type', 'c_stage', 'c_seed', 'c_results', 'c_surf', 'c_env', 'c_cond'].map(n => f.peek(n));
   check(scr(f) === SS.COMP && JSON.stringify(got) === JSON.stringify(want), `code ${code} : championnat restauré (journée 2)`);
   check(f.text(16, 11, 5) === e.text(16, 11, 5), "même adversaire après reprise");
+  // (3.47) reprise rapide : console éteinte sur l'écran de l'étape, B au titre
+  {
+    const sram = e.nes.cpu.mem.slice(0x6000, 0x8000);
+    const h = new Emu(rom); for (let i = 0; i < 0x2000; i++) h.nes.cpu.mem[0x6000 + i] = sram[i];
+    h.run(40); h.tap('START', 1, 1, 0); h.run(4); h.tap('START', 1, 1, 0); h.run(40);
+    runUntil(h, () => scr(h) === SS.TITLE, 200); h.run(30);
+    const t = h.text(4, 25, 28);
+    h.tap('B'); h.run(40);
+    const got2 = ['c_type', 'c_stage', 'c_seed', 'c_results', 'c_surf', 'c_env', 'c_cond'].map(n => h.peek(n));
+    check(t === 'B : REPRENDRE LA COMPETITION' && scr(h) === SS.COMP && JSON.stringify(got2) === JSON.stringify(want) && h.text(10, 22, 15).replace(/ /g, '') === code,
+      `reprise rapide : « ${t} », B : la compétition reprend à son étape (${scr(h)})`);
+  }
   const g = boot(); g.tap('UP'); g.tap('A'); g.run(10); g.tap('START'); g.run(10);
   check(scr(g) === SS.CODE, 'code invalide refusé');
 }
