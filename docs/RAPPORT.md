@@ -871,12 +871,12 @@ Pour loger ce contenu, la cartouche passe de NROM (32 Ko) à **MMC1** : 128 Ko d
 |---|---|
 | Règles (`rules_test`) | 42/42 |
 | Codes (`password_test`) | 200 000/200 000 aller-retour (formats v3 et v0, le Grand Martinot), ancien code v2 accepté, Margaux codée, Margaux au club nudiste refusée ; 99,98 % des codes altérés d'un signe refusés |
-| Émulateur (`emu_test`) | 534/534 vérifications (environ 8 min sur 4 processus en parallèle, `make test` ; image non dessinée hors des vérifications d'image, attentes à plafond adaptatif) |
+| Émulateur (`emu_test`) | 535/535 vérifications (environ 8 min sur 4 processus en parallèle, `make test` ; image non dessinée hors des vérifications d'image, attentes à plafond adaptatif) |
 | Profil CPU, simple, 6 000 trames | 0 trame d'échange en dépassement |
 | Relecture des textes (`check_texts.py`) | 0 problème |
 | Contraste (`contrast.py 25`) | 0 paire sous ΔE 25 (personnages, courts, balle, tenues) |
 | Profil CPU, double, 6 000 trames | 27 trames d'échange en dépassement (0,45 %), sans défaut d'image |
-| Compilation | Reproductible : SHA-256 `9beb3f9127d786c784cc48b0bcb57ddbd3dbd6a89ebd0a91a5d2e748f51d6e90` sur deux compilations propres |
+| Compilation | Reproductible : SHA-256 `74be01ca4b10a79943789f7a45f7b512e2448e3bcfc82c9c332a735600e48d0d` sur deux compilations propres |
 
 ## 3. Conformité par section du CDC
 
@@ -941,6 +941,7 @@ Légende : ✅ réalisé et testé en émulation · 🟡 partiel · 🔧 nécess
 - **Version 2.93** : impacts balle-raquette en échantillons réalistes (« tac », « ploc », « poc ») ; suite complète : 441 vérifications réussies et 1 échec (le test des poses, dont le match de 4 jeux s'est fini avant toute volée ou amortie ; le joueur y monte maintenant au filet dès 30 s : section repassée, ROM inchangée).
 - **Version 2.94** : impact et rebond équilibrés (mesures : rebond de 0,3 à 0,5 fois l'impact au lieu de 1 à 1,17) ; suite complète : 442 vérifications réussies, 0 échec.
 - **Version 2.95** : impact de raquette deux fois plus fort (son audible), rebond à 0,33-0,42 de l'impact ; mesure de la 2.94 corrigée ; suite complète : 442 vérifications réussies, 0 échec.
+- **Version 3.44** : sons en assembleur (banque fixe : 375 octets de moins, mêmes écritures APU que la 3.43) ; contestation : SELECT pris pendant 3,7 s, bandeau de la vidéo et verdict non chassés ; château : fanfare quand les joueurs s'assoient ; bâche jusqu'au filet ; image de défaite : fine bande de sol, avant-bras couleur peau, sans carré blanc au poignet ; 535 vérifications, 0 échec
 - **Version 3.43** : annonce DEHORS sans « BALLE LONGUE / LARGE » ni distance (distance au zoom des ralentis seulement) ; contestation : près de 4 s pour appuyer sur SELECT, puis la vidéo (zoom sur la trace) ; mémoire : ball_update et pct16 en assembleur, fin de point et remises à zéro hors de la banque du moteur (banque 0 : environ 1 140 octets libres au lieu de 199) ; changement de côté : vitesse de service une seule fois dans le bandeau (page SERVICE MAX retirée, graphique gardé) ; 534 vérifications, 0 échec
 - **Version 3.42** : double en perspective plus fluide (rattrapage immédiat d'une image en retard : terre battue 0,78 %, glace et sable sous 1 %), jeu de tuiles rechargé après une scène télé, tests robustes à la graine du hasard ; 534 vérifications, 0 échec
 - **Version 3.41b** : bruits de pas plus feutrés et un peu plus rapprochés ; 533 vérifications, 0 échec
