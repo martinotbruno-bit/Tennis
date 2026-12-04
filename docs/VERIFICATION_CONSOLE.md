@@ -267,6 +267,8 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.29 | Version 3.43 | Balle dehors pendant l'échange : annonce DEHORS seule (ni BALLE LONGUE / LARGE, ni distance) ; RALENTIS à NON, DEHORS serré : « SELECT : VIDEO » près de 4 s, SELECT : « CONTESTATION », puis la vidéo (zoom x 2 puis x 4 sur la trace, avec la distance), puis le verdict ; statistiques de carrière : pourcentages inchangés ; changement de côté : la vitesse de service n'apparaît qu'une fois dans le bandeau (graphique) | |
 | 11.30 | Version 3.44 | RALENTIS à NON, DEHORS serré : « SELECT : VIDEO » près de 4 s, SELECT pris jusqu'au bout ; « CONTESTATION / VIDEO » et le verdict restent affichés ; château : fanfare quand les joueurs s'assoient au changement de côté ; pluie : bâche jusqu'au filet ; image de défaite : fine bande de sol, avant-bras couleur peau, pas de carré blanc au poignet, joueuses : rien ne dépasse au-dessus de la jupe ; sons identiques à la 3.43 | |
 | 11.31 | Version 3.45 | Affichage identique à la 3.44 : textes des menus et du bandeau, palettes des joueurs (y compris un joueur personnalisé), écrans de chargement, retour des tuiles après le podium | |
+| 11.32 | Version 3.45 : placement | Entraînement : balle collée au corps, puis très loin sur le côté, puis frappe en courant (bouton appuyé au dernier moment) : messages BALLE TROP PRES DU CORPS, BALLE TROP LOIN DU CORPS, EN COURSE / ARMEZ PLUS TOT ; en armant tôt, aucun message de placement | |
+| 11.33 | Version 3.45 : contestation | Après un DEHORS serré contre vous, SELECT : le bandeau affiche CONTESTATION et votre nom (en double : le nom de l'équipe) | |
 
 ## 11. Ce qu'il faut renvoyer
 
