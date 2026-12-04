@@ -4698,6 +4698,28 @@ for (const rep of [0, 1]) {
   check(len >= 200 && st === 2 && msg === 'SELECT : VIDEO', `contestation d'un humain : fenêtre de ${len} trames, « ${msg} » encore affiché après 2,5 s, appui bref sur SELECT pris (état ${st})`);
 }
 {
+  // (3.46) appel faux du juge de ligne sur une balle bonne à plus de 10 cm
+  // de la ligne (il se trompe jusqu'à 2 px, environ 28 cm) : la vidéo a son
+  // zoom (hl_quick = 2) ; avant, seulement à moins de 10 cm, et la
+  // contestation restait sur les joueurs avant le verdict. Sans appel faux,
+  // une balle bonne à 20 cm n'est pas une balle limite.
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0 }); allCpu(e);
+  runUntil(e, () => e.peek('ms') === 2 && (e.nes.cpu.REG_PC + 1 - e.addr('wait_frame') & 0xFFFF) <= 16, 600);
+  const cpu = e.nes.cpu, ob = e.peek('cur_bank'), rg = ['REG_PC', 'REG_ACC', 'REG_X', 'REG_Y', 'REG_SP', 'REG_STATUS'].map(k => [k, cpu[k]]), fl = ['F_CARRY', 'F_ZERO', 'F_INTERRUPT', 'F_DECIMAL', 'F_OVERFLOW', 'F_SIGN'].map(k => [k, cpu[k]]);
+  const sv = ['hl_bok', 'hl_quick', 'ch_bad', 'rp_pending'].map(k => [k, e.peek(k)]), bd0 = [e.peek('hl_bd'), e.peek('hl_bd', 1)];
+  const res = [];
+  for (const [cm, bad] of [[20, 1], [27, 1], [20, 0], [5, 0]]) {
+    const hb = e.peek('hitter'), l0 = e.peek('st_lim', hb);
+    e.poke('hl_bok', 1); e.poke('hl_quick', 0); e.poke('ch_bad', bad); e.poke('hl_bd', cm & 255); e.poke('hl_bd', 0xC0 | (cm >> 8), 1);
+    fcall(e, 'hl_out', { bank: 29 });
+    res.push([cm, bad, e.peek('hl_quick'), e.peek('st_lim', hb) - l0]);
+    e.poke('st_lim', l0, hb);
+  }
+  fcall(e, 'set_bank', { a: ob }); for (const [k, v] of [...rg, ...fl]) cpu[k] = v; for (const [k, v] of sv) e.poke(k, v); e.poke('hl_bd', bd0[0]); e.poke('hl_bd', bd0[1], 1);
+  const want = [[20, 1, 2, 0], [27, 1, 2, 0], [20, 0, 0, 0], [5, 0, 2, 1]];
+  check(JSON.stringify(res) === JSON.stringify(want), `contestation d'un appel faux : zoom de la vidéo pour une balle bonne à 20 et 27 cm de la ligne, pas de balle limite comptée ; sans appel faux, rien à 20 cm, balle limite à 5 cm (${res.map(r => r.join('/')).join(' ')})`);
+}
+{
   // option INCIDENTS à NON : le juge de ligne ne se trompe jamais
   const e = boot(); startWith(e, { FMT: 0, REPLAY: 0, SURF: 2 }); allCpu(e); e.poke('inc_off', 1);
   let bad = 0, win = 0;

@@ -270,6 +270,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.32 | Version 3.45 : placement | Entraînement : balle collée au corps, puis très loin sur le côté, puis frappe en courant (bouton appuyé au dernier moment) : messages BALLE TROP PRES DU CORPS, BALLE TROP LOIN DU CORPS, EN COURSE / ARMEZ PLUS TOT ; en armant tôt, aucun message de placement | |
 | 11.33 | Version 3.45 : contestation | Après un DEHORS serré contre vous, SELECT : le bandeau affiche CONTESTATION et votre nom (en double : le nom de l'équipe) | |
 | 11.34 | Version 3.46 : fins de points | Match en Normal : des coups gagnants de l'ordinateur quand il est bien placé, des balles plus prudentes (au centre, moins fortes) quand il frappe en courant ou en extension ; moins de fautes sans raison ; difficulté ressentie comparable à la 3.44 | |
+| 11.36 | Version 3.46b : contestation | RALENTIS à NON : après un DEHORS dont la trace touche la ligne, SELECT : la vidéo montre le zoom sur la trace, puis APPEL CORRIGE ; jamais d'attente sur les joueurs sans image | |
 | 11.35 | Version 3.46 : double | Double en perspective sur terre battue, 4 ordinateurs : jeu fluide, sans à-coups | |
 
 ## 11. Ce qu'il faut renvoyer
