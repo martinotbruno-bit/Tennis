@@ -118,7 +118,7 @@ Le type de coup dépend aussi de la situation :
 - balle prise avant le rebond : **volée**. Vos choix de coup restent valables (lob, amortie, coupé, à plat, croisé court, lifté), en plus court et moins appuyé ; une volée à plat bien armée part plus vite ; l'amortie volée meurt tout près du filet ;
 - balle avant le rebond, au-dessus de la tête (plus de 24 px de haut) : **smash**. A : smash à plat ; A + HAUT : vers la ligne de fond ; A + BAS : dans l'angle court. B : smash coupé, plus lent ; B + BAS : smash amorti, qui surprend l'adversaire resté au fond. Plus vous armez (bouton tenu), plus le smash est fort, mais moins il est précis ;
 - balle très haute (lob un peu court), si vous êtes dans les deux tiers avant de votre moitié de court : **smash sauté**, le joueur saute et frappe plus fort et plus à plat (le CPU Expert sait aussi le faire) ;
-- balle loin du corps : frappe en extension, moins précise ;
+- **placement** (3.45) : la précision dépend de la position de la balle par rapport à votre corps au moment de la frappe. Balle **à côté du corps** (5 à 14 px) : aucune pénalité. Balle **collée au corps** : frappe étriquée, un peu moins précise, et un peu moins rapide quand elle est vraiment collée. Balle **en extension** : d'autant moins précise qu'elle est loin (jusqu'à la limite de portée, 22 px). Frappe **en course** (vous couriez encore à pleine vitesse juste avant l'impact) : un peu moins précise. Armer le bouton ralentit le joueur : **armez tôt**, vous serez placé. L'ordinateur suit exactement les mêmes règles ;
 - **frappe parfaite** (lifté, à plat, coupé, croisé court ou lob, après le rebond) : la balle passe **à côté du corps**, ni collée ni en extension, et vous avez **relâché le bouton juste avant** qu'elle n'arrive (fenêtre de 3 images, 1/20 de seconde). La balle part environ 40 % plus vite (le lob parfait, lui, part aussi lent mais tombe plus loin et pile où vous visez), presque sans écart, avec un « tchak » sec et un petit éclat blanc près de la raquette. Si ce coup est gagnant, le bandeau annonce « COUP PARFAIT ! ». Si vous gardez le bouton enfoncé jusqu'à l'impact, la frappe reste normale. Ordre de grandeur pour un adulte : 15 à 20 % de vos coups au début, 30 à 40 % avec l'habitude. Le palmarès donne votre pourcentage.
 
 ### Au service
@@ -293,7 +293,7 @@ Votre meilleur score de chaque exercice est conservé dans le palmarès.
 
 À l'entraînement, chaque coup donne un **retour sur le timing**, pour apprendre le service canon et la frappe parfaite :
 - au service frappé avec A : « SERVICE CANON », ou « TROP TÔT DE 3 IMAGES », « TROP TARD DE 1 IMAGE »… ;
-- sur les coups lifté, à plat et coupé : « COUP PARFAIT ! », « TROP TÔT DE 2 IMAGES » (bouton relâché trop tôt), « RELÂCHEZ LE BOUTON AVANT » (bouton gardé jusqu'à l'impact), ou « BALLE TROP PRÈS / LOIN DU CORPS » (placement).
+- sur les coups lifté, à plat et coupé : « COUP PARFAIT ! », « TROP TÔT DE 2 IMAGES » (bouton relâché trop tôt), « RELÂCHEZ LE BOUTON AVANT » (bouton gardé jusqu'à l'impact), ou, si le placement vous a coûté de la précision (3.45 : sur tous les coups, volées et smashs compris), « BALLE TROP PRÈS / LOIN DU CORPS » ou « EN COURSE / ARMEZ PLUS TÔT ». Le message de placement passe avant celui du timing.
 
 ## 7 bis. Générique de fin
 
