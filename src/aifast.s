@@ -897,19 +897,23 @@ _ball_update:
 .export _run_tick
 .import _pl_run, _pl_ox, _pl_oy, _ply
 _run_tick:
-        sta tmp3                ; bit 7 : mesure sur deux trames (double)
+        sta tmp3                ; bit 7 : double (une mesure toutes les 4 trames)
         and #3
         tay                     ; Y = p
         asl a
         tax                     ; X = 2p
-        lda _plx+1,x            ; octet bas de plx / 4
+        lda _plx+1,x            ; octet bas de plx / 4 (double : / 8)
         sta tmp1
         lda _plx,x
         lsr tmp1
         ror a
         lsr tmp1
         ror a
-        sta ptr1
+        bit tmp3
+        bpl :+
+        lsr tmp1
+        ror a
+:       sta ptr1
         sec
         sbc _pl_ox,y
         bpl :+
@@ -919,14 +923,18 @@ _run_tick:
 :       sta tmp2                ; |dx|
         lda ptr1
         sta _pl_ox,y
-        lda _ply+1,x            ; octet bas de ply / 4
+        lda _ply+1,x            ; octet bas de ply / 4 (double : / 8)
         sta tmp1
         lda _ply,x
         lsr tmp1
         ror a
         lsr tmp1
         ror a
-        sta ptr1
+        bit tmp3
+        bpl :+
+        lsr tmp1
+        ror a
+:       sta ptr1
         sec
         sbc _pl_oy,y
         bpl :+
@@ -936,10 +944,7 @@ _run_tick:
 :       clc
         adc tmp2                ; |dx| + |dy| (9 bits avec la retenue)
         ror a                   ; / 2
-        bit tmp3
-        bpl :+
-        lsr a                   ; (3.46) double : deux trames d'écart, / 2 encore
-:       cmp #41
+        cmp #41
         bcc :+
         lda #40
 :       sta tmp2                ; d
@@ -947,8 +952,10 @@ _run_tick:
         sta _pl_oy,y
         lda _pl_run,y
         lsr a
-        lsr a
-        sta tmp1
+        bit tmp3                ; double : run - run / 2 + d (quatre trames
+        bmi :+                  ; d'écart en unités de 1/8 px : d = 2 x la
+        lsr a                   ; vitesse, même régime établi, 4 x la vitesse)
+:       sta tmp1
         lda _pl_run,y
         sec
         sbc tmp1
