@@ -9,7 +9,7 @@
 u8 help_o, help_v;           /* ligne (option) et valeur à expliquer */
 
 /* (3.47) chaînes à la suite (sans table de pointeurs : 2 octets de moins
-   par chaîne) ; hs(n) passe les n premières */
+   par chaîne) ; hs(n) part du repère help_k le plus proche */
 static const char help_b[] =
     "LANCE LA PARTIE AVEC CES\000"
     "REGLAGES (OU START).\000"
@@ -193,10 +193,14 @@ static const char help_b[] =
     "VISE LES LIGNES, PRECIS.\000"
     "VARIE TOUT : AMORTIES, LOBS.\000"
     ;
+/* départ d'une chaîne sur 8 : au plus 7 chaînes à passer (menu fluide) */
+static const u16 help_k[23] = { 0, 199, 380, 559, 752, 898, 1045, 1176, 1330, 1475, 1616, 1777, 1967, 2165, 2356, 2507, 2663, 2771, 2930, 3097, 3279, 3440, 3632 };
 static const char *hs(register u8 n)
 {
-    register const char *p = help_b;
-    while (n) { while (*p++) ; --n; }
+    register const char *p = help_b + help_k[n >> 3];
+    n &= 7;
+    /* (pas de « while (*p++) ; » : cc65 en tirait une boucle qui sautait le test) */
+    while (n) { if (!*p) --n; ++p; }
     return p;
 }
 static const u8 help_first[33] = { 0, 1, 7, 255, 255, 9, 13, 19, 26, 30, 34, 37, 38, 40, 42, 44, 54, 58, 59, 60, 61, 62, 65, 68, 70, 72, 74, 76, 78, 79, 80, 82, 84 };
