@@ -479,7 +479,7 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
   apu.writeReg = (a, v) => { if (a === 0x4012) la = v; if (a === 0x4015 && (v & 0x10) && la >= 0) said.push(la); return orig(a, v); };
   const names = {}; ['out', 'fault', 'let', 'pok', 'deuce', 'game', 'adv'].forEach((n, i) => names[e.peek('dpcm_addr', i)] = n);
   const vm = e.nes.ppu.vramMem;
-  let shown = 0, okText = 0, okSpr = 0, badServe = 0, pm = -1, forced = 0, prevBv = false;
+  let shown = 0, okText = 0, okSpr = 0, badServe = 0, pm = -1, forced = 0, prevBv = false, vis1 = 0;
   const emph = new Set(), stages = new Set();
   for (let f = 0; f < 60 * 60 * 20 && app(e) === AS.MATCH; f++) {
     if (e.peek('cer') >= 1 && e.peek('cer') <= 3) e.poke('cer_skip', 1);
@@ -490,6 +490,7 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
     e.run(1);
     if (!e.peek('hl_mode') && e.peek('ppu_mask')) { stages.add(e.peek('sun_st')); emph.add(e.peek('sun_st') * 256 + e.peek('ppu_emph')); }   /* (gros plan : sans accentuation) */
     const bv = e.peek('band_vis') === 3 && !e.peek('hl_mode') && e.peek('ms') !== 5;   /* (gros plan : band_vis n'est plus tenu à jour) */
+    const pvis = vis1; vis1 = e.peek('band_vis');   /* (3.45) état du bandeau à la trame d'avant, celle de l'OAM affichée : 2 (texte écrit), coupe à 232 ; 3 au premier cran (band_t 49), coupe à 236 (highlight.c, band_cut) */
     const steady = bv && prevBv; prevBv = bv;
     if (steady) {   /* (l'OAM envoyée au PPU est celle de la trame précédente) */
       shown++;
@@ -497,7 +498,7 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
       if (/^[A-Z][A-Z ]{3}$/.test(row)) okText++;
       /* (3.08 : pendant la montée, seuls les sprites sous le bord du bandeau
          sont cachés : celui de la trame d'avant, 199 + 4 x reste - 7) */
-      const cut = e.peek('band_t') >= 60 ? 192 : Math.min(200 + (60 - e.peek('band_t')) * 4, 232);   /* (3.28 : coupe au bord du bandeau tel qu'il est à l'écran, celle de la trame d'avant : 200 + 4 x (59 - (band_t - 1))) */
+      const cut = e.peek('band_t') >= 60 ? 192 : Math.min(200 + (60 - e.peek('band_t')) * 4, pvis === 2 ? 232 : 236);   /* (3.28 : coupe au bord du bandeau tel qu'il est à l'écran, celle de la trame d'avant : 200 + 4 x (59 - (band_t - 1)) ; 3.45 : au plus 236, ou 232 si le bandeau venait d'être écrit) */
       let low = 0; for (let i = 0; i < 64; i++) { const y = e.nes.ppu.spriteMem[i * 4]; if (y >= cut && y < 240) low++; }   /* (OAM envoyée au PPU)*/
       if (!low) okSpr++; else if (process.env.DBG) { const l = []; for (let i = 0; i < 64; i++) { const y = e.nes.ppu.spriteMem[i * 4]; if (y >= 192 && y < 240) l.push(y + ':' + e.nes.ppu.spriteMem[i * 4 + 1].toString(16)); } console.log('spr', f, e.peek('cer'), e.peek('ms'), e.peek('ms_timer'), 'band_t', e.peek('band_t'), 'vis', e.peek('band_vis'), 'fl', e.peek('hl_flags'), 'cut', cut, l.join(' ')); }
       if (e.peek('ms') === 0 && e.peek('ms_timer') === 0 && e.peek('cer') === 0) badServe++;
