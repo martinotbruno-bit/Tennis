@@ -43,7 +43,8 @@ u8 pause_cur;
 u16 __fastcall__ pause_input(u16 unused);
 u8 tgt_x, tgt_y;
 /* IA adaptative : tendances observées des joueurs humains, par équipe */
-static u8 ad_l[2], ad_r[2], ad_net[2], ad_n[2];
+static u8 ad_l[2], ad_r[2], ad_net[2];
+u8 ad_n[2];                      /* (3.47 : lu par home_a, aifast.s) */
 
 /* ---------------- joueurs (non statiques : lus par les tests) ---------- */
 u8 npl;                         /* 2 en simple, 4 en double */
@@ -70,7 +71,7 @@ u8 ai_delay[4];                  /* lu par les tests */
 u8 ai_tick;
 #pragma bss-name(pop)
 #pragma zpsym("ai_tick")
-static u8 ai_net[4];
+u8 ai_net[4];                    /* (3.47 : lu par home_a, aifast.s) */
 /* Fonctions utilitaires et calcul de trajectoire : banque fixe (gamefix.c),
    pour libérer la banque du moteur */
 s16 mulfrac(s16 v, u8 k);
@@ -90,7 +91,7 @@ u8 hit_margin;          /* (lu et réglé aussi par shot_select : angle du crois
 s16 pcache_x[4], pcache_y[4];   /* prédictions IA en cache (3.32 : lues par predict_a, aifast.s) */
 s8 ai_err[4];                          /* erreur d'anticipation tirée à chaque frappe */
 static s16 ai_gx[4], ai_gy[4];         /* destination courante de l'IA (FP) */
-static u8 ai_x2;                       /* 1 : pas de déplacement doublé */
+u8 ai_x2;   /* (3.47 : lu par home_a, aifast.s) */                       /* 1 : pas de déplacement doublé */
 u8 hit_now;                            /* une frappe a eu lieu dans cette trame (lu par mdraw.c) */
 u8 pl_jump[4];                         /* smash sauté : trames de saut restantes */
 static u8 win_party(void);
@@ -136,7 +137,7 @@ static const u8 surf_fric[6] = { 200, 244, 226, 236, 170, 253 };
 /* vitesses (FP/trame) ; ≤ 127 car doublées en double (ai_x2) */
 /* réglages v2.3 : Normal rendu plus abordable (retour de test joueur) */
 /* (3.16) 4e niveau, CHAMPION : plus rapide, plus précis, quasiment sans faute directe */
-static const u8 ai_speed[4]  = { 74, 86, 110, 132 };
+const u8 ai_speed[4]  = { 74, 86, 110, 132 };
 static const u8 ai_react[4]  = { 22, 16, 6, 2 };
 static const u8 ai_spread[4] = { 38, 30, 19, 12 };
 static const u8 ai_margin[4] = { 28, 22, 11, 8 };
@@ -781,6 +782,7 @@ s16 pred_x, pred_y;   /* (3.32 : lus par resp_a, aifast.s) */
 u16 __fastcall__ spin_adj(u16 p);   /* (3.47) records.c, banque 21 */
 void __fastcall__ predict_a(u8 p);   /* (3.32) aifast.s : même calcul que l'ancienne version C */
 void __fastcall__ run_tick(u8 p);   /* (3.45) aifast.s */
+void __fastcall__ home_a(u8 a);     /* (3.47) aifast.s : replacement (p | côté << 7) */
 #define predict(p) predict_a(p)
 
 /* En double, un seul partenaire joue la balle : celui dont la moitié
@@ -795,7 +797,7 @@ static u8 responsible(u8 p)
 }
 
 #pragma bss-name(push, "WBSS")
-static s8 ai_bias[2];          /* décalage vers le côté où l'adversaire joue le plus */
+s8 ai_bias[2];                 /* (3.47 : lu par home_a, aifast.s) */          /* décalage vers le côté où l'adversaire joue le plus */
 static u8 ai_bias_n[2];        /* nombre de frappes observées lors du calcul */
 #pragma bss-name(pop)
 static void ai_update(u8 p)
@@ -957,27 +959,18 @@ ai_go:
         clamp_player(p);
 
     } else {
-        /* replacement : centre (ou sa moitié en double), au fond ou au filet */
+        /* replacement : centre (ou sa moitié en double), au fond ou au filet ;
+           (3.47) en assembleur : home_a (aifast.s) ; ici, seulement le
+           décalage vers le côté où l'humain joue le plus (IA adaptative,
+           ±16 px), recalculé quand le nombre de frappes observées change */
         u8 o = (u8)(t ^ 1);
-        if (npl == 4) tx = (PX(plx[p]) < PX(plx[p ^ 2])) ? CENTER_X - 34 : CENTER_X + 34;
-        else tx = CENTER_X + ((PX(bx) - CENTER_X) >> 2);
-        /* IA adaptative : se décaler vers le côté où l'humain joue le plus (±16 px) */
-        if (lv >= 1 && ad_n[o] >= 6) {
-            /* (multiplication et division recalculées seulement quand le
-               nombre de frappes observées change) */
-            if (ai_bias_n[o] != ad_n[o]) {
-                s16 bias = (s16)(((s16)ad_r[o] - (s16)ad_l[o]) * 24) / (s16)ad_n[o];
-                if (bias > 16) bias = 16;
-                if (bias < -16) bias = -16;
-                ai_bias[o] = (s8)bias; ai_bias_n[o] = ad_n[o];
-            }
-            tx += ai_bias[o];
+        if (lv >= 1 && ad_n[o] >= 6 && ai_bias_n[o] != ad_n[o]) {
+            s16 bias = (s16)(((s16)ad_r[o] - (s16)ad_l[o]) * 24) / (s16)ad_n[o];
+            if (bias > 16) bias = 16;
+            if (bias < -16) bias = -16;
+            ai_bias[o] = (s8)bias; ai_bias_n[o] = ad_n[o];
         }
-        if (ai_net[p]) ty = PX(net_y(side));
-        else ty = PX(base_y(side, (s8)sty_deep[char_style[cfg.chr[p]]]));
-        if (ms == MS_DEAD) ty = PX(ply[p]);
-        move_toward(p, tx * FP, ty * FP, (u8)((ai_speed[lv] - 20) << ai_x2));
-        clamp_player(p);
+        home_a((u8)(p | (side << 7)));
     }
     if (pl_state[p] == ST_SWING) {
         if (ai_x2 && pl_timer[p] > 1) --pl_timer[p];

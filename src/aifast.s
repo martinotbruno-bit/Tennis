@@ -963,3 +963,177 @@ _run_tick:
         adc tmp2
         sta _pl_run,y
         rts
+
+; ---------------------------------------------------------------------------
+; (3.47) void __fastcall__ home_a(u8 a) : a = p | côté << 7.
+; Replacement de l'ordinateur (fin de ai_update, game.c ; même calcul que
+; l'ancienne version C, le banc d'équivalence donne des parties identiques) :
+;   tx = moitié du double (CENTER_X ± 34, selon la place du partenaire), en
+;        simple CENTER_X + (PX(bx) - CENTER_X) >> 2 ; plus ai_bias[o]
+;        (IA adaptative, Normal et au-delà, après 6 frappes observées ;
+;        recalculé en C) ;
+;   ty = au filet (NET_Y + 34 / NET_Y - 30) ou au fond, reculé de
+;        sty_deep[style] (BOT_BASE + recul / TOP_BASE - recul) ; point
+;        mort : sa place ;
+;   move_toward(p, tx * FP, ty * FP, vitesse) puis clamp_player(p).
+; ---------------------------------------------------------------------------
+.export _home_a
+.import _npl, _ad_n, _ai_bias, _ai_net, _sty_deep, _char_style, _ms
+.import _move_toward, _clamp_player, _ai_speed, _ai_x2
+.importzp sreg
+
+_home_a:
+        tay
+        and #$7F
+        tax
+        lda _cfg+10,x           ; vitesse : (ai_speed[niveau] - 20) << ai_x2
+        tax
+        lda _ai_speed,x
+        sec
+        sbc #20
+        ldx _ai_x2
+        beq :++
+:       asl a
+        dex
+        bne :-
+:       sta ptr2
+        tya
+        and #$7F
+        sta sreg                ; p
+        tya
+        and #$80
+        sta sreg+1              ; côté (bit 7 : haut)
+        ; ---- tx
+        lda _npl
+        cmp #4
+        bne @solo
+        lda sreg
+        eor #2
+        jsr pxx                 ; PX(plx[p ^ 2])
+        sta ptr3
+        stx ptr3+1
+        lda sreg
+        jsr pxx                 ; PX(plx[p])
+        sec                     ; signé : PX(plx[p]) < PX(plx[p ^ 2]) ?
+        sbc ptr3
+        txa
+        sbc ptr3+1
+        bvc :+
+        eor #$80
+:       bmi @lt
+        lda #128 + 34
+        bne @txs
+@lt:    lda #128 - 34
+@txs:   sta ptr3
+        lda #0
+        sta ptr3+1
+        beq @bias
+@solo:  lda _bx
+        ldx _bx+1
+        jsr _px6                ; PX(bx) - CENTER_X, >> 2 (arithmétique)
+        sec
+        sbc #128
+        sta ptr3
+        txa
+        sbc #0
+        cmp #$80
+        ror a
+        ror ptr3
+        cmp #$80
+        ror a
+        ror ptr3
+        sta ptr3+1
+        clc                     ; + CENTER_X
+        lda ptr3
+        adc #128
+        sta ptr3
+        bcc @bias
+        inc ptr3+1
+@bias:  ldy sreg
+        lda _cfg+10,y           ; niveau
+        beq @ty
+        tya
+        and #1
+        eor #1
+        tay                     ; o
+        lda _ad_n,y
+        cmp #6
+        bcc @ty
+        ldx #0
+        lda _ai_bias,y
+        bpl :+
+        dex
+:       clc
+        adc ptr3
+        sta ptr3
+        txa
+        adc ptr3+1
+        sta ptr3+1
+        ; ---- ty
+@ty:    ldy sreg
+        lda _ms
+        cmp #3                  ; MS_DEAD : sa place
+        bne @live
+        tya
+        jsr pxy
+        sta ptr4
+        stx ptr4+1
+        jmp @go
+@live:  ldx #0
+        lda _ai_net,y
+        beq @base
+        lda #132 + 34           ; au filet
+        bit sreg+1
+        bpl :+
+        lda #132 - 30
+:       sta ptr4
+        stx ptr4+1
+        jmp @go
+@base:  lda _cfg+6,y            ; recul (s8)
+        tay
+        lda _char_style,y
+        tay
+        lda _sty_deep,y
+        bpl :+
+        dex                     ; (X : extension du signe)
+:       bit sreg+1
+        bmi @top
+        clc                     ; BOT_BASE + recul
+        adc #216
+        sta ptr4
+        txa
+        adc #0
+        sta ptr4+1
+        jmp @go
+@top:   sta tmp1                ; TOP_BASE - recul
+        stx tmp2
+        sec
+        lda #48
+        sbc tmp1
+        sta ptr4
+        lda #0
+        sbc tmp2
+        sta ptr4+1
+@go:    lda sreg
+        pha                     ; p (pour clamp_player)
+        jsr pusha
+        ldy #6                  ; tx * FP
+:       asl ptr3
+        rol ptr3+1
+        dey
+        bne :-
+        lda ptr3
+        ldx ptr3+1
+        jsr pushax
+        ldy #6                  ; ty * FP
+:       asl ptr4
+        rol ptr4+1
+        dey
+        bne :-
+        lda ptr4
+        ldx ptr4+1
+        jsr pushax
+        lda ptr2
+        jsr _move_toward
+        pla
+        jmp _clamp_player
