@@ -4247,29 +4247,25 @@ console.log('Version 3.22 : glissade sur terre battue');
 if (sec('Version 3.25 : balles dehors nommées')) {
 console.log('Version 3.25 : balles dehors nommées');
 {
-  // balle dehors pendant l'échange : « BALLE LONGUE » ou « BALLE LARGE »,
-  // puis la distance au bord de la ligne (« DE 23 CM », « DE 4 MM »)
-  // jusqu'à 99 cm (« DEHORS » seul reste possible : balle sortie sans rebond)
-  // (lu 4 images après la fin du
+  // (3.43) balle dehors pendant l'échange : l'annonce reste « DEHORS », sans
+  // « BALLE LONGUE / LARGE » ni la distance (« DE 23 CM ») : la distance
+  // n'est montrée qu'au zoom des ralentis (lu 4 images après la fin du
   // point : le texte est entier)
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 0 }); allCpu(e);
   const txt = (s) => { let t = ''; for (let i = 0; i < 14; i++) t += String.fromCharCode(e.peek(s, i)); return t.trim(); };
-  let pm = 0, wait = -1, named = 0, dist = 0, bad = 0, plain = 0; const ex = [];
-  for (let f = 0; f < 60 * 60 * 10 && app(e) === AS.MATCH && named < 12; f++) {
+  let pm = 0, wait = -1, named = 0, dist = 0, plain = 0; const ex = [];
+  for (let f = 0; f < 60 * 60 * 10 && app(e) === AS.MATCH && plain < 12; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
     e.run(1); const ms = e.peek('ms');
     if (ms === 3 && pm !== 3) wait = 4;
     if (wait > 0 && --wait === 0) {
       const a = txt('msg1'), b = txt('msg2');
-      if (a === 'DEHORS') plain++;
-      if (a === 'BALLE LONGUE' || a === 'BALLE LARGE') {
-        named++; if (ex.length < 4) ex.push(a + ' ' + b);
-        if (b) { dist++; if (!/^DE \d{1,2} (CM|MM)$/.test(b)) bad++; }
-      }
+      if (a === 'DEHORS') { plain++; if (/^DE \d/.test(b)) dist++; }
+      if (a.startsWith('BALLE L')) { named++; if (ex.length < 4) ex.push(a + ' ' + b); }
     }
     pm = ms;
   }
-  check(named >= 5 && dist >= 2 && bad === 0, `balles dehors : longue ou large, et de combien (${named} balles, ${dist} avec la distance : ${ex.join(' ; ')})`);
+  check(plain >= 5 && named === 0 && dist === 0, `balles dehors : annonce DEHORS (${plain} balles), jamais « BALLE LONGUE / LARGE » (${named}${ex.length ? ' : ' + ex.join(' ; ') : ''}) ni la distance (${dist}) hors des ralentis`);
 }
 }
 if (sec('Version 3.28 : délai du service de l\'ordinateur au hasard')) {
@@ -4639,7 +4635,7 @@ for (const rep of [0, 1]) {
   // verdict après la vidéo : APPEL CORRIGE (le point change de camp) ou
   // APPEL CONFIRME (une contestation de moins, 3 par set) ; (3.41) seulement
   // avec RALENTIS à NON : avec les ralentis, ni erreur du juge ni contestation
-  let bad = 0, win = 0, chal = 0, pts = 0, okWin = 0, flip = 0, corr = 0, human = -1, sel = 0;
+  let bad = 0, win = 0, chal = 0, pts = 0, okWin = 0, flip = 0, corr = 0, human = -1, sel = 0, vid = 0, vidOn = 0;
   const msgs = {}; let lmin = 9, lmax = 0;
   for (let mt = 0; mt < (rep ? 1 : 3) && (mt === 0 || chal < 2 || bad < 1); mt++) {   /* (3.42 : jusqu'à trois matchs : selon le hasard tiré, un match peut n'avoir qu'un appel faux et une contestation) */
   const e = boot(); startWith(e, { FMT: 3, REPLAY: rep, SURF: [2, 1, 3][mt] }); allCpu(e);
@@ -4659,6 +4655,7 @@ for (const rep of [0, 1]) {
       }
     }
     if (s === 2 && ps !== 2) chal++;
+    if (s === 2 && ms === 5 && e.peek('hl_mode') === 2 && !vidOn) { vid++; vidOn = 1; } if (s !== 2) vidOn = 0;   /* (3.43) la vidéo : le zoom sur la trace */
     if (ms === 3 && pm !== 3) pts++; pm = ms;
     if (ps === 2 && s === 0) {
       if (e.peek('pending_winner') === e.peek('ch_team')) flip++;
@@ -4672,8 +4669,8 @@ for (const rep of [0, 1]) {
   const verd = Object.entries(msgs).filter(([m]) => /^APPEL (CORRIGE\/BALLE BONNE|CONFIRME\/PLUS (QUE [12]|DE VIDEO))$/.test(m)).reduce((a, [, n]) => a + n, 0);
   if (rep) check(pts > 30 && bad === 0 && win === 0 && chal === 0,
     `contestation seulement sans ralentis : avec les ralentis (${pts} points), ni appel faux du juge de ligne (${bad}), ni fenêtre de contestation (${win})`);
-  else check(pts > 20 && bad >= 1 && win >= 1 && okWin === win && chal >= 2 && sel === 2 && verd === chal && flip === corr && lmax <= 3 && lmin >= 0,
-    `contestation (ralentis non, ${pts} points) : ${bad} appel(s) faux du juge de ligne, ${win} fenêtre(s) au point mort, ${chal} contestation(s), dont une par SELECT de l'équipe ${human} (état ${sel}) ; verdicts : ${Object.entries(msgs).map(([m, n]) => n + ' × « ' + m + ' »').join(', ')} ; point rendu ${flip} fois sur ${corr} appel(s) corrigé(s)`);
+  else check(pts > 20 && bad >= 1 && win >= 1 && okWin === win && chal >= 2 && sel === 2 && verd === chal && flip === corr && lmax <= 3 && lmin >= 0 && vid >= 1,
+    `contestation (ralentis non, ${pts} points) : ${bad} appel(s) faux du juge de ligne, ${win} fenêtre(s) au point mort, ${chal} contestation(s), dont une par SELECT de l'équipe ${human} (état ${sel}), ${vid} avec la vidéo (zoom sur la trace ; 3.43) ; verdicts : ${Object.entries(msgs).map(([m, n]) => n + ' × « ' + m + ' »').join(', ')} ; point rendu ${flip} fois sur ${corr} appel(s) corrigé(s)`);
 }
 {
   // option INCIDENTS à NON : le juge de ligne ne se trompe jamais

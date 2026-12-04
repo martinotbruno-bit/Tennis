@@ -1,0 +1,73 @@
+/* Royal Martinot — (3.43) fin d'un point (suite de point_over, game.c),
+ * en banque 28 pour libérer la banque du moteur : l'arbitre (public bruyant,
+ * colère), statistiques, annonces (« ACE ! », « COUP GAGNANT ! », « QUEL
+ * ECHANGE ! »), bip du point, ralenti, coup du set, zoom sur une balle
+ * limite, contestation. Appelée une fois par point ; a = vainqueur |
+ * raison << 8 (0 normal, 1 faute adverse, 2 coup gagnant). */
+#include "game_int.h"
+#include "app.h"
+#include "gfx.h"
+#include "audio.h"
+#include "rules.h"
+#pragma static-locals(off)   /* (RAM pleine : variables locales sur la pile) */
+
+extern u8 st_points[2], st_aces[2], st_winners[2], st_errors[2];
+extern u8 crowd_timer, rp_pending, rally_hits, hitter_p, ms_timer;
+extern u8 hl_w, sc_crit, hl_quick, p1_hold;
+extern const char *hl_ptxt;
+void hl_ace_msg(void);
+void win_msg(void);
+void hl_out(void);
+void hl_select(void);
+void set_msg(const char *a, const char *b, u8 t);
+u16 __fastcall__ mk_set_f(u16 a);
+u16 __fastcall__ cds_point_f(u16 w);
+u16 __fastcall__ ump_point_f(u16 r);
+u16 __fastcall__ chal_open_f(u16 t);
+#define HL_SELECT(w, t) { hl_w = (w); hl_ptxt = (t); bank_call(BANK_HL, hl_select); }
+
+/* coup gagnant (2.84) : un seul bip bref (le carillon montant, répété à
+   chaque point, était entêtant) ; (3.24) aigu, le bip grave étant celui de
+   la balle dehors (inversés à la demande) */
+static void sfx_point(void)
+{
+    p1_hold = 12;
+    APU(0x4000) = 0x9C;                 /* 50 %, volume fixe 12 */
+    APU(0x4001) = 0x08;
+    APU(0x4002) = 0x5C;                 /* période $05C : environ 1,2 kHz */
+    APU(0x4003) = 0x00;                 /* (même durée que le bip du juge de ligne) */
+}
+
+u16 __fastcall__ point_tail_f(u16 a)
+{
+    u8 winner = (u8)a, reason = (u8)(a >> 8), ang;
+    ang = (u8)far_call(BANK_UMP, (void *)ump_point_f, (u16)(reason | (hitter_p << 8) | (winner << 12)));   /* (3.37) public encore bruyant au service ? (3.38) coup de colère après une faute directe */
+    if (reason == 2) {
+        ++st_winners[winner];
+        if (rally_hits == 1) { ++st_aces[winner]; bank_call(BANK_X2, hl_ace_msg); HL_SELECT(winner, msg1); }   /* « ACE ! » et la vitesse du service */
+        else { bank_call(BANK_TRAIN, win_msg); HL_SELECT(winner, msg1); }   /* « COUP GAGNANT ! », « LOB GAGNANT ! »… */
+        sfx_point();    /* bip bref et aigu (3.24 ; 2.84 : le carillon, à chaque point, était entêtant) */
+        sfx_crowd(7);
+        crowd_timer = 64;
+        /* ralenti : aces, beaux échanges, et coups parfaits gagnants même en retour */
+        rp_pending = 1;   /* (aussi le retour de service gagnant, oublié jusqu'ici : 2 frappes) */
+    } else if (reason == 1) {
+        ++st_errors[winner ^ 1];
+        sfx_crowd(2);
+    }
+    if (rally_hits >= 12) { set_msg("QUEL ECHANGE !", "", 70); sfx_crowd(7); crowd_timer = 64; rp_pending = 1; HL_SELECT(winner, msg1); }
+    if (!cfg.demo) far_call(BANK_CDS, (void *)cds_point_f, winner);   /* (3.34) le coup du set : note du point (cds.c) */
+    hl_quick = 0;                   /* (repère du point précédent oublié) */
+    bank_call(BANK_PICK, hl_out);     /* balle limite (dehors de peu, bonne sur la ligne) : zoom rapide (highlight.c) */
+    far_call(BANK_PICK, (void *)mk_set_f, 0);   /* (3.05) marque au sol d'une balle près d'une ligne (play2.c) */
+    /* ralenti SIMPLE : seulement les balles proches de la ligne,
+       dedans ou dehors (hl_out les a retenues) */
+    if (cfg.replays == 2 && !hl_quick) rp_pending = 0;
+    /* balle de match gagnée : pas de ralenti, la fête tout de suite */
+    if (!cfg.replays || cfg.demo || ((sc_crit & 4) && ((sc_crit >> winner) & 1))) rp_pending = 0;
+    if (ang) { rp_pending = 0; ms_timer = 140; }   /* (3.38) la colère plutôt que le ralenti ; (3.39) point mort allongé : la scène entière, puis l'annonce */
+    if (rp_pending) ms_timer = 110;
+    if (reason == 1 && !ang) far_call(BANK_CHAL, (void *)chal_open_f, winner ^ 1);   /* (3.41) DEHORS serré : contestation à la vidéo (chal.c) */
+    return 0;
+}
+

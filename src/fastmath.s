@@ -1474,3 +1474,100 @@ _px6:
         lda tmp1
         ldx tmp2
         rts
+
+; ---------------------------------------------------------------------------
+; (3.43) u16 pct16(u16 a, u16 b) : (u16)((a * 100) / b), 0 si b = 0
+; (pourcentages des statistiques de carrière, menuart.c). Avant en C sur
+; 32 bits : la multiplication et la division longues de la bibliothèque
+; (lmul, ludiv, lpush) occupaient la banque fixe pour ce seul calcul.
+; Produit sur 24 bits (a * 100 < 2^23), division restauratrice 24 / 16.
+.segment "CODE"
+.export _pct16
+.import incsp2
+_pct16:
+        sta ptr4                ; b
+        stx ptr4+1
+        ldy #0
+        lda (sp),y
+        sta ptr1                ; a
+        iny
+        lda (sp),y
+        sta ptr1+1
+        jsr incsp2
+        lda ptr4
+        ora ptr4+1
+        bne :+
+        tax
+        rts
+:       ; n = a * 100 = a * 4 + a * 32 + a * 64 (24 bits : ptr1, ptr2)
+        lda #0
+        sta ptr2
+        ldx #2
+:       asl ptr1                ; a * 4
+        rol ptr1+1
+        rol ptr2
+        dex
+        bne :-
+        lda ptr1                ; acc = a * 4
+        sta tmp1
+        lda ptr1+1
+        sta tmp2
+        lda ptr2
+        sta tmp3
+        ldx #3                  ; a * 32
+:       asl ptr1
+        rol ptr1+1
+        rol ptr2
+        dex
+        bne :-
+        jsr @add
+        asl ptr1                ; a * 64
+        rol ptr1+1
+        rol ptr2
+        jsr @add
+        lda tmp1                ; n
+        sta ptr1
+        lda tmp2
+        sta ptr1+1
+        lda tmp3
+        sta ptr2
+        ; division : quotient dans n, reste dans ptr3
+        lda #0
+        sta ptr3
+        sta ptr3+1
+        ldx #24
+@d:     asl ptr1
+        rol ptr1+1
+        rol ptr2
+        rol ptr3
+        rol ptr3+1
+        bcs @sub                ; reste sur 17 bits : forcément >= b
+        lda ptr3
+        cmp ptr4
+        lda ptr3+1
+        sbc ptr4+1
+        bcc @nx
+@sub:   lda ptr3
+        sec
+        sbc ptr4
+        sta ptr3
+        lda ptr3+1
+        sbc ptr4+1
+        sta ptr3+1
+        inc ptr1
+@nx:    dex
+        bne @d
+        lda ptr1
+        ldx ptr1+1
+        rts
+@add:   clc
+        lda tmp1
+        adc ptr1
+        sta tmp1
+        lda tmp2
+        adc ptr1+1
+        sta tmp2
+        lda tmp3
+        adc ptr2
+        sta tmp3
+        rts

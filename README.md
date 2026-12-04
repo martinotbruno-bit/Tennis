@@ -64,4 +64,4 @@ dist/       ROM finale
 
 ## État
 
-Version 3.42 : tout le contenu du cahier des charges est réalisé et testé **en émulation** (jsnes, et FCEUX pour les effets sensibles). Les tests sur console réelle restent à faire : suivez la [liste de vérification](docs/VERIFICATION_CONSOLE.md).
+Version 3.43 : tout le contenu du cahier des charges est réalisé et testé **en émulation** (jsnes, et FCEUX pour les effets sensibles). Les tests sur console réelle restent à faire : suivez la [liste de vérification](docs/VERIFICATION_CONSOLE.md).

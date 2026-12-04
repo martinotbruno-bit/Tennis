@@ -463,3 +463,6 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 
 **Version 3.41b** : les bruits de pas sont plus feutrés (un cran plus graves que le rebond de la balle) et suivent d'un peu plus près la course des joueurs.
 **Version 3.42** : le double en perspective est plus fluide sur terre battue, glace et sable (moins de 1 % d'images sautées) : quand une image est en retard, le jeu la rattrape aussitôt au lieu d'attendre l'image suivante.
+**Version 3.43** :
+- **Balle dehors** : l'annonce reste « DEHORS » (plus de « BALLE LONGUE » ni de « BALLE LARGE ») ; la distance à la ligne (« DE 23 CM ») ne s'affiche plus qu'au zoom des ralentis.
+- **Contestation à la vidéo** (RALENTIS à NON) : « DEHORS / SELECT : VIDEO » reste affiché près de 4 s, le temps d'appuyer sur SELECT (environ 1,5 s avant). Après l'appui, la vidéo passe : « VIDEO », le zoom x 2 puis x 4 sur la trace de la balle, avec la distance, puis le verdict (APPEL CORRIGE ou APPEL CONFIRME). A passe la vidéo.

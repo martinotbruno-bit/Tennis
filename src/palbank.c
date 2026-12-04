@@ -224,9 +224,12 @@ void hl_out(void)
         c = (u8)(mm ? v : 10 + v);   /* (jusqu'à 40 : 7 bits) */
         if (!st_close || c < (u8)(st_close & 0x7F)) st_close = (u8)(c | (hitter << 7));
     }
-    if (!cfg.replays || cfg.demo) return;   /* (prioritaire sur le ralenti complet) */
+    if (cfg.demo) return;
     hl_sok = 0;                         /* pas de gros plan */
     hl_sbok = 1; hl_sbi = hl_bi; hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbf = hl_bf; hl_sbd = hl_bd;
+    /* (3.43) sans ralentis : le zoom est gardé pour la vidéo d'une
+       contestation (hl_quick = 2, chal.c), sans ralenti */
+    if (!cfg.replays) { hl_quick = 2; return; }   /* (prioritaire sur le ralenti complet) */
     hl_quick = 1; rp_pending = 1;
 }
 #pragma static-locals(pop)

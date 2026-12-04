@@ -163,7 +163,7 @@ static void u16_at(u8 x, u8 y, u16 v)
     while (i) pb[--i] = ' ';
     txt_at(x, y, pb);
 }
-static u16 pct16(u16 a, u16 b) { return b ? (u16)(((unsigned long)a * 100) / b) : 0; }
+u16 __fastcall__ pct16(u16 a, u16 b);   /* (3.43) banque fixe, en assembleur (fastmath.s) : (a * 100) / b sans calcul sur 32 bits */
 
 void defis_build(void);
 void album_build(void);

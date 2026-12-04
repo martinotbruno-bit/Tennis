@@ -188,15 +188,7 @@ void hl_ace_msg(void);
    chaque point, était entêtant) ; (3.24) aigu, le bip grave étant celui de
    la balle dehors (inversés à la demande) ; ici, en banque 0 (banque fixe
    pleine) */
-extern u8 p1_hold;
-static void sfx_point(void)
-{
-    p1_hold = 12;
-    APU(0x4000) = 0x9C;                 /* 50 %, volume fixe 12 */
-    APU(0x4001) = 0x08;
-    APU(0x4002) = 0x5C;                 /* période $05C : environ 1,2 kHz */
-    APU(0x4003) = 0x00;                 /* (même durée que le bip du juge de ligne) */
-}
+/* sfx_point : avec la fin de point_over, banque 28 (ptover.c, 3.43) */
 void hl_canon_msg(void);   /* (3.22) extra2.c : « SERVICE CANON » et sa vitesse */
 void hl_serve(void);
 void court_post(void);
@@ -211,7 +203,6 @@ extern u8 sc_crit;               /* balles de set et de match (rules_far.c) */
 extern u8 hl_quick;              /* balle proche de la ligne (highlight.c) */
 u16 __fastcall__ mk_set_f(u16 a);     /* (3.05, play2.c) */
 u16 __fastcall__ bdist_fin_f(u16 u);   /* (3.19, palbank.c) */
-u16 __fastcall__ out_msg_f(u16 u);     /* (3.25, outmsg.c, banque 2) */
 u16 __fastcall__ cds_point_f(u16 w);   /* (3.34, cds.c, banque 26) */
 void cds_reset(void);
 u16 __fastcall__ ump_point_f(u16 r);   /* (3.37, ump.c, banque 7) l'arbitre vivant */
@@ -226,9 +217,9 @@ extern u8 ch_st;
 u16 __fastcall__ ump_dead_f(u16 u);   /* (3.38) coup de colère */
 extern u8 ump_loud, ang_t, ang_p, pen_pend;
 extern u16 tv_idle;
-static void point_over(u8 winner, u8 reason)
+u16 __fastcall__ point_tail_f(u16 a);   /* (3.43, ptover.c, banque 28) */
+void point_over(u8 winner, u8 reason)   /* (3.43 : aussi appelé par ball_update, aifast.s) */
 {
-    u8 ang;
     /* reason : 0 normal, 1 faute adverse (filet/dehors), 2 coup gagnant */
     if (ms != MS_RALLY && ms != MS_TOSS) return;
     ms = MS_DEAD;
@@ -240,40 +231,17 @@ static void point_over(u8 winner, u8 reason)
     ++st_points[winner];
     if (rally_hits > st_longest) st_longest = rally_hits;
     far_call(BANK_PICK, (void *)bdist_fin_f, 0);   /* (3.19) distance du dernier rebond à la ligne (hl_bd) */
-    if (reason == 1 && cfg.mode == GM_MATCH) far_call(2, (void *)out_msg_f, 0);   /* (3.25, outmsg.c) « BALLE LONGUE / DE 23 CM » */
+    /* (3.43 : plus de « BALLE LONGUE / DE 23 CM » : l'annonce reste DEHORS ;
+       la distance n'est montrée qu'au zoom des ralentis) */
     if (cfg.mode != GM_MATCH) {
         if (winner == 1) { tr_ev = TEV_MISS; bank_call(BANK_TRAIN, train_event); }
         end_reason = END_FAULT;
         ms_timer = 40;
         return;
     }
-    ang = (u8)far_call(BANK_UMP, (void *)ump_point_f, (u16)(reason | (hitter_p << 8) | (winner << 12)));   /* (3.37) public encore bruyant au service ? (3.38) coup de colère après une faute directe */
-    if (reason == 2) {
-        ++st_winners[winner];
-        if (rally_hits == 1) { ++st_aces[winner]; bank_call(BANK_X2, hl_ace_msg); HL_SELECT(winner, msg1); }   /* « ACE ! » et la vitesse du service */
-        else { bank_call(BANK_TRAIN, win_msg); HL_SELECT(winner, msg1); }   /* « COUP GAGNANT ! », « LOB GAGNANT ! »… */
-        sfx_point();    /* bip bref et aigu (3.24 ; 2.84 : le carillon, à chaque point, était entêtant) */
-        sfx_crowd(7);
-        crowd_timer = 64;
-        /* ralenti : aces, beaux échanges, et coups parfaits gagnants même en retour */
-        rp_pending = 1;   /* (aussi le retour de service gagnant, oublié jusqu'ici : 2 frappes) */
-    } else if (reason == 1) {
-        ++st_errors[winner ^ 1];
-        sfx_crowd(2);
-    }
-    if (rally_hits >= 12) { set_msg("QUEL ECHANGE !", "", 70); sfx_crowd(7); crowd_timer = 64; rp_pending = 1; HL_SELECT(winner, msg1); }
-    if (!cfg.demo) far_call(BANK_CDS, (void *)cds_point_f, winner);   /* (3.34) le coup du set : note du point (cds.c) */
-    hl_quick = 0;                   /* (repère du point précédent oublié) */
-    bank_call(BANK_PICK, hl_out);     /* balle limite (dehors de peu, bonne sur la ligne) : zoom rapide (highlight.c) */
-    far_call(BANK_PICK, (void *)mk_set_f, 0);   /* (3.05) marque au sol d'une balle près d'une ligne (play2.c) */
-    /* ralenti SIMPLE : seulement les balles proches de la ligne,
-       dedans ou dehors (hl_out les a retenues) */
-    if (cfg.replays == 2 && !hl_quick) rp_pending = 0;
-    /* balle de match gagnée : pas de ralenti, la fête tout de suite */
-    if (!cfg.replays || cfg.demo || ((sc_crit & 4) && ((sc_crit >> winner) & 1))) rp_pending = 0;
-    if (ang) { rp_pending = 0; ms_timer = 140; }   /* (3.38) la colère plutôt que le ralenti ; (3.39) point mort allongé : la scène entière, puis l'annonce */
-    if (rp_pending) ms_timer = 110;
-    if (reason == 1 && !ang) far_call(BANK_CHAL, (void *)chal_open_f, winner ^ 1);   /* (3.41) DEHORS serré : contestation à la vidéo (chal.c) */
+    /* (3.43) la suite (arbitre, statistiques, annonces, ralenti, contestation) :
+       banque 28 (ptover.c), pour libérer la banque du moteur */
+    far_call(28, (void *)point_tail_f, (u16)(winner | ((u16)reason << 8)));
 }
 
 /* (3.38) point de pénalité (abus de raquette répété), joué avant le service */
@@ -285,7 +253,7 @@ static void point_pen(u8 w)
     ++st_points[w];
 }
 
-static void serve_fault(const char *why)
+void serve_fault(const char *why)
 {
     ms = MS_DEAD;
     ms_timer = 60;
@@ -326,7 +294,7 @@ static u8 in_service_box(void) { return (u8)far_call(BANK_TRAIN, (void *)srv_box
 
 extern u8 st_lim[2], st_close;
 extern u16 hl_bd;
-static void ball_bounce(void)
+void ball_bounce(void)
 {
     u8 half, recv = (u8)(hitter ^ 1);
     u8 rest = surf_rest[cfg.surface], fric = surf_fric[cfg.surface];
@@ -416,55 +384,8 @@ static void ball_bounce(void)
     ++bounces;
 }
 
-static void ball_update(void)
-{
-    s16 oldy = by;
-    if (!b_vis) return;
-    bvz -= bgrav;
-    bx += bvx;
-    by += bvy;
-    bz += bvz;
-    /* filet */
-    if (((oldy < NET_Y * FP) != (by < NET_Y * FP)) && bz < NET_H * FP
-        && bz >= (NET_H - 2) * FP && b_live) {
-        /* la balle effleure la bande du filet et passe, ralentie */
-        bvy >>= 1;
-        bvx >>= 1;
-        bvz = 40;
-        b_netcord = 1;
-        sfx_net();
-        net_shake = 14;                 /* le filet tremble */
-    } else if (((oldy < NET_Y * FP) != (by < NET_Y * FP)) && bz < NET_H * FP
-        && bx > (DBL_L - 6) * FP && bx < (DBL_R + 6) * FP) {
-        by = oldy;
-        bvy = -(bvy >> 2);
-        bvx >>= 1;
-        if (bvz > 0) bvz = 0;
-        sfx_net();
-        net_shake = 14;                 /* le filet tremble */
-        if (b_live && !b_serve) set_msg("FILET", "", 40);
-    }
-    if (bz <= 0 && bvz < 0) {
-        ball_bounce();
-        if (bounces > 6) { bvz = 0; bvx = mulfrac(bvx, 200); bvy = mulfrac(bvy, 200); }
-    }
-    /* sortie de l'écran */
-    if (bx < 8 * FP || bx > 248 * FP || by < 20 * FP || by > 238 * FP) {
-        if (b_live) {
-            if (bounces == 0) {
-                set_msg("DEHORS", "", 50);
-                if (b_serve) serve_fault("");
-                else point_over((u8)(hitter ^ 1), 1);
-            } else point_over(hitter, 2);
-        }
-    }
-    /* la balle ratée poursuit sa course et disparaît une fois sortie de
-       l'écran (au lieu de rester bloquée contre le bord) */
-    if (bx < 4 * FP || bx > 252 * FP || by < 0 || by > 248 * FP) {
-        b_vis = 0;
-        bvx = bvy = bvz = 0;
-    }
-}
+/* ball_update : en assembleur (aifast.s, banque 0 ; 3.43) */
+void ball_update(void);
 
 /* ====================================================================== */
 /* Frappes                                                                 */
@@ -1013,6 +934,7 @@ static u8 match_end(void)
     return 1;
 }
 
+void match_reset(void);   /* (3.43) remises à zéro du match : banque 16 (mreset.c) */
 void match_start(void)
 {
     u8 i;
@@ -1020,38 +942,11 @@ void match_start(void)
     npl = (u8)(cfg.doubles ? 4 : 2);
     rules_init(cfg.sets_to_win, cfg.games_per_set, (u8)(cfg.mode == GM_MATCH ? (rand8() & 1) : 1));
     for (i = 0; i < 2; ++i) {
-        st_points[i] = st_aces[i] = st_dfaults[i] = st_winners[i] = st_errors[i] = 0;
-        st_canon[i] = st_ctry[i] = st_perf[i] = st_ptry[i] = 0;
-        st_first_in[i] = st_first_tot[i] = st_vmax[i] = 0; st_vsum[i] = 0;
-        st_vmaxp[i] = i;
-        srv_slot[i] = 0;
         ad_l[i] = ad_r[i] = ad_net[i] = ad_n[i] = 0;
         ai_bias_n[i] = 0xFF;
     }
-    for (i = 0; i < 4; ++i) { pl_flip[i] = 0; plx[i] = 128 * FP; ply[i] = 0; pose_cache[i] = 0; }
-    st_longest = 0;
-    st_lim[0] = st_lim[1] = st_close = 0;   /* (3.18c, palbank.c) */
-    tr_score = tr_total = tr_best = tr_streak = 0;
-    tr_done = tr_wait = 0;
-    tr_human_serves = 0;
-    feed_px_set = 0;
-    tgt_x = 0;
-    faults = 0;
-    paused = 0;
-    pause_cur = 0;
-    match_quit = 0;
-    msg_timer = 0;
-    crowd_timer = 0;
-    rp_pending = 0;
-    recap_pend = brk_pend = 0;
-    bank_call(BANK_CDS, cds_reset);
-    bank_call(BANK_UMP, ump_reset);   /* (3.37) */
-    bank_call(BANK_RAIN, rain_reset);   /* (3.39) */
-    bank_call(BANK_CHAL, chal_reset);   /* (3.41) */   /* (3.34) coup du set : rien encore */
-    if (cfg.mode == GM_TRAIN) {
-        bank_call(BANK_TRAIN, train_start);
-        sc_server = (u8)(tr_human_serves ? 0 : 1);
-    }
+    tr_wait = 0;
+    bank_call(16, match_reset);
     place_for_serve();
     if (cfg.mode == GM_MATCH) set_msg("JEU !", "", 60);
 }
@@ -1303,7 +1198,7 @@ u8 match_tick(void)
         if (rp_pending && ms_timer == 50) {
             bank_call(BANK_EXTRAS, rp_start);
             ms = MS_REPLAY;
-            set_msg("RALENTI", "A : PASSER", 255);
+            set_msg(ch_st == 2 ? "VIDEO" : "RALENTI", "A : PASSER", 255);   /* (3.43 : la vidéo d'une contestation) */
         } else if (--ms_timer == 0) {
             if (ang_t) { pose_force[ang_p] = 0xFF; ang_t = 0; }   /* (3.38) */
             after_point();
@@ -1314,8 +1209,9 @@ u8 match_tick(void)
         if (win_party()) fw_sound(ms_timer);
     }
 
-    /* enregistrement pour les ralentis (match uniquement) */
-    if (cfg.replays && cfg.mode == GM_MATCH && !cfg.demo && (ms == MS_RALLY || ms == MS_DEAD))
+    /* enregistrement pour les ralentis (match uniquement ; 3.43 : aussi sans
+       ralentis, pour la vidéo d'une contestation) */
+    if (cfg.mode == GM_MATCH && !cfg.demo && (ms == MS_RALLY || ms == MS_DEAD))
         rp_record();
 
     /* fin de l'exercice d'entraînement */

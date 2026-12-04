@@ -53,11 +53,12 @@ u16 __fastcall__ chal_open_f(u16 t)
     if (sc_set_no != ch_set) { ch_set = sc_set_no; ch_left[0] = ch_left[1] = 3; }   /* (3 par set) */
     if (!nr || !ch_left[t] || cfg.demo || cfg.replays) { ch_bad = 0; return 0; }   /* (3.41 : seulement avec RALENTIS à NON) */
     ch_st = 1; ch_team = (u8)t;
-    ch_zoom = (u8)(rp_pending && hl_quick);    /* (le zoom sur la trace, montré seulement si contestation) */
+    ch_zoom = (u8)(hl_quick != 0);   /* (3.43 : le zoom sur la trace, gardé par hl_out, montré seulement si contestation) */
+    hl_quick = 0;
     rp_pending = 0;
     ms_timer = 150;
     ch_cpu = 0;
-    if (human((u8)t)) set_msg("DEHORS", "SELECT : VIDEO", 90);
+    if (human((u8)t)) { ms_timer = 280; set_msg("DEHORS", "SELECT : VIDEO", 225); }   /* (3.43 : près de 4 s pour contester, au lieu de 1,6) */
     else if (!(rand8() & (ch_bad ? 1 : 7))) ch_cpu = 35;
     return 0;
 }
@@ -98,11 +99,12 @@ u16 __fastcall__ chal_tick_f(u16 a)
             ch_st = 2;
             set_msg("CONTESTATION", "VIDEO", 60);
             sfx_whistle();
-            if (ch_zoom) { rp_pending = 1; hl_quick = 1; }
-            if (ms_timer < 60) ms_timer = 60;
+            /* (3.43) la vidéo : le zoom sur la trace (et la distance), aussitôt ;
+               sans trace à montrer, un temps d'attente avant le verdict */
+            if (ch_zoom) { rp_pending = 1; hl_quick = 1; ms_timer = 66; }
+            else ms_timer = 110;
         } else if (ms_timer <= 52) {
             ch_st = 0;                          /* pas de contestation : l'appel reste */
-            if (ch_zoom && !ch_bad) { rp_pending = 1; hl_quick = 1; }   /* (dehors de peu : le zoom habituel) */
             ch_bad = 0;
         }
     } else if (ch_st == 2 && !rp_pending && ms_timer <= 52) verdict();   /* (sans ralentis : verdict sans le zoom) */

@@ -645,3 +645,245 @@ x4:     sta ptr4
         asl ptr4
         rol ptr4+1
         rts
+
+; ---------------------------------------------------------------------------
+; (3.43) void ball_update(void) : vol de la balle à chaque trame logique
+; (ancienne version C de game.c, même logique au bit près) :
+;   gravité, déplacement ; passage du filet (bande effleurée : la balle passe,
+;   ralentie ; sinon elle rebondit dans le filet) ; rebond au sol
+;   (ball_bounce) ; sortie de l'écran (point ou faute) ; balle ratée qui
+;   disparaît une fois sortie.
+.export _ball_update
+.import _bz, _bvz, _bgrav, _b_live, _b_netcord, _net_shake, _hitter
+.import _sfx_net, _set_msg, _ball_bounce, _point_over, _serve_fault, _mulfrac, pusha
+
+NETFP = 132 * 64                ; NET_Y * FP
+
+; branche vers lab si var < k (16 bits signés)
+.macro BLT16 var, k, lab
+        lda var
+        cmp #<(k)
+        lda var+1
+        sbc #>(k)
+        bvc :+
+        eor #$80
+:       bmi lab
+.endmacro
+; branche vers lab si var >= k (16 bits signés)
+.macro BGE16 var, k, lab
+        lda var
+        cmp #<(k)
+        lda var+1
+        sbc #>(k)
+        bvc :+
+        eor #$80
+:       bpl lab
+.endmacro
+; var >>= 1 (arithmétique)
+.macro ASR16 var
+        lda var+1
+        cmp #$80
+        ror var+1
+        ror var
+.endmacro
+
+bu_str:
+s_filet:  .byte "FILET", 0
+s_dehors: .byte "DEHORS"
+s_vide:   .byte 0
+
+; A = 1 si la valeur (octet haut dans A) est avant le filet (< NET_Y * FP),
+; sinon 0 (l'octet bas de NET_Y * FP est nul)
+bu_side:
+        sec
+        sbc #>NETFP
+        bvc :+
+        eor #$80
+:       asl a                   ; signe -> retenue
+        lda #0
+        rol a
+        rts
+
+; filet (ball_update) : la balle passe d'un côté à l'autre sous la bande
+bu_net:
+        lda _by+1
+        jsr bu_side
+        cmp tmp3
+        bne :+
+@rt:    rts
+:
+        BGE16 _bz, 7 * 64, @rt           ; bz < NET_H * FP
+        BLT16 _bz, 5 * 64, @netb            ; bz >= (NET_H - 2) * FP
+        lda _b_live
+        beq @netb
+        ; la bande est effleurée : la balle passe, ralentie
+        ASR16 _bvy
+        ASR16 _bvx
+        lda #40
+        sta _bvz
+        lda #0
+        sta _bvz+1
+        lda #1
+        sta _b_netcord
+        jsr _sfx_net
+        lda #14
+        sta _net_shake
+        rts
+@netb:  BLT16 _bx, (54 - 6) * 64 + 1, @rt    ; bx > (DBL_L - 6) * FP
+        BGE16 _bx, (202 + 6) * 64, @rt2      ; bx < (DBL_R + 6) * FP
+        ; dans le filet : la balle revient, freinée
+        lda ptr3
+        sta _by
+        lda ptr3+1
+        sta _by+1
+        ASR16 _bvy                  ; bvy = -(bvy >> 2)
+        ASR16 _bvy
+        sec
+        lda #0
+        sbc _bvy
+        sta _bvy
+        lda #0
+        sbc _bvy+1
+        sta _bvy+1
+        ASR16 _bvx
+        lda _bvz+1                  ; if (bvz > 0) bvz = 0
+        bmi :+
+        ora _bvz
+        beq :+
+        lda #0
+        sta _bvz
+        sta _bvz+1
+:       jsr _sfx_net
+        lda #14
+        sta _net_shake
+        lda _b_live
+        beq @rt2
+        lda _b_serve
+        bne @rt2
+        lda #<s_filet
+        ldx #>s_filet
+        jsr pushax
+        lda #<s_vide
+        ldx #>s_vide
+        jsr pushax
+        lda #40
+        jmp _set_msg
+@rt2:   rts
+
+_ball_update:
+        lda _b_vis
+        bne :+
+        rts
+:       lda _by+1               ; côté du filet avant le déplacement
+        jsr bu_side
+        sta tmp3
+        lda _by                 ; oldy
+        sta ptr3
+        lda _by+1
+        sta ptr3+1
+        ; bvz -= bgrav ; bx += bvx ; by += bvy ; bz += bvz
+        sec
+        lda _bvz
+        sbc _bgrav
+        sta _bvz
+        lda _bvz+1
+        sbc #0
+        sta _bvz+1
+        clc
+        lda _bx
+        adc _bvx
+        sta _bx
+        lda _bx+1
+        adc _bvx+1
+        sta _bx+1
+        clc
+        lda _by
+        adc _bvy
+        sta _by
+        lda _by+1
+        adc _bvy+1
+        sta _by+1
+        clc
+        lda _bz
+        adc _bvz
+        sta _bz
+        lda _bz+1
+        adc _bvz+1
+        sta _bz+1
+        jsr bu_net
+@nonet:
+        ; rebond : bz <= 0 et la balle descend
+        BGE16 _bz, 1, @nob
+        lda _bvz+1
+        bpl @nob
+        jsr _ball_bounce
+        lda _bounces
+        cmp #7
+        bcc @nob
+        lda #0
+        sta _bvz
+        sta _bvz+1
+        lda _bvx
+        ldx _bvx+1
+        jsr pushax
+        lda #200
+        jsr _mulfrac
+        sta _bvx
+        stx _bvx+1
+        lda _bvy
+        ldx _bvy+1
+        jsr pushax
+        lda #200
+        jsr _mulfrac
+        sta _bvy
+        stx _bvy+1
+@nob:
+        ; sortie de l'écran
+        BLT16 _bx, 8 * 64, @out
+        BGE16 _bx, 248 * 64 + 1, @out
+        BLT16 _by, 20 * 64, @out
+        BLT16 _by, 238 * 64 + 1, @gone
+@out:   lda _b_live
+        beq @gone
+        lda _bounces
+        bne @won
+        lda #<s_dehors
+        ldx #>s_dehors
+        jsr pushax
+        lda #<s_vide
+        ldx #>s_vide
+        jsr pushax
+        lda #50
+        jsr _set_msg
+        lda _b_serve
+        beq :+
+        lda #<s_vide
+        ldx #>s_vide
+        jsr _serve_fault
+        jmp @gone
+:       lda _hitter
+        eor #1
+        jsr pusha
+        lda #1
+        jsr _point_over
+        jmp @gone
+@won:   lda _hitter
+        jsr pusha
+        lda #2
+        jsr _point_over
+@gone:
+        ; la balle ratée disparaît une fois sortie de l'écran
+        BLT16 _bx, 4 * 64, @hide
+        BGE16 _bx, 252 * 64 + 1, @hide
+        lda _by+1
+        bmi @hide
+        BLT16 _by, 248 * 64 + 1, @r
+@hide:  lda #0
+        sta _b_vis
+        sta _bvx
+        sta _bvx+1
+        sta _bvy
+        sta _bvy+1
+        sta _bvz
+        sta _bvz+1
+@r:     rts
