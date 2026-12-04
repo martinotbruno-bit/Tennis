@@ -19,9 +19,7 @@ u8 ump_arm;              /* 1 : faute ou balle dehors, l'arbitre tend le bras */
    côté (ump_side : décor, load_court, extras.c ; arbitre, ump_draw, poses.s ;
    chaises et accessoires, cer.c) */
 u8 cam_on, cam_fix;
-#pragma bss-name(push, "SAVEDATA")
-u8 ump_side, ump_pend;
-#pragma bss-name(pop)
+extern u8 ump_side, ump_pend;           /* (stats.c, SAVETAIL) */
 extern s16 cer_sx[4], cer_wx[4];
 extern u8 pose_force[4], view_x[4], pl_walk[4], pl_moving[4];
 /* (cer.c, déplacé ici en 3.47 : banque 13 pleine) séquences : course */

@@ -560,7 +560,7 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   // blocs sauvegardés : mêmes adresses qu'en 2.71 (sinon les palmarès et
   // réglages des cartouches existantes seraient perdus)
   const e = boot();
-  const want = { sv: 0x7800, sw_best: 0x7851, so: 0x7855, sw_view: 0x787B, sw_spd: 0x787E };   /* (sx : nom aussi pris par une variable statique ; entre so et sw_view) */
+  const want = { sv: 0x7800, sw_best: 0x7851, so: 0x7855, sw_view: 0x787B, sw_spd: 0x787E, sw_h2h: 0x7882, sw_car: 0x7899, sw_alb: 0x7ADC, cu_sav: 0x7FE7 };   /* (3.47 : aussi face-à-face, carrière, album, joueur personnalisé ; sx : nom aussi pris par une variable statique ; entre so et sw_view) */
   const bad = Object.entries(want).filter(([k, a]) => e.addr(k) !== a).map(([k]) => k);
   check(bad.length === 0 && e.addr('sw_h2h') > 0x787E && e.addr('sw_car') > 0x787E, `sauvegardes : adresses des versions précédentes conservées${bad.length ? ' (' + bad.join(', ') + ')' : ''}`);
 }
@@ -3810,7 +3810,10 @@ console.log('Version 3.09 : drapeaux des supporters');
     runUntil(e, () => e.peek('ms') === 3, 60 * 60);
     e.poke('crowd_big', e.peek('crowd_big') | 1);
     const ft = e.peek('flag_tile'); let n = 0, bad = 0;
-    for (let f = 0; f < 120; f++) { e.run(1); for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4 + 1) === ft && e.peek('oam_buf', i * 4) < 0xEF) { n++; const x = e.peek('oam_buf', i * 4 + 3); if (x < 8 || x > 240) bad++; } }
+    /* (3.47 : sprites envoyés au PPU, et non oam_buf, lu parfois en cours d'écriture
+       quand l'image est en retard : x encore celui d'un sprite caché, 255) */
+    const M = e.nes.ppu.spriteMem;
+    for (let f = 0; f < 120; f++) { e.run(1); for (let i = 0; i < 64; i++) if (M[i * 4 + 1] === ft && M[i * 4] < 0xEF) { n++; const x = M[i * 4 + 3]; if (x < 8 || x > 240) bad++; } }
     res.push(`${env}/${view}:${n}/${bad}`);
   }
   check(res.every(r => { const [n, b] = r.split(':')[1].split('/').map(Number); return n > 0 && b === 0; }), `drapeaux des supporters dans le public, hors des bords (lieu/vue : affichés/au bord) ${res.join(' ')}`);

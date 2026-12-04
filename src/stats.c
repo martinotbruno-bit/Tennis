@@ -30,6 +30,7 @@ u8 sw_car[12];
    finale ou dauphin (personnage, 255 : aucun), contrôle */
 #pragma bss-name(push, "SAVETAIL")
 u8 sw_alb[33];
+u8 ump_side, ump_pend;  /* (3.47) CAMERA FIXE : arbitre à droite, changement en attente (gamefix.c, cer.c ; sauvegarde du match) ; après l'album : les blocs sauvegardés gardent leurs adresses */
 #pragma bss-name(pop)
 u8 sp_new;              /* 1 : record battu au dernier match (écran des résultats) */
 extern u8 st_vmax[2], st_vmaxp[2];

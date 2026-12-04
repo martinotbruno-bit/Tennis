@@ -86,7 +86,7 @@ static const Line lines[] = {
 /* arrêt quand la dernière ligne est au milieu de l'écran */
 #define T_STOP ((u16)(NLINES - 1 + FIRST - 7) * 16)
 
-#pragma bss-name(push, "SAVEDATA")    /* (zone de sauvegarde libre, hors du bloc sauvegardé ; libère la RAM de travail) */
+#pragma bss-name(push, "RAINBUF")     /* (3.47 : tampons de la pluie, libres hors du match ; avant, en zone de sauvegarde) */
 static u16 tpos;                         /* défilement total, en pixels */
 static u8 at[2][64];                     /* attributs des deux écrans */
 static u8 halt, wait_t;
