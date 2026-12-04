@@ -52,7 +52,8 @@ u8 pl_state[4], pl_timer[4];        /* lus par poses_all (banque 3) */
 static u8 pl_charge[4], pl_hit[4];
 #pragma bss-name(push, "VRAMBUF")      /* (WRAM pleine) */
 u8 pl_run[4];                   /* (3.45) frappe en course : vitesse récente (shots.c) */
-static u8 pl_ox[4], pl_oy[4];   /* position de la trame précédente (unités de 4/64 px, octet bas) */
+static u8 pl_ox[4], pl_oy[4];
+static u8 ai_wait[4];           /* (3.46) l'ordinateur laisse passer une trame quand la balle arrive collée au corps */   /* position de la trame précédente (unités de 4/64 px, octet bas) */
 #pragma bss-name(pop)
 #pragma bss-name(push, "WBSS")
 u8 pl_btn[4];                   /* bouton armé (lu par poses.s : revers coupé) */
@@ -140,7 +141,10 @@ static const u8 ai_spread[4] = { 35, 27, 15, 8 };
 static const u8 ai_margin[4] = { 28, 22, 11, 8 };
 static const u8 ai_power[4]  = { 0, 4, 14, 20 };
 /* (3.32) ai_guess : imprécision d'anticipation, dans aifast.s (ai_guess_t) */
-static const u8 ai_fault[4]  = { 3, 7, 15, 31 };   /* faute directe : 1 frappe sur 4 / 8 / 16 / 32 */
+#define AI_SAFE_M 8                     /* (3.46) marge ajoutée en difficulté */
+#define AI_ATK_M 3                      /* marge retirée, bien placé */
+#define AI_ATK_P 4                      /* puissance ajoutée, bien placé */
+static const u8 ai_fault[4]  = { 7, 15, 31, 63 };   /* faute directe : 1 frappe sur 8 / 16 / 32 / 64 (3.46 : deux fois moins ; avant 4 / 8 / 16 / 32) */
 #define HUMAN_SPEED 140
 
 /* styles de jeu (CDC 10.2), indexés par char_style[] :
@@ -834,6 +838,23 @@ static void ai_update(u8 p)
             return;
         }
         if (can_hit(p) && (bounces == 1 || bz > 14 * FP || iabs(PX(ply[p]) - NET_Y) < 50)) {
+            /* (3.46) balle collée au corps (moins de 5 px) après le rebond :
+               l'ordinateur, Normal et Expert, attend jusqu'à 3 trames qu'elle
+               s'écarte, tant qu'elle restera à portée à la trame suivante
+               (il continue de se placer) */
+            s16 hx = PX(bx) - PX(plx[p]);
+            u8 ha = (u8)iabs(hx), pres;
+            if (ha < 5 && bounces == 1 && lv >= 2 && ai_wait[p] < 3) {
+                s16 ny = PX(by + bvy) - PX(ply[p]);
+                if (ny > -13 && ny < 8 && iabs(PX(bx + bvx) - PX(plx[p])) < 20) { ++ai_wait[p]; goto ai_move; }
+            }
+            ai_wait[p] = 0;
+            /* (3.46) en difficulté (balle collée, en extension, frappe en
+               course) : il joue la sécurité, loin des lignes et moins fort
+               (moins d'écart) ; bien placé, il attaque : plus près des lignes
+               et plus fort (Facile : jamais) */
+            pres = (u8)(ha < 5 || ha > 14 || pl_run[p] > 43);
+            {
             u8 sty = char_style[cfg.chr[p]];
             u8 spread = (u8)(ai_spread[lv] + sty_spread[sty]);
             u8 o = (u8)(t ^ 1);
@@ -852,8 +873,10 @@ static void ai_update(u8 p)
                très rapide, dehors ou dans le filet, à chaque frappe du point */
             {
                 s8 v = (s8)((s8)ai_margin[lv] + sty_margin[sty] + tac_margin[t]);
+                if (pres) v += AI_SAFE_M; else if (lv) v -= AI_ATK_M;
                 hit_margin = (u8)(v < 0 ? 0 : v);
                 v = (s8)((s8)ai_power[lv] + sty_pow[sty] + tac_pow[t]);
+                if (pres) v >>= 1; else if (lv) v += AI_ATK_P;
                 do_hit(p, pad, btn, (u8)(v < 0 ? 0 : v), spread);
             }
             pl_state[p] = ST_SWING;
@@ -861,9 +884,11 @@ static void ai_update(u8 p)
             /* montée au filet après une frappe à l'intérieur du court */
             if (npl == 2 && lv >= 1 && iabs(PX(ply[p]) - NET_Y) < 66 && (rand8() < (u8)(sty_net[sty] >> (lv >= 2 ? 0 : 2 - lv)) || rand8() < tac_net[t])) ai_net[p] = 1;
             return;   /* trame de frappe : pas de calcul de déplacement */
+            }
         }
         /* plongeon : la balle passera trop loin pour l'atteindre en courant,
            mais assez près pour la toucher en plongeant (dive_try) */
+        ai_wait[p] = 0;
         if (bz < 36 * FP && (!ai_x2 || !((u8)((ai_tick >> 1) ^ (p >> 1)) & 1)) && iabs(PX(bx) - PX(plx[p])) > 16) {   /* (3.30 : en double, une décision sur deux, en alternance avec l'équipier, comme la destination : les deux recherches ne tombent plus la même trame) */
             sh_p = p; sh_pad = 0xFF;
             bank_call(BANK_SWAP, dive_try);
@@ -873,6 +898,7 @@ static void ai_update(u8 p)
            le déplacement vers la dernière destination a lieu à chaque trame */
         /* double (ai_x2) : les deux IA d'une équipe sont mises à jour la même
            trame ; elles décident en alternance (une décision par trame) */
+ai_move:
         if (((u8)((ai_x2 ? (ai_tick >> 1) ^ (p >> 1) : ai_tick ^ p)) & 1) == 0 || ai_gy[p] == 0x7FFF) {
             predict(p);
             if (responsible(p)) {

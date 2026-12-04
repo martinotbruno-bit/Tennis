@@ -8,7 +8,7 @@
 import { bootMatch } from './fcall.mjs';
 const A = Object.fromEntries(process.argv.slice(2).map(a => a.split('=')));
 const a = +A.a, b = +A.b, M = +(A.m || 6), rom = A.rom || '../../build/royal_martinot.nes', FMT = +(A.fmt || 1), FAST = +(A.fast || 60);
-const C = { win: 0, forced: 0, unf: 0, rnd: 0, other: 0 }; let pts = 0, hits = 0, nr = 0;
+const C = { win: 0, forced: 0, unf: 0, rnd: 0, other: 0 }, why = { plongeon: 0, colle: 0, extension: 0, course: 0, rapide: 0 }; let pts = 0, hits = 0, nr = 0;
 for (let k = 0; k < M; k++) {
   const e = bootMatch(rom, { FMT, SURF: k % 4, VIEW: 0 }); e.setRender(false);
   const c = e.addr('cfg'), cpu = e.nes.cpu;
@@ -36,7 +36,7 @@ for (let k = 0; k < M; k++) {
         const h = last[t];
         if (!h) C.other++;
         else if (h.spr >= 20 && !h.dive) C.rnd++;
-        else if (h.dive || h.d > 14 || h.d < 3 || h.run > 43 || h.sp >= FAST) C.forced++;
+        else if (h.dive || h.d > 14 || h.d < 3 || h.run > 43 || h.sp >= FAST) { C.forced++; why[h.dive ? 'plongeon' : h.d < 3 ? 'colle' : h.d > 14 ? 'extension' : h.run > 43 ? 'course' : 'rapide']++; }
         else C.unf++;
       }
       prevE[t] = er; prevW[t] = w;
@@ -45,4 +45,4 @@ for (let k = 0; k < M; k++) {
   pts += e.peek('st_points', 0) + e.peek('st_points', 1);
 }
 const pc = (v) => (100 * v / pts).toFixed(0) + ' %';
-console.log(`niv ${a}/${b} : ${pts} points ; gagnants ${pc(C.win)}, fautes provoquées ${pc(C.forced)}, fautes directes ${pc(C.unf + C.rnd)} (dont tirées au hasard ${pc(C.rnd)}), autres (service...) ${pc(pts - C.win - C.forced - C.unf - C.rnd)} ; frappes/échange ${(hits / Math.max(1, nr)).toFixed(2)}`);
+console.log(`niv ${a}/${b} : ${pts} points ; gagnants ${pc(C.win)}, fautes provoquées ${pc(C.forced)}, fautes directes ${pc(C.unf + C.rnd)} (dont tirées au hasard ${pc(C.rnd)}), autres (service...) ${pc(pts - C.win - C.forced - C.unf - C.rnd)} ; frappes/échange ${(hits / Math.max(1, nr)).toFixed(2)} ; causes des fautes provoquées ${JSON.stringify(why)}`);
