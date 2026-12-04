@@ -140,6 +140,7 @@ class HS:
 
 # ------------------------------------------------------------------ corps
 CASUAL = [False]      # (2.74) tenue de ville : t-shirt sans col (public)
+ARM = {}              # (3.44) réglages des bras propres à une pose (POSES[...]['arm'])
 
 
 def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir=None,
@@ -205,13 +206,16 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
 
     def arm(side, hold):
         sh_, el, wr = j['sh' + side], j['el' + side], j['wr' + side]
-        g = f.part(f.m_caps(sh_, el, 6.5 * AW, 5.2 * AW) | f.m_caps(el, wr, 5.2 * AW, 3.8 * AW), S, s, sh=(2.5, 1.5))
+        # (3.44) ombre plus fine pour un bras ballant : décalée de (2.5, 1.5),
+        # elle couvrait près de la moitié de l'avant-bras effilé (défaite)
+        g = f.part(f.m_caps(sh_, el, 6.5 * AW, 5.2 * AW) | f.m_caps(el, wr, 5.2 * AW, 3.8 * AW), S, s, sh=ARM.get('sh', (2.5, 1.5)))
         if not female and not NUDE[0]:
             # manche courte du polo
             f.part(f.m_caps(sh_, lerp(sh_, el, 0.36), 7.4, 6.8), O, o, sh=(2.5, 1.5), group=g)
         hand = j.get('hd' + side, lerp(el, wr, 1.25))
-        if hold:
-            # poignet éponge blanc
+        if hold and ARM.get('band', True):
+            # poignet éponge blanc (3.44 : pas quand la raquette est lâchée,
+            # défaite : le carré blanc sur le bras ballant faisait un trou)
             f.part(f.m_caps(lerp(el, wr, 0.78), wr, 4.6, 4.4), W, None, group=g)
         if hold:
             ret['hand'] = hand
@@ -789,7 +793,7 @@ POSES['defeat'] = dict(
     s=dict(pelvis=(88, 182), torso=-90, torso_len=0.86, legL=(122, 90, 170, 0.42, 0.1), legR=(58, 90, 10, 0.42, 0.1),
            armL=(104, 72), armR=(76, 108), tilt=0.14, turn=0.0, head_bend=0, kneel=True,
            order=['racket', 'legL', 'legR', 'torso', 'armL', 'armR', 'head']),
-    face='sad', hand='L', rdir=170, rlen=44)
+    face='sad', hand='L', rdir=170, rlen=44, arm=dict(sh=(1.2, 1.0), band=False))
 
 # 4. raquette fracassée au sol : penché en avant (buste raccourci), bras abattu, cri de colère
 POSES['angry'] = dict(
@@ -996,7 +1000,11 @@ def render(pose, female, k, center, dark=True):
                 f.cls[m] = fs['shorts']
             r.update({k_ + fs.get('tag', ''): v for k_, v in rr.items()})
     else:
-        r = body(f, skeleton(P['s'], female), female, P['face'], racket_hand=P['hand'], racket_dir=P['rdir'], racket_len=P['rlen'])
+        ARM.clear(); ARM.update(P.get('arm', {}))
+        try:
+            r = body(f, skeleton(P['s'], female), female, P['face'], racket_hand=P['hand'], racket_dir=P['rdir'], racket_len=P['rlen'])
+        finally:
+            ARM.clear()
     if 'extra' in P:                     # dessin complémentaire (balle, bras de l'adversaire, filet : 2.73)
         P['extra'](f, skeleton(P['s'], female) if 's' in P else None, female, r)
     f.outline()
