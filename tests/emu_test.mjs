@@ -4300,11 +4300,12 @@ console.log('Version 3.29 : revers sans miroir');
   // mains sur le manche) et le plongeon sont encore dessinés en miroir ;
   // coupé, amortie, volée de revers (pose 40), balle lointaine à gauche
   // (pose 41), smash, service et relevé du plongeon : sans miroir
-  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0 }); allCpu(e);
   const okMir = new Set([8, 21, 22, 23, 24]), bad = {}, seen = {};
+  let mir = 0, shown = 0, n40 = 0;
+  for (let mt = 0; mt < 3 && (mt === 0 || shown < 10 || !(seen[41] > 0)); mt++) {   /* (3.45 : jusqu'à trois matchs : selon le hasard, les revers d'un match peuvent tous être joués en course) */
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: [0, 2, 1][mt] }); allCpu(e);
   const row = e.peek('person_row', 1), tl = (q) => [e.peek('row_l', e.peek('person_map_m', row + q * 3 + 1)), e.peek('row_l', e.peek('person_map_f', row + q * 3 + 1))];   /* (silhouette d'homme ou de femme ; joueur du haut, vu de face : le joueur du bas vu de dos a son buste « bras caché » dans une case à part) */
   const oamHas = (t) => { for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF && e.nes.cpu.mem[0x201 + i * 4] === t) return true; return false; };
-  let mir = 0, shown = 0, n40 = 0;
   for (let f = 0; f < 60 * 60 * 6 && app(e) === AS.MATCH; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
     e.run(1);
@@ -4315,6 +4316,7 @@ console.log('Version 3.29 : revers sans miroir');
       if (e.peek('flip_cache', p)) { mir++; if (!okMir.has(q)) bad[q] = (bad[q] || 0) + 1; }
       if (q === 40 && p === 1) { n40++; if (tl(40).some(oamHas)) shown++; }
     }
+  }
   }
   const nb = Object.values(bad).reduce((a, b) => a + b, 0);
   check(nb === 0 && mir > 100, `revers : en miroir seulement les poses à deux mains et le plongeon (${mir} images en miroir ; autres : ${JSON.stringify(bad)})`);
@@ -4435,8 +4437,9 @@ console.log('Version 3.37 : coup de colère');
   // après des fautes directes, un joueur (selon son caractère) fracasse sa
   // raquette : trois fois levée puis au sol ; l'arbitre donne un
   // avertissement, puis un point de pénalité (joué avant le service)
-  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 2, P1: 2, P2: 1 }); allCpu(e);   /* (3.42 : joueur 0 au caractère le plus emporté, joueur 1 jamais en colère : avertissement puis pénalité pour le même joueur, quel que soit le match tiré) */
   let scenes = 0, seq = '', slams = 0, warn = '', pen = '', penOk = 0, tossDuringPen = 0, msgs = [], bandIn = 0;
+  for (let mt = 0; mt < 3 && penOk < 1; mt++) {   /* (3.45 : jusqu'à trois matchs : selon le hasard, un match peut finir après une seule scène) */
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: [2, 1, 3][mt], P1: 2, P2: 1 }); allCpu(e);   /* (3.42 : joueur 0 au caractère le plus emporté, joueur 1 jamais en colère : avertissement puis pénalité pour le même joueur, quel que soit le match tiré) */
   const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
   for (let f = 0; f < 60 * 60 * 20 && app(e) === AS.MATCH && penOk < 1; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
@@ -4463,6 +4466,7 @@ console.log('Version 3.37 : coup de colère');
       for (let g = 0; g < 900 && !(e.peek('ms') === 3 && e.peek('pending_winner') === w && e.peek('st_points', w) === pts + 1); g++) { if (e.peek('ms') === 1) tossDuringPen++; e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0); e.run(1); }
       if (e.peek('st_points', w) === pts + 1 && e.peek('pen_pend') === 0) penOk++;
     }
+  }
   }
   check(scenes >= 2 && /^\?{0,3}H{8,11}A{9,12}H{9,12}A{9,12}H{9,12}A+$/.test(seq) && slams === 3 && warn === 'AVERTISSEMENT / ABUS RAQUETTE' && pen === 'PENALITE / UN POINT' && penOk === 1 && tossDuringPen === 0 && bandIn === 0,
     `colère : ${scenes} scènes (${seq}, ${slams} chocs au sol ; annonces : ${msgs.join(', ')}), « ${warn} », puis « ${pen} » et le point donné à l'adversaire sans service (${penOk}, lancers ${tossDuringPen}) ; bandeau pendant la scène : ${bandIn} trames`);
@@ -4637,7 +4641,7 @@ for (const rep of [0, 1]) {
   // avec RALENTIS à NON : avec les ralentis, ni erreur du juge ni contestation
   let bad = 0, win = 0, chal = 0, pts = 0, okWin = 0, flip = 0, corr = 0, human = -1, sel = 0, vid = 0, vidOn = 0;
   const msgs = {}; let lmin = 9, lmax = 0;
-  for (let mt = 0; mt < (rep ? 1 : 3) && (mt === 0 || chal < 2 || bad < 1); mt++) {   /* (3.42 : jusqu'à trois matchs : selon le hasard tiré, un match peut n'avoir qu'un appel faux et une contestation) */
+  for (let mt = 0; mt < (rep ? 2 : 3) && (mt === 0 || (rep ? pts <= 30 : chal < 2 || bad < 1)); mt++) {   /* (3.45 : avec les ralentis, un 2e match si le premier, court, a moins de 31 points) */   /* (3.42 : jusqu'à trois matchs : selon le hasard tiré, un match peut n'avoir qu'un appel faux et une contestation) */
   const e = boot(); startWith(e, { FMT: 3, REPLAY: rep, SURF: [2, 1, 3][mt] }); allCpu(e);
   let pb = 0, ps = 0, pm = 0;
   const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + '/' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();

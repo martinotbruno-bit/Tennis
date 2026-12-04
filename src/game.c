@@ -50,6 +50,10 @@ u8 npl;                         /* 2 en simple, 4 en double */
 s16 plx[4], ply[4];
 u8 pl_state[4], pl_timer[4];        /* lus par poses_all (banque 3) */
 static u8 pl_charge[4], pl_hit[4];
+#pragma bss-name(push, "VRAMBUF")      /* (WRAM pleine) */
+u8 pl_run[4];                   /* (3.45) frappe en course : vitesse récente (shots.c) */
+static u8 pl_ox[4], pl_oy[4];   /* position de la trame précédente (unités de 4/64 px, octet bas) */
+#pragma bss-name(pop)
 #pragma bss-name(push, "WBSS")
 u8 pl_btn[4];                   /* bouton armé (lu par poses.s : revers coupé) */
 #pragma bss-name(pop)
@@ -1169,6 +1173,18 @@ u8 match_tick(void)
         }
         /* (3.11 : ici, sans changement de banque, IA de double une trame sur deux, pas doublé, comme ses déplacements ; 3.10 : balle déjà dans son camp ; 3.03) pas vers une balle un peu loin (play2.c) */
         if (pl_moving[p]) ++pl_walk[p];
+        /* (3.45) vitesse récente, moyenne glissante (1/4) du déplacement
+           par trame : 4 x la vitesse en régime établi ; course à fond 68
+           (Expert 64, Normal 52, Facile 36 et 40), joueur qui arme 32 */
+        {
+            u8 d = (u8)((u8)(plx[p] >> 2) - pl_ox[p]), e2 = (u8)((u8)(ply[p] >> 2) - pl_oy[p]);
+            if (d & 0x80) d = (u8)-d;
+            if (e2 & 0x80) e2 = (u8)-e2;
+            d = (u8)((u8)(d + e2) >> 1);
+            if (d > 40) d = 40;
+            pl_run[p] = (u8)(pl_run[p] - (pl_run[p] >> 2) + d);
+            pl_ox[p] = (u8)(plx[p] >> 2); pl_oy[p] = (u8)(ply[p] >> 2);
+        }
     }
     if (ms == MS_SERVE && cfg.mode == GM_MATCH) {   /* (3.37) arbitre : SILENCE, retard au service (ump.c) */
         p = server_p();

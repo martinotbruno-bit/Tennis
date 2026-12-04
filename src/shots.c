@@ -50,11 +50,7 @@ u8 perfect_hit(u8 p, s16 dx)
        la frappe part dès que la balle entre dans la zone, sa position en
        profondeur n'est donc pas un critère */
     if (dx < 0) dx = -dx;
-    if (dx < 5 || dx > 14) {
-        if (cfg.mode == GM_TRAIN && cfg.ctrl[p] != CTRL_CPU)
-            set_msg("BALLE TROP", dx < 5 ? "PRES DU CORPS" : "LOIN DU CORPS", 45);
-        return 0;
-    }
+    if (dx < 5 || dx > 14) return 0;     /* (3.45 : message dans shot_select) */
     if (cfg.ctrl[p] == CTRL_CPU) {
         /* CPU : Expert de temps en temps, Normal rarement, Facile jamais */
         if (cfg.level[p] >= 2) r = (u8)(rand8() < 40);
@@ -84,14 +80,14 @@ u8 perfect_hit(u8 p, s16 dx)
 extern u8 hit_margin;              /* game.c : angle des coups le long des lignes */
 #define RESC_R 16                   /* sauvetage : écart de longueur, de base */
 #define RESC_W 6                    /* et de largeur */
-extern u8 dive_t[4];
+extern u8 dive_t[4], pl_run[4];
 #pragma bss-name(push, "ZEROPAGE")
 static s8 de;                       /* sauvetage : longueur mal dosée, plutôt trop longue */
 #pragma bss-name(pop)
 #pragma zpsym("de")
 void shot_select(void)
 {
-    u8 p = sh_p, pad = sh_pad, power = sh_power, spread = sh_spread, speed, grav, T;
+    u8 p = sh_p, pad = sh_pad, power = sh_power, spread = sh_spread, speed, grav, T, fb, jam;
     /* coup selon la hauteur de la balle : avant le rebond, smash
        au-dessus de 24 px (sauté au-dessus de 40), volée en dessous ; après
        le rebond, une balle haute (lob qui retombe, au-dessus de 30 px) se
@@ -100,7 +96,18 @@ void shot_select(void)
     u8 smash = (u8)(bounces ? (bz > 30 * FP && sh_btn != PAD_B && last_shot == SH_LOB) : bz > 24 * FP);   /* (après le rebond, seulement un lob qui retombe ; last_shot : coup reçu) */
     u8 volley = (u8)(bounces == 0), flat = 0;
     s16 depth;
-    if (sh_dx > 14 || sh_dx < -14) spread += 8;          /* frappe en extension */
+    /* (3.45) placement : la balle passe à côté du corps, de 5 à 14 px :
+       aucune pénalité. Collée au corps (moins de 5 px), frappe étriquée :
+       + 2, ou + 4 et un huitième de vitesse en moins sous 3 px. En
+       extension (au-delà de 14 px, portée 22), l'écart croît avec la
+       distance : + 3 à + 10 (+ 8 partout avant). Frappe en course
+       (pl_run, vitesse récente, game.c : le joueur courait encore vite
+       juste avant ; armer ralentit, armer tôt l'évite) : + 1 à + 3. Mêmes règles pour l'ordinateur ; la frappe parfaite
+       reste précise. */
+    T = (u8)iabs(sh_dx); fb = 0; jam = 0;
+    if (T < 5) { fb = 1; jam = (u8)(T < 3); spread += jam ? 4 : 2; }
+    else if (T > 14) { fb = 2; spread += T > 22 ? 10 : (u8)(T - 12); }
+    if (!dive_t[p] && pl_run[p] > 36) { T = (u8)((pl_run[p] - 28) >> 3); if (T > 3) T = 3; spread += T; if (!fb && T >= 2) fb = 3; }
     /* lob de sauvetage (frappe en plongeon) : risqué, d'autant plus
        que le joueur est loin du filet ; souvent trop long, parfois large
        (le lob décidé, lui, ne change pas) */
@@ -179,7 +186,12 @@ void shot_select(void)
     }
     /* frappe parfaite (lifté, à plat, coupé, croisé court, lob ; banque fixe) :
        +37,5 % de vitesse, presque sans écart */
+    if (jam) speed = (u8)(speed - (speed >> 3));   /* frappe étriquée : moins de vitesse */
     hit_perf = perfect_hit(p, sh_dx);
+    /* entraînement : ce qui a coûté de la précision (le placement passe
+       avant le message de timing) */
+    if (fb && !hit_perf && cfg.mode == GM_TRAIN && cfg.ctrl[p] != CTRL_CPU)
+        set_msg(fb == 3 ? "EN COURSE" : "BALLE TROP", fb == 1 ? "PRES DU CORPS" : fb == 2 ? "LOIN DU CORPS" : "ARMEZ PLUS TOT", 45);
     if (hit_perf && last_shot == SH_LOB) { depth += 4; spread = 1; power = 0; }   /* lob parfait : précis, profond */
     else if (hit_perf) { speed = (u8)(speed + (speed >> 2) + (speed >> 3)); spread = 1; power = 0; }
     /* fatigue (long échange) : faute de jambes, on frappe plus fort pour
