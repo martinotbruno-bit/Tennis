@@ -13,7 +13,7 @@
 
 extern u8 st_points[2], st_aces[2], st_winners[2], st_errors[2];
 extern u8 crowd_timer, rp_pending, rally_hits, hitter_p, ms_timer;
-extern u8 hl_w, sc_crit, hl_quick, p1_hold, st_forced[2], hit_hard[2], st_run, st_brun;
+extern u8 hl_w, sc_crit, hl_quick, p1_hold, st_forced[2], hit_hard[2], st_run, st_brun, wk_err[4];
 extern const char *hl_ptxt;
 void hl_ace_msg(void);
 void win_msg(void);
@@ -40,7 +40,7 @@ static void sfx_point(void)
 
 u16 __fastcall__ point_tail_f(u16 a)
 {
-    u8 winner = (u8)a, reason = (u8)(a >> 8), ang;
+    u8 winner = (u8)a, reason = (u8)(a >> 8), ang, h;
     if (winner) st_run = 0; else if (++st_run > st_brun) st_brun = st_run;   /* (3.47) série de points de l'équipe 1 (record du palmarès) */
     ang = (u8)far_call(BANK_UMP, (void *)ump_point_f, (u16)(reason | (hitter_p << 8) | (winner << 12)));   /* (3.37) public encore bruyant au service ? (3.38) coup de colère après une faute directe */
     if (reason == 2) {
@@ -54,7 +54,12 @@ u16 __fastcall__ point_tail_f(u16 a)
         rp_pending = 1;   /* (aussi le retour de service gagnant, oublié jusqu'ici : 2 frappes) */
     } else if (reason == 1) {
         ++st_errors[winner ^ 1];
-        if (rally_hits >= 2 && hit_hard[winner ^ 1]) ++st_forced[winner ^ 1];   /* (3.47) faute provoquée (pas une faute de service : rally_hits 1) */
+        if (rally_hits >= 2) {
+            h = hit_hard[winner ^ 1];
+            if (h & 1) ++st_forced[winner ^ 1];
+            /* (3.47) point faible : aile de la frappe fautive d'un humain */
+            if (cfg.ctrl[hitter_p] != CTRL_CPU && (h = (u8)(((winner ^ 1) << 1) | (h >> 1)), wk_err[h] < 250)) ++wk_err[h];
+        }   /* (3.47) faute provoquée (pas une faute de service : rally_hits 1) */
         sfx_crowd(2);
     }
     if (rally_hits >= 12) { set_msg("QUEL ECHANGE !", "", 70); sfx_crowd(7); crowd_timer = 64; rp_pending = 1; HL_SELECT(winner, msg1); }

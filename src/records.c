@@ -44,3 +44,4 @@ u16 __fastcall__ spin_adj(u16 p)
     else if (bspin == 2) { pred_x -= (bvx >> 5) + (bvx >> 6); pred_y -= (bvy >> 5) + (bvy >> 6); }
     return 0;
 }
+

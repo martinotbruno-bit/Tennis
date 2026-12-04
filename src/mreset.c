@@ -22,6 +22,7 @@ void chal_reset(void);
 void train_start(void);
 #pragma bss-name(push, "SAVEDATA")    /* (zone de sauvegarde libre, hors des blocs sauvegardés) */
 u8 st_run, st_brun;                    /* (3.47) série de points gagnés de suite par l'équipe 1 : en cours, la plus longue du match */
+u8 wk_err[4];                          /* (3.47) fautes d'échange des humains par aile : [équipe * 2 + revers] (point faible, play2.c) */
 #pragma bss-name(pop)
 void match_reset(void)
 {
@@ -36,6 +37,7 @@ void match_reset(void)
     for (i = 0; i < 4; ++i) { pl_flip[i] = 0; plx[i] = 128 * FP; ply[i] = 0; pose_cache[i] = 0; }
     st_longest = 0;
     st_run = st_brun = 0;                  /* (3.47) */
+    wk_err[0] = wk_err[1] = wk_err[2] = wk_err[3] = 0;
     st_lim[0] = st_lim[1] = st_close = 0;   /* (3.18c, palbank.c) */
     tr_score = tr_total = tr_best = tr_streak = 0;
     tr_done = 0;

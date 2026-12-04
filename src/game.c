@@ -454,7 +454,7 @@ static void do_hit(u8 p, u8 pad, u8 btn, u8 power, u8 spread)
        de 3 px) ou en extension (plus de 14), en course, ou balle reçue rapide
        (sh_speed : encore la vitesse du coup précédent) */
     T = (u8)(dx < 0 ? -dx : dx);
-    hit_hard[t] = (u8)(dive_t[p] || T < 3 || T > 14 || pl_run[p] > 43 || sh_speed >= 60);
+    hit_hard[t] = (u8)((dive_t[p] || T < 3 || T > 14 || pl_run[p] > 43 || sh_speed >= 60) | (dx < 0 ? 2 : 0));   /* (bit 1 : revers, pour le point faible) */
     sh_p = p; sh_pad = pad; sh_btn = btn; sh_power = power; sh_spread = spread; sh_dx = dx;
     bank_call(BANK_SWAP, shot_select);
     depth = sh_depth; speed = sh_speed; grav = sh_grav; spread = sh_spread; power = sh_power;

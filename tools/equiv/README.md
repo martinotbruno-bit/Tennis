@@ -69,3 +69,8 @@ Ils tournent avec Node, depuis ce dossier. Ils utilisent l'émulateur des tests 
 
 - **`errsim.mjs`** : niveau `a` contre niveau `b`, `m` matchs : fautes directes, coups gagnants, frappes par échange, fautes pour 100 frappes.
 - **`endsim.mjs`** : même face-à-face ; chaque point est classé en coup gagnant, faute provoquée (le fautif frappait en difficulté) ou faute directe ; `base=a,b,c,d` : écart de base de chaque niveau (ai_spread), pour compter les fautes tirées au hasard.
+
+## Point faible (3.47)
+
+- **`weaksim.mjs`** : `wk=bh` (revers faible), `wk=fh` (coup droit faible) ou `wk=none` ; niveau `lv`, `m` matchs : part des frappes du joueur 0 jouées en revers.
+  - Mesure 3.47 (Expert, 6 matchs) : 49,5 % sans point faible, 62,4 % revers faible, 36,7 % coup droit faible.
