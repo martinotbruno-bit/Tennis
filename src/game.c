@@ -1200,8 +1200,9 @@ u8 match_tick(void)
         }
         /* (3.11 : ici, sans changement de banque, IA de double une trame sur deux, pas doublé, comme ses déplacements ; 3.10 : balle déjà dans son camp ; 3.03) pas vers une balle un peu loin (play2.c) */
         if (pl_moving[p]) ++pl_walk[p];
-        if (ms == MS_RALLY && (u8)(p & 1) != hitter && (npl != 4 || !((u8)(ai_tick ^ (p >> 1)) & 1))) run_tick((u8)(p | (npl == 4 ? 0x80 : 0)));   /* (3.46 : en double, une trame sur deux par joueur, en alternance avec l'équipier, écart mesuré sur deux trames ; seulement pendant l'échange, pour l'équipe qui va recevoir : la seule qui puisse frapper ; au premier calcul, l'écart à l'ancienne position est borné à 40, oublié en quelques trames) (3.45) vitesse récente (frappe en course) : moyenne glissante du déplacement par trame, 4 x la vitesse en régime établi ; course à fond 68 (Expert 64, Normal 52, Facile 36 et 40), joueur qui arme 32 (aifast.s) */
     }
+    /* (3.46 : un seul appel par trame, hors de la boucle des joueurs : le joueur de l'équipe qui va recevoir, en double l'un puis l'autre) */
+    if (ms == MS_RALLY) run_tick(npl == 4 ? (u8)((hitter ^ 1) | ((ai_tick & 1) << 1) | 0x80) : (u8)(hitter ^ 1));   /* (3.46 : en double, une trame sur deux par joueur, en alternance avec l'équipier, écart mesuré sur deux trames ; seulement pendant l'échange, pour l'équipe qui va recevoir : la seule qui puisse frapper ; au premier calcul, l'écart à l'ancienne position est borné à 40, oublié en quelques trames) (3.45) vitesse récente (frappe en course) : moyenne glissante du déplacement par trame, 4 x la vitesse en régime établi ; course à fond 68 (Expert 64, Normal 52, Facile 36 et 40), joueur qui arme 32 (aifast.s) */
     if (ms == MS_SERVE && cfg.mode == GM_MATCH) {   /* (3.37) arbitre : SILENCE, retard au service (ump.c) */
         p = server_p();
         p = (u8)far_call(BANK_UMP, (void *)ump_serve_f, (u16)(p | (cfg.ctrl[p] != CTRL_CPU ? 0x80 : 0)));
