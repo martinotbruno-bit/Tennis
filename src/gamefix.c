@@ -61,6 +61,18 @@ void team_name(u8 t, char *out)
     team_label(cfg.chr[t], cfg.doubles ? cfg.chr[t + 2] : 255, out);   /* (2.98 : 5 lettres, « AL/MA » en double) */
 }
 
+/* (3.45) nom de l'équipe en entier : le joueur en simple (8 lettres au
+   plus, nom personnalisé compris), « AL/MA » en double (contestation) */
+void who_name(u8 t, char *out)
+{
+    const char *p;
+    u8 k;
+    if (cfg.doubles) { team_name(t, out); return; }
+    p = chr_nm(cfg.chr[t]);
+    for (k = 0; k < 8 && p[k] > ' '; ++k) out[k] = p[k];
+    out[k] = 0;
+}
+
 /* lob : au rebond, il garde son élan lifté vers le fond, mais sa
    remontée est plafonnée (environ 56 px au sommet au lieu de 90 à 110) : il
    retombe dans le court, frappable jusqu'à son second rebond (can_hit :

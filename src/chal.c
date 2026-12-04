@@ -31,6 +31,7 @@ extern u8 hl_quick, rp_pending, pending_winner, ms, ms_timer, inc_off, cer;
 extern u8 st_points[2], st_errors[2];
 extern u16 hl_bd;
 void set_msg(const char *a, const char *b, u8 t);
+void who_name(u8 t, char *out);
 u8 rand8(void);
 #pragma bss-name(push, "RAINBUF")   /* (variables locales statiques : code plus court ; zone de la pluie, libre pendant le point mort) */
 #pragma static-locals(on)
@@ -89,6 +90,7 @@ static void verdict(void)
 u16 __fastcall__ chal_tick_f(u16 a)
 {
     u8 t = ch_team, go;
+    char nm[12];
     if (a) { if (ch_st == 2) verdict(); return 0; }
     if (ms != MS_DEAD) return 0;
     if (ch_st == 1) {
@@ -97,7 +99,11 @@ u16 __fastcall__ chal_tick_f(u16 a)
         if (cfg.doubles && cfg.ctrl[t + 2] != CTRL_CPU && (((cfg.ctrl[t + 2] == CTRL_PAD1 ? pad1_new : pad2_new) & PAD_SELECT))) go = 1;
         if (go) {
             ch_st = 2;
-            set_msg("CONTESTATION", "VIDEO", 70);
+            /* (3.45) qui conteste : le nom du joueur (en double, l'équipe,
+               « AL/MA ») ; une contestation de l'ordinateur ne se confond
+               plus avec un appui sur SELECT */
+            who_name(t, nm);
+            set_msg("CONTESTATION", nm, 70);
             sfx_whistle();
             /* (3.43) la vidéo : le zoom sur la trace (et la distance), aussitôt ;
                sans trace à montrer, un temps d'attente avant le verdict */
