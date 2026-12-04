@@ -107,7 +107,7 @@ void shot_select(void)
     T = (u8)iabs(sh_dx); fb = 0; jam = 0;
     if (T < 5) { fb = 1; jam = (u8)(T < 3); spread += jam ? 4 : 2; }
     else if (T > 14) { fb = 2; spread += T > 22 ? 10 : (u8)(T - 12); }
-    if (!dive_t[p] && pl_run[p] > 36) { T = (u8)((pl_run[p] - 28) >> 3); if (T > 3) T = 3; spread += T; if (!fb && T >= 2) fb = 3; }
+    if (!dive_t[p] && pl_run[p] > 43) { T = (u8)((pl_run[p] - 36) >> 3); if (T > 2) T = 2; spread += T; if (!fb && T >= 2) fb = 3; }
     /* lob de sauvetage (frappe en plongeon) : risqué, d'autant plus
        que le joueur est loin du filet ; souvent trop long, parfois large
        (le lob décidé, lui, ne change pas) */
