@@ -136,7 +136,7 @@ static const u8 surf_fric[6] = { 200, 244, 226, 236, 170, 253 };
 /* (3.16) 4e niveau, CHAMPION : plus rapide, plus précis, quasiment sans faute directe */
 static const u8 ai_speed[4]  = { 74, 86, 110, 132 };
 static const u8 ai_react[4]  = { 22, 16, 6, 2 };
-static const u8 ai_spread[4] = { 32, 24, 14, 7 };
+static const u8 ai_spread[4] = { 35, 27, 15, 8 };
 static const u8 ai_margin[4] = { 28, 22, 11, 8 };
 static const u8 ai_power[4]  = { 0, 4, 14, 20 };
 /* (3.32) ai_guess : imprécision d'anticipation, dans aifast.s (ai_guess_t) */
