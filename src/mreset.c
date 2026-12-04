@@ -22,6 +22,8 @@ void chal_reset(void);
 void train_start(void);
 #pragma bss-name(push, "SAVEDATA")    /* (zone de sauvegarde libre, hors des blocs sauvegardés) */
 u8 st_run, st_brun;                    /* (3.47) série de points gagnés de suite par l'équipe 1 : en cours, la plus longue du match */
+u8 plc_on;                             /* (3.47) option REPERE : marque au sol où se placer (extras.c) ; gardée dans sw_view (stats.c) */
+u8 pm_x, pm_y, pm_t;                   /* (3.47) repère de placement : point, équipe à qui il est montré + 1 */
 u8 wk_err[4];                          /* (3.47) fautes d'échange des humains par aile : [équipe * 2 + revers] (point faible, play2.c) */
 #pragma bss-name(pop)
 void match_reset(void)

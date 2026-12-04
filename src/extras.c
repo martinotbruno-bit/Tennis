@@ -636,6 +636,8 @@ static void pj(u8 x, u8 y)
 }
 
 extern u8 mk_on, mk_x, mk_y;              /* (3.05) marque au sol (play2.c) */
+extern u8 plc_on, pm_x, pm_y, pm_t;       /* (3.47) repère de placement, point d'écran (mreset.c) */
+u16 __fastcall__ pm_calc(u16 a);          /* (3.47) pmark.c, banque 25 */
 extern u8 band_vis;                       /* (highlight.c) */
 void fx_shadows(void);
 void match_fx(void)
@@ -681,6 +683,17 @@ void match_fx(void)
         mk_t = 0;
         if (cfg.gspeed == 0 && rally_hits &&
             (cfg.ctrl[j] != CTRL_CPU || (npl == 4 && cfg.ctrl[j + 2] != CTRL_CPU))) mk_t = 30;
+        /* (3.47) repère de placement (option REPERE) : où se placer pour la
+           balle qui arrive vers une équipe humaine, au fond du court (pas au
+           filet, pas sur un lob) : même calcul que le point de frappe prévu
+           de l'ordinateur (predict : point de chute + 12 trames ; 16 sur le
+           lift, 9 sur le coupé, comme spin_adj) */
+        pm_t = 0;
+        if (plc_on && cfg.mode == GM_MATCH && rally_hits) far_call(25, (void *)pm_calc, j);   /* (pmark.c) */
+    }
+    /* repère : balle en jeu, pas encore frappée par le joueur (pm_calc) */
+    if (pm_t && b_live && rally_hits == fx_hits && ms == MS_RALLY && !hl_mode) {
+        spr1((u8)(pm_x - 4), (u8)(pm_y - 4), 10, 1);
     }
     if (mk_t) {
         --mk_t;

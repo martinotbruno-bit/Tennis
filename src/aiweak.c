@@ -22,4 +22,5 @@ u16 __fastcall__ weak_pad(u16 a)
     if (f >= (u8)(b << 1)) return PAD_RIGHT;
     return 0;
 }
+
 #pragma static-locals(pop)

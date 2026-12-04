@@ -276,6 +276,7 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.39 | Version 3.47 : reprise rapide | Compétition : sur l'écran de l'étape, éteindre ; au titre, « B : REPRENDRE LA COMPETITION » : B, même étape, même code | |
 | 11.40 | Version 3.47 : records | Après un match contre l'ordinateur : palmarès, page des records d'entraînement : RECORDS DE MATCH, échange, aces, série, avec adversaire et lieu ; une cartouche de la 3.46b garde son palmarès, ses réglages et sa vitrine | |
 | 11.38 | Version 3.47 : résultats | Fin de match : ligne FAUTES DIR/PROV lisible, chiffres alignés sous chaque joueur | |
+| 11.41 | Version 3.47 : repère et placement | Options : REPERE OUI ; en match, une croix au sol près de votre joueur à chaque balle qui vient vers vous (pas au filet) ; entraînement PLACEMENT : 20 balles, résultats « BIEN PLACEES : nn % », record au palmarès à la place du tutoriel | |
 
 ## 11. Ce qu'il faut renvoyer
 

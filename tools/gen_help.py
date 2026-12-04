@@ -62,7 +62,8 @@ H = {
         ("20 SERVICES : BONUS A", "L'EXTERIEUR OU AU T."),
         ("ECHANGES CONTRE UN JOUEUR", "IMMOBILE, RENVOI AU CENTRE."),
         ("CHOISISSEZ COTE, VITESSE,", "EFFET ET NOMBRE DE BALLES."),
-        ("LECON GUIDEE : FRAPPER,", "AMORTIE, LOB, VISER, SERVIR.")],
+        ("LECON GUIDEE : FRAPPER,", "AMORTIE, LOB, VISER, SERVIR."),
+        ("BALLES VARIEES : FRAPPEZ-LES", "A COTE DU CORPS, SANS COURIR")],
  'SIDE': [("LES BALLES ARRIVENT SUR", "VOTRE COUP DROIT."),
           ("LES BALLES ARRIVENT SUR", "VOTRE REVERS."),
           ("UNE BALLE EN COUP DROIT,", "UNE EN REVERS."),
@@ -91,9 +92,11 @@ H = {
            ("NI COLERE, NI PENALITE DE", "TEMPS, NI INTERRUPTION.")],
  'CAM': [("CHACUN CHANGE DE MOITIE.", ""),
          ("VOUS RESTEZ TOUJOURS EN BAS.", "")],
+ 'PLACE': [("PAS DE REPERE DE PLACEMENT.", ""),
+           ("UNE MARQUE AU SOL MONTRE OU", "VOUS PLACER POUR LA BALLE.")],
 }
 ORDER = ['START', 'MODE', 'TYPE', 'P', 'P', 'LEVEL', 'SURF', 'ENV', 'COND', 'FMT', 'REPLAY', 'COMP',
-         'CSIZE', 'CPROG', 'CVAR', 'EX', 'SIDE', 'SPEED', 'SPIN', 'COUNT', 'CPART', 'GSPEED', 'SOUND', 'FATIG', 'VIEW', 'CAREER', 'MARK', 'VERSUS', 'OPTS', 'BACK', 'INCID', 'CAM']
+         'CSIZE', 'CPROG', 'CVAR', 'EX', 'SIDE', 'SPEED', 'SPIN', 'COUNT', 'CPART', 'GSPEED', 'SOUND', 'FATIG', 'VIEW', 'CAREER', 'MARK', 'VERSUS', 'OPTS', 'BACK', 'INCID', 'CAM', 'PLACE']
 STYLE = [("BON PARTOUT, SANS FAIBLESSE.",), ("LONGS ECHANGES DU FOND.",), ("FRAPPES FORTES ET LOURDES.",),
          ("SERVICE-VOLEE : MONTE VITE.",), ("DEFEND, ATTEND LA FAUTE.",), ("PREND LA BALLE TOT, ATTAQUE.",),
          ("LOBS ET AMORTIES.",), ("VISE LES LIGNES, PRECIS.",), ("VARIE TOUT : AMORTIES, LOBS.",)]
@@ -117,8 +120,16 @@ L = ['/* Fichier généré par tools/gen_help.py — ne pas modifier. */',
      '/* Aide des réglages : deux lignes pour la ligne choisie (banque 14). */', '',
      '#include "runtime.h"', '#include "gfx.h"', '#include "comp.h"', '',
      '#pragma bss-name ("WBSS")      /* (RAM de cartouche, variables locales comprises : la RAM interne est pleine) */', 'u8 help_o, help_v;           /* ligne (option) et valeur à expliquer */', '',
-     'static const char * const help_s[%d] = {' % len(strs)]
-L += ['    "%s",' % t for t in strs] + ['};']
+     '/* (3.47) chaînes à la suite (sans table de pointeurs : 2 octets de moins',
+     '   par chaîne) ; hs(n) passe les n premières */',
+     'static const char help_b[] =']
+L += ['    "%s\\000"' % t for t in strs] + ['    ;',
+      'static const char *hs(register u8 n)',
+      '{',
+      '    register const char *p = help_b;',
+      '    while (n) { while (*p++) ; --n; }',
+      '    return p;',
+      '}']
 L += ['static const u8 help_first[%d] = { %s };' % (len(first), ', '.join(map(str, first))),
       'static const u8 help_n[%d] = { %s };' % (len(nval), ', '.join(map(str, nval))), '',
       '/* remplit comp_l1 (28 caractères) avec la ligne r (0, 1) de l\'aide */',
@@ -129,10 +140,10 @@ L += ['static const u8 help_first[%d] = { %s };' % (len(first), ', '.join(map(st
       '    u = ""; i = 0; k = help_first[help_o];',
       '    if (k == 255) {             /* joueur : son style */',
       '        if (r == 0) { t = "STYLE : "; u = style_name[char_style[help_v]]; }',
-      '        else t = help_s[%d + char_style[help_v]];' % style0,
+      '        else t = hs((u8)(%d + char_style[help_v]));' % style0,
       '    } else {',
       '        if (help_n[help_o] > 1) k += help_v;',
-      '        t = help_s[k * 2 + r];',
+      '        t = hs((u8)(k * 2 + r));',
       '    }',
       '    while (*t) comp_l1[i++] = *t++;',
       '    while (*u && i < 28) comp_l1[i++] = *u++;',

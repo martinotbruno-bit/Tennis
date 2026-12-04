@@ -4782,6 +4782,29 @@ console.log('Compensation 50 Hz (PAL)');
 }
 
 }
+if (sec('Version 3.47 : repère de placement')) {
+console.log('Version 3.47 : repère de placement');
+for (const on of [1, 0]) {
+  // option REPERE : quand l'ordinateur renvoie vers le joueur humain (qui ne
+  // bouge pas), une croix au sol montre où se placer, dans le court
+  const g = boot(true); toMenu(g); setOpts(g, { MODE: MODE.P1, FMT: 1, REPLAY: 0, SURF: 1 });
+  g.poke('plc_on', on);
+  g.tap('START');
+  runUntil(g, () => scr(g) === SS.PRESENT, 120); g.run(40); g.tap('A');
+  runUntil(g, () => app(g) === AS.MATCH, 300);
+  g.cerSkip = true;
+  let rally = 0, shown = 0, ys = [];
+  for (let f = 0; f < 8000 && rally < 40; f++) {
+    const ms = g.peek('ms');
+    if ((ms === 0 || ms === 1) && g.peek('sc_server') === 0 && f % 30 === 0) g.tap('A');
+    g.run(1);
+    if (ms === 2 && g.peek('hitter') === 1 && g.peek('b_live')) { rally++; if (g.peek('pm_t') === 1) { shown++; ys.push(g.peek('pm_y')); } }
+  }
+  if (on) check(rally > 0 && shown > rally / 2 && ys.every(y => y >= 140 && y <= 228),
+    `repère de placement : montré ${shown} trames sur ${rally} de balle vers le joueur, y ${Math.min(...ys)} à ${Math.max(...ys)} (sa moitié du court)`);
+  else check(rally > 0 && shown === 0, `repère de placement : jamais montré sans l'option (${shown} / ${rally})`);
+}
+}
 if (sec('Version 3.47 : option COTE FIXE')) {
 console.log('Version 3.47 : option COTE FIXE');
 {

@@ -4,7 +4,7 @@
 #include "comp.h"
 
 extern u8 inc_off;   /* (3.40, ump.c) */
-extern u8 cam_on;    /* (3.47, cer.c) */
+extern u8 cam_on, plc_on;    /* (3.47, cer.c) */
 #pragma static-locals(on)
 #pragma bss-name(push, "SAVEDATA")
 SaveData sv;
@@ -124,7 +124,7 @@ u8 __fastcall__ so_save(u8 unused)
     hc_check(); sw_car[8] = opt_val[NOPT_SAVE + 1]; car_commit();   /* option CARRIERE */
     for (i = 0; i < NOPT_SAVE; ++i) so.opt[i] = opt_val[i];
     so.sig[0] = 'P'; so.sig[1] = 'O';
-    sw_view[0] = 'V'; sw_view[1] = (u8)(opt_val[NOPT_SAVE] | (opt_val[NOPT_SAVE + 2] ? 0 : 2) | (inc_off ? 4 : 0) | (cam_on ? 8 : 0)); sw_view[2] = (u8)(0x5A ^ sw_view[1]);   /* (3.05 : bit 1, marque refusée ; les anciennes sauvegardes la gardent) */
+    sw_view[0] = 'V'; sw_view[1] = (u8)(opt_val[NOPT_SAVE] | (opt_val[NOPT_SAVE + 2] ? 0 : 2) | (inc_off ? 4 : 0) | (cam_on ? 8 : 0) | (plc_on ? 16 : 0)); sw_view[2] = (u8)(0x5A ^ sw_view[1]);   /* (3.05 : bit 1, marque refusée ; les anciennes sauvegardes la gardent) */
     so.sum = so_sum();
     return unused;
 }
@@ -134,10 +134,10 @@ u8 __fastcall__ so_load(u8 unused)
     u8 i;
     (void)unused;
     inc_off = 0;   /* (3.40 : sans réglage gardé, les incidents sont permis) */
-    cam_on = 0;
+    cam_on = plc_on = 0;
     if (so.sig[0] != 'P' || so.sig[1] != 'O' || so.sum != so_sum()) return 0;
     for (i = 0; i < NOPT_SAVE; ++i) opt_val[i] = so.opt[i];
-    if (sw_view[0] == 'V' && sw_view[1] < 16 && sw_view[2] == (u8)(0x5A ^ sw_view[1])) { opt_val[NOPT_SAVE] = (u8)(sw_view[1] & 1); opt_val[NOPT_SAVE + 2] = (u8)!(sw_view[1] & 2); inc_off = (u8)((sw_view[1] >> 2) & 1); cam_on = (u8)(sw_view[1] >> 3); }   /* (3.40 : bit 2, incidents refusés ; 3.47 : bit 3, côté fixe) */
+    if (sw_view[0] == 'V' && sw_view[1] < 32 && sw_view[2] == (u8)(0x5A ^ sw_view[1])) { opt_val[NOPT_SAVE] = (u8)(sw_view[1] & 1); opt_val[NOPT_SAVE + 2] = (u8)!(sw_view[1] & 2); inc_off = (u8)((sw_view[1] >> 2) & 1); cam_on = (u8)((sw_view[1] >> 3) & 1); plc_on = (u8)(sw_view[1] >> 4); }   /* (3.40 : bit 2, incidents refusés ; 3.47 : bit 3, côté fixe) */
     hc_check(); opt_val[NOPT_SAVE + 1] = (u8)(sw_car[8] == 1);
     return 1;
 }

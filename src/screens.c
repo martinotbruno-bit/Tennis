@@ -100,6 +100,7 @@ void spr_port(u8 x, u8 y, u8 base, u8 attr)
 #define O_BACK   29   /* page des options : retour */
 #define O_INCID  30   /* (3.40) incidents de match (colère, retard au service, interruption pour la pluie) : oui, non */
 #define O_CAM    31   /* (3.47) côté fixe : le joueur reste en bas, la caméra change de coin (cer.c) */
+#define O_PLACE  32   /* (3.47) repère de placement (extras.c) */
 
 #define MODE_1P      0
 #define MODE_2P      1
@@ -185,6 +186,7 @@ static const char *row_label(u8 o)
     if (o == O_BACK) return "RETOUR";
     if (o == O_INCID) return "INCIDENTS";
     if (o == O_CAM) return "COTE FIXE";
+    if (o == O_PLACE) return "REPERE";
     if (o == O_CPART) return "HUMAINS";
     return opt_label[o];
 }
@@ -199,7 +201,8 @@ static const char *opt_text(u8 o)
     case O_OPTS:   return "A : OUVRIR";
     case O_BACK:   return "A : REGLAGES";
     case O_INCID:  return v ? "NON" : "OUI";
-    case O_CAM:    return v ? "OUI" : "NON";
+    case O_CAM:
+    case O_PLACE:  return v ? "OUI" : "NON";
     case O_TYPE:   return v ? "DOUBLE" : "SIMPLE";
     case O_P1:
     case O_P2:     return chr_nm(v);
@@ -1132,7 +1135,7 @@ void screens_tick(void)
             if (v == 2) for (i = 0; i < nvis; ++i) if (vis[i] == O_OPTS) cursor = i;
             break;
         }
-        if (o == O_OPTS || o == O_BACK || o == O_INCID || o == O_CAM) o = O_START;
+        if (o == O_OPTS || o == O_BACK || o >= O_INCID) o = O_START;
         if (o != O_START && (pad1_new & (PAD_LEFT | PAD_RIGHT))) {
             v = opt_val[o];
             i = opt_max[o];
