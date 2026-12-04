@@ -160,8 +160,8 @@ static const tz_art_t tz_art[TZ_N][3] = {   /* homme, femme, fillette (Margaux) 
       { 4, 199, 0, 28, 0, 28, 1, tz_chr_victory_z_f, tz_map_victory_z_f, tz_at_victory_z_f },
       { 16, 188, 0, 28, 0, 28, 1, tz_chr_victory_z_g, tz_map_victory_z_g, tz_at_victory_z_g } },
     { { 2, 162, 4, 20, 4, 24, 0, tz_chr_defeat_m, tz_map_defeat_m, tz_at_defeat_m },
-      { 4, 165, 4, 18, 6, 22, 0, tz_chr_defeat_f, tz_map_defeat_f, tz_at_defeat_f },
-      { 10, 158, 4, 18, 6, 22, 0, tz_chr_defeat_g, tz_map_defeat_g, tz_at_defeat_g } },
+      { 4, 161, 4, 18, 6, 22, 0, tz_chr_defeat_f, tz_map_defeat_f, tz_at_defeat_f },
+      { 10, 153, 4, 18, 6, 22, 0, tz_chr_defeat_g, tz_map_defeat_g, tz_at_defeat_g } },
     { { 16, 170, 8, 16, 4, 24, 0, tz_chr_angry_m, tz_map_angry_m, tz_at_angry_m },
       { 7, 147, 8, 16, 4, 24, 0, tz_chr_angry_f, tz_map_angry_f, tz_at_angry_f },
       { 20, 143, 8, 16, 4, 24, 0, tz_chr_angry_g, tz_map_angry_g, tz_at_angry_g } },
@@ -186,9 +186,9 @@ static const tz_art_t tz_art[TZ_N][3] = {   /* homme, femme, fillette (Margaux) 
     { { 16, 209, 0, 32, 0, 28, 0, tz_chr_crowd_m, tz_map_crowd_m, tz_at_crowd_m },
       { 16, 209, 0, 32, 0, 28, 0, tz_chr_crowd_m, tz_map_crowd_m, tz_at_crowd_m },
       { 16, 209, 0, 32, 0, 28, 0, tz_chr_crowd_m, tz_map_crowd_m, tz_at_crowd_m } },
-    { { 4, 139, 12, 8, 0, 28, 0, tz_chr_trophy_m, tz_map_trophy_m, tz_at_trophy_m },
+    { { 28, 139, 12, 8, 0, 28, 0, tz_chr_trophy_m, tz_map_trophy_m, tz_at_trophy_m },
       { 16, 133, 10, 12, 0, 28, 0, tz_chr_trophy_f, tz_map_trophy_f, tz_at_trophy_f },
-      { 28, 133, 10, 12, 0, 28, 0, tz_chr_trophy_g, tz_map_trophy_g, tz_at_trophy_g } },
+      { 4, 133, 10, 12, 0, 28, 0, tz_chr_trophy_g, tz_map_trophy_g, tz_at_trophy_g } },
 };
 #define TZ_IMPACT_RACKET_X 7
 #define TZ_IMPACT_RACKET_Y 52

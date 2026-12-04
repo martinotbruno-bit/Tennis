@@ -100,7 +100,7 @@ static const tzn_t tz_nude[15][2] = {   /* homme, femme ; public : l'image habil
     { { 11, 179, 0, 30, 0, 28, 1, tz_chr_victory_z_mn, tz_map_victory_z_mn, tz_at_victory_z_mn },
       { 21, 174, 0, 28, 0, 28, 1, tz_chr_victory_z_fn, tz_map_victory_z_fn, tz_at_victory_z_fn } },
     { { 28, 129, 4, 20, 4, 24, 0, tz_chr_defeat_mn, tz_map_defeat_mn, tz_at_defeat_mn },
-      { 9, 117, 4, 18, 6, 22, 0, tz_chr_defeat_fn, tz_map_defeat_fn, tz_at_defeat_fn } },
+      { 9, 122, 4, 18, 6, 22, 0, tz_chr_defeat_fn, tz_map_defeat_fn, tz_at_defeat_fn } },
     { { 19, 145, 8, 16, 4, 24, 0, tz_chr_angry_mn, tz_map_angry_mn, tz_at_angry_mn },
       { 7, 121, 8, 16, 4, 24, 0, tz_chr_angry_fn, tz_map_angry_fn, tz_at_angry_fn } },
     { { 7, 189, 0, 32, 0, 28, 1, tz_chr_angry_z_mn, tz_map_angry_z_mn, tz_at_angry_z_mn },

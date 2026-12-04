@@ -140,7 +140,7 @@ class HS:
 
 # ------------------------------------------------------------------ corps
 CASUAL = [False]      # (2.74) tenue de ville : t-shirt sans col (public)
-ARM = {}              # (3.44) réglages des bras propres à une pose (POSES[...]['arm'])
+ARM = {}              # (3.44) réglages propres à une pose (POSES[...]['arm']) : bras, jupe
 
 
 def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir=None,
@@ -161,8 +161,10 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
             # vient vers la caméra, le genou rond posé au sol ; tibia et pied
             # sont cachés sous le corps
             # (cuisses pleines, écrasées sur les talons : plus larges qu'en pied)
-            thigh = f.m_caps(hip, kn, 11.0 if female else 12.5, 9.2 if female else 10.4)
-            knee = f.m_ell(kn, 8.6 if female else 9.8, 6.8 if female else 7.6)
+            # (3.44) cuisses des joueuses affinées : elles paraissaient larges
+            # à côté de la jupe
+            thigh = f.m_caps(hip, kn, 8.6 if female else 12.5, 7.4 if female else 10.4)
+            knee = f.m_ell(kn, 7.4 if female else 9.8, 6.0 if female else 7.6)
             g = f.part(thigh | knee, S, s, sh=(2, 1))
             ret['leg' + side] = g
             f.paint(f.m_arc((kn[0], kn[1] + 1.0), 4.0, 2.4, 200, 340, 0.7), 2, within=[g])   # rotule
@@ -392,8 +394,9 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
         dr = (hr[0] - hpR[0], hr[1] - hpR[1]); Lr = math.hypot(*dr) or 1; nr = (-dr[1] / Lr, dr[0] / Lr)
         if nl[0] > 0: nl = (-nl[0], -nl[1])
         if nr[0] < 0: nr = (-nr[0], -nr[1])
-        hem_l = (hl[0] + nl[0] * 16, hl[1] + nl[1] * 16 + 1)
-        hem_r = (hr[0] + nr[0] * 16, hr[1] + nr[1] * 16 + 1)
+        fl = ARM.get('flare', 16)       # (3.44) défaite : jupe peu évasée, sans pointes au-delà des bras
+        hem_l = (hl[0] + nl[0] * fl, hl[1] + nl[1] * fl + 1)
+        hem_r = (hr[0] + nr[0] * fl, hr[1] + nr[1] * fl + 1)
         in_l, in_r = (hl[0] - nl[0] * 6, hl[1] + 4), (hr[0] - nr[0] * 6, hr[1] + 4)
         # cuisse levée (genou à terre, 2.73) : la jupe repose sur la cuisse
         # jusqu'à mi-longueur et tombe un peu sous elle, au lieu de pendre droit
@@ -446,6 +449,13 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
             b_ = lerp(hem_l, hem_r, t)
             f.paint(f.m_line([lerp(a_, b_, 0.35), (b_[0], b_[1] + 6)], 0.7), 4, within=[sid])
         f.paint(sm & ~shift_mask(f, (0, -1.6), sm), 4, within=[sid])          # ourlet
+        if ARM.get('clip_hips'):
+            # (3.44) à genoux : le haut des cuisses dépassait de chaque côté de
+            # la taille, au-dessus de la jupe ; on l'efface (au-dessus des hanches)
+            legs = [ret[k_] for k_ in ('legL', 'legR') if k_ in ret]
+            yh = int(f.T(hpL)[1] - 6 * f.k)
+            m = np.isin(f.pid, legs); m[yh:, :] = False
+            f.pid[m] = 0; f.cls[m] = 0
 
         ret['shorts'] = sid
 
@@ -793,7 +803,7 @@ POSES['defeat'] = dict(
     s=dict(pelvis=(88, 182), torso=-90, torso_len=0.86, legL=(122, 90, 170, 0.42, 0.1), legR=(58, 90, 10, 0.42, 0.1),
            armL=(104, 72), armR=(76, 108), tilt=0.14, turn=0.0, head_bend=0, kneel=True,
            order=['racket', 'legL', 'legR', 'torso', 'armL', 'armR', 'head']),
-    face='sad', hand='L', rdir=170, rlen=44, arm=dict(sh=(1.2, 1.0), band=False))
+    face='sad', hand='L', rdir=170, rlen=44, arm=dict(sh=(1.2, 1.0), band=False, flare=8, clip_hips=True))
 
 # 4. raquette fracassée au sol : penché en avant (buste raccourci), bras abattu, cri de colère
 POSES['angry'] = dict(
