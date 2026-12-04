@@ -847,7 +847,7 @@ static void ai_update(u8 p)
             u8 ha = (u8)iabs(hx), pres;
             if (ha < 5 && bounces == 1 && lv >= 2 && ai_wait[p] < 3) {
                 s16 ny = PX(by + bvy) - PX(ply[p]);
-                if (ny > -13 && ny < 8 && iabs(PX(bx + bvx) - PX(plx[p])) < 20) { ++ai_wait[p]; goto ai_move; }
+                if (ny > -13 && ny < 8 && iabs(PX(bx + bvx) - PX(plx[p])) < 20) { ++ai_wait[p]; goto ai_go; }   /* destination gardée : pas de nouvelle prédiction */
             }
             ai_wait[p] = 0;
             /* (3.46) en difficulté (balle collée, en extension, frappe en
@@ -899,7 +899,6 @@ static void ai_update(u8 p)
            le déplacement vers la dernière destination a lieu à chaque trame */
         /* double (ai_x2) : les deux IA d'une équipe sont mises à jour la même
            trame ; elles décident en alternance (une décision par trame) */
-ai_move:
         if (((u8)((ai_x2 ? (ai_tick >> 1) ^ (p >> 1) : ai_tick ^ p)) & 1) == 0 || ai_gy[p] == 0x7FFF) {
             predict(p);
             if (responsible(p)) {
@@ -915,6 +914,7 @@ ai_move:
             if (side == 1 && ty > NET_Y - 8) ty = NET_Y - 8;
             ai_gx[p] = tx * FP; ai_gy[p] = ty * FP;
         }
+ai_go:
         move_toward(p, ai_gx[p], ai_gy[p], (u8)((ai_speed[lv] - (tired << 1)) << ai_x2));
         clamp_player(p);
 
