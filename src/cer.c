@@ -63,10 +63,22 @@ extern u8 hl_flags, band_t;
 #define CHAIR_X   46    /* chaises : à côté de l'arbitre */
 #define TOSS_X    72    /* tirage au sort : devant l'arbitre, au filet */
 
+/* (3.47) option CAMERA FIXE (cam_on, gardée dans sw_view, stats.c) : en
+   match contre l'ordinateur (un seul camp humain), l'équipe humaine reste en
+   bas ; au changement de côté, sc_swap ne change pas, la « caméra » passe
+   dans l'autre coin : l'arbitre et sa chaise changent de côté (ump_side,
+   décor : load_court, extras.c ; arbitre : ump_draw, poses.s), pendant un
+   plan de coupe (cam_swap, puis hl_mode 6, highlight.c) */
+u16 __fastcall__ cam_swap_f(u16 f);   /* (mreset.c, banque 16) */
+#define cam_swap(f) far_call(16, (void *)cam_swap_f, f)
+
 #pragma bss-name(push, "SAVEDATA")
 u8 cer, cer_skip, pose_force[4];
 u16 cer_t;
-static s16 tx[4], ty[4], sx[4], sy[4], wx[4];
+s16 cer_sx[4], cer_wx[4];           /* (3.47 : lues par cam_swap, gamefix.c) */
+#define sx cer_sx
+#define wx cer_wx
+static s16 tx[4], ty[4], sy[4];
 static u8 stage[4], toss_res, qx, qy;
 static char nm[6], who[14], who2[14];
 #pragma bss-name(pop)
@@ -79,7 +91,6 @@ extern u8 proj_x, proj_y;
 #pragma zpsym("proj_x")
 #pragma zpsym("proj_y")
 
-static const u8 run4[4] = { P_RUN1, P_RUN3, P_RUN2, P_RUN4 };
 
 extern u8 view_x[4];              /* extras.c : vue (face / dos) inversée par sprp.s */
 static void all_free(void)
@@ -88,25 +99,9 @@ static void all_free(void)
     for (p = 0; p < 4; ++p) { pose_force[p] = 0xFF; pl_moving[p] = 0; view_x[p] = 0; }
 }
 
-/* un pas vers (gx, gy) : 2 px par trame au plus sur chaque axe ; 1 si arrivé */
-static u8 step_to(u8 p, s16 gx, s16 gy)
-{
-    s16 dx = gx - plx[p], dy = gy - ply[p];
-    u8 f = 0;
-    if (dx > 128) dx = 128; else if (dx < -128) dx = -128;
-    if (dy > 128) dy = 128; else if (dy < -128) dy = -128;
-    plx[p] += dx; ply[p] += dy;
-    if (!dx && !dy) { pl_moving[p] = 0; view_x[p] = 0; return 1; }
-    pl_moving[p] = 1;
-    /* vu de dos quand il s'éloigne (vers le haut), de face quand il vient
-       vers nous (sinon le joueur qui monte au fond marchait à reculons) ;
-       en marche latérale, la vue ne change pas */
-    if (dy) view_x[p] = (u8)((dy > 0) ^ (((p & 1) ^ sc_swap) != 0));
-    ++pl_walk[p];
-    if (dx < 0) f = FLIP;
-    pose_force[p] = (u8)(run4[(pl_walk[p] >> 3) & 3] | f);
-    return 0;
-}
+/* un pas vers (gx, gy) : cer_step (gamefix.c, banque fixe ; 3.47, la banque est pleine) */
+u8 __fastcall__ cer_step(u8 p, s16 gx, s16 gy);
+#define step_to cer_step
 /* trajet en 2 temps : jusqu'au couloir (wx, ty), puis jusqu'à (tx, ty) */
 static u8 walk(u8 p)
 {
@@ -125,6 +120,7 @@ static void finish(void)
     if (cer >= CER_ENTRY && cer <= CER_BACK)
         for (p = 0; p < npl; ++p) { plx[p] = tx[p]; ply[p] = ty[p]; }
     if (sun_pend && (cer == CER_CHAIR || cer == CER_SEAT)) hl_mode = 5;   /* (changement de côté passé : le soleil quand même) */
+    if (cer == CER_CHAIR || cer == CER_SEAT) cam_swap(2);   /* (3.47 : chacun déjà à sa place) */
     if (cer >= CER_ENTRY && cer <= CER_TOSS || cer == CER_CHOOSE) { toss_q = 0; cer_req = 2; }   /* (tirage passé : le gagnant sert, places du service) */
     if (cer == CER_GOSRV) for (p = 0; p < npl; ++p) { plx[p] = tx[p]; ply[p] = ty[p]; }
     if (cer == CER_RECAP || cer == CER_GOSRV) toss_q = 0;
@@ -187,9 +183,9 @@ void cer_change(void)
         tx[p] = plx[p]; ty[p] = ply[p];
         plx[p] = sx[p]; ply[p] = sy[p];
         /* chaise du côté où le joueur se trouve (sans traverser le filet) */
-        sx[p] = CHAIR_X * FP;
+        sx[p] = (s16)((ump_side ? 256 - CHAIR_X : CHAIR_X) * FP);
         sy[p] = (s16)((PX(ply[p]) < NET_Y ? chair_top[p] : chair_bot[p]) * FP);
-        wx[p] = CHAIR_X * FP;
+        wx[p] = sx[p];
         stage[p] = 0;
         pose_force[p] = P_IDLE;     /* (fin de fête : sa pose n'a plus ses tuiles, jeu F chargé) */
     }
@@ -356,7 +352,7 @@ void cer_tick(void)
             sc_server = (u8)((top & PAD_A) ? win : win ^ 1);
             toss_q = 0;
         } else {
-            sc_swap = (u8)((top & PAD_A) ? (win & 1) ^ 1 : win & 1);   /* (côté de l'équipe : (t ^ sc_swap), 1 en haut) */
+            if (!cam_fix) sc_swap = (u8)((top & PAD_A) ? (win & 1) ^ 1 : win & 1);   /* (côté de l'équipe : (t ^ sc_swap), 1 en haut ; 3.47 : CAMERA FIXE, l'humain reste en bas) */
             if (toss_q == 5) { toss_c = (u8)(win ^ 1); toss_q = 4; }
             else toss_q = 0;
         }
@@ -380,13 +376,13 @@ void cer_tick(void)
     case CER_CHAIR:
         for (p = 0; p < npl; ++p)
             if (stage[p] < 2) {
-                if (step_to(p, sx[p], sy[p])) { stage[p] = 2; pose_force[p] = POSE_SIT; }
+                if (step_to(p, sx[p], sy[p])) { stage[p] = 2; pose_force[p] = (u8)(POSE_SIT | (ump_side ? FLIP : 0)); }
                 else done = 0;
             }
         if (done) { cer = CER_SEAT; cer_t = 0; band_t = 0; }   /* (le bandeau resté affiché repart de la 1re page) */
         break;
     case CER_SEAT:
-        for (p = 0; p < npl; ++p) pose_force[p] = POSE_SIT;
+        for (p = 0; p < npl; ++p) pose_force[p] = (u8)(POSE_SIT | (ump_side ? FLIP : 0));   /* (tourné vers le court) */
         if (cer_t == 1 && !brk_pend && cfg.cond == COND_RAIN && far_call(BANK_RAIN, (void *)rain_go_f, 0)) break;   /* (3.39) */
         /* fin de set : une fois assis, l'écran du set (game.c) */
         /* avec un joueur humain, le bandeau du set attend un appui
@@ -410,6 +406,9 @@ void cer_tick(void)
             /* crépuscule : la lumière change, plan du soleil couchant */
             if (sun_pend) hl_mode = 5;
             for (p = 0; p < npl; ++p) stage[p] = 0;
+            /* (3.47) CAMERA FIXE : la caméra passe dans l'autre coin, derrière
+               le plan de la ramasseuse ou du soleil, sinon un plan de coupe */
+            cam_swap(3);
         }
         break;
     case CER_BACK:
@@ -452,7 +451,7 @@ void cer_tick(void)
         break;
     case CER_SALUTE:
         /* tournés vers l'arbitre (à gauche), raquette levée */
-        for (p = 0; p < npl; ++p) pose_force[p] = (u8)(((cer_t >> 3) & 1 ? P_SERVE : P_IDLE) | FLIP);
+        for (p = 0; p < npl; ++p) pose_force[p] = (u8)(((cer_t >> 3) & 1 ? P_SERVE : P_IDLE) | (ump_side ? 0 : FLIP));   /* (3.47 : arbitre à droite, CAMERA FIXE) */
         if (cer_t >= 60) { all_free(); cer = 0; }
         break;
     }
@@ -466,16 +465,22 @@ static void at(u8 p)
     qx = PXU(plx[p]); qy = PXU(ply[p]);
     if (persp) { proj2(qx, qy); qx = proj_x; qy = proj_y; }
 }
+/* accessoire à qx + d, en miroir quand l'arbitre est à droite (3.47) */
+static void __fastcall__ prop(s8 d, u8 y, u8 t)
+{
+    spr1((u8)(ump_side ? qx - 7 - d : qx + d), y, t, (u8)(ump_side ? 0x42 : 2));
+}
 void cer_front(void)
 {
     u8 p;
     if (cer != CER_SEAT) return;
     for (p = 0; p < npl; ++p) {
         at(p);
-        /* assis de profil, tourné vers le court (à droite) */
-        spr1((u8)(qx - 4), (u8)(qy - 14), (u8)(prop_tile13 + 1), 2);        /* serviette autour du cou */
+        /* assis de profil, tourné vers le court (à droite ; 3.47 : à gauche,
+           arbitre à droite, accessoires en miroir) */
+        prop(-4, (u8)(qy - 14), (u8)(prop_tile13 + 1));        /* serviette autour du cou */
         if ((u8)(cer_t + p * 40) % 80 < 30)
-            spr1((u8)(qx + 2), (u8)(qy - 21), prop_tile13, 2);              /* il boit à la gourde */
+            prop(2, (u8)(qy - 21), prop_tile13);               /* il boit à la gourde */
     }
 }
 /* chaises des changements de côté : à côté de l'arbitre, une par joueur
@@ -488,19 +493,19 @@ void cer_draw(void)
         /* pièce lancée par l'arbitre : monte, retombe, tourne */
         t = (u8)(cer_t - 60);
         h = (u8)((t * (u8)(44 - t)) >> 4);
-        spr1(44, (u8)(110 - h), (u8)(ball_base + ((t >> 2) & 1 ? 12 : 8)), 2);   /* pile (grande balle) / tranche (balle écrasée) */
+        spr1((u8)(ump_side ? 205 : 44), (u8)(110 - h), (u8)(ball_base + ((t >> 2) & 1 ? 12 : 8)), 2);   /* pile (grande balle) / tranche (balle écrasée) */
     }
     /* fin de l'échange : les chaises n'apparaissent qu'une fois le
        bandeau du score entièrement à l'écran (hl_flags bit 2, highlight.c) */
     if ((cer == CER_CHAIRS && (hl_flags & 4)) || cer == CER_CHAIR || cer == CER_SEAT) {
         for (p = 0; p < (u8)(npl == 4 ? 4 : 2); ++p) {
-            qx = CHAIR_X; qy = chair_y[p];
+            qx = (u8)(ump_side ? 256 - CHAIR_X : CHAIR_X); qy = chair_y[p];
             if (persp) { proj2(qx, qy); qx = proj_x; qy = proj_y; }
-            spr1((u8)(qx - 5), (u8)(qy - 8), chair_tile13, 2);              /* chaise (de profil, derrière) */
+            prop(-5, (u8)(qy - 8), chair_tile13);              /* chaise (de profil, derrière) */
         }
         if (cer == CER_SEAT)
             for (p = 0; p < npl; ++p)
-                if ((u8)(cer_t + p * 40) % 80 >= 30) { at(p); spr1((u8)(qx + 8), (u8)(qy - 7), prop_tile13, 2); }   /* gourde posée */
+                if ((u8)(cer_t + p * 40) % 80 >= 30) { at(p); prop(8, (u8)(qy - 7), prop_tile13); }   /* gourde posée */
     }
     if (cer == CER_JOY && cer_t >= 130)
         for (p = 0; p < npl; ++p)

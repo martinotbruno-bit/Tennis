@@ -10,6 +10,10 @@ extern const unsigned char court_nt_rle5[];
 /* 6 : le parc reprend le dessin du club (autres couleurs) */
 const unsigned char * const court_nt_rle[7] = { court_nt_rle0, court_nt_rle1, court_nt_rle2, court_nt_rle3, court_nt_rle4, court_nt_rle5, court_nt_rle1 };
 
+extern const unsigned char ump_flat_0[], ump_flat_1[], ump_fdraw[];
+/* (3.47) option CAMERA FIXE, vue à plat : chaise d'arbitre à droite (banque 12) */
+const unsigned char * const ump_fd = ump_fdraw;
+const unsigned char * const ump_flat[7] = { ump_flat_0, ump_flat_1, ump_flat_0, ump_flat_0, ump_flat_0, ump_flat_0, ump_flat_1 };
 const unsigned char crowd_idx4[3] = {
   0x15,0x16,0x17,
 };

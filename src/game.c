@@ -997,6 +997,14 @@ void match_start(void)
         ai_bias_n[i] = 0xFF;
     }
     tr_wait = 0;
+    /* (3.47) CAMERA FIXE : en match, un seul camp humain ; il est en bas,
+       l'arbitre à gauche au début du match */
+    ump_side = ump_pend = 0;
+    cam_fix = 0;
+    if (cam_on && cfg.mode == GM_MATCH && !cfg.demo) {
+        i = (u8)(cfg.ctrl[0] != CTRL_CPU || (cfg.doubles && cfg.ctrl[2] != CTRL_CPU));
+        if (i != (u8)(cfg.ctrl[1] != CTRL_CPU || (cfg.doubles && cfg.ctrl[3] != CTRL_CPU))) { cam_fix = 1; sc_swap = (u8)!i; }
+    }
     bank_call(16, match_reset);
     place_for_serve();
     if (cfg.mode == GM_MATCH) set_msg("JEU !", "", 60);
@@ -1026,9 +1034,11 @@ void court_reload(void)
 /* Reprise après l'écran de fin de set : le score des sets dans le bandeau */
 void cer_back(void);                   /* cer.c */
 extern u8 st_t;                        /* train.c */
+u16 __fastcall__ cam_swap_f(u16 f);    /* (mreset.c, banque 16) */
 void match_resume(void)
 {
     music_play(MUS_NONE);              /* jamais de musique pendant le match */
+    far_call(16, (void *)cam_swap_f, 1);   /* (3.47) CAMERA FIXE : l'autre coin, derrière l'écran du set */
     court_load();
     bank_call(BANK_SWAP, cer_back);    /* assis aux chaises : ils repartent sur le court */
     st_t = 0;                          /* (bandeau du set : écrit à nouveau au prochain set) */
@@ -1066,6 +1076,7 @@ static void after_point(void)
     prev = sc_server;
     blank = (u8)(!sc_tiebreak && sc_points[w ^ 1] == 0);   /* jeu blanc si ce point gagne le jeu */
     ev = rules_point(w);
+    if (cam_fix && (ev & EV_CHANGE)) { sc_swap ^= 1; ump_pend ^= 1; }   /* (3.47) CAMERA FIXE : chacun garde sa moitié, la caméra change de coin (cer.c) */
     /* double : quand une équipe perd le service, son autre joueur servira */
     if (sc_server != prev) srv_slot[prev] ^= 1;
     if (ev & EV_MATCH) {

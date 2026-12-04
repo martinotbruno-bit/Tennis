@@ -4744,6 +4744,48 @@ console.log('Compensation 50 Hz (PAL)');
 }
 
 }
+if (sec('Version 3.47 : option COTE FIXE')) {
+console.log('Version 3.47 : option COTE FIXE');
+{
+  // le joueur humain reste en bas ; à chaque changement de côté, l'arbitre
+  // et sa chaise passent de l'autre côté du filet ; reprise d'un match sauvegardé
+  const e = boot(); e.poke('cam_on', 1); startWith(e, { FMT: 1, REPLAY: 0, VIEW: 0 }); const hum = e.peek('cfg', 2); allCpu(e);
+  const nt = (c) => [14, 15, 16, 17].map(r => [0, 1].map(k => e.nes.ppu.vramMem[0x2000 + r * 32 + c + k])).flat().join(',');
+  const fix0 = e.peek('cam_fix'), l0 = nt(4), r0 = nt(26);
+  let swaps = 0, moved = 0, side = 0, ok = true;
+  const watch = () => {
+    if (e.peek('sc_swap') !== 0) moved++;
+    if (e.peek('ump_side') !== side) { side ^= 1; swaps++; }
+  };
+  runUntil(e, () => e.peek('ump_side') === 1 && e.peek('ms') === 1 && !e.peek('hl_mode'), 60 * 60 * 12, watch);
+  e.run(30);
+  const l1 = nt(4), r1 = nt(26);
+  check(fix0 === 1 && moved === 0 && swaps === 1 && e.peek('ump_side') === 1 && l1 !== l0 && r1 !== r0 && e.peek16('ply', 0) > 120 * 64,
+    `COTE FIXE : l'humain toujours en bas (sc_swap changé ${moved} trames), arbitre passé à droite (${swaps} changement), chaise redessinée (${l0 !== l1}/${r0 !== r1})`);
+  // reprise après extinction : arbitre et chaise à droite
+  // (sauvegarde : le joueur 1 humain, comme au lancement ; tout le reste à l'ordinateur)
+  const sram = e.nes.cpu.mem.slice(0x6000, 0x8000), pb = e.addr('pod_buf') - 0x6000;
+  const sum = (L) => { let c = 0x4D; for (let i = 0; i < L; i++) c = (((c << 1) | (c >> 7)) & 255) ^ sram[pb + i]; return c; };
+  let L = 2; while (L < 900 && sum(L) !== sram[pb + L]) L++;
+  sram[pb + 2 + 2] = hum; sram[pb + L] = sum(L);
+  const f = new Emu(rom); for (let i = 0; i < 0x2000; i++) f.nes.cpu.mem[0x6000 + i] = sram[i];
+  f.run(40); f.tap('START', 1, 1, 0); f.run(4); f.tap('START', 1, 1, 0); f.run(40);
+  runUntil(f, () => scr(f) === SS.TITLE, 200); f.run(30);
+  f.tap('B'); f.run(60); f.tap('A'); runUntil(f, () => app(f) === AS.MATCH, 300);
+  runUntil(f, () => !f.peek('hl_mode') && f.peek('ms') === 1, 600); f.run(30);
+  const r2 = [14, 15, 16, 17].map(r => [0, 1].map(k => f.nes.ppu.vramMem[0x2000 + r * 32 + 26 + k])).flat().join(',');
+  check(f.peek('cam_fix') === 1 && f.peek('ump_side') === 1 && f.peek('sc_swap') === 0 && r2 === r1, `COTE FIXE : reprise du match, arbitre à droite (${f.peek('ump_side')}), chaise redessinée (${r2 === r1})`);
+  // changement suivant : retour à gauche, court d'origine
+  runUntil(e, () => e.peek('ump_side') === 0 && e.peek('ms') === 1 && !e.peek('hl_mode'), 60 * 60 * 12, watch);
+  e.run(30);
+  check(moved === 0 && swaps === 2 && nt(4) === l0 && nt(26) === r0, `COTE FIXE : changement suivant, arbitre de retour à gauche, court d'origine (${nt(4) === l0}/${nt(26) === r0})`);
+}
+{
+  // deux camps humains : option sans effet
+  const e = boot(); e.poke('cam_on', 1); startWith(e, { MODE: MODE.P2, FMT: 1, REPLAY: 0 });
+  check(e.peek('cam_fix') === 0 && e.peek('ump_side') === 0, 'COTE FIXE : sans effet entre deux humains');
+}
+}
 secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {

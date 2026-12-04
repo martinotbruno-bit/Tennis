@@ -55,3 +55,27 @@ void match_reset(void)
         sc_server = (u8)(tr_human_serves ? 0 : 1);
     }
 }
+
+extern u8 ump_side, ump_pend, npl;
+extern s16 cer_sx[4], cer_wx[4];
+extern u8 hl_mode;
+/* (3.47) CAMERA FIXE (variables : gamefix.c) : la caméra change de coin (si c'est annoncé, ump_pend). f bit 0 : joueurs
+   assis et chaises en miroir (cer.c, fin de la pause) ; bit 1 : plan de
+   coupe (hl_mode 6, highlight.c ; sauf plan de la ramasseuse ou du soleil
+   déjà prévu), l'écran refait derrière. Sans bit 1 : derrière l'écran du
+   set (match_resume, game.c) */
+u16 __fastcall__ cam_swap_f(u16 f)
+{
+    u8 p;
+    if (!ump_pend) return 0;
+    ump_pend = 0;
+    ump_side ^= 1;
+    if (f & 1)
+        for (p = 0; p < npl; ++p) {
+            plx[p] = (s16)(256 * FP - plx[p]);
+            cer_sx[p] = (s16)(256 * FP - cer_sx[p]);
+            cer_wx[p] = (s16)(256 * FP - cer_wx[p]);
+        }
+    if ((f & 2) && !hl_mode) hl_mode = 6;
+    return 0;
+}

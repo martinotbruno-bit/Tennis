@@ -146,6 +146,25 @@ static void tiles_load(const u8 *idx, u8 n, const u8 *src)
     }
 }
 static void crowd_load(void);
+/* (3.47) CAMERA FIXE : chaise d'arbitre à droite (banque b) : changements
+   de l'écran (nombre, puis adresse haute, basse et valeur), puis dessins
+   (nombre, puis place et 16 octets) ; lus dans proj_ram (tables de la
+   perspective, lues ensuite), écran coupé */
+#pragma static-locals(push, off)
+static void __fastcall__ ump_load(u8 b, const u8 *src)
+{
+    u8 n, j, *p;
+    u16 l;
+    bank_read(b, proj_ram, src, 1);
+    l = (u16)(2 + proj_ram[0] * 3);
+    bank_read(b, proj_ram, src, l);
+    bank_read(b, proj_ram, src, (u16)(l + proj_ram[l - 1] * 17));
+    p = proj_ram;
+    for (n = *p++; n; --n, p += 3) { vram_adr((u16)(0x2000 + ((u16)p[0] << 8) + p[1])); vram_put(p[2]); }
+    for (n = *p++; n; --n, p += 17) { vram_adr((u16)p[0] << 4); for (j = 1; j < 17; ++j) vram_put(p[j]); }
+    bg_dirty = 1;                       /* (dessins rétablis hors du match) */
+}
+#pragma static-locals(pop)
 u8 ump_princess;                 /* 1 : arbitre princesse (court Margaux), lu par ump_draw */
 
 /* ---------------------------------------------------------------------- */
@@ -248,6 +267,7 @@ void load_court(void)
         for (i = 0; i < n; ++i) { vram_adr((u16)proj_ram[i] << 4); tz_n = 1; tz_unpack(tz_src); }
         vram_adr(0x2000);
         bank_unrle(BANK_PERSP, persp_rle[cfg.env]);
+        if (ump_side) ump_load(BANK_PERSP, ump_persp[cfg.env]);   /* (3.47) */
         bank_read(BANK_PERSP, ps_idx, persp_ps[cfg.env], 12);
         persp_free = persp_flags[cfg.env];       /* tuiles prises par les lignes fines : ne pas les charger */
         bank_read(BANK_PERSP, proj_ram, proj_tab, 512 + 640);
@@ -257,6 +277,7 @@ void load_court(void)
         bank_unrle(BANK_COURTS, court_nt_rle[cfg.env]);
         persp = 0;
         persp_free = 0;
+        if (ump_side) { ump_load(BANK_COURTS, ump_flat[cfg.env]); ump_load(BANK_COURTS, ump_fd); }   /* (3.47) */
     }
     people_tiles(nude);
     swap_nude = nude;

@@ -235,6 +235,8 @@ void car_pal_text(void)
 /* ====================================================================== */
 extern u8 pod_buf[144], sc_crit;
 extern u8 st_points[2], st_aces[2], st_dfaults[2], st_winners[2], st_errors[2], st_first_in[2], st_first_tot[2], st_forced[2];
+extern u8 ump_side, ump_pend, cam_fix;   /* (3.47, cer.c) */
+u16 __fastcall__ cam_swap_f(u16 f);     /* (mreset.c, banque 16) */
 extern u16 st_vsum[2];
 #pragma zpsym("st_vsum")
 extern u8 st_longest, st_canon[2], st_ctry[2], st_perf[2], st_ptry[2], st_vmax[2], st_vmaxp[2], srv_slot[2], st_lim[2], st_close;
@@ -252,8 +254,9 @@ static const MsvPart msv_tab[] = {
     { st_first_in, 2 }, { st_first_tot, 2 }, { &st_longest, 1 }, { st_canon, 2 }, { st_ctry, 2 },
     { st_perf, 2 }, { st_ptry, 2 }, { st_vmax, 2 }, { st_vmaxp, 2 }, { srv_slot, 2 },
     { st_lim, 2 }, { &st_close, 1 },     /* (3.18c) */
-    { (u8 *)st_vsum, 4 },
-    { st_forced, 2 } };                  /* (3.47) fautes provoquées */              /* (3.30) somme des vitesses des premières balles : moyenne du bandeau juste après une reprise */
+    { (u8 *)st_vsum, 4 },                 /* (3.30) somme des vitesses des premières balles : moyenne du bandeau juste après une reprise */
+    { st_forced, 2 },                     /* (3.47) fautes provoquées */
+    { &ump_side, 1 }, { &ump_pend, 1 } }; /* (3.47) CAMERA FIXE : coin de la caméra */
 #define MSV_N (sizeof(msv_tab) / sizeof(msv_tab[0]))
 static u8 msv_len, msv_sum;
 static void msv_check(void)             /* longueur et contrôle de pod_buf[0 .. msv_len - 1] */
@@ -318,6 +321,12 @@ void msave_restore(void)
     }
     ms = MS_DEAD; ms_timer = 1; end_reason = 3;     /* END_LET : after_point replace les joueurs */
     set_msg("REPRISE", "DU MATCH", 90);
+    /* (3.47) CAMERA FIXE : court chargé avant la reprise, l'arbitre à gauche ;
+       arbitre à droite (changement en attente compris : sauvegarde de la fin
+       du point, avant les chaises) : l'éclair de la caméra recharge le court */
+    k = (u8)(cam_fix && (ump_side ^ ump_pend));
+    ump_side = 0; ump_pend = k;
+    if (k) far_call(16, (void *)cam_swap_f, 2);
     bank_call(BANK_SUN, sun_apply);                 /* crépuscule : la lumière du moment (banque 22) */
 }
 

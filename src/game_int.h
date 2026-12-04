@@ -78,6 +78,7 @@ void rain_tick(void);
 void rain_draw(void);
 void win_fx(void);              /* étoiles et confettis de victoire (sprp.s, banque fixe) */
 extern u8 ump_arm;              /* arbitre : bras tendu (faute, dehors) */
+extern u8 cam_on, cam_fix, ump_side, ump_pend;   /* (3.47) option CAMERA FIXE (cer.c) */
 void ump_draw(void);            /* arbitre de chaise (poses.s, banque 3) */
 extern u8 end_reason;           /* fin de l'échange : END_* */
 #define END_FAULT 1

@@ -272,6 +272,8 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.34 | Version 3.46 : fins de points | Match en Normal : des coups gagnants de l'ordinateur quand il est bien placé, des balles plus prudentes (au centre, moins fortes) quand il frappe en courant ou en extension ; moins de fautes sans raison ; difficulté ressentie comparable à la 3.44 | |
 | 11.36 | Version 3.46b : contestation | RALENTIS à NON : après un DEHORS dont la trace touche la ligne, SELECT : la vidéo montre le zoom sur la trace, puis APPEL CORRIGE ; jamais d'attente sur les joueurs sans image | |
 | 11.35 | Version 3.46 : double | Double en perspective sur terre battue, 4 ordinateurs : jeu fluide, sans à-coups | |
+| 11.37 | Version 3.47 : COTE FIXE | Options : COTE FIXE OUI ; match en simple contre l'ordinateur, à plat puis en perspective, et en double : au changement de côté, éclair blanc, l'arbitre et les chaises passent à droite du filet, votre joueur reste en bas ; au changement suivant, retour à gauche ; éteindre en plein match puis REPRENDRE : arbitre du bon côté | |
+| 11.38 | Version 3.47 : résultats | Fin de match : ligne FAUTES DIR/PROV lisible, chiffres alignés sous chaque joueur | |
 
 ## 11. Ce qu'il faut renvoyer
 

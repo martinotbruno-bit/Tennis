@@ -1337,8 +1337,21 @@ static void sun_tick(void)
     spr_end();
 }
 
+/* (3.47) option CAMERA FIXE (hl_mode 6) : au changement de côté, la caméra
+   passe dans l'autre coin (cer.c, cam_swap) : éclair blanc, puis le court
+   refait, l'arbitre de l'autre côté (load_court, extras.c) */
+static void cam_tick(void)
+{
+    if (hl_t == 0) {
+        if (band_vis) { split_stop(); band_vis = 0; }
+        flash(0x30);
+    }
+    if (++hl_t >= 3) kid_end();
+}
+
 void hl_tick(void)
 {
+    if (hl_mode == 6) { cam_tick(); return; }
     if (hl_mode == 5) { sun_tick(); return; }
     if (hl_mode == 4) { kid_tick(); return; }
     if (hl_mode == 3) {

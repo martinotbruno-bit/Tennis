@@ -228,6 +228,26 @@ cset(10, 27, 11, 30, 1); cset(11, 27, 11, 30, 3)                    # pied avant
 cset(3, 23, 7, 23, 3); cset(3, 24, 7, 24, 1)                        # traverse
 cset(0, 31, 3, 31, 1); cset(9, 31, 12, 31, 1)                       # patins
 CHAIR_X, CHAIR_Y = 32, 112      # au bord du court, contre le poteau ; centrée sur le filet (bande : y 125-132)
+# (3.47) option CAMERA FIXE : la chaise peut passer à droite (CS = 1), en
+# miroir (x 208-223, bloc d'attributs 13). Le décor avec la chaise à droite
+# n'est pas stocké entier : seulement les tuiles et attributs qui changent
+# (ump_flat*, ump_persp*), appliqués par load_court (extras.c)
+CS = 0
+CHAIR_M = [row[::-1] for row in CHAIR]
+def chair_x():
+    return CHAIR_X if CS == 0 else 256 - CHAIR_X - 16
+def chair_put(b):
+    """Chaise dans l'image b, du côté CS. À droite, le bloc d'attributs
+    (palette 3 : 1 noir, 2 peau, 3 blanc) touche le bord du court en x 208 :
+    ses pixels en x 208 prennent la couleur la plus proche (surface -> abords,
+    blanc -> blanc, filet noir -> noir) ; le reste du bloc est effacé."""
+    cx, ch = chair_x(), (CHAIR if CS == 0 else CHAIR_M)
+    for y in range(32):
+        for x in range(16):
+            if CS and x == 0 and not ch[y][x]:
+                b[CHAIR_Y + y][cx] = (0, 0, 3, 1)[b[CHAIR_Y + y][cx]]   # (x 208 : bord du court)
+            else:
+                b[CHAIR_Y + y][cx + x] = ch[y][x]                       # (le fond du bloc effacé, comme à gauche)
 
 CLUB_ROWS = (6, 7, 12, 13, 20, 21, 26, 27)     # bancs de spectateurs du club (rangées)
 CASTLE_ROWS = (12, 13, 20, 21)                 # balcons du château (rangées)
@@ -392,9 +412,7 @@ def draw_court(env=0):
             b[y][bx] = 3 if env != 3 else (3 if y % 4 < 2 else 1)
             if side: b[y][224] = 0
     # chaise d'arbitre (palette 3, voir court_attr)
-    for y in range(32):
-        for x in range(16):
-            b[CHAIR_Y + y][CHAIR_X + x] = CHAIR[y][x]
+    chair_put(b)
     # bandeau supérieur réservé au score (couleur 0)
     for y in range(0, 32):
         for x in range(W):
@@ -572,7 +590,7 @@ crowd_idx3 = [bg_alloc(t) for t in NUDE_CROWD]
 def court_attr(bx, by, env=0):
     if by < 2:
         return 1                      # bandeau score
-    if bx == CHAIR_X // 16 and CHAIR_Y // 16 <= by < CHAIR_Y // 16 + 2:
+    if bx == chair_x() // 16 and CHAIR_Y // 16 <= by < CHAIR_Y // 16 + 2:
         return 3                      # chaise d'arbitre
     # spectateurs du club et de la salle : palette 3 (noir, jaune, blanc),
     # bien visibles sur la verdure et les murs
@@ -688,6 +706,45 @@ def net_tiles(shake):
 NET_IDX = [court_nts[0][15 * 32 + 12], court_nts[0][16 * 32 + 12]]
 assert tkey(bg_tiles[NET_IDX[0]]) == tkey(net_tiles(False)[0]) and tkey(bg_tiles[NET_IDX[1]]) == tkey(net_tiles(False)[1])
 court_nt = court_nts[0]
+# (3.47) vue à plat, chaise à droite : tuiles et attributs qui changent.
+# Plus de place libre dans la table du décor : les dessins nouveaux (chaise
+# en miroir) prennent les places des tuiles de la chaise de gauche, qui ne
+# sont plus affichées (load_court les charge, bg_dirty les rétablit)
+_slots = sorted({court_nts[0][ty * 32 + tx] for ty in range(14, 18) for tx in (4, 5)} - {0})
+for e in range(6):
+    _u = [court_nts[e][ty * 32 + tx] for ty in range(30) for tx in range(32) if not (14 <= ty < 18 and tx in (4, 5))]
+    assert not set(_slots) & set(_u), ('tuile de la chaise utilisée ailleurs', e)
+# (et les tuiles 4 à 1, pleines ou ancienne flèche des menus, jamais affichées
+# pendant le match : la vue en perspective les prend déjà)
+_slots += [t for t in (4, 3, 2, 1) if all(t not in court_nts[e][:960] for e in range(6))]
+ump_flat, ump_fchr = [], {}
+for e in range(6):
+    _st = random.getstate()
+    _b0 = draw_court(e)
+    CS = 1
+    _b1 = draw_court(e)
+    _at = bytearray(court_nts[e])
+    for bx, by in [(bx, by) for bx in (CHAIR_X // 16, (256 - CHAIR_X - 16) // 16) for by in (CHAIR_Y // 16, CHAIR_Y // 16 + 1)]:
+        set_attr(_at, bx * 2, by * 2, court_attr(bx, by, e))
+    CS = 0
+    random.setstate(_st)
+    _out = []
+    for ty in range(14, 18):
+        for tx in range(4, 28):
+            t1 = [list(_b1[ty * 8 + y][tx * 8:tx * 8 + 8]) for y in range(8)]
+            if tkey(t1) == tkey([list(_b0[ty * 8 + y][tx * 8:tx * 8 + 8]) for y in range(8)]): continue
+            k = tkey(t1)
+            if k in bg_index and bg_index[k] not in _slots: v = bg_index[k]
+            else:
+                if k not in ump_fchr:
+                    assert len(ump_fchr) < len(_slots), 'chaise à droite : pas assez de places'
+                    ump_fchr[k] = (_slots[len(ump_fchr)], t1)
+                v = ump_fchr[k][0]
+            _out.append((ty * 32 + tx, v))
+    for i in range(960, 1024):
+        if _at[i] != court_nts[e][i]: _out.append((i, _at[i]))
+    ump_flat.append(_out)
+print('vue à plat, chaise à droite : %s changements, %d dessins sur %d places' % ([len(o) for o in ump_flat], len(ump_fchr), len(_slots)))
 
 # ---------------------------- Titre --------------------------------------
 LOGO = "ROYAL MARTINOT"   # ligne 1 : ROYAL, ligne 2 : MARTINOT
@@ -1937,8 +1994,8 @@ HALL_NB = {}                  # (2.79) salle en perspective : colonnes de public
 HALL_CW = {}                  # (3.04) salle en perspective : colonnes de gradins ajoutées (côté, rangée)
 def hall_nins(ty, side):
     xr = persp_rail(ty, side)
-    if side == 0 and CHAIR_Y // 8 <= ty < CHAIR_Y // 8 + 4:
-        xr = 31
+    if side == CS and CHAIR_Y // 8 <= ty < CHAIR_Y // 8 + 4:
+        xr = 31 if side == 0 else 225
     ce = xr // 8
     return (ce - 3) if side == 0 else (28 - ce)
 HALL_BAND = (4, 5, 10, 11, 16, 17, 24, 25)   # (2.79) salle en perspective : rangées des bandeaux lumineux, environ tous les 4 rangs (paires alignées sur les blocs ; pas de drapeau)
@@ -1951,11 +2008,15 @@ def persp_sides(e, bmp, w):
     Renvoie {(ty, tx): palette} pour les blocs d'attributs à corriger."""
     fam = PERSP_FAM.get(e)
     rng = random.Random(100 + e)
+    if CS == 0: persp_sides.rst = {}
     for side in (0, 1):
         for ty in range(4, 30):
+            # (3.47) chaise à droite : même tirage du public, rangée par rangée, que le court de base
+            if CS == 0: persp_sides.rst[(side, ty)] = rng.getstate()
+            else: rng.setstate(persp_sides.rst[(side, ty)])
             xr = persp_rail(ty, side)
-            if side == 0 and CHAIR_Y // 8 <= ty < CHAIR_Y // 8 + 4:
-                xr = 31                                   # chaise d'arbitre devant la tribune
+            if side == CS and CHAIR_Y // 8 <= ty < CHAIR_Y // 8 + 4:
+                xr = 31 if side == 0 else 225             # chaise d'arbitre devant la tribune
             ce = xr // 8                                  # colonne du bord
             nins = (ce - 3) if side == 0 else (28 - ce)  # colonnes ajoutées
             outer = [tile_at(bmp, ty, (o if side == 0 else 31 - o)) for o in range(4)]
@@ -2078,7 +2139,7 @@ def persp_sides(e, bmp, w):
     fix = {}
     for by in range(2, 15):
         for side, bxo, bxi in ((0, 1, 2), (1, 14, 13)):
-            if side == 0 and bxi == CHAIR_X // 16 and CHAIR_Y // 16 <= by < CHAIR_Y // 16 + 2:
+            if side == CS and bxi == chair_x() // 16 and CHAIR_Y // 16 <= by < CHAIR_Y // 16 + 2:
                 continue
             reach = False
             for ty in (by * 2, by * 2 + 1):
@@ -2101,7 +2162,7 @@ def persp_sides(e, bmp, w):
                 n_ = max(HALL_NB.get((side, t), 0) for t in (by * 2, by * 2 + 1))
                 for k in range(4):
                     bx = k if side == 0 else 15 - k
-                    if side == 0 and bx == CHAIR_X // 16 and CHAIR_Y // 16 <= by < CHAIR_Y // 16 + 2:
+                    if side == CS and bx == chair_x() // 16 and CHAIR_Y // 16 <= by < CHAIR_Y // 16 + 2:
                         continue
                     if k * 2 > n_:
                         continue
@@ -2115,14 +2176,14 @@ def persp_sides(e, bmp, w):
                         fix[(bx, by)] = 2 if by * 2 in HALL_BAND else 3
     return fix
 
-def persp_build(e):
+def persp_image(e):
     bmp = draw_court(e)
     w = [row[:] for row in bmp]
     for ys in range(32, 240):
         for xs in range(32, 224):
             X, Y = persp_inv(xs + 0.5, ys + 0.5)
             X, Y = int(X), int(min(239, max(32, Y)))
-            if CHAIR_X <= X < CHAIR_X + 16 and CHAIR_Y <= Y < CHAIR_Y + 32:
+            if chair_x() <= X < chair_x() + 16 and CHAIR_Y <= Y < CHAIR_Y + 32:
                 Y = CHAIR_Y - 1                           # sous la chaise d'arbitre (redessinée à sa place) : les abords
                                                           # (rangée juste au-dessus) ; sinon ses pixels, échantillonnés,
                                                           # laissaient une bande à côté d'elle, contre le poteau du filet
@@ -2130,10 +2191,12 @@ def persp_build(e):
     persp_lines(w)
     persp_net(w)
     fix = persp_sides(e, bmp, w)
-    for y in range(32):                                   # chaise d'arbitre : à sa place
-        for x in range(16):
-            if CHAIR[y][x]:
-                w[CHAIR_Y + y][CHAIR_X + x] = CHAIR[y][x]
+    chair_put(w)                                          # chaise d'arbitre : à sa place
+    return w, fix
+
+def persp_build(e):
+    w, fix = persp_image(e)
+    persp_build.w = w
     nt = bytearray(court_nts[e])
     for (bx, by), pal in fix.items():
         set_attr(nt, bx * 2, by * 2, pal)
@@ -2166,6 +2229,8 @@ def persp_build(e):
         keep = KEEP | ref
     persp_build.flags = flags
     persp_build.tiles = tiles
+    persp_build.keep = keep
+    persp_build.known = known
     cand = [k for k in range(256) if k not in keep]
     new = {}
     fam = PERSP_FAM.get(e)
@@ -2218,10 +2283,66 @@ def persp_build(e):
 
 RAIN_ROWS = (7, 9, 11, 13, 16, 18, 20, 22, 24, 26, 28)   # (3.41) rangées du rouleau (rain3.c : 2p + 1 en haut, 2p en bas)
 persp_edges = []
+ump_persp = []
+CHAIR_BLKS = [(bx, by) for bx in (CHAIR_X // 16, (256 - CHAIR_X - 16) // 16) for by in (CHAIR_Y // 16, CHAIR_Y // 16 + 1)]
+def ump_variant(e, nt, new, cand, st0):
+    """(3.47) perspective, chaise à droite : [(adresse, tuile ou attribut)],
+    tuiles nouvelles [(place, dessin)] prises dans cand"""
+    global CS, HALL_NB, HALL_CW
+    st, hn, hc = random.getstate(), dict(HALL_NB), dict(HALL_CW)
+    random.setstate(st0)                                  # (même public que le court de base)
+    CS = 1
+    try:
+        w1, fix1 = persp_image(e)
+        at1 = bytearray(court_nts[e])
+        for bx, by in CHAIR_BLKS:
+            set_attr(at1, bx * 2, by * 2, court_attr(bx, by, e))
+    finally:
+        CS = 0
+        random.setstate(st); HALL_NB, HALL_CW = hn, hc
+    for (bx, by), pal in fix1.items():
+        set_attr(at1, bx * 2, by * 2, pal)
+    known, keep, base = persp_build.known, persp_build.keep, persp_build.tiles
+    # tuiles qui changent ; dessins nouveaux : d'abord aux places des tuiles
+    # de la chaise de gauche, plus affichées (chargées seulement avec la
+    # chaise à droite : reuse), puis aux places libres (toujours chargées :
+    # extra ; jamais $FD-$FF, prises par le bandeau du score, highlight.c)
+    chg, need = [], {}
+    for ty in range(4, 30):
+        for tx in range(32):
+            t = tile_at(w1, ty, tx)
+            k = tkey(t)
+            if k == tkey(base[(ty, tx)]): continue
+            assert 12 <= ty < 20, ('chaise à droite : tuile changée loin de la chaise', e, ty, tx)
+            chg.append((ty * 32 + tx, k))
+            if not (k in known and known[k] in keep) and k not in new: need[k] = [list(r) for r in t]
+    cells = {ty * 32 + tx for ty in range(CHAIR_Y // 8, CHAIR_Y // 8 + 4) for tx in (CHAIR_X // 8, CHAIR_X // 8 + 1)}
+    after = {a: v for a, v in ((a, nt[a]) for a in range(128, 960))}
+    for a, k in chg:
+        after[a] = None
+    used = {v for v in after.values() if v is not None} | {(known[k] if k in known and known[k] in keep else new[k][0]) for _, k in chg if k not in need}
+    used |= {t for t, _, _ in persp_build.net}
+    free = sorted({nt[a] for a in cells} - used - {0})
+    reuse, extra, slot = {}, {}, {}
+    for k, t in need.items():
+        if free: slot[k] = free.pop(0); reuse[k] = (slot[k], t)
+        else:
+            while cand and cand[0] >= 0xFD: cand.pop(0)
+            c = [x for x in cand if x < 0xFD]
+            if not c: raise OverflowError
+            cand.remove(c[0]); slot[k] = c[0]; extra[k] = (c[0], t)
+    out = []
+    for a, k in chg:
+        out.append((a, slot[k] if k in slot else (known[k] if k in known and known[k] in keep else new[k][0])))
+    for i in range(960, 1024):
+        if at1[i] != nt[i]: out.append((i, at1[i]))
+    return out, sorted(extra.values()), sorted(reuse.values())
 for e in range(6):
     for PERSP_STEP in (1, 2):                             # rambarde au pixel près si la place suffit
         try:
+            _st0 = random.getstate()
             nt, new, ps, cand = persp_build(e)
+            upatch, uextra, ureuse = ump_variant(e, nt, new, cand, _st0)
             break
         except OverflowError:
             continue
@@ -2229,7 +2350,9 @@ for e in range(6):
         sys.exit('perspective : plus de place pour les tuiles (lieu %d)' % e)
     print('perspective, lieu %d : %d tuiles nouvelles, %d places restantes, rambarde au pas de %d px, tuiles libérées %d' % (e, len(new), len(cand), PERSP_STEP, persp_build.flags))
     persp_rles.append(bytes(nt))   # (RLE à l'écriture)
-    persp_tiles.append(sorted(new.values()))
+    persp_tiles.append(sorted(new.values()) + uextra)
+    ump_persp.append((upatch, ureuse))
+    print('perspective, lieu %d, chaise à droite : %d changements, %d tuiles nouvelles, %d aux places de la chaise de gauche' % (e, len(upatch), len(uextra), len(ureuse)))
     persp_ps.append(ps if ps else [0] * 12)
     persp_flags.append(persp_build.flags)
     persp_nets.append(persp_build.net)
@@ -2364,6 +2487,24 @@ _c12 = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
         '/* Tables de noms des courts, compressées (banque 12). */', '#include "assets.h"', '']
 for e in range(6):
     _c12.append(c_array('court_nt_rle%d' % e, court_rles[e]))
+def ump_bytes(pl):
+    # (3.47) nombre, puis (adresse haute, basse, valeur) dans l'écran 0
+    return bytes([len(pl)]) + b''.join(bytes([a >> 8, a & 255, v]) for a, v in pl)
+# (3.47) option CAMERA FIXE, vue à plat : chaise d'arbitre à droite (banque
+# 12) : changements de l'écran par lieu, puis les dessins (place, 16 octets)
+# aux places de la chaise de gauche ; pointeurs ici
+_ud = []
+for e in range(6):
+    if ump_flat[e] not in _ud: _ud.append(ump_flat[e])
+_fv = sorted(ump_fchr.values())
+_fb = bytes([len(_fv)]) + b''.join(bytes([k]) + encode_tile(t) for k, t in _fv)
+for k, o in enumerate(_ud):
+    _c12.append(c_array('ump_flat_%d' % k, ump_bytes(o) + b'\0'))
+_c12.append(c_array('ump_fdraw', b'\0' + _fb))   # (dessins communs : aucun changement de l'écran)
+src.append('extern const unsigned char %s, ump_fdraw[];' % ', '.join('ump_flat_%d[]' % k for k in range(len(_ud))))
+src.append('/* (3.47) option CAMERA FIXE, vue à plat : chaise d\'arbitre à droite (banque 12) */')
+src.append('const unsigned char * const ump_fd = ump_fdraw;')
+src.append('const unsigned char * const ump_flat[7] = { %s };' % ', '.join('ump_flat_%d' % _ud.index(ump_flat[e if e < 6 else 1]) for e in range(7)))
 with open(os.path.join(ROOT, 'src', 'assets_courts12.c'), 'w') as f:
     f.write('\n'.join(_c12) + '\n')
 src.append(c_array('crowd_idx4', bytes(crowd_idx4)))
@@ -2462,6 +2603,9 @@ for e in range(6):
     src.append(c_array('persp_rle%d' % e, rle(persp_rles[e])))
     src.append(c_array('persp_chr%d' % e, b''.join(tz_pack(encode_tile(t)) for _, t in persp_tiles[e])))   # (compressées, tz_unpack)
 for e in range(6):
+    # (puis nombre de dessins, et pour chacun : place, 16 octets ; chargés avec la chaise à droite)
+    src.append(c_array('ump_persp%d' % e, ump_bytes(ump_persp[e][0]) + bytes([len(ump_persp[e][1])]) + b''.join(bytes([k]) + encode_tile(t) for k, t in ump_persp[e][1])))
+for e in range(6):
     src.append(c_array('persp_slot%d' % e, bytes([k for k, _ in persp_tiles[e]])))
     src.append(c_array('persp_ps%d' % e, bytes(persp_ps[e])))   # petits spectateurs : 6 places, puis 6 « bras levés »
 src.append(c_array('proj_tab', bytes(proj_tab) + bytes(mul_tab)))
@@ -2477,6 +2621,9 @@ src.append('const unsigned char * const persp_rle[7] = { %s, persp_rle1 };' % ',
 src.append('const unsigned char * const persp_chr[7] = { %s, persp_chr1 };' % ', '.join('persp_chr%d' % e for e in range(6)))
 src.append('const unsigned char * const persp_slot[7] = { %s, persp_slot1 };' % ', '.join('persp_slot%d' % e for e in range(6)))
 src.append('const unsigned char * const persp_ps[7] = { %s, persp_ps1 };' % ', '.join('persp_ps%d' % e for e in range(6)))
+src.append('extern const unsigned char %s;' % ', '.join('ump_persp%d[]' % e for e in range(6)))
+src.append('/* (3.47) option CAMERA FIXE : chaise d\'arbitre à droite, vue en perspective (banque 11) */')
+src.append('const unsigned char * const ump_persp[7] = { %s, ump_persp1 };' % ', '.join('ump_persp%d' % e for e in range(6)))
 src.append('const unsigned char persp_ntile[7] = { %s, %d };' % (', '.join(str(len(t)) for t in persp_tiles), len(persp_tiles[1])))
 src.append('/* tuiles libérées : 1 panneaux 1, 2 panneaux 2, 4 public du stade, 8 public du club et de la salle (à ne pas charger) */')
 src.append('const unsigned char persp_flags[7] = { %s, %d };' % (', '.join(str(f) for f in persp_flags), persp_flags[1]))

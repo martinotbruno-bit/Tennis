@@ -1418,8 +1418,8 @@ celebrate:
 ; + 2) sur un let (il s'agite) et à la fin du match (il salue). Appelé aussi
 ; pendant les ralentis. En assembleur : peu coûteux à chaque trame.
 .export _ump_draw
-.import _trophy_tile, _ump_princess
-.importzp tmp4
+.import _trophy_tile, _ump_princess, _ump_side
+.importzp tmp4, tmp3
 UMP_X = 34                  ; au bord du court, contre le poteau du filet
 UMP_Y = 116                 ; arbitre et chaise centrés sur le filet
 
@@ -1458,14 +1458,22 @@ _ump_draw:
     lda #2
     sta tmp2
 @draw:
+    ; (3.47) option CAMERA FIXE : chaise à droite (ump_side), arbitre en
+    ; miroir (x' = 248 - x, retourné), tourné vers le court à gauche
+    lda _ump_side
+    beq :+
+    lda #$40
+:   ora #2
+    sta tmp3                ; attributs : palette 2, miroir
     ldx _oam_i
     lda #UMP_Y - 1          ; tête (le PPU affiche une ligne plus bas)
     sta _oam_buf,x
     lda tmp4
     sta _oam_buf+1,x
-    lda #2
+    lda tmp3
     sta _oam_buf+2,x
     lda #UMP_X
+    jsr @ux
     sta _oam_buf+3,x
     inx
     inx
@@ -1475,9 +1483,10 @@ _ump_draw:
     sta _oam_buf,x
     lda tmp1
     sta _oam_buf+1,x
-    lda #2
+    lda tmp3
     sta _oam_buf+2,x
     lda #UMP_X
+    jsr @ux
     sta _oam_buf+3,x
     inx
     inx
@@ -1494,6 +1503,7 @@ _ump_draw:
     adc #1
     sta _oam_buf+1,x
     lda #UMP_X + 8
+    jsr @ux
     sta _oam_buf+3,x
     jmp @attr
 @raise:
@@ -1511,9 +1521,10 @@ _ump_draw:
     adc #2
     sta _oam_buf+1,x
     lda #UMP_X + 2          ; contre l'épaule, devant le visage
+    jsr @ux
     sta _oam_buf+3,x
 @attr:
-    lda #2
+    lda tmp3
     sta _oam_buf+2,x
     inx
     inx
@@ -1531,9 +1542,10 @@ _ump_draw:
     clc
     adc #3
     sta _oam_buf+1,x
-    lda #2
+    lda tmp3
     sta _oam_buf+2,x
     lda #UMP_X + 6
+    jsr @ux
     sta _oam_buf+3,x
     inx
     inx
@@ -1542,6 +1554,13 @@ _ump_draw:
 @fin:
     stx _oam_i
     rts
+@ux:                        ; x de l'arbitre à gauche -> du côté de la chaise
+    ldy _ump_side
+    beq :+
+    eor #$FF
+    sec
+    sbc #7                  ; 248 - x
+:   rts
 
 
 ; ---------------------------------------------------------------------------

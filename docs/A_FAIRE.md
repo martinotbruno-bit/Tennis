@@ -62,6 +62,9 @@ priorité.
 13. **Reprise rapide** (~45 min).
     - Depuis l'écran titre, continuer directement le dernier match ou la dernière compétition (la sauvegarde en cours de match existe déjà).
 
+14. **Option COTE FIXE** (demandée pendant la 3.47, réalisée).
+    - En match contre l'ordinateur, l'équipe humaine reste en bas tout le match ; aux changements de côté, l'arbitre et les chaises passent de l'autre côté du filet (la caméra change de coin).
+
 ## Plus tard (non décidé)
 
 - ROM de test pour la vraie console : menu caché qui enchaîne les cas de docs/VERIFICATION_CONSOLE.md.

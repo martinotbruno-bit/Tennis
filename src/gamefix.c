@@ -12,6 +12,41 @@
 
 u8 ump_arm;              /* 1 : faute ou balle dehors, l'arbitre tend le bras */
 
+/* (3.47) option CAMERA FIXE (cam_on, gardée dans sw_view, stats.c) : en
+   match contre l'ordinateur (un seul camp humain, cam_fix), l'équipe humaine
+   reste en bas ; au changement de côté, sc_swap ne change pas (game.c), la
+   « caméra » passe dans l'autre coin : l'arbitre et sa chaise changent de
+   côté (ump_side : décor, load_court, extras.c ; arbitre, ump_draw, poses.s ;
+   chaises et accessoires, cer.c) */
+u8 cam_on, cam_fix;
+#pragma bss-name(push, "SAVEDATA")
+u8 ump_side, ump_pend;
+#pragma bss-name(pop)
+extern s16 cer_sx[4], cer_wx[4];
+extern u8 pose_force[4], view_x[4], pl_walk[4], pl_moving[4];
+/* (cer.c, déplacé ici en 3.47 : banque 13 pleine) séquences : course */
+static const u8 run4[4] = { 1, 19, 2, 20 };   /* P_RUN1, P_RUN3, P_RUN2, P_RUN4 */
+/* un pas vers (gx, gy) : 2 px par trame au plus sur chaque axe ; 1 si arrivé */
+u8 __fastcall__ cer_step(u8 p, s16 gx, s16 gy)
+{
+    s16 dx = gx - plx[p], dy = gy - ply[p];
+    u8 f = 0;
+    if (dx > 128) dx = 128; else if (dx < -128) dx = -128;
+    if (dy > 128) dy = 128; else if (dy < -128) dy = -128;
+    plx[p] += dx; ply[p] += dy;
+    if (!dx && !dy) { pl_moving[p] = 0; view_x[p] = 0; return 1; }
+    pl_moving[p] = 1;
+    /* vu de dos quand il s'éloigne (vers le haut), de face quand il vient
+       vers nous (sinon le joueur qui monte au fond marchait à reculons) ;
+       en marche latérale, la vue ne change pas */
+    if (dy) view_x[p] = (u8)((dy > 0) ^ (((p & 1) ^ sc_swap) != 0));
+    ++pl_walk[p];
+    if (dx < 0) f = 0x80;   /* (miroir) */
+    pose_force[p] = (u8)(run4[(pl_walk[p] >> 3) & 3] | f);
+    return 0;
+}
+
+
 extern u8 b_netcord;
 
 /* mulfrac : en assembleur (src/fastmath.s, 3.14) */
