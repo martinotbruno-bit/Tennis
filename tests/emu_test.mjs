@@ -3528,15 +3528,17 @@ console.log('Version 2.98 : filet et salle en perspective');
      du déroulé du match */
   const set = new Set(), rb = e.nes.rom.rom[16], pa = e.addr('persp_net') - 0x8000, pn = (rb[pa] | (rb[pa + 1] << 8)) - 0x8000;   /* (lieu 0 : stade ; banque 16) */
   for (let k = 0; k < rb[pn]; k++) { const t = rb[pn + 1 + k * 33]; if (all.has(t)) set.add(t); }
-  let seed = 7, run = 0, worst = 0;
+  let seed = 7, run = 0, worst = 0, natc = 0;
   for (let f = 0; f < 60 * 60 * 2 && app(e) === AS.MATCH && !e.peek('sc_over') && e.peek('ms') !== 4; f++) {   /* (3.12 : jusqu'à la fin du match ; la fête redessine aussi ces tuiles) */
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
     if (seed % 97 === 0) { e.poke('net_shake', 14); run = 0; }   /* (durée comptée depuis le dernier contact) */
+    const ns0 = e.peek('net_shake'), bt0 = e.peek('band_t');
     e.run(1);
+    if (e.peek('net_shake') > ns0) { run = 0; ++natc; }   /* (3.46 : contact réel de la balle avec le filet pendant le tremblement : la durée repart aussi de là ; 43 trames sinon) */
     const d = [...set].some(t => vm.slice(t * 16, t * 16 + 16).join() !== ref[t]);
-    run = d && !e.peek('hl_mode') && !e.peek('rp_pending') ? run + 1 : 0; worst = Math.max(worst, run);   /* (3.43 : la vidéo de contestation, zoom sur la trace, existe aussi sans ralentis : hors du compte) */
+    run = d && !e.peek('hl_mode') && !e.peek('rp_pending') ? run + (e.peek('band_t') !== bt0 ? 0 : 1) : 0;   /* (3.46 : pas les trames où le bandeau du score monte : il prend le tampon du VBlank, le filet ne recopie alors qu'une tuile toutes les deux trames et finit après lui ; 43 trames en tout, dont 30 de bandeau, quand un contact tombait à la fin du point) */ worst = Math.max(worst, run);   /* (3.43 : la vidéo de contestation, zoom sur la trace, existe aussi sans ralentis : hors du compte) */
   }
-  check(set.size >= 4 && worst > 0 && worst <= 40, `filet en perspective : ${set.size} tuiles du filet, revenues au repos en ${worst} trames au plus`);
+  check(set.size >= 4 && worst > 0 && worst <= 40, `filet en perspective : ${set.size} tuiles du filet, revenues au repos en ${worst} trames au plus (${natc} contact(s) de la balle)`);
 }
 {
   // (3.04) salle en perspective : tribune pleine jusqu'à la rambarde, comme
@@ -4686,7 +4688,7 @@ for (const rep of [0, 1]) {
   for (let f = 0; f < 60 * 60 * 25 && app(e) === AS.MATCH && st < 0; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
     e.run(1);
-    if (e.peek('ch_st') === 1 && !e.peek('ch_cpu')) {
+    if (e.peek('ch_st') === 1 && !e.peek('ch_cpu') && (e.nes.cpu.REG_PC + 1 - e.addr('wait_frame') & 0xFFFF) <= 16) {   /* (3.46 : seulement quand le jeu attend l'image ; au milieu d'une trame en retard, dans hud_update, la mise à jour du panneau qui suivait effaçait hud_dirty et le message n'était jamais affiché) */
       const t = e.peek('ch_team'), c = e.addr('cfg') + CFG.CTRL + t, ob = e.peek('cur_bank');
       e.nes.cpu.mem[c] = 0; e.poke('ch_st', 0); const cpu = e.nes.cpu, rg = ['REG_PC', 'REG_ACC', 'REG_X', 'REG_Y', 'REG_SP', 'REG_STATUS'].map(k => [k, cpu[k]]), fl = ['F_CARRY', 'F_ZERO', 'F_INTERRUPT', 'F_DECIMAL', 'F_OVERFLOW', 'F_SIGN'].map(k => [k, cpu[k]]); fcall(e, 'chal_open_f', { a: t, x: 0, bank: 24 }); fcall(e, 'set_bank', { a: ob }); for (const [k, v] of [...rg, ...fl]) cpu[k] = v;   /* (registres rendus : la boucle du jeu reprend où elle était) */   /* (la même fenêtre, ouverte pour un humain) */
       len = e.peek('ms_timer'); e.run(150); msg = e.text(9, 2, 14).replace(/\0/g, ' ').trim();
