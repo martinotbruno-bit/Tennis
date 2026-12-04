@@ -193,7 +193,7 @@ void defis_build(void)
 #include "court.h"
 extern u8 hl_bx, hl_by, hl_bin, hl_bok, hl_sok, hl_sbok, hl_sbi, hl_sbx, hl_sby, hl_sbin, hl_bi, hl_quick, rp_pending;
 extern u16 hl_bf, hl_sbf, hl_bd, hl_sbd;
-extern u8 b_serve, hitter;
+extern u8 b_serve, hitter, ch_bad;
 #pragma bss-name(push, "VRAMBUF")       /* (3.38 : en RAM interne ; SAVETAIL garde l'album) */
 u8 st_lim[2], st_close;              /* balles limites par équipe ; balle dehors la plus serrée */
 #pragma bss-name(pop)
@@ -210,16 +210,16 @@ u8 st_lim[2], st_close;              /* balles limites par équipe ; balle dehor
 #pragma static-locals(push, off)
 void hl_out(void)
 {
-    u8 k = (u8)(hl_bd >> 14), mm = (u8)((hl_bd & 0x400) != 0), c;
+    u8 k = (u8)(hl_bd >> 14), mm = (u8)((hl_bd & 0x400) != 0), c, lim = 1;
     u16 v = hl_bd & 0x3FF;
     if (!hl_bok) return;
     if (k == 1) { if (!mm && v > LIM_OUT) return; }
-    else if (k == 3) { if (!mm && v >= LIM_IN) return; }
+    else if (k == 3) { if (!mm && v >= LIM_IN) { if (!ch_bad) return; lim = 0; } }   /* (3.46) balle bonne annoncée DEHORS à tort par le juge de ligne (jusqu'à 2 px de la ligne, environ 28 cm) : le zoom est gardé pour la vidéo, sans compter une balle limite ; avant, de 10 à 28 cm, la contestation n'avait pas d'image et le verdict tombait après une attente */
     else if (k != 2) return;
     /* (3.18c) statistiques : balles limites du frappeur ; la balle dehors
        la plus serrée du match (st_close : bit 7 l'équipe, puis 2 à 9 mm,
        ou 10 + cm, 30 cm au plus ; plus petit = plus serré, 0 aucune) */
-    if (st_lim[hitter] < 255) ++st_lim[hitter];
+    if (lim && st_lim[hitter] < 255) ++st_lim[hitter];
     if (k == 1) {
         c = (u8)(mm ? v : 10 + v);   /* (jusqu'à 40 : 7 bits) */
         if (!st_close || c < (u8)(st_close & 0x7F)) st_close = (u8)(c | (hitter << 7));
