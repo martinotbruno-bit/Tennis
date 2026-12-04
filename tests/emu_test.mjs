@@ -3533,7 +3533,7 @@ console.log('Version 2.98 : filet et salle en perspective');
     if (seed % 97 === 0) { e.poke('net_shake', 14); run = 0; }   /* (durée comptée depuis le dernier contact) */
     e.run(1);
     const d = [...set].some(t => vm.slice(t * 16, t * 16 + 16).join() !== ref[t]);
-    run = d ? run + 1 : 0; worst = Math.max(worst, run);
+    run = d && !e.peek('hl_mode') && !e.peek('rp_pending') ? run + 1 : 0; worst = Math.max(worst, run);   /* (3.43 : la vidéo de contestation, zoom sur la trace, existe aussi sans ralentis : hors du compte) */
   }
   check(set.size >= 4 && worst > 0 && worst <= 40, `filet en perspective : ${set.size} tuiles du filet, revenues au repos en ${worst} trames au plus`);
 }
