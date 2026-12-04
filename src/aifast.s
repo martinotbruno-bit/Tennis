@@ -897,6 +897,8 @@ _ball_update:
 .export _run_tick
 .import _pl_run, _pl_ox, _pl_oy, _ply
 _run_tick:
+        sta tmp3                ; bit 7 : mesure sur deux trames (double)
+        and #3
         tay                     ; Y = p
         asl a
         tax                     ; X = 2p
@@ -934,7 +936,10 @@ _run_tick:
 :       clc
         adc tmp2                ; |dx| + |dy| (9 bits avec la retenue)
         ror a                   ; / 2
-        cmp #41
+        bit tmp3
+        bpl :+
+        lsr a                   ; (3.46) double : deux trames d'écart, / 2 encore
+:       cmp #41
         bcc :+
         lda #40
 :       sta tmp2                ; d
