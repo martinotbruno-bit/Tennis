@@ -269,6 +269,8 @@ Pour chaque ligne, lancez un match et regardez l'écran pendant une dizaine de s
 | 11.31 | Version 3.45 | Affichage identique à la 3.44 : textes des menus et du bandeau, palettes des joueurs (y compris un joueur personnalisé), écrans de chargement, retour des tuiles après le podium | |
 | 11.32 | Version 3.45 : placement | Entraînement : balle collée au corps, puis très loin sur le côté, puis frappe en courant (bouton appuyé au dernier moment) : messages BALLE TROP PRES DU CORPS, BALLE TROP LOIN DU CORPS, EN COURSE / ARMEZ PLUS TOT ; en armant tôt, aucun message de placement | |
 | 11.33 | Version 3.45 : contestation | Après un DEHORS serré contre vous, SELECT : le bandeau affiche CONTESTATION et votre nom (en double : le nom de l'équipe) | |
+| 11.34 | Version 3.46 : fins de points | Match en Normal : des coups gagnants de l'ordinateur quand il est bien placé, des balles plus prudentes (au centre, moins fortes) quand il frappe en courant ou en extension ; moins de fautes sans raison ; difficulté ressentie comparable à la 3.44 | |
+| 11.35 | Version 3.46 : double | Double en perspective sur terre battue, 4 ordinateurs : jeu fluide, sans à-coups | |
 
 ## 11. Ce qu'il faut renvoyer
 

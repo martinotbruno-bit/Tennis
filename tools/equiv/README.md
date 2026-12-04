@@ -64,3 +64,8 @@ Ils tournent avec Node, depuis ce dossier. Ils utilisent l'émulateur des tests 
     | FACILE contre NORMAL | 38 % |
     | NORMAL contre EXPERT | 24 % |
     | EXPERT contre CHAMPION | 33 % |
+
+## Fins de points (3.45, 3.46)
+
+- **`errsim.mjs`** : niveau `a` contre niveau `b`, `m` matchs : fautes directes, coups gagnants, frappes par échange, fautes pour 100 frappes.
+- **`endsim.mjs`** : même face-à-face ; chaque point est classé en coup gagnant, faute provoquée (le fautif frappait en difficulté) ou faute directe ; `base=a,b,c,d` : écart de base de chaque niveau (ai_spread), pour compter les fautes tirées au hasard.
