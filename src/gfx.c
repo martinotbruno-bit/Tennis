@@ -135,11 +135,11 @@ u16 __fastcall__ team_label_f(u16 ab);
  * Utilisés par le moteur de match (banque 0). */
 /* 9e style, FANTAISIE (Margaux) : varie tout, adore l'amortie et le lob,
    monte volontiers au filet */
-const s8 sty_pow[9]    = { 0, -2, 10, 0, -4, 6, 0, -2, 2 };
-const s8 sty_margin[9] = { 0, 4, 0, 0, 8, -3, 0, -4, 0 };
-const s8 sty_spread[9] = { 0, -3, 4, 0, -4, 2, 0, -5, 0 };
-const u8 sty_net[9]    = { 40, 0, 30, 220, 0, 110, 60, 40, 120 };   /* montée au filet /256 */
-const u8 sty_lob[9]    = { 64, 48, 16, 32, 128, 32, 144, 48, 160 }; /* lob contre volleyeur */
+const s8 sty_pow[9]    = { 0, -2, 16, 0, -6, 6, 0, -2, 2 };          /* (3.47 : puissance 10 -> 16, défensif -4 -> -6) */
+const s8 sty_margin[9] = { 0, 4, 2, 0, 7, -3, 0, -4, 0 };           /* (3.47 : puissance 0 -> 2, défensif 8 -> 7 : plus de lobs et de profondeur mais moins infaillible) */
+const s8 sty_spread[9] = { 0, -3, 4, 0, -5, 2, 0, -5, 0 };
+const u8 sty_net[9]    = { 40, 0, 8, 255, 0, 110, 60, 40, 120 };   /* montée au filet /256 (3.47 : puissance 30 -> 8, reste au fond ; filet 220 -> 255, service-volée à chaque première balle) */
+const u8 sty_lob[9]    = { 64, 48, 16, 32, 176, 32, 144, 48, 160 }; /* lob contre volleyeur (3.47 : défensif 128 -> 176) */
 const u8 sty_drop[9]   = { 24, 16, 0, 16, 0, 40, 96, 40, 128 };     /* amortie */
-const u8 sty_slice[9]  = { 64, 48, 16, 64, 96, 16, 96, 64, 112 };   /* coupé */
-const u8 sty_deep[9]   = { 8, 14, 10, 8, 18, 4, 8, 8, 6 };          /* recul au replacement */
+const u8 sty_slice[9]  = { 64, 48, 16, 64, 128, 16, 96, 64, 112 };   /* coupé (3.47 : défensif 96 -> 128) */
+const u8 sty_deep[9]   = { 8, 14, 14, 8, 22, 4, 8, 8, 6 };          /* recul au replacement (3.47 : puissance 10 -> 14, défensif 18 -> 22) */
