@@ -887,3 +887,67 @@ _ball_update:
         sta _bvz
         sta _bvz+1
 @r:     rts
+
+; (3.45) void __fastcall__ run_tick(u8 p) : vitesse récente du joueur p
+; (frappe en course, shots.c) : moyenne glissante du déplacement par trame,
+;   d = (|x/4 - ox| + |y/4 - oy|) / 2, 40 au plus (x, y : plx, ply en 1/64 px,
+;   ox, oy : octets bas de x/4 et y/4 à la trame précédente) ;
+;   pl_run = pl_run - pl_run / 4 + d
+; (en C dans la boucle des joueurs, elle coûtait des images en double)
+.export _run_tick
+.import _pl_run, _pl_ox, _pl_oy, _ply
+_run_tick:
+        tay                     ; Y = p
+        asl a
+        tax                     ; X = 2p
+        lda _plx+1,x            ; octet bas de plx / 4
+        sta tmp1
+        lda _plx,x
+        lsr tmp1
+        ror a
+        lsr tmp1
+        ror a
+        sta ptr1
+        sec
+        sbc _pl_ox,y
+        bpl :+
+        eor #$FF
+        clc
+        adc #1
+:       sta tmp2                ; |dx|
+        lda ptr1
+        sta _pl_ox,y
+        lda _ply+1,x            ; octet bas de ply / 4
+        sta tmp1
+        lda _ply,x
+        lsr tmp1
+        ror a
+        lsr tmp1
+        ror a
+        sta ptr1
+        sec
+        sbc _pl_oy,y
+        bpl :+
+        eor #$FF
+        clc
+        adc #1
+:       clc
+        adc tmp2                ; |dx| + |dy| (9 bits avec la retenue)
+        ror a                   ; / 2
+        cmp #41
+        bcc :+
+        lda #40
+:       sta tmp2                ; d
+        lda ptr1
+        sta _pl_oy,y
+        lda _pl_run,y
+        lsr a
+        lsr a
+        sta tmp1
+        lda _pl_run,y
+        sec
+        sbc tmp1
+        clc
+        adc tmp2
+        sta _pl_run,y
+        rts

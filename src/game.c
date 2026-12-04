@@ -52,8 +52,8 @@ u8 pl_state[4], pl_timer[4];        /* lus par poses_all (banque 3) */
 static u8 pl_charge[4], pl_hit[4];
 #pragma bss-name(push, "VRAMBUF")      /* (WRAM pleine) */
 u8 pl_run[4];                   /* (3.45) frappe en course : vitesse récente (shots.c) */
-static u8 pl_ox[4], pl_oy[4];
-static u8 ai_wait[4];           /* (3.46) l'ordinateur laisse passer une trame quand la balle arrive collée au corps */   /* position de la trame précédente (unités de 4/64 px, octet bas) */
+u8 pl_ox[4], pl_oy[4];          /* (3.45) position de la trame précédente, unités de 4/64 px, octet bas (run_tick, aifast.s) */
+static u8 ai_wait[4];           /* (3.46) l'ordinateur laisse passer une trame quand la balle arrive collée au corps */
 #pragma bss-name(pop)
 #pragma bss-name(push, "WBSS")
 u8 pl_btn[4];                   /* bouton armé (lu par poses.s : revers coupé) */
@@ -759,6 +759,7 @@ static void human_update(u8 p, u8 pad, u8 pressed)
  * sur quatre par joueur (calcul en 32 bits coûteux sur 6502). */
 s16 pred_x, pred_y;   /* (3.32 : lus par resp_a, aifast.s) */
 void __fastcall__ predict_a(u8 p);   /* (3.32) aifast.s : même calcul que l'ancienne version C */
+void __fastcall__ run_tick(u8 p);   /* (3.45) aifast.s */
 #define predict(p) predict_a(p)
 
 /* En double, un seul partenaire joue la balle : celui dont la moitié
@@ -1199,18 +1200,7 @@ u8 match_tick(void)
         }
         /* (3.11 : ici, sans changement de banque, IA de double une trame sur deux, pas doublé, comme ses déplacements ; 3.10 : balle déjà dans son camp ; 3.03) pas vers une balle un peu loin (play2.c) */
         if (pl_moving[p]) ++pl_walk[p];
-        /* (3.45) vitesse récente, moyenne glissante (1/4) du déplacement
-           par trame : 4 x la vitesse en régime établi ; course à fond 68
-           (Expert 64, Normal 52, Facile 36 et 40), joueur qui arme 32 */
-        {
-            u8 d = (u8)((u8)(plx[p] >> 2) - pl_ox[p]), e2 = (u8)((u8)(ply[p] >> 2) - pl_oy[p]);
-            if (d & 0x80) d = (u8)-d;
-            if (e2 & 0x80) e2 = (u8)-e2;
-            d = (u8)((u8)(d + e2) >> 1);
-            if (d > 40) d = 40;
-            pl_run[p] = (u8)(pl_run[p] - (pl_run[p] >> 2) + d);
-            pl_ox[p] = (u8)(plx[p] >> 2); pl_oy[p] = (u8)(ply[p] >> 2);
-        }
+        run_tick(p);   /* (3.45) vitesse récente (frappe en course) : moyenne glissante du déplacement par trame, 4 x la vitesse en régime établi ; course à fond 68 (Expert 64, Normal 52, Facile 36 et 40), joueur qui arme 32 (aifast.s) */
     }
     if (ms == MS_SERVE && cfg.mode == GM_MATCH) {   /* (3.37) arbitre : SILENCE, retard au service (ump.c) */
         p = server_p();
