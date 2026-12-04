@@ -909,7 +909,14 @@ static void ai_update(u8 p)
             pl_state[p] = ST_SWING;
             pl_timer[p] = 12;
             /* montée au filet après une frappe à l'intérieur du court */
-            if (npl == 2 && lv >= 1 && iabs(PX(ply[p]) - NET_Y) < 66 && (rand8() < (u8)(sty_net[sty] >> (lv >= 2 ? 0 : 2 - lv)) || rand8() < tac_net[t])) ai_net[p] = 1;
+            if (npl == 2 && lv >= 1) {
+                lobp = (u8)(sty_net[sty] >> (lv >= 2 ? 0 : 2 - lv));
+                if (iabs(PX(ply[p]) - NET_Y) < 66) { if (rand8() < lobp || rand8() < tac_net[t]) ai_net[p] = 1; }
+                /* (3.47) derrière un bon coup (rapide ou profond) du fond du
+                   court : il suit au filet ; plus souvent en Expert et pour
+                   les attaquants (sty_net) */
+                else if ((sh_speed >= 58 || sh_depth >= 76) && rand8() < (u8)((lobp >> 1) + (lv >= 2 ? 40 : 12))) ai_net[p] = 1;
+            }
             return;   /* trame de frappe : pas de calcul de déplacement */
             }
         }
