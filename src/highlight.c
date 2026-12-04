@@ -141,6 +141,10 @@ char bb[28];                    /* (2.98 : aussi écrit par band_name_f, extra2.
 u8 band_pg;
 u16 __fastcall__ band_graph_f(u16 t);   /* (3.27, outmsg.c, banque 2) */
 u8 band_t;                             /* (remis à 0 à l'arrivée sur la chaise, cer.c) */
+/* (3.43) page suivante des statistiques du changement de côté : la page 5
+   (SERVICE MAX KM/H) est sautée, le graphique des vitesses (page 8) suffit ;
+   après la 6e (BALLES LIMITES), le graphique (la 7 est le tirage au sort) */
+static u8 band_next(u8 p) { return (u8)(p == 4 ? 6 : p == 6 ? 8 : p + 1); }
 static const char * const band_lbl[6] = { "1ERES BALLES", "ACES", "COUPS GAGNANTS", "FAUTES", "SERVICE MAX KM/H", "BALLES LIMITES" };   /* (3.18c : 6e page) */
 extern u8 st_lim[2];   
 static void band_num(u8 at, u16 v)
@@ -397,8 +401,8 @@ void band_draw(void)
         if (band_human()) {
             /* une page par appui ; après la dernière, les joueurs repartent */
             if ((pad1_new | pad2_new) & PAD_START) band_hold = 2;                                       /* START : toutes passées, on reprend */
-            else if ((pad1_new | pad2_new) & (PAD_A | PAD_B)) { if (band_pg == 8) band_hold = 2; else band_pg = (u8)(band_pg == 6 ? 8 : band_pg + 1); }
-        } else if (++band_t >= 30) { band_t = 0; band_pg = (u8)(band_pg == 6 ? 8 : band_pg == 8 ? 0 : band_pg + 1); }   /* (3.19 ; 3.27 : 30 trames par page, 8 pages en 240 : le score, les 6 statistiques et le graphique des vitesses (page 8 : la 7 est le tirage au sort) passent pendant la pause assise de 250 trames) */
+            else if ((pad1_new | pad2_new) & (PAD_A | PAD_B)) { if (band_pg == 8) band_hold = 2; else band_pg = band_next(band_pg); }
+        } else if (++band_t >= 30) { band_t = 0; band_pg = (u8)(band_pg == 8 ? 0 : band_next(band_pg)); }   /* (3.19 ; 3.27 : 30 trames par page, 8 pages en 240 : le score, les 6 statistiques et le graphique des vitesses (page 8 : la 7 est le tirage au sort) passent pendant la pause assise de 250 trames) */
     } else if (cer != CER_CHOOSE && cer != CER_RECAP) band_pg = 0;
     /* texte : rafraîchi quand le score change, une rangée par trame */
     if (band_last[0] != sc_points[0] || band_last[1] != sc_points[1] || band_last[2] != sc_games[0] ||

@@ -466,3 +466,4 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.43** :
 - **Balle dehors** : l'annonce reste « DEHORS » (plus de « BALLE LONGUE » ni de « BALLE LARGE ») ; la distance à la ligne (« DE 23 CM ») ne s'affiche plus qu'au zoom des ralentis.
 - **Contestation à la vidéo** (RALENTIS à NON) : « DEHORS / SELECT : VIDEO » reste affiché près de 4 s, le temps d'appuyer sur SELECT (environ 1,5 s avant). Après l'appui, la vidéo passe : « VIDEO », le zoom x 2 puis x 4 sur la trace de la balle, avec la distance, puis le verdict (APPEL CORRIGE ou APPEL CONFIRME). A passe la vidéo.
+- **Changement de côté** : la vitesse de service n'apparaît plus deux fois dans le bandeau ; la page « SERVICE MAX KM/H » est retirée, le graphique des vitesses de service reste.
