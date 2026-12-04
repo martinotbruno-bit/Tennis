@@ -4,7 +4,7 @@ Liste des changements décidés mais pas encore réalisés. À faire lors de la
 prochaine modification du jeu (décidé après la 3.46b), dans cet ordre de
 priorité.
 
-## Prochaine version : points 1 à 7
+## Prochaine version : points 1 à 13
 
 1. **Statistiques de fin de match : coups gagnants, fautes provoquées, fautes directes** (~1 h).
    - Même classement que tools/equiv/endsim.mjs : coup gagnant (balle non touchée) ; faute provoquée (le fautif frappait en difficulté : plongeon, balle collée ou en extension, en course, balle reçue rapide) ; faute directe (bien placé).
@@ -39,7 +39,31 @@ priorité.
    - Mettre à jour le manuel, la documentation technique et le rapport ; ajouter un test.
    - La vidéo de la contestation garde son zoom dans tous les cas (3.46b).
 
+8. **Effets de balle plus lisibles** (~2 h).
+   - L'ombre et la trajectoire montrent mieux le lift (rebond haut) et le slice (balle qui fuse, rebond bas).
+   - L'ordinateur sait mieux contrer chacun (recul sur le lift, flexion sur le slice).
+
+9. **Montée au filet de l'ordinateur derrière un bon coup** (~1 h).
+   - Après un coup profond ou qui met l'adversaire en difficulté, il suit au filet.
+   - Pas de bouton pour le joueur : rien ne change dans les commandes.
+
+10. **Personnalités plus marquées** (~2 h, plus les simulations d'équilibrage).
+    - Profils plus nets à partir des styles existants : cogneur de fond de court, attaquant service-volée, défenseur qui renvoie tout.
+    - Chaque adversaire de compétition a un vrai plan de jeu à contrer.
+    - Vérifier par simulations que la difficulté de chaque niveau ne change pas.
+
+11. **Pression du score** (~1 h).
+    - Renforcer la tactique selon le score : sur balle de break ou de set, l'ordinateur (surtout en Expert) sert plus prudemment et fait moins de fautes directes.
+
+12. **Records détaillés au palmarès** (~1 h).
+    - Plus long échange, plus longue série de points gagnés, plus d'aces dans un match, etc., avec le match où chacun a été battu (adversaire, lieu).
+    - Vérifier la place en mémoire de sauvegarde.
+
+13. **Reprise rapide** (~45 min).
+    - Depuis l'écran titre, continuer directement le dernier match ou la dernière compétition (la sauvegarde en cours de match existe déjà).
+
 ## Plus tard (non décidé)
 
 - ROM de test pour la vraie console : menu caché qui enchaîne les cas de docs/VERIFICATION_CONSOLE.md.
+- Autres idées proposées, non retenues pour l'instant : amorti contre amorti, vent, défis du jour, rivalités en carrière, commentaire en bandeau, ralenti multi-angles, configuration des boutons.
 - Version Super Nintendo (« Royal Martinot 2 ») : plan à chiffrer.
