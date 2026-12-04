@@ -13,7 +13,7 @@
 
 extern u8 st_points[2], st_aces[2], st_winners[2], st_errors[2];
 extern u8 crowd_timer, rp_pending, rally_hits, hitter_p, ms_timer;
-extern u8 hl_w, sc_crit, hl_quick, p1_hold;
+extern u8 hl_w, sc_crit, hl_quick, p1_hold, st_forced[2], hit_hard[2];
 extern const char *hl_ptxt;
 void hl_ace_msg(void);
 void win_msg(void);
@@ -53,6 +53,7 @@ u16 __fastcall__ point_tail_f(u16 a)
         rp_pending = 1;   /* (aussi le retour de service gagnant, oublié jusqu'ici : 2 frappes) */
     } else if (reason == 1) {
         ++st_errors[winner ^ 1];
+        if (rally_hits >= 2 && hit_hard[winner ^ 1]) ++st_forced[winner ^ 1];   /* (3.47) faute provoquée (pas une faute de service : rally_hits 1) */
         sfx_crowd(2);
     }
     if (rally_hits >= 12) { set_msg("QUEL ECHANGE !", "", 70); sfx_crowd(7); crowd_timer = 64; rp_pending = 1; HL_SELECT(winner, msg1); }

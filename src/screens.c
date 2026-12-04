@@ -872,6 +872,7 @@ u16 __fastcall__ hl_vmax_row(u16 y);                 /* (highlight.c, banque 15)
 u16 __fastcall__ hl_rally_row(u16 y);
 u16 __fastcall__ hl_time_rows(u16 a);                /* (train.c) */
 u16 __fastcall__ res_stats(u16 unused);
+u16 __fastcall__ err_row(u16 y);
 u16 __fastcall__ inc_row(u16 y);       /* (3.40, train.c) */
 extern u8 st_lim[2], st_close;
 u16 __fastcall__ res_alt_f(u16 ph);   /* (3.18c, palbank.c) */                /* (train.c, banque 20) */
@@ -928,7 +929,7 @@ static void setbreak_screen(void)
     stat_row(14, "ACES", st_aces[0], st_aces[1]);
     stat_row(15, "DOUBLES FAUTES", st_dfaults[0], st_dfaults[1]);
     stat_row(16, "COUPS GAGNANTS", st_winners[0], st_winners[1]);
-    stat_row(17, "FAUTES", st_errors[0], st_errors[1]);
+    far_call(BANK_TRAIN, (void *)err_row, 17);   /* (3.47) fautes directes / provoquées (train.c) */
     stat_row(18, "SERVICES CANON", st_canon[0], st_canon[1]);
     stat_row(19, "COUPS PARFAITS", st_perf[0], st_perf[1]);
     far_call(BANK_TRAIN, (void *)hl_vmax_row, 20);

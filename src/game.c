@@ -52,6 +52,7 @@ u8 pl_state[4], pl_timer[4];        /* lus par poses_all (banque 3) */
 static u8 pl_charge[4], pl_hit[4];
 #pragma bss-name(push, "VRAMBUF")      /* (WRAM pleine) */
 u8 pl_run[4];                   /* (3.45) frappe en course : vitesse récente (shots.c) */
+u8 st_forced[2], hit_hard[2];   /* (3.47) fautes provoquées ; dernière frappe de l'équipe faite en difficulté (shots.c) */
 u8 pl_ox[4], pl_oy[4];          /* (3.45) position de la trame précédente, unités de 4/64 px, octet bas (run_tick, aifast.s) */
 static u8 ai_wait[4];           /* (3.46) l'ordinateur laisse passer une trame quand la balle arrive collée au corps */
 #pragma bss-name(pop)
@@ -448,6 +449,12 @@ static void do_hit(u8 p, u8 pad, u8 btn, u8 power, u8 spread)
 
     /* choix du coup (smash, lob, amortie, coupé, à plat, croisé court,
        lifté, volée), frappe parfaite et fatigue : banque 3 (shot_select) */
+    /* (3.47) frappe en difficulté (statistique des fautes provoquées, même
+       classement que tools/equiv/endsim.mjs) : plongeon, balle collée (moins
+       de 3 px) ou en extension (plus de 14), en course, ou balle reçue rapide
+       (sh_speed : encore la vitesse du coup précédent) */
+    T = (u8)(dx < 0 ? -dx : dx);
+    hit_hard[t] = (u8)(dive_t[p] || T < 3 || T > 14 || pl_run[p] > 43 || sh_speed >= 60);
     sh_p = p; sh_pad = pad; sh_btn = btn; sh_power = power; sh_spread = spread; sh_dx = dx;
     bank_call(BANK_SWAP, shot_select);
     depth = sh_depth; speed = sh_speed; grav = sh_grav; spread = sh_spread; power = sh_power;

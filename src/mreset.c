@@ -4,7 +4,7 @@
 #include "app.h"
 #include "rules.h"
 #pragma static-locals(off)   /* (RAM pleine : variables locales sur la pile) */
-extern u8 st_points[2], st_aces[2], st_winners[2], st_errors[2], crowd_timer, rp_pending;
+extern u8 st_points[2], st_aces[2], st_winners[2], st_errors[2], st_forced[2], crowd_timer, rp_pending;
 
 /* (3.43) remises à zéro au début du match (match_start, game.c) */
 extern u8 st_dfaults[2], st_canon[2], st_ctry[2], st_perf[2], st_ptry[2];
@@ -24,7 +24,7 @@ void match_reset(void)
 {
     u8 i;
     for (i = 0; i < 2; ++i) {
-        st_points[i] = st_aces[i] = st_dfaults[i] = st_winners[i] = st_errors[i] = 0;
+        st_points[i] = st_aces[i] = st_dfaults[i] = st_winners[i] = st_errors[i] = st_forced[i] = 0;
         st_canon[i] = st_ctry[i] = st_perf[i] = st_ptry[i] = 0;
         st_first_in[i] = st_first_tot[i] = st_vmax[i] = 0; st_vsum[i] = 0;
         st_vmaxp[i] = i;

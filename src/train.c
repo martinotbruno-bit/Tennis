@@ -629,6 +629,28 @@ u16 __fastcall__ inc_row(u16 y)
     }
     return 1;
 }
+/* (3.47) fautes : directes / provoquées (rangée y), « 9/4 » par équipe ;
+   provoquée : la dernière frappe du fautif était en difficulté (plongeon,
+   balle collée ou en extension, en course, balle reçue rapide) */
+extern u8 st_errors[2], st_forced[2];
+u16 __fastcall__ err_row(u16 y)
+{
+    char n[4];
+    u8 t, v, f;
+    txt_at(2, (u8)y, "FAUTES DIR/PROV");
+    for (t = 0; t < 2; ++t) {
+        f = st_forced[t]; v = (u8)(st_errors[t] - f);
+        n[0] = (char)(v >= 100 ? '0' + v / 100 : ' ');
+        n[1] = (char)(v >= 10 ? '0' + (v / 10) % 10 : ' ');
+        n[2] = (char)('0' + v % 10); n[3] = 0;
+        txt_at((u8)(19 + t * 6), (u8)y, n);
+        n[0] = '/';
+        if (f >= 10) { n[1] = (char)('0' + f / 10 % 10); n[2] = (char)('0' + f % 10); }
+        else { n[1] = (char)('0' + f); n[2] = 0; }
+        txt_at((u8)(22 + t * 6), (u8)y, n);
+    }
+    return 0;
+}
 u16 __fastcall__ res_stats(u16 unused)
 {
     char b[6];
@@ -639,7 +661,7 @@ u16 __fastcall__ res_stats(u16 unused)
     st_row(12, "ACES", st_aces[0], st_aces[1]);
     st_row(13, "DOUBLES FAUTES", st_dfaults[0], st_dfaults[1]);
     st_row(14, "COUPS GAGNANTS", st_winners[0], st_winners[1]);
-    st_row(15, "FAUTES", st_errors[0], st_errors[1]);
+    err_row(15);   /* (3.47) fautes directes / provoquées */
     st_row(16, "1ERES BALLES", st_pct(st_first_in[0], st_first_tot[0]), st_pct(st_first_in[1], st_first_tot[1]));
     txt_at(22, 16, st_pc); txt_at(28, 16, st_pc);
     if (!st_first_tot[0]) txt_at(21, 16, "- ");   /* (3.11 : n'a pas servi : un tiret, pas « 0% ») */

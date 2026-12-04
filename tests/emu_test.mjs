@@ -513,6 +513,12 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
   check(stages.has(1) && stages.has(2) && okEmph, `crépuscule : paliers ${[...stages].sort().join(',')}, accentuation rouge puis rouge et bleu, projecteurs (${[...emph].map(v => (v >> 8) + ':' + (v & 255).toString(16)).join(' ')})`);
   runUntil(e, () => scr(e) === SS.RESULTS, 60 * 60 * 10, () => e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0));   /* (3.24 : jusqu'à la fin du match, même s'il dure plus longtemps) */
   check(e.peek('ppu_emph') === 0 && e.peek('band_vis') === 0 || scr(e) === SS.RESULTS && e.peek('ppu_emph') === 0, `hors du court : pas d'accentuation (${e.peek('ppu_emph')})`);
+  if (scr(e) === SS.RESULTS) {   /* (3.47) fautes directes / provoquées à l'écran des résultats */
+    e.run(30);
+    const row = e.text(0, 15, 32).replace(/\0/g, ' '), er = [0, 1].map(t => e.peek('st_errors', t)), fo = [0, 1].map(t => e.peek('st_forced', t));
+    const m = row.match(/^  FAUTES DIR\/PROV +(\d+)\/(\d+) +(\d+)\/(\d+) *$/), got = m ? m.slice(1).map(Number) : [];
+    check(fo.every((f, t) => f <= er[t]) && fo[0] + fo[1] > 0 && fo[0] + fo[1] < er[0] + er[1] && JSON.stringify(got) === JSON.stringify([er[0] - fo[0], fo[0], er[1] - fo[1], fo[1]]), `résultats : fautes directes / provoquées (« ${row.trim()} » ; fautes ${er.join('-')}, dont provoquées ${fo.join('-')})`);
+  }
 }
 for (const view of [0, 1]) {
   // (2.72) aucune écriture dans la VRAM pendant l'affichage : en 2.71, la fin
