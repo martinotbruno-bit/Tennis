@@ -221,7 +221,20 @@ void chal_reset(void);                 /* (3.41, chal.c, banque 24) juge de lign
 u16 __fastcall__ chal_judge_f(u16 xy);
 u16 __fastcall__ chal_open_f(u16 t);
 u16 __fastcall__ chal_tick_f(u16 a);
-extern u8 ch_st;
+extern u8 ch_st, ch_bad;
+u16 __fastcall__ bdist_f(u16 a);        /* (palbank.c) distance de la balle à la ligne, position exacte */
+/* (3.47) le juge de ligne ne se trompe que sur une balle bonne qui touche la
+   ligne ou tombe à moins de 14 cm (un pixel) : chal_judge_f (pixels entiers)
+   la retenait jusqu'à 2 px, 28 cm ; distance exacte calculée seulement
+   quand il a décidé de se tromper (rare : une balle près de la ligne sur six) */
+static u8 judge_near(void)
+{
+    u16 d = (u16)far_call(BANK_PICK, (void *)bdist_f, 12);   /* (échange : balle dedans, camp du receveur) */
+    u8 k = (u8)(d >> 14);
+    if (k == 2 || (k == 3 && ((d & 0x400) || (d & 0x3FF) < 14))) return 1;
+    ch_bad = 0;
+    return 0;
+}
 u16 __fastcall__ ump_dead_f(u16 u);   /* (3.38) coup de colère */
 extern u8 ump_loud, ang_t, ang_p, pen_pend;
 extern u16 tv_idle;
@@ -368,7 +381,7 @@ void ball_bounce(void)
             point_over(recv, 1);
             ++bounces;
             return;
-        } else if (cfg.mode == GM_MATCH && far_call(BANK_CHALJ, (void *)chal_judge_f, (u16)((u8)x | ((u16)(u8)y << 8)))) {
+        } else if (cfg.mode == GM_MATCH && far_call(BANK_CHALJ, (void *)chal_judge_f, (u16)((u8)x | ((u16)(u8)y << 8))) && judge_near()) {
             /* (3.41) le juge de ligne se trompe : balle bonne annoncée dehors */
             set_msg("DEHORS", "", 50);
             point_over(recv, 1);

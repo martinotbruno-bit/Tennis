@@ -4642,17 +4642,17 @@ for (const rep of [0, 1]) {
   // verdict après la vidéo : APPEL CORRIGE (le point change de camp) ou
   // APPEL CONFIRME (une contestation de moins, 3 par set) ; (3.41) seulement
   // avec RALENTIS à NON : avec les ralentis, ni erreur du juge ni contestation
-  let bad = 0, win = 0, chal = 0, pts = 0, okWin = 0, flip = 0, corr = 0, human = -1, sel = 0, vid = 0, vidOn = 0;
+  let bad = 0, win = 0, chal = 0, pts = 0, okWin = 0, flip = 0, corr = 0, human = -1, sel = 0, vid = 0, vidOn = 0, farBad = 0;
   const msgs = {}; let lmin = 9, lmax = 0;
-  for (let mt = 0; mt < (rep ? 2 : 3) && (mt === 0 || (rep ? pts <= 30 : chal < 2 || bad < 1)); mt++) {   /* (3.45 : avec les ralentis, un 2e match si le premier, court, a moins de 31 points) */   /* (3.42 : jusqu'à trois matchs : selon le hasard tiré, un match peut n'avoir qu'un appel faux et une contestation) */
-  const e = boot(); startWith(e, { FMT: 3, REPLAY: rep, SURF: [2, 1, 3][mt] }); allCpu(e);
+  for (let mt = 0; mt < (rep ? 2 : 6) && (mt === 0 || (rep ? pts <= 30 : chal < 2 || bad < 1)); mt++) {   /* (3.47 : jusqu'à six matchs sans ralentis : avec certaines graines, trois matchs ne donnaient qu'une contestation) */   /* (3.45 : avec les ralentis, un 2e match si le premier, court, a moins de 31 points) */   /* (3.42 : jusqu'à trois matchs : selon le hasard tiré, un match peut n'avoir qu'un appel faux et une contestation) */
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: rep, SURF: [2, 1, 3, 0, 4, 5][mt] }); allCpu(e);
   let pb = 0, ps = 0, pm = 0;
   const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + '/' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
   for (let f = 0; f < 60 * 60 * 25 && app(e) === AS.MATCH; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
     e.run(1);
     const b = e.peek('ch_bad'), s = e.peek('ch_st'), ms = e.peek('ms');
-    if (b && !pb) bad++;
+    if (b && !pb) { bad++; const d = e.peek('hl_bd') | (e.peek('hl_bd', 1) << 8), k = d >> 14; if (!(k === 2 || (k === 3 && ((d & 0x400) || (d & 0x3FF) < 14)))) farBad++; }   /* (3.47) le juge ne se trompe qu'à moins de 14 cm de la ligne */
     if (s === 1 && ps !== 1) {
       win++; if (ms === 3) okWin++;
       /* première fenêtre sans décision de l'ordinateur : un humain appuie sur SELECT */
@@ -4676,8 +4676,8 @@ for (const rep of [0, 1]) {
   const verd = Object.entries(msgs).filter(([m]) => /^APPEL (CORRIGE\/BALLE BONNE|CONFIRME\/PLUS (QUE [12]|DE VIDEO))$/.test(m)).reduce((a, [, n]) => a + n, 0);
   if (rep) check(pts > 30 && bad === 0 && win === 0 && chal === 0,
     `contestation seulement sans ralentis : avec les ralentis (${pts} points), ni appel faux du juge de ligne (${bad}), ni fenêtre de contestation (${win})`);
-  else check(pts > 20 && bad >= 1 && win >= 1 && okWin === win && chal >= 2 && sel === 2 && verd === chal && flip === corr && lmax <= 3 && lmin >= 0 && vid === chal,   /* (3.46 : chaque contestation a sa vidéo ; avant, un appel faux sur une balle bonne à plus de 10 cm de la ligne n'en avait pas) */
-    `contestation (ralentis non, ${pts} points) : ${bad} appel(s) faux du juge de ligne, ${win} fenêtre(s) au point mort, ${chal} contestation(s), dont une par SELECT de l'équipe ${human} (état ${sel}), ${vid} avec la vidéo (zoom sur la trace ; 3.43) ; verdicts : ${Object.entries(msgs).map(([m, n]) => n + ' × « ' + m + ' »').join(', ')} ; point rendu ${flip} fois sur ${corr} appel(s) corrigé(s)`);
+  else check(pts > 20 && bad >= 1 && win >= 1 && okWin === win && chal >= 2 && sel === 2 && verd === chal && flip === corr && lmax <= 3 && lmin >= 0 && vid === chal && farBad === 0,   /* (3.46 : chaque contestation a sa vidéo ; avant, un appel faux sur une balle bonne à plus de 10 cm de la ligne n'en avait pas) */
+    `contestation (ralentis non, ${pts} points) : ${bad} appel(s) faux du juge de ligne (${farBad} à 14 cm ou plus de la ligne), ${win} fenêtre(s) au point mort, ${chal} contestation(s), dont une par SELECT de l'équipe ${human} (état ${sel}), ${vid} avec la vidéo (zoom sur la trace ; 3.43) ; verdicts : ${Object.entries(msgs).map(([m, n]) => n + ' × « ' + m + ' »').join(', ')} ; point rendu ${flip} fois sur ${corr} appel(s) corrigé(s)`);
 }
 {
   // (3.44) fenêtre d'un joueur humain : 3,4 s ; un appui bref (5 images) au

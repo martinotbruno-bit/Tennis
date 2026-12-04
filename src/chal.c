@@ -4,13 +4,14 @@
    Seulement avec l'option RALENTIS à NON (avec les ralentis, le zoom sur la
    trace montre déjà la balle : ni erreur du juge, ni contestation).
    Le juge de ligne se trompe parfois : une balle bonne tout près d'une
-   ligne (moins d'un pixel, 14 cm) est annoncée DEHORS une fois sur six
+   ligne (qui la touche ou tombe à moins d'un pixel, 14 cm : 3.47, judge_near,
+   game.c ; avant, jusqu'à 28 cm) est annoncée DEHORS une fois sur six
    (jamais avec l'option INCIDENTS à NON). Après un DEHORS serré (balle
    limite : dehors de 30 cm au plus, ou en réalité bonne), l'équipe dont la
-   balle est annoncée dehors peut contester : SELECT pendant environ 1,5 s
-   (« SELECT : VIDEO »), ou l'ordinateur (une fois sur deux sur un appel
-   faux, une fois sur huit sinon). La vidéo : le zoom sur la trace (s'il y
-   a des ralentis), puis le verdict. Appel faux : « APPEL CORRIGE », le point
+   balle est annoncée dehors peut contester : SELECT pendant 3,75 s
+   (« SELECT : VIDEO », 3.44), ou l'ordinateur (une fois sur deux sur un appel
+   faux, une fois sur huit sinon). La vidéo : le zoom sur la trace (3.43 :
+   sans ralentis aussi), puis le verdict. Appel faux : « APPEL CORRIGE », le point
    change de camp ; appel juste : « APPEL CONFIRME », une contestation de
    moins. 3 contestations perdues au plus par set et par équipe.
    Mémoire : segment VRAMBUF. */

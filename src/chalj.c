@@ -9,7 +9,9 @@ u8 rand8(void);
 #pragma static-locals(off)
 
 /* rebond d'une balle bonne (x, y en pixels) dans le camp du receveur :
-   1 = le juge de ligne l'annonce DEHORS (à tort) */
+   1 = le juge de ligne l'annonce DEHORS (à tort). Premier tri au pixel
+   entier (jusqu'à 2 px de la ligne) ; (3.47) judge_near (game.c) ne garde
+   ensuite que les balles à moins de 14 cm, à la position exacte */
 u16 __fastcall__ chal_judge_f(u16 xy)
 {
     u8 x = (u8)xy, y = (u8)(xy >> 8), nr;
