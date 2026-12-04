@@ -1028,8 +1028,15 @@ _spr_ball:
     lda blast
     cmp #2
     bcc @air
-    lda #3
-    sta bsq
+    ldx #3                  ; (3.47) écrasée 3 trames ; le lift rebondit
+    lda _bspin              ; vite (2), le slice fuse à ras du sol (6)
+    cmp #SPIN_TOP
+    bne :+
+    ldx #2
+:   cmp #SPIN_SLICE
+    bne :+
+    ldx #6
+:   stx bsq
 @air:
     lda bz_px
     sta blast

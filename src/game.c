@@ -326,8 +326,8 @@ void ball_bounce(void)
     half = (u8)(PX(by) < NET_Y ? 1 : 0);
     x = PX(bx); y = PX(by);
 
-    if (bspin == SPIN_TOP)   { rest = (u8)(rest + 24); if (fric < 240) fric += 12; }
-    if (bspin == SPIN_SLICE) { rest = (u8)(rest - 46); }
+    if (bspin == SPIN_TOP)   { rest = (u8)(rest + 32); if (fric < 240) fric += 12; }   /* (3.47 : +24 -> +32, rebond plus haut) */
+    if (bspin == SPIN_SLICE) { rest = (u8)(rest - 52); if (fric < 248) fric += 6; }  /* (3.47 : -46 -> -52, et la balle fuse : moins freinée) */
     if (bspin == SPIN_DROP) { rest >>= 1; fric >>= 1; }   /* amortie : rebond bas, balle freinée */
     if (cfg.cond == COND_RAIN) { rest = (u8)(rest - 20); if (fric < 248) fric += 6; }  /* court glissant */
     bvz = mulfrac(-bvz, rest);
@@ -778,6 +778,7 @@ static void human_update(u8 p, u8 pad, u8 pressed)
 /* Point de frappe prévu pour le joueur p (pixels). Recalculé une trame
  * sur quatre par joueur (calcul en 32 bits coûteux sur 6502). */
 s16 pred_x, pred_y;   /* (3.32 : lus par resp_a, aifast.s) */
+u16 __fastcall__ spin_adj(u16 p);   /* (3.47) records.c, banque 21 */
 void __fastcall__ predict_a(u8 p);   /* (3.32) aifast.s : même calcul que l'ancienne version C */
 void __fastcall__ run_tick(u8 p);   /* (3.45) aifast.s */
 #define predict(p) predict_a(p)
@@ -936,6 +937,10 @@ static void ai_update(u8 p)
             predict(p);
             if (responsible(p)) {
                 tx = pred_x; ty = pred_y;
+                /* (3.47) avant le rebond : recule sur le lift (la balle
+                   rebondit haut et loin : 4 trames de plus), avance sur le
+                   slice (balle basse qui fuse : 3 trames de moins) */
+                if (!bounces && lv && bspin) { far_call(21, (void *)spin_adj, p); tx = pred_x; ty = pred_y; }   /* (records.c) */
                 /* se placer pour avoir la balle sur le côté */
                 tx += (PX(plx[p]) < tx) ? -10 : 10;
             } else {
