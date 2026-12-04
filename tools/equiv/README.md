@@ -30,6 +30,8 @@ Ils tournent avec Node, depuis ce dossier. Ils utilisent l'émulateur des tests 
 - **`fcall.mjs`** : appel direct d'une fonction de la ROM (`bootMatch`, `fcall`). C'est la base des tests sur toutes les entrées :
   - `t_launch.mjs`, `t_rs.mjs`, `t_rand.mjs`, `t_iabs.mjs`, `t_ch.mjs` ;
   - `t_mf.mjs` : `mulfrac`, `bounce_fix`.
+  - `t_audio.mjs` (3.44) : bruitages, écritures APU et variables.
+  - `t_gfx.mjs` (3.45) : fonctions d'affichage de gfx_a.s. Écritures vers le PPU et le mappeur, variables modifiées (par leur nom), zone de travail, pile du C ; les relais vers la banque 29 sont arrêtés à l'entrée de la fonction appelée (banque, A, X comparés). `node t_gfx.mjs ref.nes new.nes [appels]`.
 - **`cap.mjs`** : capture l'état complet (RAM, RAM de cartouche, registres) à l'entrée d'une fonction, en match.
   - `bank=` filtre la banque. Une autre banque peut avoir du code à la même adresse.
 - **`replay.mjs`** : rejoue les captures sur la ROM de référence et sur la nouvelle, puis compare toutes les variables nommées.

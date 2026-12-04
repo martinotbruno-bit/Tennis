@@ -472,3 +472,4 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 - **Château** : la fanfare du changement de côté retentit quand les joueurs s'assoient, et non plus juste après l'échange.
 - **Pluie** : la bâche couvre tout le court, abords du filet compris, à plat et en perspective.
 - **Image de défaite** : plus de rectangle sombre sous le joueur (une fine bande de sol) ; les avant-bras gardent la couleur de la peau jusqu'au poing (l'ombre les assombrissait d'un coup), et plus de carré blanc de poignet sur le bras ballant ; joueuses : les hanches ne dépassent plus au-dessus de la jupe, cuisses plus fines.
+**Version 3.45** : aucun changement visible ; de la mémoire est libérée pour les prochaines évolutions (affichage réécrit en assembleur, même comportement).

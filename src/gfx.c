@@ -1,4 +1,6 @@
-/* Royal Martinot — affichage : palettes, sprites, texte. */
+/* Royal Martinot — affichage : palettes, sprites, texte. (3.45) Les
+   fonctions sont en assembleur (gfx_a.s, banque fixe) ; restent ici les
+   tables et les variables. */
 #include "gfx.h"
 #include <string.h>
 #include "assets.h"
@@ -51,20 +53,6 @@ u8 cu_sav[25];
 u8 cu_x[24];
 char *tl_out;                           /* (3.15) relais de team_label */
 #pragma bss-name(pop)
-u8 * __fastcall__ cu_slot(u8 k) { return k < 2 ? cu_sav + CU_SLOT(k) : cu_x + (k - 2) * 12; }
-#pragma static-locals(push, off)
-static const u8 *cu_find_c(u8 c)
-{
-    u8 k;
-    for (k = 0; k < 4; ++k) if (cu_map[k] == (u8)(c + 1)) return cu_slot(k);
-    return 0;
-}
-#pragma static-locals(pop)
-const char * __fastcall__ chr_nm(u8 c)
-{
-    const u8 *s = cu_find_c(c);
-    return s ? (const char *)s : char_name[c];
-}
 const char * const style_name[NSTYLES] = {
     "EQUILIBRE", "FOND DE COURT", "PUISSANCE", "FILET",
     "DEFENSIF", "OFFENSIF", "TACTIQUE", "PLACEMENT", "FANTAISIE" };
@@ -78,7 +66,6 @@ const char * const env_name[NENV] = { "STADE", "CLUB ", "SALLE", "CLUB NUDISTE",
    (palbank.c) ; la banque fixe, pleine, garde ce relais */
 u8 pc_env;
 u16 __fastcall__ pal_court_f(u16 sc);
-void pal_set_court(u8 s, u8 cond, u8 env) { pc_env = env; far_call(BANK_PICK, (void *)pal_court_f, (u16)(s | (cond << 8))); }
 
 /* fond des menus : tiré au hasard à l'allumage parmi les
    couleurs des surfaces (terre battue, gazon, dur, moquette), comme le fond
@@ -89,33 +76,7 @@ u8 menu_bk;
 /* (menu_bk_pick : screens.c) */
 /* (3.14) corps en banque 29 (palbank.c) : banque fixe pleine */
 void pal_menu_f(void);
-void pal_set_menu(void) { bank_call(BANK_PICK, pal_menu_f); }
 
-void pal_set_player(u8 slot, u8 c)
-{
-    u8 b = (u8)(16 + slot * 4);
-    const u8 *p = char_pal_rom[c];
-    { const u8 *q = cu_find_c(c); if (q) p = q + 9; }          /* (joueur personnalisé ; 4 joueurs) */
-    pal_buf[b + 1] = p[0];
-    pal_buf[b + 2] = p[1];
-    pal_buf[b + 3] = p[2];
-    pal_dirty = 1;
-}
-
-/* joueurs en match (et aperçu du court) : contour, raquette, short,
-   chaussures et cheveux en noir. La console ne donne que 3 couleurs par
-   sprite (peau, tenue, sombre) ; la couleur de cheveux choisie reste celle
-   des images HD, des bustes de l'affiche et des portraits. Sauf Margaux :
-   ses cheveux blonds bouclés sont dessinés dans cette couleur. */
-void pal_players_match(u8 c0, u8 c1)
-{
-    pal_set_player(0, c0);
-    pal_set_player(1, c1);
-    if (c0 != 16) pal_buf[16 + 3] = 0x0F;
-    if (c1 != 16) pal_buf[20 + 3] = 0x0F;
-}
-
-void spr_begin(void) { oam_i = spr_rot; }
 
 /* (x, y) = position des pieds ; sprite 16x24 dessiné par spr_meta (asm) */
 /* Direction de course mémorisée par personnage (16 personnages distincts
@@ -127,48 +88,6 @@ void spr_begin(void) { oam_i = spr_rot; }
 extern u8 run_dir[NCHARS];
 
 u8 txt_off;     /* 0, ou $40 : variante surlignée de la police ($60-$9F, menus) */
-void txt_at(u8 x, u8 y, const char *s)
-{
-    u8 c;
-    vram_adr(NTADR(x, y));
-    while ((c = (u8)*s++)) vram_put((u8)(c > ' ' && c < 0x60 ? c + txt_off : c));
-}
-
-void vbuf_reset(void)
-{
-    vram_len = 0;
-    vram_buf[0] = 0xFF;
-}
-
-void vbuf_text(u8 x, u8 y, const char *s, u8 len)
-{
-    u8 i = vram_len;
-    u16 a = NTADR(x, y);
-    if ((u16)i + len + 4 > VBUF_MAX) return;     /* budget VBlank atteint : ignoré */
-    vram_buf[i++] = (u8)(a >> 8);
-    vram_buf[i++] = (u8)a;
-    vram_buf[i++] = len;
-    while (len--) {
-        u8 c = (u8)(*s ? *s++ : ' ');
-        vram_buf[i++] = (u8)(c > ' ' && c < 0x60 ? c + txt_off : c);
-    }
-    vram_buf[i] = 0xFF;
-    vram_len = i;
-}
-
-/* vbuf_raw : en assembleur (fastmove.s) */
-
-void num2(char *out, u8 v)
-{
-    out[0] = (char)(v >= 10 ? '0' + (v / 10) % 10 : ' ');
-    out[1] = (char)('0' + v % 10);
-}
-
-void clear_screen(void)
-{
-    vram_adr(0x2000);
-    vram_fill(0, 1024);
-}
 
 /* ---------------------------------------------------------------------- */
 /* Tuiles des personnages en CHR-RAM : tenue normale (copie de la banque 2)
@@ -176,14 +95,6 @@ void clear_screen(void)
 u8 nude_unlocked;       /* mode nudiste débloqué (victoire en compétition) */
 u8 chr_nude;                     /* (3.15 : lu par palbank.c) */
 
-void chr_copy(u8 bank, const u8 *src, u16 dst, u16 len)
-{
-    /* copie rapide en assembleur (tz_copy, crt0.s), par blocs de 256 octets */
-    vram_adr(dst);
-    tz_bank = bank;
-    while (len >= 256) { tz_n = 0; tz_copy(src); src += 256; len -= 256; }
-    if (len) { tz_n = (u8)len; tz_copy(src); }
-}
 
 /* vue en perspective : décompression d'un court et copie des tables de
    projection depuis la banque 11 (appelées par load_court, banque 3) */
@@ -191,51 +102,28 @@ extern u8 persp;
 #pragma zpsym("persp")
 /* proj_ram : déclaré dans gfx.h */
 u8 bg_dirty;                    /* tuiles de décor remplacées pour le match */
-void bank_unrle(u8 bank, const u8 *rle)
-{
-    u8 old = cur_bank;
-    set_bank(bank);
-    vram_unrle(rle);
-    set_bank(old);
-}
-void bank_read(u8 bank, void *dst, const void *src, u16 n)
-{
-    u8 old = cur_bank;
-    set_bank(bank);
-    memcpy(dst, src, n);
-    set_bank(old);
-}
 
 /* tuiles prêtées au match (arbitre : tuiles de la coupe ; en perspective,
    tuiles du court) : dessin d'origine, rendu coupé */
 void swap_restore(void);           /* banque 3 (extras.c) */
 /* (3.15) corps en banque 29 (palbank.c, chr_borrow_f) */
 void chr_borrow_f(void);
-void chr_borrow_restore(void) { bank_call(BANK_PICK, chr_borrow_f); }
 
 /* motifs d'origine (banque 2) dans toute la CHR-RAM, rendu coupé : après le
    podium, qui fabrique ses tuiles agrandies à la place d'autres */
-void chr_reload(void)
-{
-    chr_copy(BANK_CHR, chr_data, 0x0000, 8192);
-    chr_nude = 0;
-}
 
 /* les tuiles des personnages ont été remplacées (portraits des réglages) :
    rechargées au prochain people_tiles */
-void people_dirty(void) { chr_nude = 0xFE; }
 
 /* (spr_port : screens.c) */
 
 /* (3.15) corps en banque 29 (palbank.c, people_tiles_f) */
 u16 __fastcall__ people_tiles_f(u16 nude);
-void people_tiles(u8 nude) { far_call(BANK_PICK, (void *)people_tiles_f, nude); }
 
 /* Nom d'équipe : « ALEX » en simple, « AL/MA » en double (b = 255 :
    simple). (3.15) corps en banque 29 (palbank.c, team_label_f) : banque
    fixe libérée ; a et b passent dans l'argument, out par tl_out */
 u16 __fastcall__ team_label_f(u16 ab);
-void team_label(u8 a, u8 b, char *out) { tl_out = out; far_call(BANK_PICK, (void *)team_label_f, (u16)(a | ((u16)b << 8))); }
 
 /* Noms des compétitions (banque fixe : lus par les écrans et le palmarès) */
 /* comp_name : banque des écrans (screens.c) ; le podium a sa copie */
