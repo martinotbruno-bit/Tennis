@@ -58,7 +58,7 @@ u16 __fastcall__ chal_open_f(u16 t)
     rp_pending = 0;
     ms_timer = 150;
     ch_cpu = 0;
-    if (human((u8)t)) { ms_timer = 255; set_msg("DEHORS", "SELECT : VIDEO", 205); }   /* (3.43 : 3,4 s pour contester, au lieu de 1,6 ; 3.44 : ms_timer tient sur un octet, 280 devenait 24 et fermait la fenêtre aussitôt) */
+    if (human((u8)t)) { ms_timer = 255; set_msg("DEHORS", "SELECT : VIDEO", 230); }   /* (3.44 : 3,75 s pour contester ; 3.43 : 3,4 s, au lieu de 1,6 ; 3.44 : ms_timer tient sur un octet, 280 devenait 24 et fermait la fenêtre aussitôt) */
     else if (!(rand8() & (ch_bad ? 1 : 7))) ch_cpu = 35;
     return 0;
 }
@@ -103,7 +103,7 @@ u16 __fastcall__ chal_tick_f(u16 a)
                sans trace à montrer, un temps d'attente avant le verdict */
             if (ch_zoom) { rp_pending = 1; hl_quick = 1; ms_timer = 110; }   /* (3.44 : « CONTESTATION » 1 s avant la vidéo, au lieu de 0,2) */
             else ms_timer = 110;
-        } else if (ms_timer <= 52) {
+        } else if (ms_timer <= 30) {   /* (3.44 : fenêtre de 225 trames, 3,75 s ; puis une demi-seconde avant le point suivant) */
             ch_st = 0;                          /* pas de contestation : l'appel reste */
             ch_bad = 0;
         }

@@ -625,7 +625,7 @@ u16 __fastcall__ hd_backdrop_f(u16 z);   /* extra2.c (banque 30) */
 u16 __fastcall__ cens_hd_f(u16 a); u16 __fastcall__ nude_art_f(u16 a);   /* extra2.c : club nudiste */
 static void cut_build(u8 art)
 {
-    u8 i, S, O, D, z, fr, c = (art == TZ_BALLKID || art == TZ_CROWD) ? 11 : cfg.chr[hl_sp];   /* (ramasseuse, public : tenues vertes, celles de JADE) */
+    u8 i, S, O, D, z, c = (art == TZ_BALLKID || art == TZ_CROWD) ? 11 : cfg.chr[hl_sp];   /* (ramasseuse, public : tenues vertes, celles de JADE) */
     u8 g = (u8)(char_female[c] ? (c == 16 ? 2 : 1) : 0);
     const tz_art_t *a = &tz_art[art][g];
     const u8 *m;
@@ -641,14 +641,14 @@ static void cut_build(u8 art)
     vram_adr((u16)T_BACK << 4); for (i = 0; i < 8; ++i) vram_put(z8[i]); for (i = 0; i < 8; ++i) vram_put(z8[i]);
     vram_adr((u16)T_GND << 4); for (i = 0; i < 8; ++i) vram_put(ff[i]); for (i = 0; i < 8; ++i) vram_put(ff[i]);
     vram_adr(0x2000);
-    fr = (u8)(a->y0 + a->h); if (fr < 27) fr = 27;   /* (3.44) le sol sous le bas de l'image : la raquette posée de la défaite descend à la rangée 27, ses cases y gardaient le fond sombre (rectangle sur le sol) */
-    for (i = 0; i < 30; ++i) vram_fill(z || i < fr ? T_BACK : T_GND, 32);
+    D = (u8)(a->y0 + a->h); if (D < 27) D = 27;   /* (3.44, D : première rangée du sol, le temps du décor) le sol sous le bas de l'image : la raquette posée de la défaite descend à la rangée 27, ses cases y gardaient le fond sombre (rectangle sur le sol) */
+    for (i = 0; i < 30; ++i) vram_fill(z || i < D ? T_BACK : T_GND, 32);
     vram_adr(0x2400); vram_fill(T_BACK, 960);
     m = a->map; ad = NTADR(a->x0, a->y0);
     for (i = 0; i < a->h; ++i) { vram_adr(ad); ad += 32; tz_n = a->w; tz_copy(m); m += a->w; }
     vram_adr(0x23C0); tz_n = 64; tz_copy(a->at);
     vram_adr(0x27C0); vram_fill(0, 64);
-    far_call(BANK_X2, (void *)hd_backdrop_f, (u16)(z | (fr << 8)));   /* décor sur tout l'écran, sol continu (extra2.c) */
+    far_call(BANK_X2, (void *)hd_backdrop_f, (u16)(z | ((u16)D << 8)));   /* décor sur tout l'écran, sol continu (extra2.c) */
     /* palettes (comme la bande-annonce) */
     pal_set_player(61, c);
     S = pal_buf[5]; O = pal_buf[6]; D = pal_buf[7];
