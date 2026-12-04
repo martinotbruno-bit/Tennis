@@ -30,18 +30,5 @@ void rec_rows(void)
     }
 }
 
-/* (3.47) effets lisibles : point de frappe visé par l'ordinateur avant le
-   rebond (predict) : recule sur le lift (rebond haut et loin : 4 trames de
-   plus), avance sur le slice (balle basse qui fuse : 3 trames de moins) */
-extern s16 pred_x, pred_y, bvx, bvy, ply[4];
-extern u8 bspin, last_shot;
-u16 __fastcall__ spin_adj(u16 p)
-{
-    /* au fond du court seulement (au filet : point d'interception de la
-       volée), et pas sur un lob (placement du smash à part) */
-    { s16 d = (s16)((ply[(u8)p] >> 6) - 132); if (d < 0) d = -d; if (d < 46 || last_shot == 2) return 0; }
-    if (bspin == 1) { pred_x += bvx >> 4; pred_y += bvy >> 4; }
-    else if (bspin == 2) { pred_x -= (bvx >> 5) + (bvx >> 6); pred_y -= (bvy >> 5) + (bvy >> 6); }
-    return 0;
-}
+/* (3.47) spin_adj : passé en assembleur, spin_adj_a (aifast.s, banque fixe) */
 

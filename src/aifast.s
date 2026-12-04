@@ -1137,3 +1137,106 @@ _home_a:
         jsr _move_toward
         pla
         jmp _clamp_player
+
+; (3.47) spin_adj_a(p) : avant le rebond, recule sur le lift (+ bv/16) et
+; avance sur le slice (- bv/32 - bv/64) le point de frappe prévu (pred_x,
+; pred_y) ; au fond du court seulement (|y - 132| >= 46 px) et pas sur un
+; lob. Même calcul que l'ancienne version C (records.c, banque 21), en
+; banque fixe : sans le changement de banque (far_call) à chaque décision
+.segment "CODE"
+.macro ADDP v               ; v += ptr1
+        clc
+        lda v
+        adc ptr1
+        sta v
+        lda v+1
+        adc ptr1+1
+        sta v+1
+.endmacro
+.macro SUBP v               ; v -= ptr1
+        sec
+        lda v
+        sbc ptr1
+        sta v
+        lda v+1
+        sbc ptr1+1
+        sta v+1
+.endmacro
+.export _spin_adj_a
+.import _bspin
+_spin_adj_a:
+        asl a
+        tay
+        lda _ply+1,y            ; octet bas de ply >> 6
+        sta tmp1
+        lda _ply,y
+        asl a
+        rol tmp1
+        asl a
+        rol tmp1
+        lda tmp1
+        sec
+        sbc #132
+        bcs :+
+        eor #$FF
+        adc #1                  ; (C = 0)
+:       cmp #46
+        bcc @r0
+        lda _last_shot
+        cmp #2
+        bne @go
+@r0:    rts
+@go:    lda _bspin
+        cmp #1
+        bne @sl
+        ; lift : pred += bv >> 4
+        lda _bvx
+        ldx _bvx+1
+        ldy #4
+        jsr @asr
+        ADDP _pred_x
+        lda _bvy
+        ldx _bvy+1
+        ldy #4
+        jsr @asr
+        ADDP _pred_y
+        rts
+@sl:    cmp #2
+        bne @r
+        ; slice : pred -= (bv >> 5) + (bv >> 6)
+        lda _bvx
+        ldx _bvx+1
+        jsr @s56
+        SUBP _pred_x
+        lda _bvy
+        ldx _bvy+1
+        jsr @s56
+        SUBP _pred_y
+        rts
+@r:     rts
+; (A, X) >> Y (arithmétique) -> ptr1
+@asr:   sta ptr1
+        stx ptr1+1
+:       lda ptr1+1
+        cmp #$80
+        ror ptr1+1
+        ror ptr1
+        dey
+        bne :-
+        rts
+; (A, X) -> ptr1 = (v >> 5) + (v >> 6)
+@s56:   ldy #5
+        jsr @asr
+        lda ptr1+1              ; v >> 6 = (v >> 5) >> 1
+        cmp #$80
+        ror a
+        sta tmp4
+        lda ptr1
+        ror a
+        clc
+        adc ptr1
+        sta ptr1
+        lda tmp4
+        adc ptr1+1
+        sta ptr1+1
+        rts
