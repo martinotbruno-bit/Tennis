@@ -6,7 +6,7 @@ CFLAGS = -t nes -Oirs --static-locals -g -I src
 BUILD = build
 ROM = $(BUILD)/royal_martinot.nes
 # banque fixe ($C000)
-FIXED = main rules_far gfx audio assets_data gamefix
+FIXED = main rules_far gfx assets_data gamefix
 # banques commutables ($8000)
 BANK0 = game
 BANK1 = screens
@@ -40,7 +40,7 @@ BANK28 = assets_tz28 assets_nz28 ptover
 BANK29 = pick assets_port play2 palbank
 BANK30 = extra2
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o
 
 all: $(ROM)
 
@@ -114,6 +114,8 @@ $(BUILD)/sprp.o: src/sprp.s | $(BUILD)
 
 $(BUILD)/aifast.o: src/aifast.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/aifast.s
+$(BUILD)/audio_a.o: src/audio_a.s | $(BUILD)
+	$(CA65) -t nes -g -o $@ src/audio_a.s
 $(BUILD)/poses.o: src/poses.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/poses.s
 $(BUILD)/slip.o: src/slip.s | $(BUILD)

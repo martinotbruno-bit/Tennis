@@ -2,7 +2,11 @@ import { bootMatch } from './fcall.mjs';
 const A = Object.fromEntries(process.argv.slice(2).map(a => a.split('=')));
 const TS = A.t.split(',').map(Number), TM = Math.max(...TS);
 function run(rom) {
-  const e = bootMatch(rom, { VIEW: +(A.view || 0), SURF: +(A.surf || 3) }), c = e.addr('cfg'), cpu = e.nes.cpu;
+  /* pin=1 : graine du hasard fixée hors du match (le hasard des menus suit le
+     nombre de trames, qui change avec la vitesse du code : 3.44, sons en assembleur) */
+  const pin = (e) => { const cpu = e.nes.cpu, em = cpu.emulate.bind(cpu), rs = e.labels['_rand_seed'], as = e.labels['_app_state'];
+    cpu.emulate = function () { if (cpu.mem[as] !== 1) { cpu.mem[rs] = 0xA5; cpu.mem[rs + 1] = 0x3C; } return em(); }; };
+  const e = bootMatch(rom, { VIEW: +(A.view || 0), SURF: +(A.surf || 3) }, A.pin ? pin : undefined), c = e.addr('cfg'), cpu = e.nes.cpu;
   const mt = e.labels['_match_tick'], cbk = e.labels['_cur_bank'], emu0 = cpu.emulate.bind(cpu); let n = 0; const snaps = new Map();
   cpu.emulate = function () { if (cpu.REG_PC + 1 === mt && cpu.mem[cbk] === 0) { n++; if (TS.includes(n)) snaps.set(n, Uint8Array.from(cpu.mem.slice(0, 0x8000))); } return emu0(); };
   while (n <= TM) { for (let i = 0; i < 4; i++) cpu.mem[c + 2 + i] = 2; e.run(1); }

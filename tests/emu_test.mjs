@@ -4673,6 +4673,24 @@ for (const rep of [0, 1]) {
     `contestation (ralentis non, ${pts} points) : ${bad} appel(s) faux du juge de ligne, ${win} fenêtre(s) au point mort, ${chal} contestation(s), dont une par SELECT de l'équipe ${human} (état ${sel}), ${vid} avec la vidéo (zoom sur la trace ; 3.43) ; verdicts : ${Object.entries(msgs).map(([m, n]) => n + ' × « ' + m + ' »').join(', ')} ; point rendu ${flip} fois sur ${corr} appel(s) corrigé(s)`);
 }
 {
+  // (3.44) fenêtre d'un joueur humain : 3,4 s ; un appui bref (5 images) au
+  // bout de 2,5 s est pris (en 3.43, ms_timer, sur un octet, valait 24 au
+  // lieu de 280 : la fenêtre se fermait aussitôt)
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 2 }); allCpu(e);
+  let len = -1, msg = '', st = -1;
+  for (let f = 0; f < 60 * 60 * 25 && app(e) === AS.MATCH && st < 0; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+    e.run(1);
+    if (e.peek('ch_st') === 1 && !e.peek('ch_cpu')) {
+      const t = e.peek('ch_team'), c = e.addr('cfg') + CFG.CTRL + t, ob = e.peek('cur_bank');
+      e.nes.cpu.mem[c] = 0; e.poke('ch_st', 0); const cpu = e.nes.cpu, rg = ['REG_PC', 'REG_ACC', 'REG_X', 'REG_Y', 'REG_SP', 'REG_STATUS'].map(k => [k, cpu[k]]), fl = ['F_CARRY', 'F_ZERO', 'F_INTERRUPT', 'F_DECIMAL', 'F_OVERFLOW', 'F_SIGN'].map(k => [k, cpu[k]]); fcall(e, 'chal_open_f', { a: t, x: 0, bank: 24 }); fcall(e, 'set_bank', { a: ob }); for (const [k, v] of [...rg, ...fl]) cpu[k] = v;   /* (registres rendus : la boucle du jeu reprend où elle était) */   /* (la même fenêtre, ouverte pour un humain) */
+      len = e.peek('ms_timer'); e.run(150); msg = e.text(9, 2, 14).replace(/\0/g, ' ').trim();
+      e.down('SELECT'); e.run(5); e.up('SELECT'); e.run(2); st = e.peek('ch_st'); e.nes.cpu.mem[c] = 2;
+    }
+  }
+  check(len >= 200 && st === 2 && msg === 'SELECT : VIDEO', `contestation d'un humain : fenêtre de ${len} trames, « ${msg} » encore affiché après 2,5 s, appui bref sur SELECT pris (état ${st})`);
+}
+{
   // option INCIDENTS à NON : le juge de ligne ne se trompe jamais
   const e = boot(); startWith(e, { FMT: 0, REPLAY: 0, SURF: 2 }); allCpu(e); e.poke('inc_off', 1);
   let bad = 0, win = 0;

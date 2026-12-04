@@ -58,7 +58,7 @@ u16 __fastcall__ chal_open_f(u16 t)
     rp_pending = 0;
     ms_timer = 150;
     ch_cpu = 0;
-    if (human((u8)t)) { ms_timer = 280; set_msg("DEHORS", "SELECT : VIDEO", 225); }   /* (3.43 : près de 4 s pour contester, au lieu de 1,6) */
+    if (human((u8)t)) { ms_timer = 255; set_msg("DEHORS", "SELECT : VIDEO", 205); }   /* (3.43 : 3,4 s pour contester, au lieu de 1,6 ; 3.44 : ms_timer tient sur un octet, 280 devenait 24 et fermait la fenêtre aussitôt) */
     else if (!(rand8() & (ch_bad ? 1 : 7))) ch_cpu = 35;
     return 0;
 }
@@ -73,15 +73,15 @@ static void verdict(void)
         if (st_points[t ^ 1]) --st_points[t ^ 1];
         ++st_points[t];
         if (st_errors[t]) --st_errors[t];
-        set_msg("APPEL CORRIGE", "BALLE BONNE", 90);
+        set_msg("APPEL CORRIGE", "BALLE BONNE", 150);
         sfx_crowd(6);
     } else {
         if (ch_left[t]) --ch_left[t];
-        set_msg("APPEL CONFIRME", ch_left[t] ? (ch_left[t] == 2 ? "PLUS QUE 2" : "PLUS QUE 1") : "PLUS DE VIDEO", 90);
+        set_msg("APPEL CONFIRME", ch_left[t] ? (ch_left[t] == 2 ? "PLUS QUE 2" : "PLUS QUE 1") : "PLUS DE VIDEO", 150);
         sfx_fault();
     }
     ch_bad = 0;
-    ms_timer = 80;
+    ms_timer = 150;   /* (3.44 : verdict lisible 2,5 s avant l'annonce du score, au lieu de 1,3) */
 }
 
 /* chaque trame logique du point mort, fenêtre ou contestation en cours ;
@@ -97,11 +97,11 @@ u16 __fastcall__ chal_tick_f(u16 a)
         if (cfg.doubles && cfg.ctrl[t + 2] != CTRL_CPU && (((cfg.ctrl[t + 2] == CTRL_PAD1 ? pad1_new : pad2_new) & PAD_SELECT))) go = 1;
         if (go) {
             ch_st = 2;
-            set_msg("CONTESTATION", "VIDEO", 60);
+            set_msg("CONTESTATION", "VIDEO", 70);
             sfx_whistle();
             /* (3.43) la vidéo : le zoom sur la trace (et la distance), aussitôt ;
                sans trace à montrer, un temps d'attente avant le verdict */
-            if (ch_zoom) { rp_pending = 1; hl_quick = 1; ms_timer = 66; }
+            if (ch_zoom) { rp_pending = 1; hl_quick = 1; ms_timer = 110; }   /* (3.44 : « CONTESTATION » 1 s avant la vidéo, au lieu de 0,2) */
             else ms_timer = 110;
         } else if (ms_timer <= 52) {
             ch_st = 0;                          /* pas de contestation : l'appel reste */

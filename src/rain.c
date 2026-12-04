@@ -119,7 +119,7 @@ u16 __fastcall__ rain_delay_f(u16 unused)
         rd_sc = RD_STEP;
         R3(rd_step_f, (u8)(rd_k | (rd_back << 7)));
         if (rd_back) { if (!rd_k--) { rd_pk = (u8)(persp ? 5 : 2); rd_pm = 1; pal_buf[pi] = rd_net; pal_dirty = 1; } }
-        else ++rd_k;
+        else if (++rd_k > n) { pal_buf[1] = TARP_C; pal_dirty = 1; }   /* (3.44) bâche entièrement déroulée : le court qui reste visible (rangée du filet, abords des fonds de court) passe au gris de la toile ; couleurs du court rendues au retour du soleil */
     }
     k = (u8)R2(rd_flush_f, 0);
     if (rd_back && rd_k == 255 && !k && !rd_pk) {

@@ -111,7 +111,7 @@ void score_recap(void)
 #pragma static-locals(push, off)
 u16 __fastcall__ hd_backdrop_f(u16 z)
 {
-    u8 b[32], at[64], i, r, d, t;
+    u8 b[32], at[64], i, r, d, t, fr = (u8)(z >> 8);   /* (3.44) première rangée du sol */
     vram_adr(0xF8 << 4); d = PPU_DATA2; for (i = 0; i < 16; ++i) b[i] = PPU_DATA2;
     vram_adr(0xFB << 4); for (i = 0; i < 16; ++i) vram_put(b[i]);
     vram_adr(0x23C0); d = PPU_DATA2; for (i = 0; i < 64; ++i) at[i] = PPU_DATA2;
@@ -120,7 +120,7 @@ u16 __fastcall__ hd_backdrop_f(u16 z)
         for (i = 0; i < 32; ++i) {
             if ((at[(r >> 2) * 8 + (i >> 2)] >> (((r & 2) << 1) | (i & 2))) & 3) continue;   /* (palette du joueur : inchangé) */
             t = b[i];
-            if (!z && r >= 27) { if (t == 0 || t == 0xF8 || t == 0xFB) b[i] = 0xFC; }   /* sol */
+            if (!(u8)z && r >= fr) { if (t == 0 || t == 0xF8 || t == 0xFB) b[i] = 0xFC; }   /* sol */
             else if (t == 0) b[i] = 0xF8;                                            /* trame du décor */
         }
         vram_adr(0x2000 + r * 32); for (i = 0; i < 32; ++i) vram_put(b[i]);
@@ -274,10 +274,11 @@ void decor_tick(void)
     }
     /* ambiance sonore ; château : fanfare au changement de côté et à la fin
        du match, jouée dès que la petite musique de fin de jeu est finie */
-    if (e == ENV_CASTLE && ((cer == CER_CHAIR && dk_pcer != CER_CHAIR) || (ms == MS_OVER && dk_pms != MS_OVER))) dk_fan = 1;
+    if (e == ENV_CASTLE && cer == CER_CHAIR && dk_pcer != CER_CHAIR) dk_fan = 120;   /* (3.44 : au changement de côté, 2 s après la musique de fin de jeu, les joueurs assis ; plus juste après l'échange) */
+    if (e == ENV_CASTLE && ms == MS_OVER && dk_pms != MS_OVER) dk_fan = 1;
     dk_pcer = cer; dk_pms = ms;
     if (snd_mode == 2 || !music_none() || cfg.mode != GM_MATCH) return;
-    if (dk_fan) { dk_fan = 0; dk_snd = 0; snd_start(2); }
+    if (dk_fan && !--dk_fan) { dk_snd = 0; snd_start(2); }
     if (dk_snd) snd_step();
     if (e == ENV_STADIUM) { if (up) dk_cr = 28; if (dk_cr && --dk_cr == 0 && !noise_hold) sfx_crowd(6); }   /* clameur prolongée (2.90 : pas de relance par-dessus une clameur en cours) */
     if (e == ENV_CLUB || e == ENV_PARK || e == ENV_CASTLE || e == ENV_NUDE) {

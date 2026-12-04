@@ -1,8 +1,8 @@
 // appel direct d'une fonction de la ROM dans l'émulateur (sans PPU ni interruptions)
 import { Emu } from '../../tests/emu.mjs';
 import { O } from './lib.mjs';
-export function bootMatch(rom, opts = {}) {
-  const e = new Emu(rom); e.run(40); e.tap('START',1,1,0); e.run(4); e.tap('START',1,1,0); e.run(40);
+export function bootMatch(rom, opts = {}, hook) {
+  const e = new Emu(rom); if (hook) hook(e); e.run(40); e.tap('START',1,1,0); e.run(4); e.tap('START',1,1,0); e.run(40);
   e.cerSkip = true; e.pickSkip = true; e.tossSkip = true;
   for (let i=0;i<30&&e.peek('scr_state')!==0;i++) e.run(1); e.tap('START'); for (let k=0;k<60&&e.peek('scr_state')!==1;k++) e.run(1); e.run(10);
   for (const [k, v] of Object.entries({ FMT: 3, REPLAY: 0, ...opts })) e.poke('opt_val', v, O[k]);
