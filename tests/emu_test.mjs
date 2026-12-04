@@ -479,7 +479,7 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
   apu.writeReg = (a, v) => { if (a === 0x4012) la = v; if (a === 0x4015 && (v & 0x10) && la >= 0) said.push(la); return orig(a, v); };
   const names = {}; ['out', 'fault', 'let', 'pok', 'deuce', 'game', 'adv'].forEach((n, i) => names[e.peek('dpcm_addr', i)] = n);
   const vm = e.nes.ppu.vramMem;
-  let shown = 0, okText = 0, okSpr = 0, badServe = 0, pm = -1, forced = 0, prevBv = false;
+  let shown = 0, okText = 0, okSpr = 0, badServe = 0, pm = -1, forced = 0, prevBv = false, pbt = 0;
   const emph = new Set(), stages = new Set();
   for (let f = 0; f < 60 * 60 * 20 && app(e) === AS.MATCH; f++) {
     if (e.peek('cer') >= 1 && e.peek('cer') <= 3) e.poke('cer_skip', 1);
@@ -490,7 +490,8 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
     e.run(1);
     if (!e.peek('hl_mode') && e.peek('ppu_mask')) { stages.add(e.peek('sun_st')); emph.add(e.peek('sun_st') * 256 + e.peek('ppu_emph')); }   /* (gros plan : sans accentuation) */
     const bv = e.peek('band_vis') === 3 && !e.peek('hl_mode') && e.peek('ms') !== 5;   /* (gros plan : band_vis n'est plus tenu à jour) */
-    const steady = bv && prevBv; prevBv = bv;
+    const bt = e.peek('band_t'), jump = bt < 58 && bt - pbt >= 2; pbt = bt;   /* (3.45) trame logique de rattrapage pendant la montée : band_t avance de 2 en une image, le bord du bandeau à l'écran n'est plus celui que le test déduit de band_t ; image non comptée */
+    const steady = bv && prevBv && !jump; prevBv = bv;
     if (steady) {   /* (l'OAM envoyée au PPU est celle de la trame précédente) */
       shown++;
       const row = String.fromCharCode(...vm.slice(0x2400 + 26 * 32 + 4, 0x2400 + 26 * 32 + 8));
