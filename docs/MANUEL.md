@@ -481,7 +481,7 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 
 **Version 3.46b** : contestation d'un appel faux du juge de ligne (balle bonne annoncée DEHORS) : la vidéo montre toujours le zoom sur la trace, même quand la balle est tombée à plus de 10 cm de la ligne (avant, l'image restait sur les joueurs et le verdict arrivait après quelques secondes). Rappel : le juge ne se trompe que sur une balle bonne tombée tout près d'une ligne, et seulement avec RALENTIS à NON ; une trace sur la ligne après un DEHORS, c'est le moment d'appuyer sur SELECT.
 
-**Version 3.47** (en cours) :
+**Version 3.47** :
 - **Option COTE FIXE** (page des options) : en match contre l'ordinateur, votre équipe reste en bas de l'écran pendant tout le match ; aux changements de côté, l'arbitre et les chaises passent de l'autre côté du filet, comme si la caméra changeait de coin. Gardée avec les autres réglages, et dans la sauvegarde en cours de match.
 - **Fautes directes et provoquées** : l'écran des résultats indique « FAUTES DIR/PROV » : fautes directes (le joueur était bien placé) / fautes provoquées (il frappait en difficulté : plongeon, balle collée au corps ou en extension, en pleine course, balle reçue très rapide).
 - **Juge de ligne** : il ne se trompe plus que sur une balle bonne tombée à moins de 14 cm d'une ligne (avant, jusqu'à 28 cm).

@@ -1,10 +1,10 @@
 # À faire (prochaines étapes)
 
-Liste des changements décidés mais pas encore réalisés. À faire lors de la
-prochaine modification du jeu (décidé après la 3.46b), dans cet ordre de
-priorité.
+Les points 1 à 14 ci-dessous, décidés après la 3.46b, sont réalisés dans la
+3.47 (détails et mesures : docs/TECHNIQUE.md). La section « Plus tard » reste
+à décider.
 
-## Prochaine version : points 1 à 13
+## Version 3.47 : points 1 à 14 (réalisés)
 
 1. **Statistiques de fin de match : coups gagnants, fautes provoquées, fautes directes** (~1 h).
    - Même classement que tools/equiv/endsim.mjs : coup gagnant (balle non touchée) ; faute provoquée (le fautif frappait en difficulté : plongeon, balle collée ou en extension, en course, balle reçue rapide) ; faute directe (bien placé).
