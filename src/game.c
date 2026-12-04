@@ -887,7 +887,13 @@ static void ai_update(u8 p)
                 u16 c = far_call(BANK_PICK, (void *)ai_choose_f, (u16)(p | ((u16)lobp << 8)));
                 pad = (u8)c; btn = (u8)(c >> 8);
             }
-            if ((rand8() & (ai_fault[lv] | tac_err[t])) == 0) spread += 20;   /* faute directe */
+            /* faute directe ; (3.47) sous la pression (tac_err : balle de set
+               ou de break à sauver, avance au score) : 2 fois moins, 4 fois moins
+               en Expert et Champion (avant, ai_fault | 0x10 ne changeait rien
+               au-delà de Normal) */
+            lobp = ai_fault[lv];                /* (lobp : libre ici, sans RAM de plus) */
+            if (tac_err[t]) { lobp = (u8)((lobp << 1) | 1); if (lv >= 2) lobp = (u8)((lobp << 1) | 1); }
+            if ((rand8() & lobp) == 0) spread += 20;
             /* puissance et marge bornées à 0 : en FACILE (puissance 0),
                un style ou une tactique négatifs (balle de set à sauver : -2)
                donnaient 254, soit un coup à la gravité 38 : balle très haute et
