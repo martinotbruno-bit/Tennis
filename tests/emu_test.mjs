@@ -751,7 +751,7 @@ console.log('Version 2.73 : bandes du ralenti, survol, bandeau, dehors de peu');
   }
   check(rpF > 50 && bars === 0, `ralenti sans bandes noires (${rpF} trames, ${bars} avec bandes)`);
   check(early === 0, `bandeau du score après le ralenti seulement (${early} trames avant)`);
-  check(quick > 0 && quickLen < 310, `balle limite : zoom seul, rapide (${quick} fois dont ${quickIn} bonnes sur la ligne, ${quickLen} trames au plus ; 3.18b : x 4 tenu plus longtemps)`);
+  check(quick > 0 && quickLen < 420, `balle limite : zoom seul, rapide (${quick} fois dont ${quickIn} bonnes sur la ligne, ${quickLen} trames au plus ; 3.18b : x 4 tenu plus longtemps ; 3.48 : caméra x 2 jusqu'au rebond, environ 2,5 s de plus)`);
   check(q4 > 0 && q4ok === q4, `balle limite : second temps x 4 sur l'impact (${q4ok}/${q4})`);
   check(bandServe > 0, `bandeau du score pendant la mise en place du service (${bandServe} trames)`);
   check(minDelay >= 48 && minDelay < 120 && rise.size >= 8 && Math.max(...rise) > 230 && Math.min(...rise) === 199, `bandeau : apparaît ${minDelay} trames après le point, en montant (lignes ${Math.max(...rise)} à ${Math.min(...rise)})`);
@@ -4145,11 +4145,16 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
   // (3.18) zoom x 2 / x 4 : distance à la ligne, seconde ligne du titre
   // (« DE 23 CM » ; « LIGNE » seul (3.19) ; « DE 12 CM » sous « DEDANS »)
   const e = boot(); startWith(e, { FMT: 2, REPLAY: 2 }); allCpu(e);
-  let z = 0, ok = 0, outs = 0, ins = 0, last = -1, x2n = 0, x2txt = 0; const info = [];
+  let z = 0, ok = 0, outs = 0, ins = 0, last = -1, x2n = 0, x2txt = 0, lastTk = 0; const info = [];
   for (let f = 0; f < 60 * 60 * 12 && app(e) === AS.MATCH && z < 16 && (z < 8 || !ins); f++) {   /* (3.47 : jusqu'à une balle bonne) */
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
     e.run(1);
     const c = e.peek('hl_mode') === 2 && e.peek('hl_quick') ? e.peek('hl_c') : -1;
+    /* (3.48 : balle à l'échelle : caméra x 2 à la place de l'image figée, sans texte non plus) */
+    const tk = e.peek('hl_mode') === 2 && e.peek('hl_quick') && e.peek('hl_trk');
+    if (tk && !lastTk) x2n++;
+    if (tk) for (let i = 7; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF) { x2txt++; break; }
+    lastTk = tk;
     if (c === 20 && last !== c) { x2n++; for (let i = 44; i < 64; i++) if (i >= 44 && (i < 52 || i >= 56) && e.nes.cpu.mem[0x200 + i * 4] < 0xEF) { x2txt++; break; } }   /* (3.18b : x 2 sans texte) */
     if (c === 26 + 40 && last !== c) {
       const bd = e.peek16('hl_sbd'), k = bd >> 14, cm = bd & 1023, mm = bd & 1024, inn = e.peek('hl_sbin'), t0 = e.peek('hl_n') + 20;
