@@ -1009,8 +1009,8 @@ void match_start(void)
     }
     tr_wait = 0;
     /* (3.47) CAMERA FIXE : en match, un seul camp humain ; il est en bas,
-       l'arbitre à gauche au début du match */
-    ump_side = ump_pend = 0;
+       l'arbitre à gauche au début du match (ump_side remis à 0 par
+       match_begin, avant le chargement du court) */
     cam_fix = 0;
     if (cam_on && cfg.mode == GM_MATCH && !cfg.demo) {
         i = (u8)(cfg.ctrl[0] != CTRL_CPU || (cfg.doubles && cfg.ctrl[2] != CTRL_CPU));
@@ -1062,6 +1062,7 @@ void match_resume(void)
 /* Début du match (appelé par la boucle principale) */
 void match_begin(void)
 {
+    ump_side = ump_pend = 0;   /* (3.47b) avant le court : sinon chaise du match précédent (à droite) */
     court_load();
     music_play(MUS_NONE);
     match_start();

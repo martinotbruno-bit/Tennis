@@ -4846,6 +4846,26 @@ console.log('Version 3.47 : option COTE FIXE');
   check(moved === 0 && swaps === 2 && nt(4) === l0 && nt(26) === r0, `COTE FIXE : changement suivant, arbitre de retour à gauche, court d'origine (${nt(4) === l0}/${nt(26) === r0})`);
 }
 {
+  // (3.47b) match suivant : l'arbitre du match précédent était à droite ;
+  // le court est chargé avant la remise à zéro : chaise à gauche quand même
+  // (à plat et en perspective), comme sans match avant
+  let same = 0; const info = [];
+  for (const VIEW of [0, 1]) {
+    const scr2 = (stale) => {
+      const e = boot(); e.poke('cam_on', 1); if (stale) { e.poke('ump_side', 1); e.poke('ump_pend', 1); }
+      startWith(e, { FMT: 1, REPLAY: 0, VIEW }); e.run(30);
+      const vm = e.nes.ppu.vramMem; let h = 0;
+      for (let i = 0x2000; i < 0x23C0; i++) h = (h * 31 + vm[i]) >>> 0;
+      for (let i = 0; i < 0x2000; i++) h = (h * 31 + vm[i]) >>> 0;
+      return [h, e.peek('ump_side')];
+    };
+    const a = scr2(false), b = scr2(true);
+    if (a[0] === b[0] && b[1] === 0) same++;
+    info.push(`${VIEW ? 'perspective' : 'à plat'} ${a[0] === b[0] ? 'identique' : 'différent'}, arbitre ${b[1] ? 'à droite' : 'à gauche'}`);
+  }
+  check(same === 2, `COTE FIXE : match suivant après un arbitre à droite : court et arbitre à gauche (${info.join(' ; ')})`);
+}
+{
   // deux camps humains : option sans effet
   const e = boot(); e.poke('cam_on', 1); startWith(e, { MODE: MODE.P2, FMT: 1, REPLAY: 0 });
   check(e.peek('cam_fix') === 0 && e.peek('ump_side') === 0, 'COTE FIXE : sans effet entre deux humains');

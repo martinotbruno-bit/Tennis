@@ -253,6 +253,7 @@ static void draw_court(void)
     cfg.chr[0] = opt_val[O_P1];
     cfg.chr[1] = opt_val[O_P2];
     cfg.view = 0;
+    { extern u8 ump_side; ump_side = 0; }   /* (3.47b) aperçu : arbitre à gauche, pas celui du match précédent */
     vram_adr(0x2000);
     bank_call(BANK_EXTRAS, load_court);
     cfg.view = v;
