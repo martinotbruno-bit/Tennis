@@ -4904,6 +4904,52 @@ console.log('Version 3.47 : option COTE FIXE');
   check(e.peek('cam_fix') === 0 && e.peek('ump_side') === 0, 'COTE FIXE : sans effet entre deux humains');
 }
 }
+if (sec('Version 3.48 : caméra x 2 des balles limites')) {
+console.log('Version 3.48 : caméra x 2 des balles limites');
+{
+  // balle limite (zoom rapide, distance connue) : bande du court à plat
+  // agrandie deux fois sur deux écrans empilés, balle suivie jusqu'au
+  // rebond (trames du ralenti), puis la vue à l'échelle x 4 ; retour au
+  // court avec les écrans côte à côte
+  const info = []; let ok = 0;
+  for (const VIEW of [0, 1]) {
+    const e = boot(); startWith(e, { FMT: 2, REPLAY: 1, VIEW }); allCpu(e);
+    const zb = e.addr('zb_nt'), mem = e.nes.cpu.mem;
+    let seen = 0, frames = 0, mirr = 1, cs = 1, ballOn = 0, near = 0, hit = 0, x4 = 0, back = -1, sbi = -1, x0 = 0, cam = 0, wasTrk = 0;
+    for (let f = 0; f < 60 * 60 * 15 && app(e) === AS.MATCH && back < 0; f++) {
+      e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
+      e.run(1);
+      const trk = e.peek('hl_mode') === 2 && e.peek('hl_trk');
+      if (trk) {
+        if (!wasTrk) seen++;
+        frames++; sbi = e.peek('hl_sbi');
+        if (e.nes.ppu.currentMirroring !== 1) mirr = 0;   /* (jsnes : 1 horizontal, écrans empilés) */
+        if (e.peek('ctrl_swap') !== 0x18) cs = 0;
+        const y = e.peek('oam_buf', 0);
+        if (y < 0xEF) {
+          ballOn++;
+          // la balle à l'écran : sur sa trame du ralenti (x 2, moins la caméra)
+          // (trame dessinée : la courante, ou la précédente si le ralenti vient d'avancer)
+          x0 = mem[zb + 3]; cam = mem[zb + 4];
+          const at = (k) => { const fr = e.addr('rp_buf') + k * 16; return e.peek('oam_buf', 3) === (((mem[fr] - x0) * 2 - 4) & 255) && y === (mem[fr + 1] - mem[fr + 2]) * 2 - 5 - cam; };
+          if (at(mem[zb]) || at((mem[zb] + 159) % 160)) near++;
+        }
+        if (mem[zb] === sbi) hit = 1;
+      } else if (wasTrk) {
+        // ensuite : vue à l'échelle (écran $2400, tables normales)
+        for (let k = 0; k < 120 && !x4; k++) { e.run(1); if (e.peek('hl_c') >= 36 && e.peek('scroll_nt') === 1 && e.peek('ctrl_swap') === 0 && e.nes.ppu.currentMirroring !== 1) x4 = 1; }
+        for (let k = 0; k < 400 && e.peek('hl_mode'); k++) e.run(1);
+        back = e.nes.ppu.currentMirroring !== 1 && e.peek('ctrl_swap') === 0 ? 1 : 0;
+      }
+      wasTrk = trk;
+    }
+    const good = seen > 0 && mirr && cs && frames > 30 && ballOn > frames * 0.9 && near === ballOn && hit && x4 && back === 1;
+    if (good) ok++;
+    info.push(`${VIEW ? 'perspective' : 'à plat'} : ${frames} trames, balle ${near}/${ballOn} à sa place, rebond ${hit ? 'atteint' : 'non'}, x 4 ${x4 ? 'oui' : 'non'}, retour ${back === 1 ? 'oui' : 'non'}`);
+  }
+  check(ok === 2, `balle limite : caméra x 2 qui suit la balle jusqu'au rebond, puis vue x 4 (${info.join(' ; ')})`);
+}
+}
 secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {

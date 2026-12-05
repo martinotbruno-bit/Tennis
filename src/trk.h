@@ -1,5 +1,5 @@
-/* Royal Martinot — (3.48) caméra x 2 des balles limites (trkb.c, banque 22 ;
-   trkt.c, banque 19). État rangé au début de zb_nt (tampon du zoom,
+/* Royal Martinot — (3.48) caméra x 2 des balles limites (trk.s : image en
+   banque 22, animation en banque 19). État rangé au début de zb_nt (tampon du zoom,
    highlight.c : inutile pendant la caméra). */
 extern u8 zb_nt[240];
 #define T_K   zb_nt[0]     /* trame montrée (indice dans rp_buf) */

@@ -36,6 +36,7 @@ extern u8 recap_pend;
 /* ====================================================================== */
 #include "assets.h"
 #include "assets_tz.h"
+#include "trk.h"
 
 #define PPU_DATA (*(volatile u8 *)0x2007)
 /* repères posés pendant le point (game.c) : pour chaque équipe, sa
@@ -522,6 +523,9 @@ u8 hl_mode;
 static u8 hl_t, hl_c, hl_n, hl_shake;
 static s16 hl_cam;
 static u8 hl_rx, hl_ry;                        /* point visé (zoom), à l'écran */
+#pragma bss-name(push, "BSS")
+static u8 hl_trk;                              /* (3.48) caméra x 2 en cours (trk.h ; RAM de travail : la RAM de cartouche est pleine) */
+#pragma bss-name(pop)
 static u8 hl_bk;                               /* couleur de fond du court */
 static const char *zl;                         /* titre du zoom : DEHORS, LIGNE (touchée) ou DEDANS */
 static const char *const zt[4] = { "", "DEHORS !", "LIGNE", "DEDANS" };
@@ -532,12 +536,12 @@ static const char *const zt[4] = { "", "DEHORS !", "LIGNE", "DEDANS" };
    aux tampons des menus (menuart.c, segment MENUBUF) : le zoom ne sert
    qu'en match, les menus jamais pendant un match */
 #pragma bss-name(push, "ZOOMBUF")
-static u8 zb_nt[240];          /* fenêtre de 16 x 15 tuiles du court */
-static u8 zb_at[64];           /* attributs de l'écran du court */
-static u8 zb_map[256];         /* tuile source -> entrée de zb_q (0xFF : pas encore) */
+u8 zb_nt[240];          /* fenêtre de 16 x 15 tuiles du court */
+u8 zb_at[64];           /* attributs de l'écran du court */
+u8 zb_map[256];         /* tuile source -> entrée de zb_q (0xFF : pas encore) */
 #define ZQ 80
-static u8 zb_q[ZQ][4];         /* les 4 quarts agrandis d'une tuile source */
-static u8 zb_src[16], zb_out[16];
+u8 zb_q[ZQ][4];         /* les 4 quarts agrandis d'une tuile source */
+u8 zb_src[16], zb_out[16];
 #define ZS 12
 static u8 zb_sx[ZS], zb_sy[ZS], zb_st[ZS], zb_sa[ZS];   /* sprites de la fenêtre */
 static u8 zb_spr[ZS][16];      /* leurs tuiles */
@@ -686,6 +690,7 @@ static void back_to_court(void)
     ppu_off();
     ctrl_swap = 0;
     scroll_x = 0; scroll_y = 0; scroll_nt = 0;
+    mirror_h(0); hl_trk = 0;            /* (3.48 : après la caméra x 2) */
     chr_reload();
     bg_dirty = 0;
     swap_on = 0;
@@ -984,6 +989,7 @@ static void zoom4_build(void)
     flash(0x30);
     fade_skip = 1; fade_lvl = 0;
     ppu_off();
+    mirror_h(0);                        /* (3.48 : écrans côte à côte, après la caméra x 2) */
     if (sy > 29) sy = 29;
     c = far_call(6, (void *)hawk_build_f, (u16)((zb_at[(sy >> 2) * 8 + (sx >> 2)] >> (((sy & 2) << 1) | (sx & 2))) & 3));
     zx = (u8)c; zy = (u8)(c >> 8);      /* (centre de la balle, à l'écran) */
@@ -1004,6 +1010,10 @@ static void zoom4_build(void)
 static void zoom_tick(void)
 {
     u8 i, k, d, ob;
+    if (hl_trk) {                       /* (3.48) caméra x 2 jusqu'au rebond, puis la vue à l'échelle */
+        if (far_call(TRK_BANKT, (void *)trk_tick_f, 0)) { hl_trk = 0; hl_rx = hl_sbx; hl_ry = hl_sby; hl_t = 14 + Z4; }
+        return;
+    }
     ++hl_t;
     if (hl_t < 16) {
         /* réticule : 4 coins qui se resserrent sur le point visé, par-dessus
@@ -1019,7 +1029,11 @@ static void zoom_tick(void)
             oam_buf[ob + 3] = (u8)(hl_rx + ((k & 1) ? d - 8 : -(s8)d));
         }
         if (hl_t == 13) flash(0x30);   /* (2.90 : zoom sans bip) */
-        if (hl_t == 15) zoom_build();
+        if (hl_t == 15) {
+            /* (3.48) balle limite : caméra x 2 qui suit la balle jusqu'au rebond */
+            if (hl_quick && hk_ok() && far_call(TRK_BANKB, (void *)trk_build_f, hl_bk)) hl_trk = 1;
+            else zoom_build();
+        }
         return;
     }
     /* image agrandie : trace de la balle qui clignote, titre */
@@ -1151,6 +1165,7 @@ static void kid_end(void)
     ppu_off();
     ctrl_swap = 0;
     scroll_x = 0; scroll_y = 0; scroll_nt = 0;
+    mirror_h(0); hl_trk = 0;            /* (3.48 : après la caméra x 2) */
     chr_reload();
     bg_dirty = 0;
     swap_on = 0;

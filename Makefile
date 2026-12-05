@@ -40,7 +40,7 @@ BANK28 = assets_tz28 assets_nz28 ptover
 BANK29 = pick assets_port play2 palbank
 BANK30 = extra2
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o
 
 all: $(ROM)
 
@@ -131,6 +131,8 @@ $(BUILD)/clap.o: src/clap.s | $(BUILD)
 
 $(BUILD)/mdrawa.o: src/mdrawa.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/mdrawa.s
+$(BUILD)/trk.o: src/trk.s | $(BUILD)
+	$(CA65) -t nes -g -o $@ src/trk.s
 $(BUILD)/fastmove.o: src/fastmove.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/fastmove.s
 
