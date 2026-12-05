@@ -878,7 +878,7 @@ console.log('Ralenti : gros plan et zoom');
       if (e.peek('ms') === 5 && !m && !m0 && ref === null) ref = court(e);
       if (m && !m0) { seq.push(m); if (m === 2 && !e.peek('hl_quick')) slow++; }
       if (m === 1 && e.peek('hl_t') === 40) closeOk = e.nes.ppu.vramMem[0x2000 + 15 * 32 + 16] !== 0 && e.peek('ctrl_swap') === 0;
-      if (m === 2 && e.peek('hl_t') === 40) {
+      if (m === 2 && e.peek('hl_t') === 40 && !e.peek('hl_quick')) {   /* (3.49 : les balles limites passent par la caméra x 2 et la vue x 4) */
         const used = new Set(e.nes.ppu.vramMem.slice(0x2000, 0x23C0));
         zoomOk = zoomOk && e.peek('ctrl_swap') === 0x18 && used.size > 4 && used.size < 256;
       }
@@ -4010,6 +4010,7 @@ console.log('Version 3.16 : niveau CHAMPION, défis, rappel des touches');
   let t = ''; for (let y = 18; y < 28; y++) t += e.text(0, y, 32) + '|';
   check(e.peek('cfg', CFG.LEVEL + 1) === 3 && t.includes('CHAMPION') && t.includes('EN JEU : A LIFTE, B COUPE'), `affiche VS : niveau CHAMPION et rappel des touches (« ${t.replace(/\0/g, ' ').replace(/ +/g, ' ').slice(0, 120)} »)`);
   e.tap('A'); runUntil(e, () => app(e) === AS.MATCH, 120); allCpu(e);
+  if (process.env.DBG) { for (let k = 0; k < 120 && app(e) === AS.MATCH; k++) { e.run(300); console.log('DBG', k, 'ms', e.peek('ms'), 'cer', e.peek('cer'), 'hm', e.peek('hl_mode'), 'g', e.peek('sc_games',0), e.peek('sc_games',1), 's', e.peek('sc_sets',0), e.peek('sc_sets',1), 'p', e.peek('sc_points',0), e.peek('sc_points',1), 'balls', e.peek('sc_balls').toString(16), 'msg', msgText(e)); } }
   check(runUntil(e, () => app(e) === AS.SCREENS, 60 * 60 * 12), 'match complet contre CHAMPION (ordinateur contre ordinateur)');
 }
 {

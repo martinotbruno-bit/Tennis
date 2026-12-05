@@ -572,13 +572,15 @@ void cer_back(void)
 
 /* (3.49) balle cassée en plein échange (1 rebond sur 2048 : brk_odds,
    modifiable par les tests ; appelée au son du rebond, extra2.c bounce_f) :
-   le point est rejoué, premier service */
+   le point est rejoué, premier service. Tirage sur la position exacte du
+   rebond et le compteur d'images, sans rand8 : le hasard des échanges
+   reste celui d'avant */
 const u8 brk_odds[2] = { 0xFF, 7 };
 void sfx_let(void);
 u16 __fastcall__ brk_f(u16 u)
 {
     (void)u;
-    if (b_live && rally_hits >= 2 && !(rand8() & brk_odds[0]) && !(rand8() & brk_odds[1])) {
+    if (b_live && rally_hits >= 2 && !((u8)bx & brk_odds[0]) && !((u8)(frame_cnt ^ (u8)by) & brk_odds[1])) {
         ms = MS_DEAD; ms_timer = 60; b_live = 0; end_reason = END_LET; faults = 0;
         set_msg("BALLE CASSEE", "POINT REJOUE", 90);
         sfx_let();
