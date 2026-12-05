@@ -497,7 +497,7 @@ void hl_select(void)
     const char *txt = hl_ptxt;
     hl_sok = (u8)((hl_hv >> hl_w) & 1);
     hl_si = hl_hi[hl_w]; hl_sp = hl_hp[hl_w]; hl_sk = hl_hk[hl_w]; hl_sf = hl_hf[hl_w]; hl_sbf = hl_bf;
-    hl_sbok = hl_bok; hl_sbi = hl_bi; hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbd = hl_bd;
+    hl_sbok = 0; hl_sbi = hl_bi;   /* (3.49 : ralenti et gros plan sans zoom ; hl_out, appelé ensuite, garde le zoom des balles limites) */ hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbd = hl_bd;
     if (hl_sok && hl_sk == 1 && hit_jump) { rp_pending = 1; crowd_big |= 1; }   /* smash sauté gagnant : toujours au ralenti, standing ovation */
     if (rally_hits >= 12) crowd_big |= 1;                  /* (très long échange : standing ovation) */
     if (hl_sok && hl_cdv[hl_w] && hl_sk == 4) {     /* plongeon gagnant sur un canon : ralenti et gros plan */
@@ -999,6 +999,8 @@ static void zoom4_build(void)
     for (j = 0; zl[j]; ++j)
         if ((u8)zl[j] > ' ' && (u8)zl[j] < 0x60)
             chr_copy(BANK_CHR, chr_data + ((u16)(u8)zl[j] << 4), 0x1000 + ((u16)(4 + j) << 4), 16);
+    lbl_n = j;                          /* (3.49 : titre centré aussi après la caméra x 2, sans zoom_build) */
+    pal_buf[25] = 0x0F;                 /* (3.49 : ombre des lettres noire, nette sur la surface) */
     far_call(BANK_PICK, (void *)zrow_ld_f, 0x1000 + (20 << 4) + 1);   /* (3.22 : + 1, lettres sans contour : textes blancs posés sur la surface, à l'écart de la ligne) */
     ctrl_swap = 0;                      /* (fond en $0000, sprites en $1000 : comme d'habitude) */
     scroll_x = 0; scroll_y = 0; scroll_nt = 1;

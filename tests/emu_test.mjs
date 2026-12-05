@@ -870,22 +870,22 @@ console.log('Ralenti : gros plan et zoom');
   const court = (e) => { const vm = e.nes.ppu.vramMem, o = []; for (let ty = 4; ty < 30; ty++) for (let tx = 6; tx < 26; tx++) { const t = vm[0x2000 + ty * 32 + tx]; o.push(t, ...vm.slice(t * 16, t * 16 + 16)); } return o.join(','); };
   for (const view of [0, 1]) {
     const e = boot(); startWith(e, { FMT: 3, VIEW: view }); allCpu(e);
-    let ref = null, seq = [], zoomOk = false, closeOk = false, back = [], f;
-    for (f = 0; f < 60 * 60 * 10 && (back.length < 2 || !seq.join().includes('1,2')); f++) {   // (2.77 : la séquence gros plan + zoom, où qu'elle soit ; un zoom rapide peut venir avant)
+    let ref = null, seq = [], zoomOk = true, closeOk = false, back = [], f, slow = 0;
+    for (f = 0; f < 60 * 60 * 10 && (back.length < 2 || !seq.includes(1)); f++) {   // (3.49 : gros plan d'un coup gagnant, sans zoom si la balle n'est pas limite)   // (2.77 : la séquence gros plan + zoom, où qu'elle soit ; un zoom rapide peut venir avant)
       const m0 = e.peek('hl_mode');
       e.run(1);
       const m = e.peek('hl_mode');
       if (e.peek('ms') === 5 && !m && !m0 && ref === null) ref = court(e);
-      if (m && !m0) seq.push(m);
+      if (m && !m0) { seq.push(m); if (m === 2 && !e.peek('hl_quick')) slow++; }
       if (m === 1 && e.peek('hl_t') === 40) closeOk = e.nes.ppu.vramMem[0x2000 + 15 * 32 + 16] !== 0 && e.peek('ctrl_swap') === 0;
       if (m === 2 && e.peek('hl_t') === 40) {
         const used = new Set(e.nes.ppu.vramMem.slice(0x2000, 0x23C0));
-        zoomOk = e.peek('ctrl_swap') === 0x18 && used.size > 4 && used.size < 256;
+        zoomOk = zoomOk && e.peek('ctrl_swap') === 0x18 && used.size > 4 && used.size < 256;
       }
       if (!m && m0) { e.run(1); back.push(court(e) === ref && e.peek('ctrl_swap') === 0); }
       if (e.peek('ms') !== 5) ref = null;
     }
-    check(seq.join().includes('1,2') && closeOk && zoomOk, `${view ? 'perspective' : 'à plat'} : gros plan de la frappe décisive, puis zoom x 2 au rebond (${seq.join(',')})`);
+    check(seq.includes(1) && closeOk && zoomOk && slow === 0, `${view ? 'perspective' : 'à plat'} : gros plan de la frappe décisive ; zoom seulement sur les balles limites (3.49 : ${slow} zoom(s) d'une balle non limite ; ${seq.join(',')})`);
     check(back.length >= 2 && back.every(Boolean), `${view ? 'perspective' : 'à plat'} : retour au court à l'identique après chaque séquence (${back.join(',')})`);
   }
   // A pendant le gros plan : la séquence et le ralenti s'arrêtent
@@ -952,9 +952,9 @@ console.log('Ralenti : gros plan et zoom');
   check(rep > 0 && hl > 0 && mos > 4 && skin, `club nudiste : ralentis (${rep}) avec gros plan censuré (${mos} tuiles de mosaïque, tenue couleur de peau ${skin})`);
   // réglage RALENTIS « OUI, SIMPLE » (2.69) : ralentis sans gros plan ni zoom
   const q = boot(); startWith(q, { FMT: 3, REPLAY: 2 }); allCpu(q);
-  let rq = 0, hq = 0, zq = 0, pq = 0;
-  for (let f = 0; f < 60 * 60 * 4; f++) { q.run(1); const m = q.peek('ms'); if (m === 5 && pq !== 5) rq++; if (q.peek('hl_mode') === 1) hq++; if (q.peek('hl_mode') === 2) zq++; pq = m; }
-  check(rq > 0 && hq === 0 && zq > 0, `RALENTIS « OUI, SIMPLE » : ralentis (${rq}) avec zoom (${zq} trames), sans gros plan`);
+  let rq = 0, hq = 0, zq = 0, zn = 0, pq = 0;
+  for (let f = 0; f < 60 * 60 * 4; f++) { q.run(1); const m = q.peek('ms'); if (m === 5 && pq !== 5) rq++; if (q.peek('hl_mode') === 1) hq++; if (q.peek('hl_mode') === 2) { zq++; if (!q.peek('hl_quick')) zn++; } pq = m; }
+  check(rq > 0 && hq === 0 && zn === 0, `RALENTIS « OUI, SIMPLE » : ralentis (${rq}) sans gros plan ; zoom seulement sur les balles limites (${zq} trames, dont ${zn} hors balle limite ; 3.49)`);
   // plans télé HD (2.73) : ramasseuse au changement de côté (un sur deux), public après un long échange
   {
     const k = boot(); startWith(k, { FMT: 3, REPLAY: 1 }); allCpu(k);
@@ -4936,7 +4936,7 @@ console.log('Version 3.48 : caméra x 2 des balles limites');
           // la balle à l'écran : sur sa trame du ralenti (x 2, moins la caméra)
           // (trame dessinée : la courante, ou la précédente si le ralenti vient d'avancer)
           x0 = mem[zb + 3]; cam = mem[zb + 4];
-          const at = (k) => { const fr = e.addr('rp_buf') + k * 16; return e.peek('oam_buf', 3) === (((mem[fr] - x0) * 2 - 4) & 255) && y === (mem[fr + 1] - mem[fr + 2]) * 2 - 5 - cam; };
+          const at = (k) => { const fr = e.addr('rp_buf') + k * 16; return e.peek('oam_buf', 3) === (((mem[fr] - x0) * 2 - 3) & 255) && y === (mem[fr + 1] - mem[fr + 2]) * 2 - 4 - cam; };
           if (at(mem[zb]) || at((mem[zb] + 159) % 160)) near++;
         }
         if (mem[zb] === sbi) hit = 1;

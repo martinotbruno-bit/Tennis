@@ -760,7 +760,7 @@ put:    sta _oam_buf+1,x
         sbc T_X0
         asl a
         sec
-        sbc #4
+        sbc #3                  ; (3.49 : centre de la balle sur le pixel doublé)
         sta _oam_buf+3,x
         lda tY
         sec
@@ -771,7 +771,7 @@ put:    sta _oam_buf+1,x
         sta tY+1
         lda tY
         sec
-        sbc #5
+        sbc #4
         sta tY
         lda tY+1
         sbc #0
