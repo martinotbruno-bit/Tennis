@@ -11,6 +11,7 @@ ru8 sc_points[2], sc_games[2], sc_sets[2];
 ru8 sc_hist[MAX_SETS][2];
 ru8 sc_set_no, sc_tiebreak, sc_server, sc_swap, sc_over, sc_winner;
 ru8 sc_sets_to_win, sc_games_per_set, sc_tb_first, sc_set_first_server;
+ru8 sc_balls;
 
 void rules_init(ru8 sets_to_win, ru8 games_per_set, ru8 first_server)
 {
@@ -28,6 +29,7 @@ void rules_init(ru8 sets_to_win, ru8 games_per_set, ru8 first_server)
     sc_winner = 0;
     sc_sets_to_win = sets_to_win;
     sc_games_per_set = games_per_set;
+    sc_balls = 5;   /* (3.49) premières balles neuves après 7 jeux, l'échauffement compté pour 2 */
 }
 
 ru8 rules_ad_side(void)
@@ -39,6 +41,26 @@ static ru8 tb_server_for(ru8 n)
 {
     /* point 0 : premier serveur, puis alternance tous les deux points */
     return (((n + 1) >> 1) & 1) ? (ru8)(sc_tb_first ^ 1) : sc_tb_first;
+}
+
+/* (3.49) changement de balles, à la fin de chaque jeu (le jeu décisif
+   compte pour un jeu) : après 7 jeux (échauffement compris, 2 jeux), puis
+   tous les 9 jeux. Dû au début d'un jeu décisif : reporté au début du 2e
+   jeu du set suivant, et le compte repart de là. */
+static ru8 balls_game(void)
+{
+    ru8 n = (ru8)(sc_balls & 15);
+    if (sc_balls & 0x30) sc_balls = (ru8)(sc_balls - 0x10);
+    if (sc_balls & 0x80) {
+        if ((ru8)(sc_games[0] + sc_games[1]) != 1) return 0;
+    } else {
+        if (n) --n;
+        sc_balls = (ru8)((sc_balls & 0xF0) | n);
+        if (n) return 0;
+        if (sc_tiebreak) { sc_balls |= 0x80; return 0; }
+    }
+    sc_balls = 0x29;                    /* 9 jeux ; 2 jeux de balles neuves */
+    return EV_BALLS;
 }
 
 static ru8 end_set(ru8 team)
@@ -79,7 +101,8 @@ ru8 rules_point(ru8 team)
             /* celui qui a servi en premier dans le jeu décisif relance */
             sc_server = (ru8)(sc_tb_first ^ 1);
             sc_set_first_server = sc_server;
-            return (ru8)(EV_GAME | end_set(team));
+            ev = (ru8)(EV_GAME | end_set(team));
+            return (ru8)(ev | balls_game());
         }
         sc_server = tb_server_for(n);
         if (n % 6 == 0) { sc_swap ^= 1; ev |= EV_CHANGE; }
@@ -92,7 +115,8 @@ ru8 rules_point(ru8 team)
         ev = EV_GAME;
         sc_server ^= 1;
         if (g >= sc_games_per_set && g >= sc_games[other] + 2) {
-            return (ru8)(ev | end_set(team));
+            ev |= end_set(team);
+            return (ru8)(ev | balls_game());
         }
         if (sc_games[0] == sc_games_per_set && sc_games[1] == sc_games_per_set) {
             sc_tiebreak = 1;
@@ -100,7 +124,7 @@ ru8 rules_point(ru8 team)
             ev |= EV_TIEBREAK;
         }
         if ((sc_games[0] + sc_games[1]) & 1) { sc_swap ^= 1; ev |= EV_CHANGE; }
-        return ev;
+        return (ru8)(ev | balls_game());
     }
     /* égalité prolongée : on ramène 4-4 à 3-3 pour borner les compteurs */
     if (sc_points[0] >= 4 && sc_points[1] >= 4) {

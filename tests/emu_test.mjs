@@ -4955,6 +4955,59 @@ console.log('Version 3.48 : caméra x 2 des balles limites');
   check(ok === 2, `balle limite : caméra x 2 qui suit la balle jusqu'au rebond, puis vue x 4 (${info.join(' ; ')})`);
 }
 }
+if (sec('Version 3.49 : balles neuves')) {
+console.log('Version 3.49 : balles neuves');
+{
+  // (3.49) changement de balles (7/9, rules.c, vérifié en détail par
+  // rules_test.c) : ici avancé au premier jeu (sc_balls = 1). Annonce
+  // « BALLES NEUVES » après celle du jeu, plan de la ramasseuse titré
+  // « BALLES NEUVES » au changement de côté, service un peu plus rapide
+  // pendant les 2 jeux suivants (même type de service, km/h comparés)
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 1 }); allCpu(e);
+  e.poke('sc_balls', 1); e.cerSkip = false; e.poke('cer_skip', 0);   /* (changements de côté joués : le plan de la ramasseuse) */
+  let msg = 0, kid = '', prevRh = 0, games = 0, fresh2 = 0;
+  const spd = {};
+  for (let f = 0; f < 60 * 60 * 25 && games < 6 && app(e) === AS.MATCH; f++) {
+    e.run(1);
+    if (e.peek('cer') === 5 && e.peek('cer_t') < 240) e.poke('cer_t', 245);
+    if (msgText(e) === 'BALLES NEUVES') msg = 1;
+    if (e.peek('hl_mode') === 4 && e.peek('hl_t') === 30) { let t = ''; for (let i = 0; i < 15 && e.peek('hl_txt', i); i++) t += String.fromCharCode(e.peek('hl_txt', i)); kid += (kid ? ', ' : '') + t + ' (' + games + ')'; }
+    const b = e.peek('sc_balls'); if ((b & 0x30) === 0x20 && b === 0x29) fresh2 = 1;
+    games = e.peek('sc_games', 0) + e.peek('sc_games', 1) + 6 * (e.peek('sc_sets', 0) + e.peek('sc_sets', 1));
+    const rh = e.peek('rally_hits');
+    if (rh === 1 && prevRh !== 1 && e.peek('b_serve')) {
+      const k = e.peek('bspin') * 2 + e.peek('srv_canon'), fr = (b & 0x30) ? 1 : 0;
+      ((spd[k] ||= [[], []])[fr]).push(e.peek('hl_spd'));
+    }
+    prevRh = rh;
+  }
+  // km/h affichés (highlight.c hl_serve) : v + v/4 + v/8 + 0 à 7, v = 44 (B),
+  // 64 (A), 96 (canon), plus v/16 avec des balles neuves (game.c serve_hit)
+  const f = (v) => v + (v >> 2) + (v >> 3);
+  const base = (k) => (k & 1) ? 96 : (k >> 1) === 2 ? 44 : 64;
+  const fits = (k, fr, x) => { let v = base(k); if (fr) v += v >> 4; return x - f(v) >= 0 && x - f(v) <= 7; };
+  const cmp = Object.entries(spd).filter(([, v]) => v[0].length && v[1].length).map(([k, v]) => [k, v[1].every(x => fits(+k, 1, x)) && v[0].every(x => fits(+k, 0, x)), v[1].length, v[0].length]);
+  check(fresh2 && msg && kid.startsWith('BALLES NEUVES (1)') && !kid.includes('NEUVES', 20), `balles neuves après le 1er jeu : annonce (${msg ? 'oui' : 'non'}), plan de la ramasseuse (« ${kid} »)`);
+  // balle cassée (1 rebond sur 2048 en plein échange) : chance forcée à 1
+  // (brk_odds, cer.c, banque 13) ; le point est rejoué, au même score, en
+  // premier service
+  {
+    const g = boot(); startWith(g, { FMT: 3, REPLAY: 0 }); allCpu(g);
+    const o = g.addr('brk_odds') - 0x8000, rb = g.nes.rom.rom[13]; rb[o] = 0; rb[o + 1] = 0;
+    let seen = 0, sc0 = '', sc1 = '', f1 = -1, lets = 0;
+    for (let f = 0; f < 60 * 60 * 3 && !seen; f++) {
+      const sc = [0, 1].map(i => g.peek('sc_points', i) + '-' + g.peek('sc_games', i)).join(' ');
+      g.run(1);
+      if (msgText(g) === 'BALLE CASSEE' && g.peek('end_reason') === 3) { seen = 1; sc0 = sc; }
+    }
+    runUntil(g, () => g.peek('ms') === 0, 900);   /* (prochain service) */
+    sc1 = [0, 1].map(i => g.peek('sc_points', i) + '-' + g.peek('sc_games', i)).join(' '); f1 = g.peek('faults');
+    rb[o] = 0xFF; rb[o + 1] = 7;
+    check(seen && sc0 === sc1 && f1 === 0, `balle cassée en plein échange : « BALLE CASSEE / POINT REJOUE », point rejoué au même score (${sc0} -> ${sc1}), premier service (${f1})`);
+  }
+  check(cmp.length > 0 && cmp.every(([, d]) => d), `balles neuves : service plus rapide (+6 %) pendant 2 jeux (${cmp.map(([k, d, n1, n0]) => `type ${k} : ${d ? 'vitesses justes' : 'ÉCART'}, ${n1} / ${n0} services`).join(' ; ')})`);
+}
+}
 secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {

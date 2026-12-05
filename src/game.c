@@ -611,6 +611,7 @@ static void serve_hit(u8 p, u8 pad, u8 btn, u8 quality, u8 spread)
             ++st_canon[t];
         }
     }
+    if (sc_balls & 0x30) speed += speed >> 4;   /* (3.49) balles neuves, 2 jeux : service un peu plus rapide (+6 %) */
     spread = (u8)(spread + quality);
     /* croix : extérieur / au T */
     if (left) tx = (pad & PAD_LEFT) ? SGL_L + 8 : (pad & PAD_RIGHT) ? CENTER_X - 6 : CENTER_X - 26;

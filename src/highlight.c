@@ -256,6 +256,7 @@ u16 __fastcall__ hl_point_ev(u16 ev)
     else if (!sc_tiebreak && sc_points[0] >= 3 && sc_points[1] >= 3)
         voice_pend = sc_points[0] == sc_points[1] ? V_DEUCE : V_ADV;
     voice_t = 24;
+    if (ev & EV_BALLS) recap_pend = 2;      /* (3.49) « BALLES NEUVES » après l'annonce du jeu (extra2.c) */
     bank_call(BANK_CAR, msave_write);       /* sauvegarde du match en cours (career.c) */
     return 0;
 }
@@ -1182,7 +1183,7 @@ static void kid_tick(void)
     u8 k;
     s16 sx;
     if (hl_t == 0) {
-        far_call(BANK_PICK, (void *)hl_name_f, 1);   /* « LES BALLES » */
+        far_call(BANK_PICK, (void *)hl_name_f, (sc_balls & 0x30) == 0x20 ? 3 : 1);   /* « LES BALLES » (3.49 : « BALLES NEUVES ») */
         if (band_vis) { split_stop(); band_vis = 0; }
         flash(0x30);
     }

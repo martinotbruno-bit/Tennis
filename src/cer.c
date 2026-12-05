@@ -402,7 +402,7 @@ void cer_tick(void)
             cer = CER_BACK; cer_t = 0;
             /* un changement sur deux : la ramasseuse de balles, plan télé */
             if (cfg.mode == GM_MATCH && cfg.replays == 1 && !cfg.demo &&
-                ((sc_games[0] + sc_games[1]) & 2)) hl_mode = 4;
+                (((sc_games[0] + sc_games[1]) & 2) || (sc_balls & 0x30) == 0x20)) hl_mode = 4;   /* (3.49 : et à chaque changement de balles) */
             /* crépuscule : la lumière change, plan du soleil couchant */
             if (sun_pend) hl_mode = 5;
             for (p = 0; p < npl; ++p) stage[p] = 0;
@@ -568,4 +568,20 @@ void cer_back(void)
     if (cer != CER_SEAT) return;
     cer = CER_BACK; cer_t = 0;
     for (p = 0; p < npl; ++p) stage[p] = 0;
+}
+
+/* (3.49) balle cassée en plein échange (1 rebond sur 2048 : brk_odds,
+   modifiable par les tests ; appelée au son du rebond, extra2.c bounce_f) :
+   le point est rejoué, premier service */
+const u8 brk_odds[2] = { 0xFF, 7 };
+void sfx_let(void);
+u16 __fastcall__ brk_f(u16 u)
+{
+    (void)u;
+    if (b_live && rally_hits >= 2 && !(rand8() & brk_odds[0]) && !(rand8() & brk_odds[1])) {
+        ms = MS_DEAD; ms_timer = 60; b_live = 0; end_reason = END_LET; faults = 0;
+        set_msg("BALLE CASSEE", "POINT REJOUE", 90);
+        sfx_let();
+    }
+    return 0;
 }

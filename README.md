@@ -64,4 +64,4 @@ dist/       ROM finale
 
 ## État
 
-Version 3.48 (caméra x 2 des balles limites, option COTE FIXE, repère de placement, exercice PLACEMENT, personnalités et effets plus marqués, l'ordinateur vise votre point faible, records de match, reprise rapide de la compétition) : tout le contenu du cahier des charges est réalisé et testé **en émulation** (jsnes, et FCEUX pour les effets sensibles). Les tests sur console réelle restent à faire : suivez la [liste de vérification](docs/VERIFICATION_CONSOLE.md).
+Version 3.49 (changement de balles 7/9 avec service plus vif sur balles neuves, balle cassée, caméra x 2 des balles limites, option COTE FIXE, repère de placement, exercice PLACEMENT, personnalités et effets plus marqués, l'ordinateur vise votre point faible, records de match, reprise rapide de la compétition) : tout le contenu du cahier des charges est réalisé et testé **en émulation** (jsnes, et FCEUX pour les effets sensibles). Les tests sur console réelle restent à faire : suivez la [liste de vérification](docs/VERIFICATION_CONSOLE.md).

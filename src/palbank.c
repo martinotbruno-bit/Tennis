@@ -374,7 +374,7 @@ extern char hl_txt[16];
 u16 __fastcall__ sun_calc_f(u16 u);
 u16 __fastcall__ hl_name_f(u16 w)
 {
-    static const char * const nm[5] = { "SOLEIL COUCHANT", "SOLEIL ROUGE", "LA NUIT TOMBE", "LES BALLES", "CHAMPION" };
+    static const char * const nm[6] = { "SOLEIL COUCHANT", "SOLEIL ROUGE", "LA NUIT TOMBE", "LES BALLES", "CHAMPION", "BALLES NEUVES" };
     const char *t;
     u8 k;
     if (w) k = (u8)(w + 2);

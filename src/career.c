@@ -257,7 +257,8 @@ static const MsvPart msv_tab[] = {
     { (u8 *)st_vsum, 4 },                 /* (3.30) somme des vitesses des premières balles : moyenne du bandeau juste après une reprise */
     { st_forced, 2 },                     /* (3.47) fautes provoquées */
     { &ump_side, 1 }, { &ump_pend, 1 },   /* (3.47) CAMERA FIXE : coin de la caméra */
-    { &st_run, 1 }, { &st_brun, 1 } };   /* (3.47) série de points (record) */
+    { &st_run, 1 }, { &st_brun, 1 },   /* (3.47) série de points (record) */
+    { &sc_balls, 1 } };                 /* (3.49) changement de balles */
 #define MSV_N (sizeof(msv_tab) / sizeof(msv_tab[0]))
 static u8 msv_len, msv_sum;
 static void msv_check(void)             /* longueur et contrôle de pod_buf[0 .. msv_len - 1] */

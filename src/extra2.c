@@ -90,6 +90,7 @@ void score_line(u8 t, char *out)
 static char recap_a[16], recap_b[16];
 void score_recap(void)
 {
+    if (recap_pend == 2) { set_msg("BALLES NEUVES", "", 90); recap_pend = 0; return; }   /* (3.49) changement de balles */
     score_line(0, recap_a);
     score_line(1, recap_b);
     set_msg(recap_a, recap_b, 120);
@@ -323,10 +324,12 @@ static const u8 bnc_len[6] = { 0x00, 0x48, 0x28, 0x48, 0x48, 0x28 };   /* rebond
 static const u16 bnc_tri[6] = { 470, 540, 330, 420, 760, 210 };        /* poc : période du triangle */
 static const u8 bnc_lin[6] = { 4, 3, 3, 4, 3, 2 };                     /* poc : durée (quarts de trame ; 2.94 : plus court, le triangle n'a pas de volume) */
 static const u8 bnc_vol[4] = { 0x13, 0x14, 0x16, 0x18 };                /* volume fixe 3, 4, 6, 8 (2.94-2.95 : le rebond couvrait l'impact ; mesures sur le son audible, au-dessus de 150 Hz) */
+u16 __fastcall__ brk_f(u16 u);          /* (3.49) balle cassée (cer.c, banque 13) */
 u16 __fastcall__ bounce_f(u16 fw)
 {
     u8 s = cfg.surface < 6 ? cfg.surface : 2, n, f = (u8)fw;
     u16 p;
+    if (ms == MS_RALLY) far_call(BANK_SWAP, (void *)brk_f, 0);
     if (f > 3) f = 3;
     if (!(noise_hold && noise_pri > 1)) {
         noise_pri = 1; noise_hold = 12;   /* (toute la durée du souffle : les pas ne le coupent plus) */
