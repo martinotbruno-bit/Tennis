@@ -12,7 +12,8 @@
    (« SELECT : VIDEO », 3.44), ou l'ordinateur (une fois sur deux sur un appel
    faux, une fois sur huit sinon). La vidéo : le zoom sur la trace (3.43 :
    sans ralentis aussi), puis le verdict. Appel faux : « APPEL CORRIGE », le point
-   change de camp ; appel juste : « APPEL CONFIRME », une contestation de
+   est rejoué (3.47b : règle réelle ; avant, il changeait de camp), sauf
+   sur un coup gagnant évident : le point change de camp ; appel juste : « APPEL CONFIRME », une contestation de
    moins. 3 contestations perdues au plus par set et par équipe.
    Mémoire : segment VRAMBUF. */
 #include "game_int.h"
@@ -32,6 +33,7 @@ extern u8 hl_quick, rp_pending, pending_winner, ms, ms_timer, inc_off, cer;
 extern u8 st_points[2], st_errors[2];
 extern u16 hl_bd;
 void set_msg(const char *a, const char *b, u8 t);
+u16 __fastcall__ chal_fix_f(u16 t);   /* (3.47b) chalj.c, banque 23 */
 void who_name(u8 t, char *out);
 u8 rand8(void);
 #pragma bss-name(push, "RAINBUF")   /* (variables locales statiques : code plus court ; zone de la pluie, libre pendant le point mort) */
@@ -54,6 +56,7 @@ u16 __fastcall__ chal_open_f(u16 t)
     u8 nr = (u8)(ch_bad || (k == 1 && (mm || v <= 30)));
     if (sc_set_no != ch_set) { ch_set = sc_set_no; ch_left[0] = ch_left[1] = 3; }   /* (3 par set) */
     if (!nr || !ch_left[t] || cfg.demo || cfg.replays) { ch_bad = 0; return 0; }   /* (3.41 : seulement avec RALENTIS à NON) */
+    /* (3.47b) coup gagnant évident : ch_bad bit 1 (chal_win_f, chalj.c) */
     ch_st = 1; ch_team = (u8)t;
     ch_zoom = (u8)(hl_quick != 0);   /* (3.43 : le zoom sur la trace, gardé par hl_out, montré seulement si contestation) */
     hl_quick = 0;
@@ -70,12 +73,7 @@ static void verdict(void)
     u8 t = ch_team;
     ch_st = 0;
     if (ch_bad) {
-        /* appel faux : le point change de camp */
-        pending_winner = t;
-        if (st_points[t ^ 1]) --st_points[t ^ 1];
-        ++st_points[t];
-        if (st_errors[t]) --st_errors[t];
-        set_msg("APPEL CORRIGE", "BALLE BONNE", 150);
+        far_call(BANK_CHALJ, (void *)chal_fix_f, t);   /* (3.47b) appel faux : point rejoué ou coup gagnant (chalj.c) */
         sfx_crowd(6);
     } else {
         if (ch_left[t]) --ch_left[t];

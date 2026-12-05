@@ -4683,7 +4683,8 @@ console.log('Version 3.41 : contestation');
 for (const rep of [0, 1]) {
   // le juge de ligne se trompe parfois sur une balle bonne au ras d'une ligne ;
   // après un DEHORS serré, l'équipe peut contester (SELECT, ou l'ordinateur) ;
-  // verdict après la vidéo : APPEL CORRIGE (le point change de camp) ou
+  // verdict après la vidéo : APPEL CORRIGE (3.47b : point rejoué, ou rendu
+  // au frappeur sur un coup gagnant évident) ou
   // APPEL CONFIRME (une contestation de moins, 3 par set) ; (3.41) seulement
   // avec RALENTIS à NON : avec les ralentis, ni erreur du juge ni contestation
   let bad = 0, win = 0, chal = 0, pts = 0, okWin = 0, flip = 0, corr = 0, human = -1, sel = 0, vid = 0, vidOn = 0, farBad = 0;
@@ -4709,19 +4710,21 @@ for (const rep of [0, 1]) {
     if (s === 2 && ms === 5 && e.peek('hl_mode') === 2 && !vidOn) { vid++; vidOn = 1; } if (s !== 2) vidOn = 0;   /* (3.43) la vidéo : le zoom sur la trace */
     if (ms === 3 && pm !== 3) pts++; pm = ms;
     if (ps === 2 && s === 0) {
-      if (e.peek('pending_winner') === e.peek('ch_team')) flip++;
+      /* (3.47b) appel faux corrigé : point rejoué (END_LET, première balle),
+         ou rendu au frappeur sur un coup gagnant évident */
+      const ew = e.peek('pending_winner') === e.peek('ch_team'), el = e.peek('end_reason') === 3 && e.peek('faults') === 0;
       e.run(30); const m = hud(); msgs[m] = (msgs[m] || 0) + 1;
-      if (m.startsWith('APPEL CORRIGE')) corr++;
+      if (m.startsWith('APPEL CORRIGE')) { corr++; if (m.endsWith('COUP GAGNANT') ? ew : el) flip++; }
     }
     for (const t of [0, 1]) { const v = e.peek('ch_left', t); lmin = Math.min(lmin, v); lmax = Math.max(lmax, v); }
     pb = b; ps = e.peek('ch_st');
   }
   }
-  const verd = Object.entries(msgs).filter(([m]) => /^APPEL (CORRIGE\/BALLE BONNE|CONFIRME\/PLUS (QUE [12]|DE VIDEO))$/.test(m)).reduce((a, [, n]) => a + n, 0);
+  const verd = Object.entries(msgs).filter(([m]) => /^APPEL (CORRIGE\/(COUP GAGNANT|POINT A REJOUER)|CONFIRME\/PLUS (QUE [12]|DE VIDEO))$/.test(m)).reduce((a, [, n]) => a + n, 0);
   if (rep) check(pts > 30 && bad === 0 && win === 0 && chal === 0,
     `contestation seulement sans ralentis : avec les ralentis (${pts} points), ni appel faux du juge de ligne (${bad}), ni fenêtre de contestation (${win})`);
   else check(pts > 20 && bad >= 1 && win >= 1 && okWin === win && chal >= 2 && sel === 2 && verd === chal && flip === corr && lmax <= 3 && lmin >= 0 && vid === chal && farBad === 0,   /* (3.46 : chaque contestation a sa vidéo ; avant, un appel faux sur une balle bonne à plus de 10 cm de la ligne n'en avait pas) */
-    `contestation (ralentis non, ${pts} points) : ${bad} appel(s) faux du juge de ligne (${farBad} à 14 cm ou plus de la ligne), ${win} fenêtre(s) au point mort, ${chal} contestation(s), dont une par SELECT de l'équipe ${human} (état ${sel}), ${vid} avec la vidéo (zoom sur la trace ; 3.43) ; verdicts : ${Object.entries(msgs).map(([m, n]) => n + ' × « ' + m + ' »').join(', ')} ; point rendu ${flip} fois sur ${corr} appel(s) corrigé(s)`);
+    `contestation (ralentis non, ${pts} points) : ${bad} appel(s) faux du juge de ligne (${farBad} à 14 cm ou plus de la ligne), ${win} fenêtre(s) au point mort, ${chal} contestation(s), dont une par SELECT de l'équipe ${human} (état ${sel}), ${vid} avec la vidéo (zoom sur la trace ; 3.43) ; verdicts : ${Object.entries(msgs).map(([m, n]) => n + ' × « ' + m + ' »').join(', ')} ; point rejoué ou rendu (coup gagnant) comme annoncé ${flip} fois sur ${corr} appel(s) corrigé(s)`);
 }
 {
   // (3.44) fenêtre d'un joueur humain : 3,4 s ; un appui bref (5 images) au
@@ -4762,6 +4765,36 @@ for (const rep of [0, 1]) {
   fcall(e, 'set_bank', { a: ob }); for (const [k, v] of [...rg, ...fl]) cpu[k] = v; for (const [k, v] of sv) e.poke(k, v); e.poke('hl_bd', bd0[0]); e.poke('hl_bd', bd0[1], 1);
   const want = [[20, 1, 2, 0], [27, 1, 2, 0], [20, 0, 0, 0], [5, 0, 2, 1]];
   check(JSON.stringify(res) === JSON.stringify(want), `contestation d'un appel faux : zoom de la vidéo pour une balle bonne à 20 et 27 cm de la ligne, pas de balle limite comptée ; sans appel faux, rien à 20 cm, balle limite à 5 cm (${res.map(r => r.join('/')).join(' ')})`);
+}
+{
+  // (3.47b) SELECT appuyé tard (3,3 s après le DEHORS) : la vidéo montre
+  // encore le zoom (le tampon des ralentis, 160 trames, ne tourne plus
+  // pendant la contestation ; avant, le rebond était perdu, verdict sans
+  // image) ; un appel faux corrigé fait rejouer le point (score inchangé)
+  // ou, sur un coup gagnant évident, le rend au frappeur
+  let done = 0, vid = 0, okSc = 0, info = '';
+  for (let mt = 0; mt < 4 && done < 2; mt++) {
+    const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: [2, 1, 3, 0][mt] }); allCpu(e);
+    for (let f = 0; f < 60 * 60 * 25 && app(e) === AS.MATCH && done < 2; f++) {
+      e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+      e.run(1);
+      if (e.peek('ch_st') !== 1 || e.peek('ch_cpu') || !e.peek('ch_zoom')) continue;
+      const t = e.peek('ch_team'), c = e.addr('cfg') + CFG.CTRL + t, bad = e.peek('ch_bad');
+      const sc0 = [0, 1].map(i => e.peek('sc_points', i)).join('-') + '/' + [0, 1].map(i => e.peek('sc_games', i)).join('-');
+      e.nes.cpu.mem[c] = 0; e.poke('ms_timer', 255); e.run(200);   /* (fenêtre d'un humain : 255 trames ; appui au bout de 200) */
+      e.down('SELECT'); for (let q = 0; q < 20 && e.peek('ch_st') === 1; q++) e.run(1); e.up('SELECT');
+      if (e.peek('ch_st') !== 2) { e.nes.cpu.mem[c] = 2; continue; }
+      let z = 0; for (let q = 0; q < 600 && e.peek('ch_st'); q++) { e.run(1); if (e.peek('hl_mode') === 2) z = 1; }
+      e.run(30); const m = e.text(9, 2, 14).replace(/\0/g, ' ').trim();
+      e.nes.cpu.mem[c] = 2;
+      runUntil(e, () => e.peek('ms') === 0 || app(e) !== AS.MATCH, 900);
+      const sc1 = [0, 1].map(i => e.peek('sc_points', i)).join('-') + '/' + [0, 1].map(i => e.peek('sc_games', i)).join('-');
+      done++; vid += z;
+      if (!bad || m === 'COUP GAGNANT' || (m === 'POINT A REJOUER' && sc1 === sc0 && e.peek('faults') === 0)) okSc++;
+      info += ` [${bad ? 'appel faux' : 'appel juste'} : « ${m} », zoom ${z}, score ${sc0} -> ${sc1}]`;
+    }
+  }
+  check(done >= 1 && vid === done && okSc === done, `contestation tardive (SELECT après 3,3 s) : vidéo avec le zoom ${vid}/${done} ; point rejoué au même score sur un appel faux${info}`);
 }
 {
   // option INCIDENTS à NON : le juge de ligne ne se trompe jamais

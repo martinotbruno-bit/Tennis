@@ -23,3 +23,42 @@ u16 __fastcall__ chal_judge_f(u16 xy)
     return 1;
 }
 
+
+/* (3.47b) appel faux (ch_bad) : coup gagnant évident si aucun adversaire de
+   l'équipe t n'est à moins de 28 px (environ 4 m) en largeur du rebond
+   (positions au rebond : point_over est appelé à la trame du rebond) ;
+   ch_bad = 3, sinon 1 (le point sera rejoué, chal.c). Appelé par
+   point_tail_f (ptover.c) avant chal_open_f */
+extern u8 hl_bx;
+u16 __fastcall__ chal_win_f(u16 t)
+{
+    u8 p, d;
+    ch_bad = 3;
+    for (p = (u8)(t ^ 1); p < npl; p += 2) {
+        d = (u8)(plx[p] >> 6);
+        d = (u8)(d > hl_bx ? d - hl_bx : hl_bx - d);
+        if (d <= 28) ch_bad = 1;
+    }
+    return 0;
+}
+
+/* (3.47b) verdict d'un appel faux (chal.c) : règle de l'arbitrage vidéo, le
+   point est rejoué, à la première balle de service ; sur un coup gagnant
+   évident (ch_bad bit 1), le point change de camp. t : équipe dont la
+   balle avait été annoncée dehors */
+extern u8 pending_winner, end_reason, faults, st_points[2], st_errors[2];
+void set_msg(const char *a, const char *b, u8 t);
+u16 __fastcall__ chal_fix_f(u16 t)
+{
+    if (st_points[t ^ 1]) --st_points[t ^ 1];
+    if (st_errors[t]) --st_errors[t];
+    if (ch_bad & 2) {
+        pending_winner = (u8)t;
+        ++st_points[t];
+        set_msg("APPEL CORRIGE", "COUP GAGNANT", 150);
+    } else {
+        end_reason = END_LET; faults = 0;
+        set_msg("APPEL CORRIGE", "POINT A REJOUER", 150);
+    }
+    return 0;
+}

@@ -24,6 +24,8 @@ u16 __fastcall__ mk_set_f(u16 a);
 u16 __fastcall__ cds_point_f(u16 w);
 u16 __fastcall__ ump_point_f(u16 r);
 u16 __fastcall__ chal_open_f(u16 t);
+u16 __fastcall__ chal_win_f(u16 t);    /* (3.47b) chalj.c, banque 23 */
+extern u8 ch_bad;
 #define HL_SELECT(w, t) { hl_w = (w); hl_ptxt = (t); bank_call(BANK_HL, hl_select); }
 
 /* coup gagnant (2.84) : un seul bip bref (le carillon montant, répété à
@@ -74,7 +76,10 @@ u16 __fastcall__ point_tail_f(u16 a)
     if (!cfg.replays || cfg.demo || ((sc_crit & 4) && ((sc_crit >> winner) & 1))) rp_pending = 0;
     if (ang) { rp_pending = 0; ms_timer = 140; }   /* (3.38) la colère plutôt que le ralenti ; (3.39) point mort allongé : la scène entière, puis l'annonce */
     if (rp_pending) ms_timer = 110;
-    if (reason == 1 && !ang) far_call(BANK_CHAL, (void *)chal_open_f, winner ^ 1);   /* (3.41) DEHORS serré : contestation à la vidéo (chal.c) */
+    if (reason == 1 && !ang) {
+        if (ch_bad) far_call(BANK_CHALJ, (void *)chal_win_f, winner ^ 1);   /* (3.47b) coup gagnant évident ? (chalj.c) */
+        far_call(BANK_CHAL, (void *)chal_open_f, winner ^ 1);
+    }   /* (3.41) DEHORS serré : contestation à la vidéo (chal.c) */
     return 0;
 }
 
