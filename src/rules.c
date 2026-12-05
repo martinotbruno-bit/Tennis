@@ -29,7 +29,7 @@ void rules_init(ru8 sets_to_win, ru8 games_per_set, ru8 first_server)
     sc_winner = 0;
     sc_sets_to_win = sets_to_win;
     sc_games_per_set = games_per_set;
-    sc_balls = 5;   /* (3.49) premières balles neuves après 7 jeux, l'échauffement compté pour 2 */
+    sc_balls = 7;   /* (3.49) premières balles neuves après 7 jeux joués (7 et non 9 : les balles ont servi à l'échauffement) */
 }
 
 ru8 rules_ad_side(void)
@@ -44,8 +44,8 @@ static ru8 tb_server_for(ru8 n)
 }
 
 /* (3.49) changement de balles, à la fin de chaque jeu (le jeu décisif
-   compte pour un jeu) : après 7 jeux (échauffement compris, 2 jeux), puis
-   tous les 9 jeux. Dû au début d'un jeu décisif : reporté au début du 2e
+   compte pour un jeu) : après les 7 premiers jeux (7 et non 9 : les balles
+   ont déjà servi à l'échauffement), puis tous les 9 jeux. Dû au début d'un jeu décisif : reporté au début du 2e
    jeu du set suivant, et le compte repart de là. */
 static ru8 balls_game(void)
 {

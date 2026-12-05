@@ -108,13 +108,13 @@ int main(void)
     for (i = 0; i < 4; ++i) { win_game(0); win_game(1); }
     CHECK(sc_tiebreak == 1);
 
-    /* (3.49) changement de balles 7/9 : après 5 jeux joués (échauffement
-       compté pour 2), puis tous les 9 jeux ; balles neuves pendant 2 jeux */
+    /* (3.49) changement de balles 7/9 : après 7 jeux joués (le 7 tient
+       compte de l'échauffement), puis tous les 9 jeux ; balles neuves pendant 2 jeux */
     rules_init(5, 6, 0);   /* (6-0 à chaque set : jamais de jeu décisif) */
     {
         int n, at[4], k = 0;
-        for (n = 1; n <= 23 && k < 4; ++n) { ev = win_game(0); if (ev & EV_BALLS) at[k++] = n; if (n == 5) CHECK((sc_balls & 0x30) == 0x20); if (n == 6) CHECK((sc_balls & 0x30) == 0x10); if (n == 7) CHECK((sc_balls & 0x30) == 0); }
-        CHECK(k == 3 && at[0] == 5 && at[1] == 14 && at[2] == 23);
+        for (n = 1; n <= 25 && k < 4; ++n) { ev = win_game(0); if (ev & EV_BALLS) at[k++] = n; if (n == 7) CHECK((sc_balls & 0x30) == 0x20); if (n == 8) CHECK((sc_balls & 0x30) == 0x10); if (n == 9) CHECK((sc_balls & 0x30) == 0); }
+        CHECK(k == 3 && at[0] == 7 && at[1] == 16 && at[2] == 25);
     }
     /* dû au début d'un jeu décisif : reporté au début du 2e jeu du set suivant */
     rules_init(3, 6, 0);
