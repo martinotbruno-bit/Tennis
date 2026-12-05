@@ -1,0 +1,228 @@
+/* Fichier généré par tools/gen_help.py — ne pas modifier. */
+/* Aide des réglages : deux lignes pour la ligne choisie (banque 14). */
+
+#include "runtime.h"
+#include "gfx.h"
+#include "comp.h"
+
+#pragma bss-name ("WBSS")      /* (RAM de cartouche, variables locales comprises : la RAM interne est pleine) */
+u8 help_o, help_v;           /* ligne (option) et valeur à expliquer */
+
+/* (3.47) chaînes à la suite (sans table de pointeurs : 2 octets de moins
+   par chaîne) ; hs(n) part du repère help_k le plus proche */
+static const char help_b[] =
+    "LANCE LA PARTIE AVEC CES\000"
+    "REGLAGES (OU START).\000"
+    "VOUS CONTRE L'ORDINATEUR ;\000"
+    "EN DOUBLE : PARTENAIRE CPU.\000"
+    "DEUX AMIS : L'UN CONTRE\000"
+    "L'AUTRE, OU ENSEMBLE.\000"
+    "TOURNOI, POULES, SAISON ET\000"
+    "GRANDS CHELEMS MARTINOT.\000"
+    "DES COMPETITIONS QUI\000"
+    "COMPTENT : POINTS, QUALITES.\000"
+    "EXERCICES POUR PROGRESSER :\000"
+    "FRAPPES, SERVICE, VOLEE...\000"
+    "L'ORDINATEUR JOUE SEUL.\000"
+    "A OU START REND LA MAIN.\000"
+    "UN JOUEUR DE CHAQUE COTE.\000"
+    "\000"
+    "DEUX CONTRE DEUX : LES\000"
+    "COULOIRS SONT EN JEU.\000"
+    "ADVERSAIRE LENT, QUI FAIT\000"
+    "DES FAUTES : POUR DEBUTER.\000"
+    "ADVERSAIRE SOLIDE ET\000"
+    "EQUILIBRE.\000"
+    "ADVERSAIRE RAPIDE ET PRECIS,\000"
+    "TRES PEU DE FAUTES.\000"
+    "LE NIVEAU DES CHAMPIONS :\000"
+    "IL ATTEINT PRESQUE TOUT.\000"
+    "REBOND HAUT, BALLE LENTE :\000"
+    "ON GLISSE SUR LA TERRE.\000"
+    "REBOND BAS, BALLE QUI FUSE :\000"
+    "AVANTAGE AU SERVICE-VOLEE.\000"
+    "LE COMPROMIS : NI LENT,\000"
+    "NI RAPIDE.\000"
+    "RAPIDE ET ASSEZ BAS.\000"
+    "\000"
+    "SABLE : BALLE TRES LENTE,\000"
+    "REBOND TRES HAUT.\000"
+    "BALLE AU RAS DU SOL ; LES\000"
+    "JOUEURS GLISSENT !\000"
+    "TRIBUNES PLEINES, GRANDE\000"
+    "AMBIANCE.\000"
+    "COURT EN PLEIN AIR, ENTOURE\000"
+    "D'ARBRES.\000"
+    "COURT COUVERT : JAMAIS\000"
+    "DE PLUIE.\000"
+    "LE CLUB NUDISTE : LE BONUS\000"
+    "DEBLOQUE.\000"
+    "COURT ROSE, COEURS, FLEURS\000"
+    "ET ETOILES.\000"
+    "MURS DE PIERRE, BANNIERES\000"
+    "ROYALES ET TORCHES.\000"
+    "ARBRES AUX COULEURS DE\000"
+    "L'AUTOMNE.\000"
+    "EN PLEIN JOUR.\000"
+    "\000"
+    "MATCH EN NOCTURNE,\000"
+    "DECOR ASSOMBRI.\000"
+    "GOUTTES, REBONDS PLUS BAS,\000"
+    "BALLE QUI GLISSE.\000"
+    "LE SOLEIL SE COUCHE AU FIL\000"
+    "DES JEUX, PUIS PROJECTEURS.\000"
+    "UN SET GAGNANT :\000"
+    "UN MATCH COURT.\000"
+    "DEUX SETS GAGNANTS.\000"
+    "\000"
+    "TROIS SETS GAGNANTS :\000"
+    "LE GRAND FORMAT.\000"
+    "SETS DE 4 JEUX :\000"
+    "UN MATCH EXPRESS.\000"
+    "PAS DE RALENTI.\000"
+    "\000"
+    "RALENTI TELE : GROS PLAN DU\000"
+    "COUP, ZOOM SUR LE REBOND.\000"
+    "RALENTI AVEC ZOOM SUR LE\000"
+    "REBOND, SANS GROS PLAN.\000"
+    "\000"
+    "\000"
+    "TOURNOI A 4 JOUEURS :\000"
+    "DEMI-FINALE ET FINALE.\000"
+    "TOURNOI A 8 JOUEURS :\000"
+    "QUART, DEMI ET FINALE.\000"
+    "TOUS LES ADVERSAIRES ONT\000"
+    "LE NIVEAU CHOISI.\000"
+    "ADVERSAIRES DE PLUS EN PLUS\000"
+    "FORTS A CHAQUE TOUR.\000"
+    "LA MEME SURFACE A CHAQUE\000"
+    "TOUR.\000"
+    "UNE SURFACE DIFFERENTE A\000"
+    "CHAQUE TOUR.\000"
+    "20 BALLES : 1 POINT DANS LE\000"
+    "COURT, 2 DANS L'ETOILE.\000"
+    "BALLES ALTERNEES DANS LES\000"
+    "DEUX COINS : COUREZ !\000"
+    "LA PLUS LONGUE SERIE SANS\000"
+    "FAUTE (JUSQU'A 50).\000"
+    "SEULE LA ZONE DESIGNEE\000"
+    "RAPPORTE DES POINTS.\000"
+    "VOUS ETES AU FILET : BALLES\000"
+    "TENDUES A VOLLEYER.\000"
+    "20 SERVICES : BONUS A\000"
+    "L'EXTERIEUR OU AU T.\000"
+    "ECHANGES CONTRE UN JOUEUR\000"
+    "IMMOBILE, RENVOI AU CENTRE.\000"
+    "CHOISISSEZ COTE, VITESSE,\000"
+    "EFFET ET NOMBRE DE BALLES.\000"
+    "LECON GUIDEE : FRAPPER,\000"
+    "AMORTIE, LOB, VISER, SERVIR.\000"
+    "BALLES VARIEES : FRAPPEZ-LES\000"
+    "A COTE DU CORPS, SANS COURIR\000"
+    "LES BALLES ARRIVENT SUR\000"
+    "VOTRE COUP DROIT.\000"
+    "LES BALLES ARRIVENT SUR\000"
+    "VOTRE REVERS.\000"
+    "UNE BALLE EN COUP DROIT,\000"
+    "UNE EN REVERS.\000"
+    "COUP DROIT OU REVERS,\000"
+    "AU HASARD.\000"
+    "VITESSE DES BALLES\000"
+    "ENVOYEES.\000"
+    "EFFET DES BALLES ENVOYEES :\000"
+    "LIFTE, COUPE OU LOB.\000"
+    "NOMBRE DE BALLES DE\000"
+    "L'EXERCICE.\000"
+    "JOUEURS HUMAINS : 1 ET 3 A\000"
+    "LA MANETTE 1, 2 ET 4 A LA 2.\000"
+    "75 % : POUR DEBUTER ; UNE\000"
+    "CROIX MONTRE LE REBOND.\000"
+    "VITESSE NORMALE.\000"
+    "\000"
+    "125 % : POUR LES EXPERTS.\000"
+    "\000"
+    "MUSIQUE DES MENUS ET\000"
+    "BRUITAGES.\000"
+    "BRUITAGES SEULS, SANS\000"
+    "MUSIQUE.\000"
+    "SILENCE COMPLET.\000"
+    "\000"
+    "LES JOUEURS NE SE FATIGUENT\000"
+    "JAMAIS.\000"
+    "APRES 10 FRAPPES, LES\000"
+    "JOUEURS RALENTISSENT.\000"
+    "LA VUE D'ORIGINE, VUE\000"
+    "DU DESSUS.\000"
+    "LE COURT SE RESSERRE AU\000"
+    "FOND, VU DES GRADINS.\000"
+    "LA COMPETITION NE COMPTE\000"
+    "PAS POUR LA CARRIERE.\000"
+    "POINTS, CLASSEMENT ET\000"
+    "QUALITES (VOIR PALMARES).\000"
+    "PAS DE MARQUE AU SOL.\000"
+    "\000"
+    "BALLE PRES D'UNE LIGNE : SA\000"
+    "MARQUE RESTE AU SOL.\000"
+    "FACE A FACE, EN SIMPLE OU\000"
+    "EN DOUBLE (PARTENAIRES CPU).\000"
+    "DANS LA MEME EQUIPE, EN\000"
+    "DOUBLE CONTRE 2 CPU.\000"
+    "RALENTIS, VITESSE, FATIGUE,\000"
+    "VUE, COTE, MARQUE, SON...\000"
+    "RETOUR AUX REGLAGES\000"
+    "(OU B).\000"
+    "COLERES, RETARDS AU SERVICE\000"
+    "ET INTERRUPTIONS DE PLUIE.\000"
+    "NI COLERE, NI PENALITE DE\000"
+    "TEMPS, NI INTERRUPTION.\000"
+    "CHACUN CHANGE DE MOITIE.\000"
+    "\000"
+    "VOUS RESTEZ TOUJOURS EN BAS.\000"
+    "\000"
+    "PAS DE REPERE DE PLACEMENT.\000"
+    "\000"
+    "UNE MARQUE AU SOL MONTRE OU\000"
+    "VOUS PLACER POUR LA BALLE.\000"
+    "BON PARTOUT, SANS FAIBLESSE.\000"
+    "LONGS ECHANGES DU FOND.\000"
+    "FRAPPES FORTES ET LOURDES.\000"
+    "SERVICE-VOLEE : MONTE VITE.\000"
+    "DEFEND, ATTEND LA FAUTE.\000"
+    "PREND LA BALLE TOT, ATTAQUE.\000"
+    "LOBS ET AMORTIES.\000"
+    "VISE LES LIGNES, PRECIS.\000"
+    "VARIE TOUT : AMORTIES, LOBS.\000"
+    ;
+/* départ d'une chaîne sur 8 : au plus 7 chaînes à passer (menu fluide) */
+static const u16 help_k[23] = { 0, 199, 380, 559, 752, 898, 1045, 1176, 1330, 1475, 1616, 1777, 1967, 2165, 2356, 2507, 2663, 2771, 2930, 3097, 3279, 3440, 3632 };
+static const char *hs(register u8 n)
+{
+    register const char *p = help_b + help_k[n >> 3];
+    n &= 7;
+    /* (pas de « while (*p++) ; » : cc65 en tirait une boucle qui sautait le test) */
+    while (n) { if (!*p) --n; ++p; }
+    return p;
+}
+static const u8 help_first[33] = { 0, 1, 7, 255, 255, 9, 13, 19, 26, 30, 34, 37, 38, 40, 42, 44, 54, 58, 59, 60, 61, 62, 65, 68, 70, 72, 74, 76, 78, 79, 80, 82, 84 };
+static const u8 help_n[33] = { 1, 6, 2, 0, 0, 4, 6, 7, 4, 4, 3, 1, 2, 2, 2, 10, 4, 1, 1, 1, 1, 3, 3, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2 };
+
+/* remplit comp_l1 (28 caractères) avec la ligne r (0, 1) de l'aide */
+u8 __fastcall__ menu_help(u8 r)
+{
+    register const char *t, *u;     /* (variables en page zéro : aucune RAM fixe) */
+    register u8 i, k;
+    u = ""; i = 0; k = help_first[help_o];
+    if (k == 255) {             /* joueur : son style */
+        if (r == 0) { t = "STYLE : "; u = style_name[char_style[help_v]]; }
+        else t = hs((u8)(172 + char_style[help_v]));
+    } else {
+        if (help_n[help_o] > 1) k += help_v;
+        t = hs((u8)(k * 2 + r));
+    }
+    while (*t) comp_l1[i++] = *t++;
+    while (*u && i < 28) comp_l1[i++] = *u++;
+    while (i && comp_l1[i - 1] == ' ') --i;     /* (noms de surface complétés d'espaces) */
+    while (i < 28) comp_l1[i++] = ' ';
+    comp_l1[28] = 0;
+    return 0;
+}
