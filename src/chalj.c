@@ -58,7 +58,7 @@ u16 __fastcall__ chal_fix_f(u16 t)
         set_msg("APPEL CORRIGE", "COUP GAGNANT", 150);
     } else {
         end_reason = END_LET; faults = 0;
-        set_msg("APPEL CORRIGE", "POINT A REJOUER", 150);
+        set_msg("APPEL CORRIGE", "POINT REJOUE", 150);
     }
     return 0;
 }

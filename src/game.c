@@ -1286,10 +1286,11 @@ u8 match_tick(void)
     }
 
     /* enregistrement pour les ralentis (match uniquement ; 3.43 : aussi sans
-       ralentis, pour la vidéo d'une contestation ; 3.47b : pas pendant la
-       contestation : le tampon de 160 trames perdait le rebond quand SELECT
-       venait tard, la vidéo n'avait plus d'image) */
-    if (cfg.mode == GM_MATCH && !cfg.demo && (ms == MS_RALLY || (ms == MS_DEAD && !ch_st)))
+       ralentis, pour la vidéo d'une contestation ; 3.47c : pendant la
+       contestation, 40 trames après le rebond puis plus rien : le tampon de
+       160 trames perdait le rebond quand SELECT venait tard, la vidéo
+       n'avait plus d'image) */
+    if (cfg.mode == GM_MATCH && !cfg.demo && (ms == MS_RALLY || (ms == MS_DEAD && (!ch_st || (u16)(rp_seq - hl_bf) < 40))))
         rp_record();
 
     /* fin de l'exercice d'entraînement */

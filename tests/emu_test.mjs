@@ -4720,7 +4720,7 @@ for (const rep of [0, 1]) {
     pb = b; ps = e.peek('ch_st');
   }
   }
-  const verd = Object.entries(msgs).filter(([m]) => /^APPEL (CORRIGE\/(COUP GAGNANT|POINT A REJOUER)|CONFIRME\/PLUS (QUE [12]|DE VIDEO))$/.test(m)).reduce((a, [, n]) => a + n, 0);
+  const verd = Object.entries(msgs).filter(([m]) => /^APPEL (CORRIGE\/(COUP GAGNANT|POINT REJOUE)|CONFIRME\/PLUS (QUE [12]|DE VIDEO))$/.test(m)).reduce((a, [, n]) => a + n, 0);
   if (rep) check(pts > 30 && bad === 0 && win === 0 && chal === 0,
     `contestation seulement sans ralentis : avec les ralentis (${pts} points), ni appel faux du juge de ligne (${bad}), ni fenêtre de contestation (${win})`);
   else check(pts > 20 && bad >= 1 && win >= 1 && okWin === win && chal >= 2 && sel === 2 && verd === chal && flip === corr && lmax <= 3 && lmin >= 0 && vid === chal && farBad === 0,   /* (3.46 : chaque contestation a sa vidéo ; avant, un appel faux sur une balle bonne à plus de 10 cm de la ligne n'en avait pas) */
@@ -4790,7 +4790,7 @@ for (const rep of [0, 1]) {
       runUntil(e, () => e.peek('ms') === 0 || app(e) !== AS.MATCH, 900);
       const sc1 = [0, 1].map(i => e.peek('sc_points', i)).join('-') + '/' + [0, 1].map(i => e.peek('sc_games', i)).join('-');
       done++; vid += z;
-      if (!bad || m === 'COUP GAGNANT' || (m === 'POINT A REJOUER' && sc1 === sc0 && e.peek('faults') === 0)) okSc++;
+      if (!bad || m === 'COUP GAGNANT' || (m === 'POINT REJOUE' && sc1 === sc0 && e.peek('faults') === 0)) okSc++;
       info += ` [${bad ? 'appel faux' : 'appel juste'} : « ${m} », zoom ${z}, score ${sc0} -> ${sc1}]`;
     }
   }
