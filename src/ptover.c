@@ -96,11 +96,25 @@ extern u8 proj_x, proj_y;
 #pragma zpsym("proj_y")
 void __fastcall__ proj2(u8 x, u8 y);
 #pragma static-locals(push, off)
+#define RP_LEN 160
+extern u8 rp_buf[RP_LEN][16];
+extern u8 rp_head, rp_count, rp_left;
 u16 __fastcall__ rp_mark_f(u16 a)
 {
     const u8 *e = (const u8 *)a;
     u8 x, y;
-    if (!a) { rp_mx = rp_mz = 0; return 0; }
+    if (!a) {
+        /* (3.49b) au début du ralenti : dernier passage au sol enregistré
+           avant la première trame rejouée (la trace reste au sol) */
+        u8 i = rp_head >= rp_left ? rp_head - rp_left : rp_head + RP_LEN - rp_left, n = (u8)(rp_count - rp_left);
+        rp_mx = rp_mz = 0;
+        while (n--) {
+            if (--i >= RP_LEN) i += RP_LEN;
+            e = rp_buf[i];
+            if (e[3] && !e[2]) { rp_mx = e[0]; rp_my = e[1]; break; }
+        }
+        return 0;
+    }
     if (e[3] && !e[2] && rp_mz) { rp_mx = e[0]; rp_my = e[1]; }
     rp_mz = e[2];
     if (rp_mx) {

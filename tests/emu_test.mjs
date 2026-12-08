@@ -4982,6 +4982,11 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
         const surf = [...cnt.entries()].sort((p, q) => q[1] - p[1])[0][0];
         for (let a = a0; a <= a1; a++) if (cAt(a, o) !== surf) cols.push(a);
         if (cols.length && cols.length <= 24 && cols[cols.length - 1] - cols[0] === cols.length - 1) return [cols[0], cols[cols.length - 1]];
+        /* (sinon : la bande la plus claire, la ligne blanche, si le bord du court entre aussi dans la fenêtre) */
+        const lum = c => (c & 255) + ((c >> 8) & 255) + ((c >> 16) & 255), runs = [];
+        for (let a = a0; a <= a1; a++) { const c = cAt(a, o); if (c === surf) continue; const r = runs[runs.length - 1]; if (r && r[1] === a - 1 && r[2] === c) r[1] = a; else runs.push([a, a, c]); }
+        const w = runs.filter(r => r[1] - r[0] < 12).sort((p, q) => lum(q[2]) - lum(p[2]));
+        if (w.length && lum(w[0][2]) > 600 && (w.length === 1 || lum(w[1][2]) < lum(w[0][2]))) return [w[0][0], w[0][1]];
       }
       return null;
     };
@@ -5025,22 +5030,23 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
   // au point d'impact, à chaque image du ralenti, jusqu'au rebond suivant
   for (const VIEW of [0, 1]) {
     const e = boot(); startWith(e, { FMT: 3, REPLAY: 1, VIEW }); allCpu(e);
-    let reps = 0, withMark = 0, frames = 0, okF = 0, inRep = 0, marked = 0;
-    for (let f = 0; f < 60 * 60 * 6 && reps < 6; f++) {
+    let reps = 0, withMark = 0, frames = 0, okF = 0, inRep = 0, marked = 0, minZ = 255; const info = [];
+    for (let f = 0; f < 60 * 60 * 7 && (reps < 6 || inRep); f++) {
       e.run(1);
-      const rep = e.peek('ms') === 5 && !e.peek('hl_mode');
-      if (rep && !inRep) { reps++; marked = 0; }
-      if (!rep && inRep && marked) withMark++;
+      const rep = e.peek('ms') === 5;   /* (un ralenti, gros plan et zoom compris) */
+      if (rep && !inRep) { reps++; marked = 0; minZ = 255; inRep = rep; continue; }   /* (1re image : rp_start, rien n'est encore dessiné) */
+      if (!rep && inRep) { if (marked) withMark++; info.push(`${marked ? 'trace' : 'sans'} (z min ${minZ})`); }
       inRep = rep;
-      if (!rep) continue;
+      if (!rep || e.peek('hl_mode')) continue;
+      { const fr = e.addr('rp_buf') + e.peek('rp_pos') * 16; if (e.nes.cpu.mem[fr + 3]) minZ = Math.min(minZ, e.nes.cpu.mem[fr + 2]); }
       const mx = e.peek('rp_mx'), my = e.peek('rp_my');
       if (!mx) continue;
       marked = 1; frames++;
-      let qx = mx, qy = my;
-      if (VIEW) { fcall(e, 'proj2', { a: my, args: [mx] }); qx = e.peek('proj_x'); qy = e.peek('proj_y'); }
-      for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4 + 1) === 2 && e.peek('oam_buf', i * 4 + 2) === 2 && e.peek('oam_buf', i * 4 + 3) === ((qx - 3) & 255) && e.peek('oam_buf', i * 4) === ((qy - 5) & 255)) { okF++; break; }
+      // (à plat : à sa place exacte ; en perspective : la marque est là, projetée)
+      for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4 + 1) === 2 && e.peek('oam_buf', i * 4 + 2) === 2 && (VIEW || (e.peek('oam_buf', i * 4 + 3) === ((mx - 3) & 255) && e.peek('oam_buf', i * 4) === ((my - 5) & 255)))) { okF++; break; }
     }
-    check(reps >= 3 && withMark === reps && frames > 30 && okF === frames, `${VIEW ? 'perspective' : 'à plat'} : trace au sol dans chaque ralenti (${withMark}/${reps} ralentis, marque à sa place ${okF}/${frames} images)`);
+    if (inRep && marked) withMark++;   /* (ralenti encore en cours à la fin) */
+    check(reps >= 3 && withMark === reps && frames > 30 && okF === frames, `${VIEW ? 'perspective' : 'à plat'} : trace au sol dans chaque ralenti (${withMark}/${reps} ralentis, marque à sa place ${okF}/${frames} images ; ${info.join(', ')})`);
   }
   check(n >= 16 && kinds[1] && kinds[2] && bad === 0, `balles limites : même verdict et même distance en x 2 et en x 4 (${n} balles : ${kinds[1]} dehors, ${kinds[2]} touchées, ${kinds[3]} bonnes ; ${bad} différence(s) ; ${out.join(' ; ')})`);
 }

@@ -501,6 +501,11 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 
 **Version 3.48** : balles limites : avant la vue d'arbitrage à l'échelle, une **caméra x 2 suit la balle** jusqu'à l'impact. On revoit la fin de sa trajectoire au ralenti (encore plus lent juste avant le rebond), avec son ombre au sol et une traînée, sur le court agrandi deux fois qui défile avec elle ; au rebond, la balle reste un instant sur sa marque, puis vient l'image x 4. Les joueurs n'apparaissent pas dans cette séquence (comme dans les vues de l'arbitrage électronique à la télévision). Aussi pour la vidéo de contestation.
 
+**Version 3.49b** :
+- Changement de balles : le premier changement a bien lieu après 7 jeux joués (le 7 tient déjà compte de l'échauffement), puis tous les 9 jeux.
+- Balles limites : la caméra x 2 place maintenant la balle au point de rebond exact (au quart de pixel près, arrondi sans jamais changer le verdict : une balle dehors ne touche jamais la ligne à l'écran, une balle touchée la touche toujours) ; la balle est un disque, comme dans la vue x 4. L'écart affiché en x 2 et en x 4 est le même, à l'échelle près (1 pixel x 2 ≈ 7 cm).
+- **Trace au sol dans les ralentis** : à chaque ralenti, la marque du rebond reste au sol, du rebond jusqu'au rebond suivant (et la dernière marque avant le début du ralenti est déjà là), dans les deux vues.
+
 **Version 3.49** :
 - **Changement de balles** selon la règle des tournois (« 7/9 ») : des balles neuves après les 7 premiers jeux joués (7 et non 9 : les balles ont déjà servi à l'échauffement), puis tous les 9 jeux. Le jeu décisif compte pour un jeu ; si le changement tombe au début d'un jeu décisif, il est reporté au début du 2e jeu du set suivant. L'arbitre annonce « BALLES NEUVES » après l'annonce du jeu, et si c'est un changement de côté, on voit la ramasseuse (plan titré « BALLES NEUVES », ralentis activés).
 - **Balles neuves plus vives** : pendant les 2 jeux qui suivent un changement, le service va un peu plus vite (+6 %, kilomètres-heure affichés compris). Les autres jeux ne sont pas ralentis.
