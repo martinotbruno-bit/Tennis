@@ -534,6 +534,7 @@ void hl_check(void);
 extern u8 hl_mode, hl_sok, hl_si, hl_sbok, hl_sbi;   /* repères du ralenti (game.c, highlight.c) */
 
 /* rp_record : en assembleur dans la banque fixe (crt0.s), appelée à chaque trame */
+u16 __fastcall__ rp_mark_f(u16 e);   /* (3.49b) trace au sol du ralenti (ptover.c, banque 28) */
 
 void rp_start(void)
 {
@@ -544,6 +545,7 @@ void rp_start(void)
     }
     rp_pos = (u8)(rp_head >= rp_left ? rp_head - rp_left : rp_head + RP_LEN - rp_left);
     rp_slow = 0;
+    far_call(28, (void *)rp_mark_f, 0);
     rp_done = (u8)(rp_left == 0);
     bank_call(BANK_HL, hl_check);   /* repères dans les trames rejouées (banque 15) */
 }
@@ -575,6 +577,7 @@ void rp_play(void)
         spr_person(e[4 + p * 3], (s16)e[5 + p * 3] - k * k + (POSE_LOW(RP_POSE(a)) ? 4 : 0), cfg.chr[p], side_of(p), pose_ok(RP_POSE(a)), (u8)((a >> 6) & 1), p);
     }
     ump_draw();                      /* l'arbitre reste sur sa chaise pendant le ralenti */
+    far_call(28, (void *)rp_mark_f, (u16)e);   /* (3.49b) trace au sol */
     spr_end();
     /* demi-vitesse : chaque trame enregistrée est montrée deux fois */
     rp_slow ^= 1;

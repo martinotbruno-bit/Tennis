@@ -83,3 +83,31 @@ u16 __fastcall__ point_tail_f(u16 a)
     return 0;
 }
 
+/* (3.49b) trace au sol pendant le ralenti (rp_play, extras.c) : à chaque
+   rebond rejoué (hauteur qui arrive à 0), la marque de la balle reste au
+   point d'impact jusqu'au rebond suivant ou la fin du ralenti ; même dessin
+   que la marque des balles près des lignes (match_fx). e : trame rejouée
+   (rp_buf : x, y, hauteur, visible) ; 0 au début du ralenti */
+#pragma bss-name(push, "VRAMBUF")
+static u8 rp_mx, rp_my, rp_mz;
+#pragma bss-name(pop)
+extern u8 proj_x, proj_y;
+#pragma zpsym("proj_x")
+#pragma zpsym("proj_y")
+void __fastcall__ proj2(u8 x, u8 y);
+#pragma static-locals(push, off)
+u16 __fastcall__ rp_mark_f(u16 a)
+{
+    const u8 *e = (const u8 *)a;
+    u8 x, y;
+    if (!a) { rp_mx = rp_mz = 0; return 0; }
+    if (e[3] && !e[2] && rp_mz) { rp_mx = e[0]; rp_my = e[1]; }
+    rp_mz = e[2];
+    if (rp_mx) {
+        x = rp_mx; y = rp_my;
+        if (persp) { proj2(x, y); x = proj_x; y = proj_y; }
+        spr1((u8)(x - 3), (u8)(y - 4), 2, 2);
+    }
+    return 0;
+}
+#pragma static-locals(pop)

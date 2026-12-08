@@ -23,7 +23,7 @@
 
 .export _trk_build_f, _trk_tick_f
 .import _zb_nt, _zb_at, _zb_map, _zb_q, _zb_src, _zb_out
-.import _rp_buf, _rp_head, _rp_count, _hl_sbi, _hl_sbx, _hl_sbin
+.import _rp_buf, _rp_head, _rp_count, _hl_sbi, _hl_sbx, _hl_sbin, _hl_sfr, _hl_sbd
 .import _pal_buf, _oam_buf, _ctrl_swap, _cfg, _load_court, _bank_call
 .import _ppu_off, _ppu_on, _vram_adr, _mirror_h, _sfx_out, _sfx_crowd, pusha
 .importzp _pal_dirty, _fade_skip, _fade_lvl, _scroll_x, _scroll_y, _scroll_nt, _persp
@@ -59,7 +59,9 @@ ROW   = _zb_nt+32       ; une rangée de la bande (16 tuiles)
 ; ---------------------------------------------------------------------------
 .segment "RODATA22"
 ; sprites (palette de la balle) : balle (couleur 1, contour 2), ombre (2), point (1)
-t_spr:  .byte $00, $38, $7C, $7C, $7C, $38, $00, $00,  $38, $44, $82, $82, $82, $44, $38, $00
+;  (3.49b) balle : disque de 8 px (2 px du court agrandis : le rayon de la
+;  balle jugée, BALL_R), centré entre les colonnes 3 et 4
+t_spr:  .byte $00, $3C, $7E, $7E, $7E, $7E, $3C, $00,  $3C, $42, $81, $81, $81, $81, $42, $3C
         .byte $00, $00, $00, $00, $00, $00, $00, $00,  $00, $00, $00, $38, $7C, $38, $00, $00
         .byte $00, $00, $00, $18, $18, $00, $00, $00,  $00, $00, $00, $00, $00, $00, $00, $00
 
@@ -903,7 +905,12 @@ _trk_tick_f:
         jsr _sfx_crowd
         jmp @hold
 :       jsr _sfx_out
-@hold:  inc T_H
+@hold:  lda #23                  ; (3.49b) balle sur son rebond exact (trk_hold)
+        jsr pusha
+        lda #<trk_hold
+        ldx #>trk_hold
+        jsr _bank_call
+        inc T_H
         lda T_H
         cmp #50
         lda #0
@@ -936,3 +943,79 @@ _trk_tick_f:
 @ret:   lda #0
         tax
         rts
+
+; ---------------------------------------------------------------------------
+.segment "BANK23"
+trk_hold: ; (3.49b) balle sur son point de rebond exact (fractions de pixel :
+        ; demi-pixel du court), arrondi du côté qui garde le verdict de la
+        ; vue x 4 : dehors et bonne sans toucher, loin de la ligne ; touchée,
+        ; vers elle (put : centre au milieu du pixel doublé, + q - 1) ;
+        ; balle au sol : son ombre (sprite 1) est dessous, retirée
+        lda #$FF
+        sta _oam_buf+4
+        lda _hl_sfr
+        and #63
+        ldx #0
+        jsr qcalc
+        clc
+        adc _oam_buf+3
+        sec
+        sbc #1
+        sta _oam_buf+3
+        lda _oam_buf
+        cmp #$FF
+        beq @hd
+        lda _hl_sfr+1
+        and #15
+        sta tmp2
+        lda _hl_sfr
+        asl a
+        rol tmp2
+        asl a
+        rol tmp2
+        lda tmp2
+        ldx #8
+        jsr qcalc
+        clc
+        adc _oam_buf
+        sec
+        sbc #1
+        sta _oam_buf
+@hd:    rts
+
+; (3.49b) A : fraction (0 à 63, 1/64 px du court), X : 0 axe x, 8 axe y
+; (bit 3 du poids fort de hl_sbd : ligne horizontale) -> A : q (0 à 2),
+; pixels doublés à ajouter. Axe de la ligne jugée : plafond si la balle est
+; à droite / en bas de la ligne (sd, bit 12), plancher sinon, inversé pour
+; une balle touchée (k = 2 : vers la ligne) ; autre axe : arrondi
+qcalc:  sta tmp1
+        txa
+        eor _hl_sbd+1
+        and #$08
+        bne @rnd
+        lda _hl_sbd+1
+        and #$10
+        sta tmp2                ; sd
+        lda _hl_sbd+1
+        and #$C0
+        cmp #$80
+        bne :+
+        lda tmp2                ; touchée (k = 2) : vers la ligne
+        eor #$10
+        sta tmp2
+:       ldx #0
+        lda tmp2
+        beq @add
+        ldx #31
+        bne @add
+@rnd:   ldx #16
+@add:   txa
+        clc
+        adc tmp1
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        rts
+

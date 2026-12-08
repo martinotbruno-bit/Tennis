@@ -245,6 +245,7 @@ void hl_out(void)
    a : bit 0 carré gauche (service), 1 service, 2 bonne, 3 filet passé. */
 #pragma bss-name(push, "VRAMBUF")       /* (3.38 : en RAM interne ; SAVETAIL garde l'album) */
 u16 hl_bd, hl_sbd;
+u16 hl_sfr;                             /* (3.49b) fractions de pixel du dernier rebond (bits 0-5 x, 6-11 y) : caméra x 2 au rebond (trk.s) */
 #pragma bss-name(pop)
 #pragma static-locals(push, off)
 #define LW(w) (((w) + 2 * BALL_R) << 6)  /* bord de la balle sur le bord intérieur de la ligne (épaisseur w) */
@@ -300,7 +301,7 @@ u16 __fastcall__ bdist_f(u16 a) { return bdist(bx, by, (u8)a); }   /* (balle en 
 u16 __fastcall__ bdist_fin_f(u16 u)
 {
     (void)u;
-    if (hl_bok) hl_bd = bdist((s16)(((u16)hl_bx << 6) | (hl_bd & 63)), (s16)(((u16)hl_by << 6) | ((hl_bd >> 6) & 63)), (u8)(hl_bd >> 12));
+    if (hl_bok) hl_bd = bdist((s16)(((u16)hl_bx << 6) | ((u8)(hl_sfr = hl_bd) & 63)), (s16)(((u16)hl_by << 6) | ((hl_bd >> 6) & 63)), (u8)(hl_bd >> 12));
     return 0;
 }
 /* seconde ligne du zoom : « DE 23 CM » ou « DE 4 MM » (8 lettres au plus :
