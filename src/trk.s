@@ -60,10 +60,11 @@ ROW   = _zb_nt+32       ; une rangée de la bande (16 tuiles)
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA22"
-; sprites (palette de la balle) : balle (couleur 1, contour 2), ombre (2), point (1)
-;  (3.49b) balle : disque de 8 px (2 px du court agrandis : le rayon de la
-;  balle jugée, BALL_R), centré entre les colonnes 3 et 4
-t_spr:  .byte $00, $3C, $7E, $7E, $7E, $7E, $3C, $00,  $3C, $42, $81, $81, $81, $81, $42, $3C
+; sprites (palette de la balle) : balle (couleur 1), ombre (2), point (1)
+;  (3.49b) balle en vol : la même balle ronde de 5 x 5 px, crème et sans
+;  contour, que la balle tenue au rebond (tuile 3) : même aspect du vol au
+;  rebond (le disque de 8 px à contour noir d'avant changeait à l'arrêt)
+t_spr:  .byte $00, $00, $1C, $3E, $3E, $3E, $1C, $00,  $00, $00, $00, $00, $00, $00, $00, $00
         .byte $00, $00, $00, $00, $00, $00, $00, $00,  $00, $00, $00, $38, $7C, $38, $00, $00
         .byte $00, $00, $00, $18, $18, $00, $00, $00,  $00, $00, $00, $00, $00, $00, $00, $00
         ; (3.49b) tuile 3 : balle ronde de 5 x 5 px (colonnes et rangées 2 à 6,
