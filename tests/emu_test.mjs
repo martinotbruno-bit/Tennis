@@ -5222,13 +5222,14 @@ console.log('Version 3.50 : remise des prix sur le court');
   let stands = true; for (let y = 0; y < 3; y++) for (let x = 0; x < 32; x++) if (v(x, y) !== 0xB1 + ((x ^ y) & 1)) stands = false;
   const parts = {
     tribunes: stands, bandeau: row(3, 0, 31, 0xAD) && row(7, 0, 31, 0xAD) && e.text(5, 4, 22) === 'ROYAL MARTINOT TOURNOI',
-    ramasseurs: v(5, 8) === 6 && v(26, 8) === 6 && v(14, 8) === 3 && v(5, 9) === 7,
-    lignes: v(2, 9) === 0xAF && v(29, 9) === 0xB0 && v(4, 10) === 8 && v(15, 10) === 0x0A && v(16, 10) === 0x0B && v(4, 20) === 0xAE && v(29, 20) === 0xAE,
+    /* (3.50b) ni ramasseurs ni lignes derrière le filet : la surface seule */
+    derriere: row(8, 2, 29, 0) && row(9, 2, 29, 0) && row(10, 3, 28, 0),
+    lignes: [2, 4, 27, 29].every(x => v(x, 12) === 0xAE && v(x, 20) === 0xAE),
     filet: row(11, 3, 28, 1) && v(2, 11) === 2 && v(29, 11) === 2,
     chaise: v(30, 8) === 3 && v(30, 9) === 4 && v(30, 10) === 5 && v(30, 11) === 5,
-    tapis: row(25, 5, 26, 9), rouge: e.peek('pal_buf', 2) === 0x06 };
+    tapis: row(25, 5, 26, 6), rouge: e.peek('pal_buf', 2) === 0x06 };
   const bad = Object.keys(parts).filter(k => !parts[k]);
-  check(bad.length === 0, `gros plan : tribunes pleines, bandeau, ramasseurs et juges alignés, lignes, filet et poteaux, chaise d'arbitre, tapis rouge${bad.length ? ' (manque : ' + bad.join(', ') + ')' : ''}`);
+  check(bad.length === 0, `gros plan : tribunes pleines, bandeau, rien derrière le filet, couloirs devant, filet et poteaux, chaise d'arbitre, tapis rouge${bad.length ? ' (manque : ' + bad.join(', ') + ')' : ''}`);
 }
 }
 secEnd();
