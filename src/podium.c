@@ -23,6 +23,8 @@
 #include "game.h"
 #include "comp.h"
 void pod_extra_build(void);
+void pod_decor(void);                  /* (poddecor.s, banque 26) */
+#define BANK_DECOR 26
 u16 __fastcall__ pod_extra_tick(u16 t);
 
 #define BANK_CLAP 12                   /* (3.18c) clap.s, assets_clap.c */
@@ -393,7 +395,8 @@ void podium_build(void)
     sc = c_env == ENV_MARGAUX ? 6 : c_surf;
     light = (u8)(sc == 4 || sc == 5);
     pal_buf[0] = pal_buf[16] = surf_col[sc];
-    pal_buf[1] = 0x10; pal_buf[2] = 0x00; pal_buf[3] = light ? 0x0F : 0x30;
+    pal_buf[1] = 0x10; pal_buf[2] = 0x06;   /* (marches, tapis et sièges rouge foncé) */
+    pal_buf[3] = light ? 0x0F : 0x30;
     /* joueurs du décor : pal_set_player(61..63) écrit les palettes 1..3 du
        décor (16 + 4 x slot reboucle sur 8 bits) */
     pal_set_player(61, c_pl[0]);
@@ -404,12 +407,8 @@ void podium_build(void)
     pal_set_player(0, c_dbl ? third_c : c_pl[0]);
     pal_set_player(1, c_pl[c_pod[1]]);
 
-    /* le court : lignes de fond et de côté */
-    vram_adr(NTADR(2, 9)); vram_put(T_CTL); vram_fill(T_HL, 26); vram_put(T_CTR);
-    for (i = 10; i < 30; ++i) {
-        vram_adr(NTADR(2, i)); vram_put(T_VL);
-        vram_adr(NTADR(29, i)); vram_put(T_VL);
-    }
+    /* (le court : lignes, filet, chaise, tribunes du haut, ramasseurs, tapis :
+       pod_decor, poddecor.s, banque 26) */
 
     /* podium centré : 2e à gauche, 1er au milieu (plus haut), 3e à droite */
     wc = c_dbl ? 10 : 6;
@@ -463,17 +462,20 @@ void podium_build(void)
         while (*n && k < 15 + 12) b[k++] = *n++;
         b[k] = 0;
     }
-    txt_c(2, c_type == CT_GRAND ? "LE GRAND MARTINOT" : c_type == CT_WORLD ? "MARTINWORLD TOUR" : b);
-    /* Grand Martinot, Martinworld Tour : tous les tournois gagnés, c'est le Grand Chelem */
-    txt_c(4, c_type >= CT_GRAND && c_slam ? "GRAND CHELEM !" :
-             c_type == CT_LEAGUE || c_type == CT_SEASON || c_type >= CT_GRAND ? "CHAMPION !" : "VAINQUEUR !");
+    txt_c(4, b);                     /* bandeau (filets : pod_decor) ; le Grand Martinot a sa propre fête (gm_build) */
     for (i = 0; i < 11; ++i) b[i] = "TROPHEES : "[i];
     num2(b + 11, c_trophies); b[13] = 0;
     if (b[11] == ' ') { b[11] = b[12]; b[12] = 0; }   /* (2.98 : « TROPHEES : 3 », sans double espace) */
     /* (3.17 : une rangée d'écart, les lignes ne se touchent plus ; le
        premier titre débloque le club nudiste : ce message à la place du
        nombre de trophées, qui vaut 1) */
-    txt_c(6, pod_new ? "MODE NUDISTE DEBLOQUE !" : b);
+    /* « VAINQUEUR ! TROPHEES : 3 » sur une ligne, centrée (le premier titre
+       débloque le club nudiste : ce message à la place du nombre) */
+    sc = (u8)(c_type == CT_LEAGUE || c_type == CT_SEASON);
+    if (pod_new) for (i = 0; i < 19; ++i) b[i] = "NUDISTE DEBLOQUE !"[i];
+    w = (u8)((32 - 12 + sc - slen(b)) >> 1);
+    txt_at(w, 6, sc ? "CHAMPION !" : "VAINQUEUR !");
+    txt_at((u8)(w + 12 - sc), 6, b);
     txt_c(28, "A : RETOUR AU TITRE");
 
     vram_adr(0x23C0);
@@ -497,6 +499,7 @@ void podium_build(void)
         }
     }
     bank_call(BANK_TRAIN, pod_extra_build);     /* tribunes, plaque du finaliste (highlight.c) */
+    bank_call(BANK_DECOR, pod_decor);           /* le court autour du podium (poddecor.s) */
     pal_dirty = 1;
     cup_t = 0;
 }

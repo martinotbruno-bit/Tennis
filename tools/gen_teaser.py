@@ -1312,7 +1312,7 @@ NZ_BANKS = [(2, 4390), (6, 4320), (7, 4830), (9, 4670), (11, 4720), (16, 4840), 
 # le .map. Les deux listes ci-dessus ne disaient que la place de chacune ; une
 # image plus lourde les faisait déborder ensemble. Marge 16 octets ; les
 # bustes sans vêtements de l'affiche (NZ_VS, environ 830 octets) en plus.
-CAP = {2: 6575, 4: 8370, 6: 4656, 7: 5919, 9: 13065, 10: 4470, 11: 3769, 12: 8493, 16: 12543, 17: 15453, 18: 13568,
+CAP = {2: 6575, 4: 8370, 6: 4656, 7: 5919, 9: 13065, 10: 3580, 11: 3769, 12: 8493, 16: 12543, 17: 15453, 18: 13568,
        19: 4310, 20: 4060, 21: 15320, 23: 3590, 24: 1652, 25: 1545, 26: 369, 27: 2796, 28: 15390}   # (23 et 27 : balle tenue de la caméra x 2, 3.49b)
 CAPL = {}
 PLACE = {}

@@ -876,3 +876,16 @@ char *pw_s;
 void *pw_p;
 u8 __fastcall__ pw_enc_far(u8 unused) { pw_encode(pw_s, (const PwData *)pw_p); return unused; }
 u8 __fastcall__ pw_dec_far(u8 unused) { (void)unused; return pw_decode(pw_s, (PwData *)pw_p); }
+
+/* (3.50, venu de screens.c : place de la banque 1) compétition perdue :
+   les trophées, la consigne et les points de la carrière */
+u16 __fastcall__ car_end_text(u16 row);   /* career.c */
+u8 __fastcall__ comp_lost(u8 a)
+{
+    txt_at(5, 21, "TROPHEES :");
+    num2(comp_l2, c_trophies); comp_l2[2] = 0;
+    txt_at(16, 21, comp_l2);
+    txt_at(5, 26, "A : RETOUR AU TITRE");
+    far_call(BANK_CAR, (void *)car_end_text, 23);
+    return a;
+}

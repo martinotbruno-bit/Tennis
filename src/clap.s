@@ -27,13 +27,6 @@ fin_x:  .byte 8, 20, 6
 fin_y:  .byte 14, 16, 14
 fin_d:  .byte $78, $90, $90
 fin_t:  .byte T_CLAP, T_CLAP + 12, T_CLAP
-; fanion ($FB) et ficelle seule ($FC) : plan 0 puis plan 1 (couleur 3 la
-; ficelle et le bord, couleur 2 la tenue)
-pen_chr: .byte $FF, $00, $00, $00, $00, $00, $00, $00
-         .byte $FF, $7E, $7E, $3C, $3C, $18, $18, $00
-         .byte $FF, $00, $00, $00, $00, $00, $00, $00
-         .byte $FF, $00, $00, $00, $00, $00, $00, $00
-
 .segment "BANK12"
 
 ; u16 __fastcall__ clap_build_f(u16 unused) — rendu coupé
@@ -141,74 +134,8 @@ _clap_build_f:
         beq @end
         cmp #2
         bcc @win
-@end:   jsr garland
-        lda #0
+@end:   lda #0
         tax
-        rts
-
-; guirlande de fanions sous le haut du cadre (rangée 10, colonnes 4 à 27) :
-; un fanion (tuile $FB : ficelle et triangle de la couleur de la tenue) puis
-; une ficelle seule ($FC), en alternance ; palettes des blocs de 16 px : 1,
-; 2, 3, 1... (les tenues du vainqueur, du 2e et du 3e). Les attributs vont
-; dans at (pod_buf + 80), écrits ensuite par podium.c.
-T_PEN = $FB
-garland:
-        bit PPUSTATUS
-        lda #$0F
-        sta PPUADDR
-        lda #$B0                ; tuile $FB ($0FB0)
-        sta PPUADDR
-        ldx #0
-:       lda pen_chr,x
-        sta PPUDATA
-        inx
-        cpx #32
-        bne :-
-        bit PPUSTATUS
-        lda #$21
-        sta PPUADDR
-        lda #$44                ; rangée 10, colonne 4
-        sta PPUADDR
-        ldx #12
-:       lda #T_PEN
-        sta PPUDATA
-        lda #T_PEN + 1
-        sta PPUDATA
-        dex
-        bne :-
-        ; attributs : blocs 2 à 13 de la rangée de blocs 5 (moitié basse des
-        ; octets 16 à 23)
-        ldx #2                  ; bloc bx
-        ldy #1                  ; palette
-@at:    txa
-        lsr a
-        clc
-        adc #16
-        sta tmp1                ; octet d'attribut
-        tya
-        asl a
-        asl a
-        asl a
-        asl a                   ; palette << 4 (moitié basse, bloc de gauche)
-        sta tmp2
-        txa
-        and #1
-        beq :+
-        asl tmp2
-        asl tmp2                ; (bloc de droite : << 6)
-:       stx tmp3
-        ldx tmp1
-        lda _pod_buf+80,x
-        ora tmp2
-        sta _pod_buf+80,x
-        ldx tmp3
-        iny
-        cpy #4
-        bne :+
-        ldy #1
-:       inx
-        cpx #14
-        bne @at
         rts
 
 ; tuile ptr1 agrandie vers la tuile sreg du décor ; ptr1 += 16, sreg += 4

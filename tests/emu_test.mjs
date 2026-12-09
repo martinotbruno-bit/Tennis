@@ -35,7 +35,7 @@ function check(cond, msg) {
   else { fails++; console.log('  ECHEC ' + msg); }
 }
 const AS = { SCREENS: 0, MATCH: 1, MANUAL: 2 };
-const SS = { TITLE: 0, MENU: 1, RESULTS: 2, PRESENT: 3, COMP: 4, CODE: 5, PALMARES: 6, TRAIN_RES: 7, COMP_END: 8, SETBREAK: 9, CUSTOM: 13, CHAMP: 14, PICK: 15 };
+const SS = { TITLE: 0, MENU: 1, RESULTS: 2, PRESENT: 3, COMP: 4, CODE: 5, PALMARES: 6, TRAIN_RES: 7, COMP_END: 8, SETBREAK: 9, CUSTOM: 13, CHAMP: 14, PICK: 15, PODW: 17 };
 const O = { MODE: 1, TYPE: 2, P1: 3, P2: 4, LEVEL: 5, SURF: 6, ENV: 7, COND: 8, FMT: 9, REPLAY: 10, COMP: 11,
             CSIZE: 12, CPROG: 13, CVAR: 14, EX: 15, SIDE: 16, SPEED: 17, SPIN: 18, COUNT: 19, CPART: 20, GSPEED: 21, SOUND: 22, FATIG: 23, VIEW: 24, CAREER: 25, MARK: 26 };
 const MODE = { P1: 0, P2: 1, TEAM: 2, COMP: 3, TRAIN: 4, DEMO: 5 };
@@ -260,7 +260,7 @@ function toMatch(e) {
   e.run(30);
   return ann;
 }
-function playComp(type, opts, wins) {
+function playComp(type, opts, wins, wide) {
   const e = boot(); startWith(e, Object.assign({ MODE: MODE.COMP, COMP: type, FMT: 3 }, opts));
   skipIntro(e);
   let matches = 0, code = '';
@@ -278,6 +278,8 @@ function playComp(type, opts, wins) {
     e.tap('A'); e.run(40);
     skipIntro(e);
   }
+  // (3.50) remise des prix : d'abord le plan large sur le court (~250 trames)
+  if (!wide && scr(e) === SS.PODW) { runUntil(e, () => scr(e) !== SS.PODW, 400); e.run(2); }
   return { e, matches, code };
 }
 
@@ -1306,7 +1308,7 @@ console.log('Compétitions');
   const under = (x0) => e.text(x0, 26, 6).replace(/[\0 ]/g, '');   // nom sous une marche de 6 cases
   check(under(13) === nm(e.peek('c_pl', 0)).trim() && under(7) === nm(e.peek('c_pl', pod[1])).trim() && under(19) === nm(e.peek('c_pl', pod[2])).trim(),
     `podium : noms sous les marches (${e.text(7, 26, 18)})`);
-  check(e.text(10, 4, 11) === 'VAINQUEUR !' && e.text(4, 6, 23) === 'MODE NUDISTE DEBLOQUE !', 'podium : « VAINQUEUR ! » et déblocage centrés');
+  check(e.text(1, 6, 30).replace(/\0/g, ' ') === 'VAINQUEUR ! NUDISTE DEBLOQUE !', `podium : « VAINQUEUR ! » et déblocage centrés sur une ligne (« ${JSON.stringify(e.text(1, 6, 30))} »)`);
   // big player : chaque tuile agrandie = tuile du personnage dont chaque pixel est doublé
   const chr = e.nes.ppu.vramMem, f0 = e.nes.cpu.mem;
   let okz = true;
@@ -1445,7 +1447,7 @@ console.log('Compétition en double, levée de coupe et club nudiste');
     prev = st;
   }
   check(bursts === 5 && late === 0, `levée de coupe : ${bursts} feux d'artifice, puis le calme`);
-  check(e.peek('nude_unlocked') === 1 && e.text(4, 6, 21) === 'MODE NUDISTE DEBLOQUE', 'victoire : club nudiste débloqué');
+  check(e.peek('nude_unlocked') === 1 && e.text(0, 6, 32).includes('NUDISTE DEBLOQUE !'), 'victoire : club nudiste débloqué');
   check(/^[A-Z2-9]{13}$/.test(code), `code de reprise en double : ${code}`);
   // le lieu « club nudiste » est maintenant proposé
   // retour au titre après le podium (CHR-RAM rechargée : ~47 trames)
@@ -4093,10 +4095,11 @@ console.log('Version 3.17 : ralenti des services limites, palmarès, podium');
   check(t[0].startsWith('MATCHS  JOUES GAGNES PERDUS') && t[1].startsWith('SIMPLE') && t[2].startsWith('DOUBLE') && t[3] === 'TOUS LES MATCHS :', `palmarès : tableau simple / double, totaux titrés (« ${t.join(' | ')} »)`);
 }
 {
-  // podium : textes du haut espacés (une rangée vide entre eux)
+  // podium : textes du haut espacés (une rangée vide entre eux ; 3.50 : bandeau,
+  // « VAINQUEUR ! » et les trophées sur une ligne)
   const { e } = playComp(0, {}, () => true);
-  const r = [2, 3, 4, 5, 6].map(y => e.text(0, y, 32).replace(/\0/g, ' ').trim());
-  check(r[0] !== '' && r[1] === '' && r[2] !== '' && r[3] === '' && (r[4].startsWith('TROPHEES') || r[4] === 'MODE NUDISTE DEBLOQUE !'), `podium : titre, VAINQUEUR, TROPHEES sur des rangées espacées (« ${r.join(' | ')} »)`);
+  const r = [4, 5, 6].map(y => e.text(0, y, 32).replace(/\0/g, ' ').trim());
+  check(r[0] === 'ROYAL MARTINOT TOURNOI' && r[1] === '' && /^VAINQUEUR ! (TROPHEES : \d+|NUDISTE DEBLOQUE !)$/.test(r[2]), `podium : titre, VAINQUEUR et TROPHEES sur des rangées espacées (« ${r.join(' | ')} »)`);
 }
 }
 if (sec('Version 3.18 : podium animé, pas de réception du service, distance à la ligne')) {
@@ -4121,12 +4124,11 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
   const poses = new Set([...seen].map(v => Math.floor(v / 1000)));
   check(poses.has(0) && poses.has(1) && poses.has(2) && e.peek('win_p') === 2 && nt() >= 0xB3, `podium : vainqueur au repos, poing serré, puis bras levés avec la coupe (poses ${[...poses].join(', ')}, tuile ${nt().toString(16)})`);
   // (3.18c) finalistes qui applaudissent (2e : colonne 8, rangée 16 du
-  // plan, tuiles $E3.. agrandies « mains jointes »), guirlande de fanions
-  // (rangée 10), vainqueur bras levés (tuiles agrandies à part en $CB)
+  // plan, tuiles $E3.. agrandies « mains jointes »), vainqueur bras levés
+  // (tuiles agrandies à part en $CB) ; (3.50) plus de guirlande : le filet
   const vm = e.nes.ppu.vramMem, seen2 = new Set();
   for (let f = 0; f < 300; f++) { e.run(1); seen2.add(vm[0x2000 + 16 * 32 + 8]); }
-  const gar = [...Array(24)].map((_, i) => vm[0x2000 + 10 * 32 + 4 + i]);
-  check(seen2.has(0x78 + 8) && seen2.has(0xE3) && gar.every((t, i) => t === (i & 1 ? 0xFC : 0xFB)), `podium : le 2e applaudit (tuiles ${[...seen2].map((t) => t.toString(16)).join(', ')}), guirlande de fanions`);
+  check(seen2.has(0x78 + 8) && seen2.has(0xE3) && vm[0x2000 + 11 * 32 + 10] === 0x01, `podium : le 2e applaudit (tuiles ${[...seen2].map((t) => t.toString(16)).join(', ')}), filet derrière le podium`);
 }
 {
   // service : après la frappe, un pas dans le court (pose 26)
@@ -5173,6 +5175,50 @@ console.log('Version 3.49 : balles neuves');
     check(seen && sc0 === sc1 && f1 === 0, `balle cassée en plein échange : « BALLE CASSEE / POINT REJOUE », point rejoué au même score (${sc0} -> ${sc1}), premier service (${f1})`);
   }
   check(cmp.length > 0 && cmp.every(([, d]) => d), `balles neuves : service plus rapide (+6 %) pendant 2 jeux (${cmp.map(([k, d, n1, n0]) => `type ${k} : ${d ? 'vitesses justes' : 'ÉCART'}, ${n1} / ${n0} services`).join(' ; ')})`);
+}
+}
+if (sec('Version 3.50 : remise des prix sur le court')) {
+console.log('Version 3.50 : remise des prix sur le court');
+{
+  // plan large : le court du match (lieu, surface, vue), le podium posé
+  // dessus, les joueurs à leur taille de match ; puis le gros plan
+  for (const [view, dbl] of [[0, 0], [1, 0], [0, 1]]) {
+    const { e } = playComp(0, Object.assign({ VIEW: view }, dbl ? { TYPE: 1 } : {}), () => true, true);
+    const ok0 = scr(e) === SS.PODW && e.text(8, 1, 15) === 'REMISE DES PRIX';
+    e.run(150);
+    const tt = e.peek('trophy_tile'), tiles = new Set(), stepT = new Set(); let pers = 0;
+    for (let i = 0; i < 64; i++) {
+      const y = e.peek('oam_buf', i * 4), t = e.peek('oam_buf', i * 4 + 1), a = e.peek('oam_buf', i * 4 + 2) & 3;
+      if (y >= 0xEF) continue;
+      if (a === 3) stepT.add(t); else pers++;
+    }
+    const stepsOk = stepT.has(0x0B) && stepT.has(0x0C) && stepT.has(tt) && stepT.has(tt + 2) && [...stepT].every(t => t === 0x0B || t === 0x0C || t === 0x0D || (t >= tt && t < tt + 4));
+    const nt = e.nes.ppu.vramMem; let court = 0; for (let k = 32 * 4; k < 960; k++) if (nt[0x2000 + k]) court++;
+    const p3 = e.peek('pal_buf', 16 + 13);
+    const persp = e.peek('persp'), d = e.peek('zb_nt', 8);
+    runUntil(e, () => scr(e) !== SS.PODW, 200); e.run(2);
+    const close = scr(e) === SS.COMP_END && e.nes.ppu.vramMem[0x2000 + 12 * 32 + 14] >= 0x60 && e.peek('persp') === 0;
+    check(ok0 && stepsOk && court > 500 && pers >= (dbl ? 16 : 12) && p3 === 0x06 && persp === view && d === (dbl ? 4 : 0) && close,
+      `remise des prix (${['à plat', 'perspective'][view]}${dbl ? ', double' : ''}) : plan large sur le court du match (${court} tuiles), marches rouges en tuiles libres (${[...stepT].map(t => t.toString(16))}), ${pers} sprites de joueurs, puis le gros plan`);
+  }
+  // A abrège le plan large
+  const { e } = playComp(0, {}, () => true, true);
+  e.run(30); e.tap('A');
+  check(runUntil(e, () => scr(e) !== SS.PODW, 60), 'remise des prix : A passe au gros plan');
+  // gros plan : le court redessiné autour du podium
+  runUntil(e, () => scr(e) === SS.COMP_END, 60); e.run(2);
+  const v = (x, y) => e.nes.ppu.vramMem[0x2000 + y * 32 + x];
+  const row = (y, x0, x1, t) => { for (let x = x0; x <= x1; x++) if (v(x, y) !== t) return false; return true; };
+  let stands = true; for (let y = 0; y < 3; y++) for (let x = 0; x < 32; x++) if (v(x, y) !== 0xB1 + ((x ^ y) & 1)) stands = false;
+  const parts = {
+    tribunes: stands, bandeau: row(3, 0, 31, 0xAD) && row(7, 0, 31, 0xAD) && e.text(5, 4, 22) === 'ROYAL MARTINOT TOURNOI',
+    ramasseurs: v(5, 8) === 6 && v(26, 8) === 6 && v(14, 8) === 3 && v(5, 9) === 7,
+    lignes: v(2, 9) === 0xAF && v(29, 9) === 0xB0 && v(4, 10) === 8 && v(15, 10) === 0x0A && v(16, 10) === 0x0B && v(4, 20) === 0xAE && v(29, 20) === 0xAE,
+    filet: row(11, 3, 28, 1) && v(2, 11) === 2 && v(29, 11) === 2,
+    chaise: v(30, 8) === 3 && v(30, 9) === 4 && v(30, 10) === 5 && v(30, 11) === 5,
+    tapis: row(25, 5, 26, 9), rouge: e.peek('pal_buf', 2) === 0x06 };
+  const bad = Object.keys(parts).filter(k => !parts[k]);
+  check(bad.length === 0, `gros plan : tribunes pleines, bandeau, ramasseurs et juges alignés, lignes, filet et poteaux, chaise d'arbitre, tapis rouge${bad.length ? ' (manque : ' + bad.join(', ') + ')' : ''}`);
 }
 }
 secEnd();

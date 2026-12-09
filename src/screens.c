@@ -29,6 +29,8 @@
 #define SS_CHAMP    14   /* le champion brandit la coupe (highlight.c) */
 #define SS_PICK     15   /* pages de choix illustrées (pick.c) */
 #define SS_CDS      16   /* (3.34) le coup du set, avant la fin de set (highlight.c) */
+#define SS_PODW     17   /* (3.50) podium, plan large sur le court (podwide.s, banque 10) */
+void podw_build(void); u16 __fastcall__ podw_tick(u16 a);
 u16 __fastcall__ pick_begin(u16 first); u16 __fastcall__ pick_tick(u16 pad); u16 __fastcall__ comp_opts_f(u16 unused);
 u16 __fastcall__ champ_tick(u16 a);
 u16 __fastcall__ cds_tick(u16 a);      /* (3.34, highlight.c) */
@@ -132,7 +134,6 @@ static const u8 count_val[3] = { 10, 20, 30 };
 /* nom de la compétition t (liste en banque 5) : copié dans comp_l2 */
 static const char *cname(u8 t) { COMP(comp_cname, t); return comp_l2; }
 /* titre du Grand Martinot ou du Martinworld Tour */
-static void gs_title(u8 y) { txt_at(3, y, c_type == CT_GRAND ? "LE GRAND MARTINOT" : "MARTINWORLD TOUR"); }
 /* écran d'étape ; au premier tour d'un tournoi du Grand Martinot, d'abord
    son annonce (banque 14 : image, nom, fanfare) */
 extern u8 gm_ev;
@@ -754,16 +755,19 @@ done:
     scr_state = SS_COMP;
 }
 
-static const char * const rank_txt[6] = { "", "VAINQUEUR !", "FINALISTE", "DEMI-FINALISTE", "4E", "ELIMINE" };
 static u8 was_unlocked;
 extern u8 pod_busy;             /* podium.c : cérémonie du Grand Martinot en cours */
 /* Fin de compétition : victoire = podium (banque BANK_PODIUM) ; sinon,
    classement et joueur déçu */
+static const char * const rank_txt[6] = { "", "VAINQUEUR !", "FINALISTE", "DEMI-FINALISTE", "4E", "ELIMINE" };
 static void comp_end_screen(void)
 {
     char b[6];
-    SV(sv_comp_end);                    /* (avant l'écran : les points de la carrière) */
+    if (scr_state != SS_PODW) SV(sv_comp_end);   /* (avant l'écran : les points de la carrière ; 3.50 : pas une 2e fois après le plan large) */
     screen_begin();
+    /* (3.50) compétition classique gagnée : d'abord le podium sur le vrai
+       court, à la taille du match (podwide.s : court, joueurs, fanfare), puis le gros plan */
+    if (scr_state != SS_PODW && c_rank == 1 && c_type < CT_GRAND) { bank_call(BANK_MUSIC, podw_build); scr_state = SS_PODW; return; }
     was_unlocked = nude_unlocked;
     if (c_rank == 1) {
         nude_unlocked = 1;
@@ -772,7 +776,7 @@ static void comp_end_screen(void)
         far_call(BANK_CAR, (void *)car_end_text, pod_new ? 6 : 7);   /* (sous les trophées ; rangée 7 : « MODE NUDISTE DEBLOQUE ! ») */
     } else {
         pal_set_player(0, c_pl[0]);
-        if (c_type >= CT_GRAND) gs_title(2);
+        if (c_type >= CT_GRAND) txt_at(3, 2, c_type == CT_GRAND ? "LE GRAND MARTINOT" : "MARTINWORLD TOUR");
         else { txt_at(3, 2, "ROYAL MARTINOT"); txt_at(18, 2, cname(c_type)); }
         if (c_dbl) { team_label(c_pl[0], c_pl2[0], b); txt_at(3, 3, b); txt_at(9, 3, "(DOUBLE)"); }
         if (c_type == CT_LEAGUE || c_type == CT_SEASON || c_type >= CT_GRAND) {
@@ -785,14 +789,10 @@ static void comp_end_screen(void)
             txt_at(5, 6, rank_txt[c_rank > 5 ? 5 : c_rank]);
             if (c_type == CT_GROUPS && c_rank == 5) txt_at(5, 8, "EN PHASE DE POULES");
         }
-        txt_at(5, 21, "TROPHEES :");
-        num2(b, c_trophies); b[2] = 0;
-        txt_at(16, 21, b);
-        txt_at(5, 26, "A : RETOUR AU TITRE");
-        far_call(BANK_CAR, (void *)car_end_text, 23);
+        COMP(comp_lost, 0);             /* (3.50 : rang, trophées, carrière : comp.c, place de la banque 1) */
     }
     ppu_on();
-    music_play(c_rank == 1 ? MUS_VICTORY : MUS_DEFEAT);
+    if (scr_state != SS_PODW) music_play(c_rank == 1 ? MUS_VICTORY : MUS_DEFEAT);   /* (3.50 : après le plan large, la fanfare continue) */
     if (c_rank == 1) sfx_crowd(7);
     c_active = 0;
     CSV[0] = 0;                         /* (3.47) plus de reprise rapide */
@@ -1239,6 +1239,9 @@ void screens_tick(void)
         if (((pad1_new | pad2_new) & (PAD_A | PAD_B | PAD_START | PAD_SELECT)) || ++brk_t > 600) {
             music_play(MUS_NONE); sfx_menu_ok(); fade_skip = 1; go_req = GO_RESUME;
         }
+        break;
+    case SS_PODW:
+        if (far_call(BANK_MUSIC, (void *)podw_tick, pad1_new)) { ppu_off(); chr_reload(); comp_end_screen(); }   /* (tuiles du court : motifs d'origine) */
         break;
     case SS_COMP_END:
         if ((pad1_new & (PAD_A | PAD_START)) && !pod_busy) {   /* (cérémonie en cours : A la fait avancer) */
