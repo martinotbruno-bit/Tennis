@@ -1821,6 +1821,18 @@ def flag():
     return t
 FLAG_TILE = next_spr
 spr_tile(FLAG_TILE, flag()); next_spr += 1
+# (3.49b) trace au sol des ralentis (ptover.c rp_mark_f, tuile 0xFC en dur,
+# palette 2 : 1 crème, 3 blanc) : empreinte aplatie, pas une balle. Cœur
+# crème de 4 x 2 px (la largeur exacte de la balle jugée, écrasée au sol),
+# bord blanc qui l'entoure : 6 x 4 px, centrée comme la petite balle (2,5 ; 2,5).
+MARK_TILE = next_spr
+assert MARK_TILE == 0xFC, "trace : tuile 0xFC attendue (ptover.c), %#x" % MARK_TILE
+mk = blank()
+for x in range(1, 5): mk[1][x] = mk[4][x] = 3
+for y in (2, 3):
+    mk[y][0] = mk[y][5] = 3
+    for x in range(1, 5): mk[y][x] = 1
+spr_tile(MARK_TILE, mk); next_spr += 1
 assert next_spr <= 256, "trop de tuiles de sprites (%d)" % next_spr
 
 # --------------------------------------------------------------------------

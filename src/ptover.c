@@ -120,7 +120,7 @@ u16 __fastcall__ rp_mark_f(u16 a)
     if (rp_mx) {
         x = rp_mx; y = rp_my;
         if (persp) { proj2(x, y); x = proj_x; y = proj_y; }
-        spr1((u8)(x - 3), (u8)(y - 3), 0x8F, 2);   /* (empreinte claire de la taille exacte de la balle jugée : disque de 4 px, rayon BALL_R = 2, centré comme l'ombre ; tuile de la petite balle, ball_base, en palette 2 : crème, et non jaune comme la balle, palette 3) */
+        spr1((u8)(x - 3), (u8)(y - 3), 0xFC, 2);   /* (empreinte au sol, tuile 0xFC de gen_assets.py, MARK_TILE : cœur crème de 4 x 2 px, la largeur de la balle jugée écrasée, bord blanc, 6 x 4 px ; palette 2 ; plus la tuile de la petite balle, qu.on prenait pour une balle) */
     }
     return 0;
 }
