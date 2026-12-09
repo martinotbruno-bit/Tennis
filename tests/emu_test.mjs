@@ -5028,8 +5028,9 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
   // (3.49b) trace au sol pendant le ralenti : seulement celle du coup
   // gagnant (premier rebond de la dernière balle, hl_sbx / hl_sby), à partir
   // de la trame de ce rebond (ou dès le début s'il précède le ralenti), et
-  // aucune autre. Marque : empreinte claire (tuile de la balle écrasée,
-  // palette 2 ; pas l'ombre noire, tuile 2), à sa place à chaque image.
+  // aucune autre. Marque : empreinte claire de la taille de la balle jugée
+  // (disque de 4 px : tuile de la petite balle en palette 2, crème ; pas
+  // l'ombre noire, tuile 2), à sa place à chaque image.
   for (const VIEW of [0, 1]) {
     const e = boot(); startWith(e, { FMT: 3, REPLAY: 1, VIEW }); allCpu(e);
     const mem = e.nes.cpu.mem, rb = e.addr('rp_buf');
@@ -5057,7 +5058,7 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
       if (mx !== e.peek('hl_sbx') || my !== e.peek('hl_sby')) wrong++;
       marked = 1; frames++;
       // (à plat : à sa place exacte ; en perspective : la marque est là, projetée)
-      for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4 + 1) === 0x9B && e.peek('oam_buf', i * 4 + 2) === 2 && (VIEW || (e.peek('oam_buf', i * 4 + 3) === ((mx - 4) & 255) && e.peek('oam_buf', i * 4) === ((my - 6) & 255)))) { okF++; break; }
+      for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4 + 1) === 0x8F && e.peek('oam_buf', i * 4 + 2) === 2 && (VIEW || (e.peek('oam_buf', i * 4 + 3) === ((mx - 3) & 255) && e.peek('oam_buf', i * 4) === ((my - 4) & 255)))) { okF++; break; }
     }
     if (inRep && marked) withMark++;   /* (ralenti encore en cours à la fin) */
     check(reps >= 3 && withMark + noBounce >= reps && withMark >= 3 && frames > 30 && okF === frames && !wrong && !early && !other && !before, `${VIEW ? 'perspective' : 'à plat'} : au ralenti, seule la trace du coup gagnant, ralenti commencé au service du point (${before} ralenti(s) commencé(s) avant ; ${withMark}/${reps} ralentis avec trace, ${noBounce} sans rebond ; ailleurs ${wrong} image(s), avant le rebond ${early}, autre rebond ${other} ; à sa place ${okF}/${frames} images ; ${info.join(', ')})`);

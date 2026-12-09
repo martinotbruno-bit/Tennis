@@ -120,7 +120,7 @@ u16 __fastcall__ rp_mark_f(u16 a)
     if (rp_mx) {
         x = rp_mx; y = rp_my;
         if (persp) { proj2(x, y); x = proj_x; y = proj_y; }
-        spr1((u8)(x - 4), (u8)(y - 5), 0x8F + 12, 2);   /* (empreinte claire : tuile de la balle écrasée, ball_base + 12, ovale 6 x 3 centré sur le rebond ; pas l'ombre noire) */
+        spr1((u8)(x - 3), (u8)(y - 3), 0x8F, 2);   /* (empreinte claire de la taille exacte de la balle jugée : disque de 4 px, rayon BALL_R = 2, centré comme l'ombre ; tuile de la petite balle, ball_base, en palette 2 : crème, et non jaune comme la balle, palette 3) */
     }
     return 0;
 }
