@@ -5025,29 +5025,62 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
       }
     }
   }
-  // (3.49b) trace au sol pendant le ralenti : après chaque rebond rejoué, la
-  // marque (empreinte claire : tuile de la balle écrasée, palette 2 ; pas
-  // l'ombre noire, tuile 2) reste
-  // au point d'impact, à chaque image du ralenti, jusqu'au rebond suivant
+  // (3.49b) trace au sol pendant le ralenti : seulement celle du coup
+  // gagnant (premier rebond de la dernière balle, hl_sbx / hl_sby), à partir
+  // de la trame de ce rebond (ou dès le début s'il précède le ralenti), et
+  // aucune autre. Marque : empreinte claire (tuile de la balle écrasée,
+  // palette 2 ; pas l'ombre noire, tuile 2), à sa place à chaque image.
   for (const VIEW of [0, 1]) {
     const e = boot(); startWith(e, { FMT: 3, REPLAY: 1, VIEW }); allCpu(e);
-    let reps = 0, withMark = 0, frames = 0, okF = 0, inRep = 0, marked = 0, minZ = 255; const info = [];
+    const mem = e.nes.cpu.mem, rb = e.addr('rp_buf');
+    let reps = 0, withMark = 0, noBounce = 0, srvSeq = 0, srvPrev = 0, before = 0, ahead = 0, frames0 = 0, frames = 0, okF = 0, inRep = 0, marked = 0, wrong = 0, early = 0, other = 0; const info = [];
     for (let f = 0; f < 60 * 60 * 7 && (reps < 6 || inRep); f++) {
       e.run(1);
       const rep = e.peek('ms') === 5;   /* (un ralenti, gros plan et zoom compris) */
-      if (rep && !inRep) { reps++; marked = 0; minZ = 255; inRep = rep; continue; }   /* (1re image : rp_start, rien n'est encore dessiné) */
-      if (!rep && inRep) { if (marked) withMark++; info.push(`${marked ? 'trace' : 'sans'} (z min ${minZ})`); }
+      if (e.peek('ms') === 2 && srvPrev !== 2) srvSeq = e.peek16('rp_seq') - 1; srvPrev = e.peek('ms');   /* (frappe du service) */
+      if (rep && !inRep) { const d = (srvSeq - (e.peek16('rp_seq') - e.peek('rp_left'))) & 0xFFFF; if (d > 0 && d < 0x8000) before++; }   /* (ralenti commencé avant la frappe du service du point) */
+      if (rep && !inRep) { reps++; marked = 0; ahead = e.peek('rp_mz'); frames0 = frames; if (!e.peek('hl_bok')) noBounce++; inRep = rep; continue; }   /* (1re image : rp_start, rien n'est encore dessiné) */
+      if (!rep && inRep) { if (marked) withMark++; info.push(marked ? `trace (${e.peek('hl_sbx')}, ${e.peek('hl_sby')})` : 'sans'); }
       inRep = rep;
       if (!rep || e.peek('hl_mode')) continue;
-      { const fr = e.addr('rp_buf') + e.peek('rp_pos') * 16; if (e.nes.cpu.mem[fr + 3]) minZ = Math.min(minZ, e.nes.cpu.mem[fr + 2]); }
-      const mx = e.peek('rp_mx'), my = e.peek('rp_my');
+      const mx = e.peek('rp_mx'), my = e.peek('rp_my'), sbi = e.peek('hl_sbi'), pos = e.peek('rp_pos');
+      const fr = rb + pos * 16;
+      /* un autre rebond rejoué (au sol, pas celui du coup gagnant) : pas de trace là */
+      if (mem[fr + 3] && mem[fr + 2] === 0 && pos !== sbi && mx === mem[fr] && my === mem[fr + 1] && (mx !== e.peek('hl_sbx') || my !== e.peek('hl_sby'))) other++;
       if (!mx) continue;
+      if (!marked) {
+        /* première image avec la trace : la trame du rebond gagnant (rebond
+           dans le ralenti), ou le début du ralenti (rebond avant) */
+        if (ahead && (pos - sbi + 160) % 160 > 1) early++;   /* (rp_pos avance après la 2e présentation de la trame) */
+        if (!ahead && frames0 !== frames) early++;            /* (rebond avant le ralenti : trace dès la 1re image) */
+      }
+      if (mx !== e.peek('hl_sbx') || my !== e.peek('hl_sby')) wrong++;
       marked = 1; frames++;
       // (à plat : à sa place exacte ; en perspective : la marque est là, projetée)
       for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4 + 1) === 0x9B && e.peek('oam_buf', i * 4 + 2) === 2 && (VIEW || (e.peek('oam_buf', i * 4 + 3) === ((mx - 4) & 255) && e.peek('oam_buf', i * 4) === ((my - 6) & 255)))) { okF++; break; }
     }
     if (inRep && marked) withMark++;   /* (ralenti encore en cours à la fin) */
-    check(reps >= 3 && withMark === reps && frames > 30 && okF === frames, `${VIEW ? 'perspective' : 'à plat'} : trace au sol dans chaque ralenti (${withMark}/${reps} ralentis, marque à sa place ${okF}/${frames} images ; ${info.join(', ')})`);
+    check(reps >= 3 && withMark + noBounce >= reps && withMark >= 3 && frames > 30 && okF === frames && !wrong && !early && !other && !before, `${VIEW ? 'perspective' : 'à plat'} : au ralenti, seule la trace du coup gagnant, ralenti commencé au service du point (${before} ralenti(s) commencé(s) avant ; ${withMark}/${reps} ralentis avec trace, ${noBounce} sans rebond ; ailleurs ${wrong} image(s), avant le rebond ${early}, autre rebond ${other} ; à sa place ${okF}/${frames} images ; ${info.join(', ')})`);
+  }
+  // (3.49b) ralenti d'un ace : il commence au lancer de ce service, pas à
+  // la fin du point précédent (le tampon gardait tout depuis le dernier ralenti)
+  {
+    const a = boot(); startWith(a, { FMT: 3, REPLAY: 1 }); allCpu(a);
+    let reps = 0, before = 0, aces = 0, srvSeq = 0, srvPrev = 0, inRep = 0, worst = 0;
+    for (let f = 0; f < 60 * 60 * 8 && reps < 4; f++) {
+      if (a.peek('ms') === 2 && a.peek('b_serve')) { const r = 1 - a.peek('hitter_p'); a.poke('plx', 0, r * 2); a.poke('plx', 5, r * 2 + 1); }   /* receveur tenu loin de la balle : ace */
+      a.run(1);
+      if (a.peek('ms') === 2 && srvPrev !== 2) srvSeq = a.peek16('rp_seq') - 1; srvPrev = a.peek('ms');   /* (frappe du service : passage en MS_RALLY ; la trame de la frappe est déjà enregistrée) */
+      const rep = a.peek('ms') === 5;
+      if (rep && !inRep && a.peek('rally_hits') === 1) {
+        reps++;
+        const d = (srvSeq - (a.peek16('rp_seq') - a.peek('rp_left'))) & 0xFFFF;
+        if (d > 0 && d < 0x8000) before++;
+        if (d < 0x8000) worst = Math.max(worst, d);
+      }
+      inRep = rep;
+    }
+    check(reps >= 2 && before === 0, `ace : le ralenti commence à la frappe de ce service, pas à la fin du point précédent (${reps} ralentis d'un point sans retour, ${before} commencé(s) plus tôt ; au plus ${worst} trame(s) avant la frappe)`);
   }
   check(n >= 16 && kinds[1] && kinds[2] && bad === 0, `balles limites : même verdict et même distance en x 2 et en x 4 (${n} balles : ${kinds[1]} dehors, ${kinds[2]} touchées, ${kinds[3]} bonnes ; ${bad} différence(s) ; ${out.join(' ; ')})`);
 }

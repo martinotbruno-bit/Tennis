@@ -504,7 +504,8 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.49b** :
 - Changement de balles : le premier changement a bien lieu après 7 jeux joués (le 7 tient déjà compte de l'échauffement), puis tous les 9 jeux.
 - Balles limites : la caméra x 2 place maintenant la balle au point de rebond exact (au quart de pixel près, arrondi sans jamais changer le verdict : une balle dehors ne touche jamais la ligne à l'écran, une balle touchée la touche toujours) ; la balle est un disque, comme dans la vue x 4. L'écart affiché en x 2 et en x 4 est le même, à l'échelle près (1 pixel x 2 ≈ 7 cm).
-- **Trace au sol dans les ralentis** : à chaque ralenti, la marque du rebond (un petit ovale clair, de la couleur de la balle de la vue x 4, bien distinct de l'ombre noire de la balle) reste au sol, du rebond jusqu'au rebond suivant (et la dernière marque avant le début du ralenti est déjà là), dans les deux vues.
+- **Trace au sol dans les ralentis** : seulement celle du coup gagnant (le rebond qui décide du point), un petit ovale clair de la couleur de la balle de la vue x 4, bien distinct de l'ombre noire. Elle apparaît au moment du rebond et reste jusqu'à la fin du ralenti, dans les deux vues ; les autres rebonds de l'échange ne laissent pas de trace.
+- Ralenti d'un ace (ou de tout point sans retour) : il commence à la frappe du service ; il ne rejoue plus la fin du point précédent.
 
 **Version 3.49** :
 - **Changement de balles** selon la règle des tournois (« 7/9 ») : des balles neuves après les 7 premiers jeux joués (7 et non 9 : les balles ont déjà servi à l'échauffement), puis tous les 9 jeux. Le jeu décisif compte pour un jeu ; si le changement tombe au début d'un jeu décisif, il est reporté au début du 2e jeu du set suivant. L'arbitre annonce « BALLES NEUVES » après l'annonce du jeu, et si c'est un changement de côté, on voit la ramasseuse (plan titré « BALLES NEUVES », ralentis activés).

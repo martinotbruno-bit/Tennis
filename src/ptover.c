@@ -98,25 +98,25 @@ void __fastcall__ proj2(u8 x, u8 y);
 #pragma static-locals(push, off)
 #define RP_LEN 160
 extern u8 rp_buf[RP_LEN][16];
-extern u8 rp_head, rp_count, rp_left;
+extern u8 rp_left, hl_bok, hl_sbi, hl_sbx, hl_sby;
+extern u16 rp_seq, hl_sbf;
+/* (3.49b) trace au sol du ralenti : seulement celle du coup gagnant (le
+   premier rebond de la dernière balle : hl_sbi, hl_sbx, hl_sby, choisis
+   par hl_select), à partir de la trame de ce rebond, ou dès le début si le
+   rebond précède les trames rejouées. Aucune trace si la dernière balle
+   n'a pas rebondi. rp_mz : 1 = rebond encore à venir dans le ralenti. */
 u16 __fastcall__ rp_mark_f(u16 a)
 {
-    const u8 *e = (const u8 *)a;
     u8 x, y;
     if (!a) {
-        /* (3.49b) au début du ralenti : dernier passage au sol enregistré
-           avant la première trame rejouée (la trace reste au sol) */
-        u8 i = rp_head >= rp_left ? rp_head - rp_left : rp_head + RP_LEN - rp_left, n = (u8)(rp_count - rp_left);
         rp_mx = rp_mz = 0;
-        while (n--) {
-            if (--i >= RP_LEN) i += RP_LEN;
-            e = rp_buf[i];
-            if (e[3] && !e[2]) { rp_mx = e[0]; rp_my = e[1]; break; }
+        if (hl_bok) {
+            if ((u16)(rp_seq - hl_sbf) <= rp_left) rp_mz = 1;
+            else { rp_mx = hl_sbx; rp_my = hl_sby; }
         }
         return 0;
     }
-    if (e[3] && !e[2] && rp_mz) { rp_mx = e[0]; rp_my = e[1]; }
-    rp_mz = e[2];
+    if (rp_mz && (const u8 *)a == rp_buf[hl_sbi]) { rp_mz = 0; rp_mx = hl_sbx; rp_my = hl_sby; }
     if (rp_mx) {
         x = rp_mx; y = rp_my;
         if (persp) { proj2(x, y); x = proj_x; y = proj_y; }
