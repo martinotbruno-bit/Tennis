@@ -4966,7 +4966,7 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
   // pixel ; balle de 2 px du court de rayon, celle que jugent les règles) et
   // dans la vue x 4 (S px par cm). Même verdict (dehors : écart ; touchée :
   // contact ; bonne : écart à l'intérieur) et même distance, à un pixel près
-  const out = []; let bad = 0, n = 0;
+  const out = []; let bad = 0, n = 0, small3 = 0;
   const kinds = [0, 0, 0, 0];
   for (const [VIEW, SURF] of [[0, 1], [1, 0], [0, 3], [1, 2]]) {
     const e = boot(true); startWith(e, { FMT: 2, REPLAY: 1, VIEW, SURF }); allCpu(e);
@@ -4999,10 +4999,11 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
       const bd = e.peek16('hl_sbd'), k = bd >> 14, ax = (bd >> 11) & 1, cm = bd & 0x400 ? 0.5 : bd & 0x3FF;
       if (e.peek('hl_trk') && !got2 && mem[zb] === e.peek('hl_sbi') && mem[zb + 2] === 8) {
         got2 = 1;
-        const ox = e.peek('oam_buf', 3), oy = e.peek('oam_buf', 0) + 1;   /* disque : ox à ox + 7, oy à oy + 7 */
-        const l = ax ? band(1, Math.max(0, oy - 20), Math.min(239, oy + 27), (a, o) => px(Math.min(255, Math.max(0, ox + 3 + o)), a))
-                     : band(0, Math.max(0, ox - 20), Math.min(255, ox + 27), (a, o) => px(a, Math.min(239, Math.max(0, oy + 3 + o))));
-        const g = l ? (ax ? gapOf(oy, oy + 7, l) : gapOf(ox, ox + 7, l)) : NaN;
+        const ox = e.peek('oam_buf', 3) + 2, oy = e.peek('oam_buf', 0) + 1 + 2;   /* (3.49b) balle tenue de 5 px (tuile 3) : ox à ox + 4, oy à oy + 4 */
+        if (e.peek('oam_buf', 1) !== 3) small3++;
+        const l = ax ? band(1, Math.max(0, oy - 22), Math.min(239, oy + 24), (a, o) => px(Math.min(255, Math.max(0, ox + 1 + o)), a))
+                     : band(0, Math.max(0, ox - 22), Math.min(255, ox + 24), (a, o) => px(a, Math.min(239, Math.max(0, oy + 1 + o))));
+        const g = l ? (ax ? gapOf(oy, oy + 4, l) : gapOf(ox, ox + 4, l)) : NaN;
         const ok = l && want(k, g, cm, 7.07);
         if (!ok) { bad++; if (process.env.SHOT) e.screenshot(`${process.env.SHOT}_x2_${n}.png`); }
         out.push(`x2 ${['', 'dehors', 'ligne', 'bonne'][k]} ${cm} cm : ${g} px${ok ? '' : ' (FAUX)'}`);
@@ -5101,7 +5102,7 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
     }
     check(reps >= 2 && before === 0, `ace : le ralenti commence à la frappe de ce service, pas à la fin du point précédent (${reps} ralentis d'un point sans retour, ${before} commencé(s) plus tôt ; au plus ${worst} trame(s) avant la frappe)`);
   }
-  check(n >= 16 && kinds[1] && kinds[2] && bad === 0, `balles limites : même verdict et même distance en x 2 et en x 4 (${n} balles : ${kinds[1]} dehors, ${kinds[2]} touchées, ${kinds[3]} bonnes ; ${bad} différence(s) ; ${out.join(' ; ')})`);
+  check(n >= 16 && kinds[1] && kinds[2] && bad === 0 && !small3, `balles limites : même verdict et même distance en x 2 et en x 4, balle de 5 px tenue en x 2 (${small3} fois une autre tuile ; ${n} balles : ${kinds[1]} dehors, ${kinds[2]} touchées, ${kinds[3]} bonnes ; ${bad} différence(s) ; ${out.join(' ; ')})`);
 }
 }
 if (sec('Version 3.49 : balles neuves')) {

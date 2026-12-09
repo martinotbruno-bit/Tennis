@@ -121,7 +121,7 @@ u16 __fastcall__ rp_mark_f(u16 a)
     if (rp_mx && !rp_done) {   /* (ralenti arrêté par le zoom ou une touche : la dernière image, tenue pendant le retour au court, sans la trace) */
         x = rp_mx; y = rp_my;
         if (persp) { proj2(x, y); x = proj_x; y = proj_y; }
-        spr1((u8)(x - 3), (u8)(y - 3), 0xFC, 2);   /* (empreinte au sol, tuile 0xFC de gen_assets.py, MARK_TILE : cœur crème de 4 x 2 px, la largeur de la balle jugée écrasée, bord blanc, 6 x 4 px ; palette 2 ; plus la tuile de la petite balle, qu.on prenait pour une balle) */
+        spr1((u8)(x - 3), (u8)(y - 3), 0xFC, 2);   /* (trace au sol, tuile 0xFC de gen_assets.py, MARK_TILE : point crème de 2 x 2 px, environ 28 cm, centré au point de rebond ; palette 2) */
     }
     return 0;
 }

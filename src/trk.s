@@ -66,6 +66,9 @@ ROW   = _zb_nt+32       ; une rangée de la bande (16 tuiles)
 t_spr:  .byte $00, $3C, $7E, $7E, $7E, $7E, $3C, $00,  $3C, $42, $81, $81, $81, $81, $42, $3C
         .byte $00, $00, $00, $00, $00, $00, $00, $00,  $00, $00, $00, $38, $7C, $38, $00, $00
         .byte $00, $00, $00, $18, $18, $00, $00, $00,  $00, $00, $00, $00, $00, $00, $00, $00
+        ; (3.49b) tuile 3 : balle ronde de 5 x 5 px (colonnes et rangées 2 à 6,
+        ; centre 4) tenue au rebond (trk_hold) ; couleur 1 (jaune crème, plan 0 seul)
+        .byte $00, $00, $1C, $3E, $3E, $3E, $1C, $00,  $00, $00, $00, $00, $00, $00, $00, $00
 
 .segment "BANK22"
 ; A : indice de trame -> ptr1 = rp_buf + A * 16
@@ -262,7 +265,7 @@ _trk_build_f:
         lda #<trkp_build
         ldx #>trkp_build
         jsr _bank_call
-        ; sprites : tuiles 0 à 2 en $0000
+        ; sprites : tuiles 0 à 3 en $0000
         lda #0
         tax
         jsr _vram_adr
@@ -270,7 +273,7 @@ _trk_build_f:
 :       lda t_spr,x
         sta PPUDATA
         inx
-        cpx #48
+        cpx #64
         bne :-
         lda #$FF
         ldx #0
@@ -285,10 +288,6 @@ _trk_build_f:
         lda #0
         sta _scroll_x
         jsr setscr
-        lda #$38                ; balle jaune, contour et ombre sombres
-        sta _pal_buf+16+13
-        lda #$0F
-        sta _pal_buf+16+14
         lda T_BK
         jsr setbg
         jsr _ppu_on
@@ -990,7 +989,70 @@ trk_hold: ; (3.49b) balle sur son point de rebond exact (fractions de pixel :
         sec
         sbc #1
         sta _oam_buf
-@hd:    rts
+@hd:    ; (3.49b) balle de 5 px (tuile 3, colonnes et rangées 2 à 6) : son bord
+        ; tourné vers la ligne reste où était celui du disque de 8 px (même
+        ; écart, même verdict que la vue x 4) ; centrée sur l'autre axe
+        lda #3
+        sta _oam_buf+1
+        ldx #3                  ; axe x (ligne verticale)
+        lda _hl_sbd+1
+        and #$08
+        beq :+
+        ldx #0                  ; axe y (ligne horizontale)
+        lda _oam_buf
+        cmp #$FF
+        beq @h3
+:       lda _hl_sbd+1
+        and #$C0
+        cmp #$80
+        bne @nt
+        ; touchée : centre (colonne 4) sur le bord de la ligne tourné vers la
+        ; balle, à q = m / 32 px doublés du bord du disque (m : de combien la
+        ; balle mord sur la ligne, 1/64 px du court, bits 0 à 9)
+        lda _hl_sbd+1
+        and #3
+        asl a
+        asl a
+        asl a
+        sta tmp1
+        lda _hl_sbd
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        ora tmp1
+        sta tmp1
+        lda _hl_sbd+1
+        and #$10
+        beq @tl
+        lda _oam_buf,x          ; bord gauche / haut + q - 4
+        clc
+        adc tmp1
+        sec
+        sbc #4
+        sta _oam_buf,x
+        rts
+@tl:    lda _oam_buf,x          ; bord droit / bas (+ 7) - q - 4
+        clc
+        adc #3
+        sec
+        sbc tmp1
+        sta _oam_buf,x
+        rts
+@nt:    lda _hl_sbd+1
+        and #$10                ; balle à droite / en bas de la ligne : bord gauche / haut (0 -> 2)
+        beq :+
+        lda _oam_buf,x
+        sec
+        sbc #2
+        sta _oam_buf,x
+        rts
+:       lda _oam_buf,x          ; à gauche / en haut : bord droit / bas (7 -> 6)
+        clc
+        adc #1
+        sta _oam_buf,x
+@h3:    rts
 
 ; (3.49b) A : fraction (0 à 63, 1/64 px du court), X : 0 axe x, 8 axe y
 ; (bit 3 du poids fort de hl_sbd : ligne horizontale) -> A : q (0 à 2),
@@ -1139,6 +1201,10 @@ rsave:  ldy #101
         rts
 
 trkp_build:
+        lda #$38                ; balle jaune, contour et ombre sombres (3.49b : venu de trk_build_f, banque 22 pleine)
+        sta _pal_buf+16+13
+        lda #$0F
+        sta _pal_buf+16+14
         lda #10                 ; cases de $0000 lues par la bande
         jsr pusha
         lda #<trkp_used
@@ -1227,9 +1293,9 @@ trkp_used:
 :       sta USED,x
         dex
         bpl :-
-        lda #7
+        lda #$0F                ; (tuiles 0 à 3 : balle, ombre, point, balle tenue)
         sta USED
-        lda #3
+        lda #4
         sta pA
         lda #0
         sta pI
