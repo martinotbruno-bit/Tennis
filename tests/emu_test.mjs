@@ -4154,7 +4154,7 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
     /* (3.48 : balle à l'échelle : caméra x 2 à la place de l'image figée, sans texte non plus) */
     const tk = e.peek('hl_mode') === 2 && e.peek('hl_quick') && e.peek('hl_trk');
     if (tk && !lastTk) x2n++;
-    if (tk) for (let i = 7; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF) { x2txt++; break; }
+    if (tk) for (let i = 7; i < 64; i++) if (e.nes.cpu.mem[0x200 + i * 4] < 0xEF && (e.nes.cpu.mem[0x202 + i * 4] & 3) >= 2) { x2txt++; break; }   /* (3.49b : joueurs agrandis en palettes 0 et 1, sprites 7 à 57) */
     lastTk = tk;
     if (c === 20 && last !== c) { x2n++; for (let i = 44; i < 64; i++) if (i >= 44 && (i < 52 || i >= 56) && e.nes.cpu.mem[0x200 + i * 4] < 0xEF) { x2txt++; break; } }   /* (3.18b : x 2 sans texte) */
     if (c === 26 + 40 && last !== c) {
@@ -5034,7 +5034,7 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
   for (const VIEW of [0, 1]) {
     const e = boot(); startWith(e, { FMT: 3, REPLAY: 1, VIEW }); allCpu(e);
     const mem = e.nes.cpu.mem, rb = e.addr('rp_buf');
-    let reps = 0, withMark = 0, noBounce = 0, srvSeq = 0, srvPrev = 0, before = 0, ahead = 0, frames0 = 0, frames = 0, okF = 0, inRep = 0, marked = 0, wrong = 0, early = 0, other = 0; const info = [];
+    let tIn = 0, tOk = 0, tMax = 0; const tset = new Set(); let reps = 0, withMark = 0, noBounce = 0, srvSeq = 0, srvPrev = 0, before = 0, ahead = 0, frames0 = 0, frames = 0, okF = 0, inRep = 0, marked = 0, wrong = 0, early = 0, other = 0; const info = [];
     for (let f = 0; f < 60 * 60 * 7 && (reps < 6 || inRep); f++) {
       e.run(1);
       const rep = e.peek('ms') === 5;   /* (un ralenti, gros plan et zoom compris) */
@@ -5043,6 +5043,22 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
       if (rep && !inRep) { reps++; marked = 0; ahead = e.peek('rp_mz'); frames0 = frames; if (!e.peek('hl_bok')) noBounce++; inRep = rep; continue; }   /* (1re image : rp_start, rien n'est encore dessiné) */
       if (!rep && inRep) { if (marked) withMark++; info.push(marked ? `trace (${e.peek('hl_sbx')}, ${e.peek('hl_sby')})` : 'sans'); }
       inRep = rep;
+      if (rep && e.peek('hl_trk') && e.peek('ms') === 5) {
+        /* (3.49b) caméra x 2 : joueurs dans la bande agrandis (sprites 7 à
+           57) autour de leur place doublée, palette du joueur ; poses animées */
+        const zn = e.addr('zb_nt'), k = mem[zn], x0 = mem[zn + 3], cam = mem[zn + 4], fr = rb + k * 16;
+        const sig = []; for (let i = 7; i < 58; i++) if (mem[e.addr('oam_buf') + i * 4] < 0xEF) sig.push(mem[e.addr('oam_buf') + i * 4 + 1]);
+        if (sig.length) tset.add(sig.join(','));
+        for (let p = 0; p < e.peek('npl'); p++) {
+          const d = mem[fr + 4 + p * 3] - x0, cy = (mem[fr + 5 + p * 3] - 12) * 2 - cam;
+          if (d < 16 || d > 112 || cy < 32 || cy > 192) continue;
+          tIn++;
+          let hit = 0;
+          for (let i = 7; i < 58; i++) { const o = e.addr('oam_buf') + i * 4; if (mem[o] < 0xEF && (mem[o + 2] & 3) === (p & 1) && Math.abs(mem[o + 3] + 4 - d * 2) <= 20 && Math.abs(mem[o] + 5 - cy) <= 28) hit++; }
+          if (hit >= 6) tOk++;
+        }
+        tMax = Math.max(tMax, mem[zn + 7]);
+      }
       if (!rep || e.peek('hl_mode')) continue;
       const mx = e.peek('rp_mx'), my = e.peek('rp_my'), sbi = e.peek('hl_sbi'), pos = e.peek('rp_pos');
       const fr = rb + pos * 16;
@@ -5061,6 +5077,7 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
       for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4 + 1) === 0x8F && e.peek('oam_buf', i * 4 + 2) === 2 && (VIEW || (e.peek('oam_buf', i * 4 + 3) === ((mx - 3) & 255) && e.peek('oam_buf', i * 4) === ((my - 4) & 255)))) { okF++; break; }
     }
     if (inRep && marked) withMark++;   /* (ralenti encore en cours à la fin) */
+    check(tIn >= 10 && tOk === tIn && tset.size >= 3, `${VIEW ? 'perspective' : 'à plat'} : caméra x 2, joueurs agrandis et animés (${tOk}/${tIn} images avec le joueur à sa place, ${tset.size} poses différentes, ${tMax} tuiles agrandies au plus)`);
     check(reps >= 3 && withMark + noBounce >= reps && withMark >= 3 && frames > 30 && okF === frames && !wrong && !early && !other && !before, `${VIEW ? 'perspective' : 'à plat'} : au ralenti, seule la trace du coup gagnant, ralenti commencé au service du point (${before} ralenti(s) commencé(s) avant ; ${withMark}/${reps} ralentis avec trace, ${noBounce} sans rebond ; ailleurs ${wrong} image(s), avant le rebond ${early}, autre rebond ${other} ; à sa place ${okF}/${frames} images ; ${info.join(', ')})`);
   }
   // (3.49b) ralenti d'un ace : il commence au lancer de ce service, pas à

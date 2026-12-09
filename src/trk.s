@@ -24,6 +24,8 @@
 .export _trk_build_f, _trk_tick_f
 .import _zb_nt, _zb_at, _zb_map, _zb_q, _zb_src, _zb_out
 .import _rp_buf, _rp_head, _rp_count, _hl_sbi, _hl_sbx, _hl_sbin, _hl_sfr, _hl_sbd
+.import _rp_person_f, _far_call, _rp_slow, _run_x, _npl, pushax
+.importzp _oam_i
 .import _pal_buf, _oam_buf, _ctrl_swap, _cfg, _load_court, _bank_call
 .import _ppu_off, _ppu_on, _vram_adr, _mirror_h, _sfx_out, _sfx_crowd, pusha
 .importzp _pal_dirty, _fade_skip, _fade_lvl, _scroll_x, _scroll_y, _scroll_nt, _persp
@@ -255,10 +257,10 @@ _trk_build_f:
         lda #<trk_attr
         ldx #>trk_attr
         jsr _bank_call
-        lda #2
+        lda #27                 ; (3.49b) joueurs agrandis (banque 27), puis la bande (banque 2)
         jsr pusha
-        lda #<trk_rows
-        ldx #>trk_rows
+        lda #<trkp_build
+        ldx #>trkp_build
         jsr _bank_call
         ; sprites : tuiles 0 à 2 en $0000
         lda #0
@@ -845,6 +847,13 @@ _trk_tick_f:
         ldx #2
 :       sta _scroll_y
         stx _scroll_nt
+        lda #1                  ; (3.49b) joueurs agrandis (sprites 7 à 57, banque 1)
+        jsr pusha
+        lda #<trkp_tick
+        ldx #>trkp_tick
+        jsr _bank_call
+        lda T_K
+        jsr rpad19
         ; balle (sprite 0), ombre (1)
         jsr ballv
         ldx #0
@@ -1019,3 +1028,537 @@ qcalc:  sta tmp1
         lsr a
         rts
 
+
+; ---------------------------------------------------------------------------
+; (3.49b) joueurs dans la caméra x 2, animés. Leurs tuiles (table $1000)
+; seraient écrasées par la bande agrandie, et la copie pendant le VBlank
+; (96 octets par trame) ne suffirait pas à suivre leurs poses : avant la
+; bande, l'écran coupé, trkp_build (banque 27) dessine les joueurs de chaque
+; trame rejouée (rp_person_f, banque 3 : comme le ralenti), relève leurs
+; tuiles et écrit leurs 4 quarts agrandis en $0000 (la table des sprites
+; pendant le zoom), dans les cases que la bande ne lit pas (trkp_scale,
+; banque 10). À chaque trame, trkp_tick (banque 1) redessine les joueurs de
+; la trame montrée (sprites 58 à 63) et remplace chaque tuile par ses quarts
+; (sprites 7 à 57). Même suite d'appels dans les deux passes (état de course
+; remis comme au départ ; rp_slow à 0 à la première présentation de chaque
+; trame seulement) : mêmes tuiles.
+PL_N  = _zb_nt+7        ; tuiles retenues
+pK    = _zb_nt+24       ; trame
+pP    = _zb_nt+25       ; joueur
+pE    = _zb_nt+26       ; entrée OAM lue (x 4)
+pO    = _zb_nt+27       ; prochaine entrée écrite (x 4)
+pA    = _zb_nt+30       ; prochaine case libre ($0000)
+pI    = _zb_nt+31       ; indice dans la liste
+LT    = _zb_nt+48       ; tuiles sources (60)
+LQ    = _zb_out+16      ; leurs 4 quarts (60 x 4, $FF : vide) : zb_sx à zb_spr
+                        ; (highlight.c, 240 octets à la suite de zb_out ; zoom_build seulement)
+NL    = 60
+USED  = _zb_q           ; cases de $0000 lues par la bande (32 octets, préparation)
+RSAV  = _zb_q+32        ; état de course des 17 personnages (102 octets)
+pQ    = _zb_q+140
+qX    = _zb_q+144       ; (tick : x et y de l'OAM des 4 quarts ; y = $FF : caché)
+qY    = _zb_q+148
+pAt   = _zb_q+152
+
+; --- recherche et dessin, en double (banques 1 et 27) ---
+.macro PLAYER_FNS rp, dr, fd
+; ptr1 = rp_buf + A * 16
+rp:     ldx #0
+        stx ptr1+1
+        asl a
+        rol ptr1+1
+        asl a
+        rol ptr1+1
+        asl a
+        rol ptr1+1
+        asl a
+        rol ptr1+1
+        adc #<_rp_buf
+        sta ptr1
+        lda ptr1+1
+        adc #>_rp_buf
+        sta ptr1+1
+        rts
+; joueur pP de la trame pK dessiné en sprites 58 à 63 (à plat) s'il est
+; dans la bande (x - T_X0 de -8 à 135) ; C = 1 sinon
+dr:     lda pK
+        jsr rp
+        lda pP
+        asl a
+        adc pP
+        adc #4
+        tay
+        lda (ptr1),y
+        sec
+        sbc T_X0
+        clc
+        adc #8
+        cmp #144
+        bcs :+
+        lda #232
+        sta _oam_i
+        lda #3
+        jsr pusha
+        lda #<_rp_person_f
+        ldx #>_rp_person_f
+        jsr pushax
+        lda pK
+        ldx pP
+        jsr _far_call
+        clc
+:       rts
+; tuile A -> pI (indice dans la liste), C = 0 ; C = 1 : absente (A gardé)
+fd:     ldx #0
+:       cpx PL_N
+        bcs :++
+        cmp LT,x
+        beq :+
+        inx
+        bne :-
+:       stx pI
+        clc
+        rts
+:       sec
+        rts
+.endmacro
+
+.segment "RODATA27"
+        PLAYER_FNS rpadP1, drawp1, find1
+
+; état de course des personnages : X = 0 garder, 1 remettre
+rsave:  ldy #101
+@r:     cpx #0
+        bne :+
+        lda _run_x,y
+        sta RSAV,y
+        jmp @n
+:       lda RSAV,y
+        sta _run_x,y
+@n:     dey
+        bpl @r
+        rts
+
+trkp_build:
+        lda #10                 ; cases de $0000 lues par la bande
+        jsr pusha
+        lda #<trkp_used
+        ldx #>trkp_used
+        jsr _bank_call
+        ldx #0
+        stx PL_N
+        jsr rsave
+        lda _persp
+        pha
+        lda _rp_slow
+        pha
+        lda #0
+        sta _persp
+        sta _rp_slow
+        lda T_K
+        sta pK
+@fr:    lda #0
+        sta pP
+@pl:    jsr drawp1
+        bcs @pn
+        lda #232
+@en:    sta pE
+        tax
+        lda _oam_buf,x
+        cmp #$EF
+        bcs @enx
+        lda _oam_buf+1,x
+        jsr find1
+        bcc @enx
+        ldx PL_N
+        cpx #NL
+        bcs @enx
+        sta LT,x
+        lda #10                 ; ses quarts agrandis (LQ + PL_N * 4)
+        jsr pusha
+        lda #<trkp_scale
+        ldx #>trkp_scale
+        jsr _bank_call
+        inc PL_N
+@enx:   lda pE
+        clc
+        adc #4
+        bne @en
+@pn:    inc pP
+        lda pP
+        cmp _npl
+        bcc @pl
+        lda pK
+        cmp _hl_sbi
+        beq @fe
+        clc
+        adc #1
+        cmp #160
+        bcc :+
+        lda #0
+:       sta pK
+        jmp @fr
+@fe:    ldx #1
+        jsr rsave
+        pla
+        sta _rp_slow
+        pla
+        sta _persp
+        lda #$FF
+        ldx #0
+:       sta _oam_buf,x
+        inx
+        bne :-
+        lda #2                  ; la bande (banque 2)
+        jsr pusha
+        lda #<trk_rows
+        ldx #>trk_rows
+        jmp _bank_call
+
+.segment "RODATA10"
+bitm1:  .byte $01, $02, $04, $08, $10, $20, $40, $80
+dbl1:   .byte $00, $03, $0C, $0F, $30, $33, $3C, $3F, $C0, $C3, $CC, $CF, $F0, $F3, $FC, $FF
+
+.segment "RODATA10"
+; cases de $0000 lues par la bande (rangées 0 à 29, colonnes bX0 à + 15)
+; et 0 à 2 (balle, ombre, point) : marquées dans USED
+trkp_used:
+        ldx #31
+        lda #0
+:       sta USED,x
+        dex
+        bpl :-
+        lda #7
+        sta USED
+        lda #3
+        sta pA
+        lda #0
+        sta pI
+@ur:    lda pI
+        lsr a
+        lsr a
+        lsr a
+        ora #$20
+        tax
+        lda pI
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        ora bX0
+        jsr _vram_adr
+        lda PPUDATA
+        ldy #16
+@uc:    lda PPUDATA
+        sta tmp1
+        lsr a
+        lsr a
+        lsr a
+        tax
+        sty tmp2
+        lda tmp1
+        and #7
+        tay
+        lda bitm1,y
+        ldy tmp2
+        ora USED,x
+        sta USED,x
+        dey
+        bne @uc
+        inc pI
+        lda pI
+        cmp #30
+        bne @ur
+        rts
+
+; case libre de $0000 -> A, C = 0 ; C = 1 : plus de place
+alloc:  lda pA
+        beq @full
+        lsr a
+        lsr a
+        lsr a
+        tax
+        lda pA
+        inc pA
+        and #7
+        tay
+        lda bitm1,y
+        and USED,x
+        bne alloc
+        lda bitm1,y
+        ora USED,x
+        sta USED,x
+        lda pA
+        sec
+        sbc #1
+        clc
+        rts
+@full:  sec
+        rts
+
+; tuile LT[PL_N] de $1000 : 4 quarts agrandis écrits en $0000 (cases
+; libres), leurs cases dans LQ + PL_N * 4 ($FF : quart vide, ou plus de place)
+trkp_scale:
+        ldx PL_N
+        lda LT,x
+        pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        ora #$10
+        tax
+        pla
+        asl a
+        asl a
+        asl a
+        asl a
+        jsr _vram_adr
+        lda PPUDATA
+        ldx #0
+:       lda PPUDATA
+        sta _zb_src,x
+        inx
+        cpx #16
+        bne :-
+        lda PL_N
+        asl a
+        asl a
+        sta pI
+        lda #0
+        sta pQ
+@q:     ldy #0                  ; rangée de sortie
+        sty tmp3                ; (non vide)
+@qr:    tya
+        lsr a
+        sta tmp1
+        lda pQ
+        and #2
+        asl a                   ; (q >> 1) * 4
+        adc tmp1
+        tax                     ; rangée source
+        lda _zb_src,x
+        jsr nib1
+        sta _zb_out,y
+        lda _zb_src+8,x
+        jsr nib1
+        sta _zb_out+8,y
+        iny
+        cpy #8
+        bne @qr
+        lda #$FF
+        ldx tmp3
+        beq @qs                 ; quart vide
+        jsr alloc
+        bcs @qf
+        pha
+        ldx #0
+        stx tmp1
+        asl a
+        rol tmp1
+        asl a
+        rol tmp1
+        asl a
+        rol tmp1
+        asl a
+        rol tmp1
+        ldx tmp1
+        jsr _vram_adr
+        ldx #0
+:       lda _zb_out,x
+        sta PPUDATA
+        inx
+        cpx #16
+        bne :-
+        pla
+        .byte $2C               ; (bit : saute le lda suivant)
+@qf:    lda #$FF
+@qs:    ldx pI
+        sta LQ,x
+        inc pI
+        inc pQ
+        lda pQ
+        cmp #4
+        bne @q
+        rts
+
+; octet A : moitié gauche (q pair) ou droite agrandie deux fois, cumulée
+; dans tmp3 ; X, Y gardés
+nib1:   sta tmp1
+        lda pQ
+        lsr a
+        lda tmp1
+        bcs :+
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+:       and #15
+        stx tmp2
+        tax
+        lda dbl1,x
+        ldx tmp2
+        pha
+        ora tmp3
+        sta tmp3
+        pla
+        rts
+
+.segment "RODATA1"
+        PLAYER_FNS rpadP27, drawp27, find27
+
+; chaque trame de la caméra : joueurs de la trame T_K, agrandis
+trkp_tick:
+        lda _persp
+        pha
+        lda _rp_slow
+        pha
+        lda #0
+        sta _persp
+        lda T_S
+        ora T_H
+        sta _rp_slow            ; (0 : première présentation de la trame)
+        lda T_K
+        sta pK
+        lda #28
+        sta pO
+        lda #0
+        sta pP
+@pl:    jsr drawp27
+        bcs @pn
+        lda #232
+@en:    sta pE
+        jsr conv
+        lda pE
+        clc
+        adc #4
+        bne @en
+@pn:    inc pP
+        lda pP
+        cmp _npl
+        bcc @pl
+        ; sprites non utilisés et ceux du passage (58 à 63) : cachés
+        lda #$FF
+        ldx pO
+:       sta _oam_buf,x
+        inx
+        inx
+        inx
+        inx
+        bne :-
+        pla
+        sta _rp_slow
+        pla
+        sta _persp
+        rts
+
+; entrée pE (une tuile d'un joueur, à plat) -> ses quarts agrandis
+cvr:    rts
+conv:   ldx pE
+        lda _oam_buf,x
+        cmp #$EF
+        bcs cvr
+        adc #1                  ; y de l'OAM des quarts du haut :
+        asl a                   ; (y + 1) * 2 - T_CAM - 1 (16 bits)
+        sta tmp1
+        lda #0
+        rol a
+        sta tmp2
+        lda tmp1
+        clc
+        sbc T_CAM
+        sta tmp1
+        lda tmp2
+        sbc #0
+        sta tmp2
+        ldy #0
+        jsr row
+        lda tmp1
+        clc
+        adc #8
+        sta tmp1
+        bcc :+
+        inc tmp2
+:       ldy #2
+        jsr row
+        lda _oam_buf+3,x        ; x agrandi : (x - T_X0) * 2
+        sec
+        sbc T_X0
+        bcc cvr
+        cmp #128
+        bcs cvr
+        asl a
+        sta qX
+        sta qX+2
+        adc #8
+        sta qX+1
+        sta qX+3
+        bcc :+
+        lda #$FF                ; (colonne de droite hors de l'écran : cachée)
+        sta qY+1
+        sta qY+3
+:       lda _oam_buf+2,x
+        sta pAt
+        ldy #0                  ; quart source = quart affiché ^ miroirs
+        asl a                   ; (bit 7 : vertical)
+        bcc :+
+        ldy #2
+:       asl a                   ; (bit 6 : horizontal)
+        tya
+        bcc :+
+        ora #1
+:       sta tmp3
+        lda _oam_buf+1,x
+        jsr find27
+        bcs cvr
+        lda pI
+        asl a
+        asl a
+        sta tmp2                ; LQ + i * 4
+        lda #0
+        sta pQ
+@q:     lda pQ
+        eor tmp3
+        clc
+        adc tmp2
+        tay
+        lda LQ,y
+        cmp #$FF
+        beq @qn
+        sta tmp1
+        ldy pQ
+        lda qY,y
+        cmp #232
+        bcs @qn
+        ldx pO
+        cpx #232
+        bcs @qn
+        sta _oam_buf,x
+        lda tmp1
+        sta _oam_buf+1,x
+        lda pAt
+        sta _oam_buf+2,x
+        lda qX,y
+        sta _oam_buf+3,x
+        inx
+        inx
+        inx
+        inx
+        stx pO
+@qn:    inc pQ
+        lda pQ
+        cmp #4
+        bne @q
+@r:     rts
+
+; rangée Y (0 ou 2) des quarts : y de l'OAM tmp1 / tmp2 (16 bits), $FF hors
+; de l'écran ; X gardé
+row:    lda tmp2
+        bne :+
+        lda tmp1
+        cmp #232
+        bcc :++
+:       lda #$FF
+:       sta qY,y
+        sta qY+1,y
+        rts

@@ -550,10 +550,22 @@ void rp_start(void)
     bank_call(BANK_HL, hl_check);   /* repères dans les trames rejouées (banque 15) */
 }
 
+/* bustes « bras caché » des joueurs vus de dos (poses du ralenti) */
+/* (3.21) octet de pose : pose sur 6 bits, miroir en bit 6 ; pendant un
+   saut, bit 7, saut en bits 4-5 et pose sur 4 bits (mdrawa.s) */
+#define RP_POSE(a) ((u8)((a) & 0x80 ? (a) & 15 : (a) & 63))
+/* joueur p de la trame e (aussi pour la caméra x 2, trk.s : rp_person_f) */
+static void rp_person(const u8 *e, u8 p)
+{
+    u8 a = e[6 + p * 3], k = (u8)(a & 0x80 ? (a >> 4) & 3 : 0);   /* saut enregistré (j/4) : hauteur j²/16 = k² */
+    spr_person(e[4 + p * 3], (s16)e[5 + p * 3] - k * k + (POSE_LOW(RP_POSE(a)) ? 4 : 0), cfg.chr[p], side_of(p), pose_ok(RP_POSE(a)), (u8)((a >> 6) & 1), p);
+}
+u16 __fastcall__ rp_person_f(u16 a) { rp_person(rp_buf[(u8)a], (u8)(a >> 8)); return 0; }   /* (3.49b) a : trame | joueur << 8 */
+
 void rp_play(void)
 {
     u8 *e = rp_buf[rp_pos];
-    u8 ord[4], i, j, k, p, a;
+    u8 ord[4], i, j, k, p;
     if (pad1_new & (PAD_A | PAD_B | PAD_START)) { rp_done = 1; rp_count = 0; return; }
     swap_tick();                     /* jeu des revers pendant le ralenti */
     spr_begin();
@@ -564,18 +576,9 @@ void rp_play(void)
         for (j = i; j > 0 && e[5 + ord[j - 1] * 3] < e[5 + k * 3]; --j) ord[j] = ord[j - 1];
         ord[j] = k;
     }
-    /* bustes « bras caché » des joueurs vus de dos (poses du ralenti) */
-    /* (3.21) octet de pose : pose sur 6 bits, miroir en bit 6 ; pendant un
-       saut, bit 7, saut en bits 4-5 et pose sur 4 bits (mdrawa.s) */
-#define RP_POSE(a) ((u8)((a) & 0x80 ? (a) & 15 : (a) & 63))
     for (p = 0; p < npl; ++p) pose_now[p] = pose_ok(RP_POSE(e[6 + p * 3]));
     bank_call(BANK_SWAP, slot_tick);
-    for (i = 0; i < npl; ++i) {
-        p = ord[i];
-        a = e[6 + p * 3];
-        k = (u8)(a & 0x80 ? (a >> 4) & 3 : 0);   /* saut enregistré (j/4) : hauteur j²/16 = k² */
-        spr_person(e[4 + p * 3], (s16)e[5 + p * 3] - k * k + (POSE_LOW(RP_POSE(a)) ? 4 : 0), cfg.chr[p], side_of(p), pose_ok(RP_POSE(a)), (u8)((a >> 6) & 1), p);
-    }
+    for (i = 0; i < npl; ++i) rp_person(e, ord[i]);
     ump_draw();                      /* l'arbitre reste sur sa chaise pendant le ralenti */
     far_call(28, (void *)rp_mark_f, (u16)e);   /* (3.49b) trace au sol */
     spr_end();
