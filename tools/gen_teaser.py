@@ -15,7 +15,7 @@ ombrée, sombre ; P3 = peau, tenue, blanc (P0 : bandes du fond).
 Sortie : src/assets_tz.h (descripteurs, inclus par teaser.c) et
 src/assets_tz<b>.c (tuiles, tables de noms, attributs) dans les banques
 libres ; assets/preview_teaser.png (aperçu)."""
-import math, os, sys
+import math, os, random, sys
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -140,7 +140,8 @@ class HS:
 
 # ------------------------------------------------------------------ corps
 CASUAL = [False]      # (2.74) tenue de ville : t-shirt sans col (public)
-HEM = [True]          # (3.49b) ourlet des manches (retiré d'une image qui manquerait de tuiles)
+HEM = [True]          # (3.49b) détails des vêtements et des mains : ourlet des manches, coutures, phalanges (retirés d'une image qui manquerait de tuiles)
+FACE = [True]         # (3.49b) détails du visage en gros plan : iris, reflet, dents du bas (retirés ensuite)
 ARM = {}              # (3.44) réglages propres à une pose (POSES[...]['arm']) : bras, jupe
 
 
@@ -180,7 +181,8 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
             ret['leg' + side] = g
         else:
             thigh = f.m_caps(hip, kn, 9.5, 7)
-            calf = f.m_caps(kn, lerp(kn, an, 0.35), 7, 6.3) | f.m_caps(lerp(kn, an, 0.35), an, 6.3, 4.0)
+            # (3.49b) mollet galbé : renflé au quart du tibia, cheville fine
+            calf = f.m_caps(kn, lerp(kn, an, 0.25), 6.6, 7.3) | f.m_caps(lerp(kn, an, 0.25), lerp(kn, an, 0.6), 7.3, 5.2) | f.m_caps(lerp(kn, an, 0.6), an, 5.2, 3.7)
             g = f.part(thigh | calf, S, s, sh=(3, 1))
             ret['leg' + side] = g
             d = (an[0] - kn[0], an[1] - kn[1]); L = math.hypot(*d) or 1; u = (d[0] / L, d[1] / L); n = (-u[1], u[0])
@@ -242,10 +244,15 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
             n = (-u[1], u[0])
             ts = 1 if (side == 'R') == (u[1] < 0.3) else -1
             Pk = lambda t, k: (hand[0] + u[0] * t + n[0] * k, hand[1] + u[1] * t + n[1] * k)
-            fist = f.m_caps(Pk(-2.5, 0), Pk(1.6, 0), 4.1 * AW, 5.0 * AW) | f.m_ell(Pk(1.8, 0), 5.0 * AW, 5.0 * AW)
+            # (3.49b) poing arrondi : bosses des jointures au bout, dos de la main plus étroit
+            fist = f.m_caps(Pk(-2.5, 0), Pk(1.6, 0), 3.9 * AW, 5.0 * AW) | f.m_ell(Pk(1.6, 0), 4.9 * AW, 5.0 * AW)
+            for k in (-3.3, -1.1, 1.1, 3.3):
+                fist |= f.m_ell(Pk(4.6 * AW, k * AW), 1.6 * AW, 1.35 * AW)
             h = f.part(fist, S, s, sh=(1.5, 1.5), group=g)
             for k in (-2.2, 0.0, 2.2):                     # séparations des doigts
                 f.paint(f.m_line([Pk(2.6 * AW, k * AW), Pk(6.2 * AW, k * AW)], 0.45), 2, within=[h])
+            if f.k >= 1.5 and HEM[0]:                      # gros plan : pli des phalanges
+                f.paint(f.m_line([Pk(3.2 * AW, -3.6 * AW), Pk(3.6 * AW, 0), Pk(3.2 * AW, 3.6 * AW)], 0.4), 2, within=[h])
             f.paint(f.m_line([Pk(-1.8, ts * 3.6 * AW), Pk(2.4 * AW, ts * 1.2 * AW)], 0.75), 2, within=[h])   # pouce
 
     def racket():
@@ -323,6 +330,14 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
                     f.paint(ring & half & mid & ((xx + yy) % 2 == 0), 0, within=[tid])   # trait tramé : contour fondu
                 else:
                     f.paint(e_ & ~shift_mask(f, (0, 2.2), e_) & low & mid, 4, within=[tid])   # ombre douce sous le sein
+            if HEM[0] and not VS_LINE:
+                # (3.49b) corsage : coutures princesse du buste à la taille, taille
+                # marquée par une couture en travers (avant : un aplat)
+                wy = lerp(lerp(shL, shR, 0.5), lerp(hpL, hpR, 0.5), 0.66)[1]
+                wx = abs(hpR[0] - hpL[0]) * 0.5
+                for sx in (-1, 1):
+                    f.paint(f.m_line([(nk[0] + sx * bx * 0.75, by + (8 if female == 1 else 2)), (nk[0] + sx * wx * 0.45, wy)], 0.6), 4, within=[tid])
+                f.paint(f.m_line([(nk[0] - wx * 0.95, wy), (nk[0], wy + 1.2), (nk[0] + wx * 0.95, wy)], 0.6), 4, within=[tid])
             ret['dress'] = tid
             return
         # short ample : jambes droites, plus larges que la cuisse, ourlet net
@@ -602,8 +617,17 @@ def face_features(f, x, y, face, hid, tilt=0.0, female=False, hs=1.0):
             return
         P(f.m_ell(c, 2.4 if female else 2.2, 1.35 - lid * 0.5, tilt), 6)
         P(f.m_ell((c[0] + look, c[1] + 0.15), 1.15, 1.15), 0)
+        big = f.k * hs >= 1.5
+        if big and FACE[0]:
+            # (3.49b) gros plan : iris sombre autour de la pupille, reflet blanc en haut
+            P(f.m_ell((c[0] + look, c[1] + 0.15), 1.25, 1.25) & ~f.m_ell((c[0] + look, c[1] + 0.15), 0.75, 0.75), 5)
+            P(f.m_ell((c[0] + look + 0.45, c[1] - 0.35), 0.35, 0.35), 6)
         if not small:
-            P(line([R(sx * 4.4 - 2.6, -1.3 + lid), R(sx * 4.4 + 2.6, -1.3 + lid)], 0.9 if female else 0.6), 5)   # paupière
+            if big:
+                # (3.49b) gros plan : paupière en arc, qui suit le haut de l'œil (avant : un trait droit)
+                P(f.m_arc(R(sx * 4.4, 0.2 + lid), 2.7, 1.6, 200, 340, 0.9 if female else 0.7), 5)   # paupière
+            else:   # (plus petit, et affiche VS : l'arc fermait l'œil à moitié)
+                P(line([R(sx * 4.4 - 2.6, -1.3 + lid), R(sx * 4.4 + 2.6, -1.3 + lid)], 0.9 if female else 0.6), 5)   # paupière
         if female and not small:
             P(line([R(sx * 6.8, -1.2 + lid), R(sx * 7.9, -2.3 + lid)], 0.7), 5)                 # cils
     def brow(sx, inner=-3.3, outer=-3.6, arch=0.0):
@@ -658,13 +682,17 @@ def face_features(f, x, y, face, hid, tilt=0.0, female=False, hs=1.0):
     elif face == 'angry':
         for sx in (-1, 1):
             eye(sx, look=0.0, lid=0.6)
-            P(line([R(sx * 7.6, -5.2), R(sx * 1.8, -2.0)], bw + 0.3), 5)                   # sourcils froncés
+            P(line([R(sx * 7.4, -4.4), R(sx * 1.8, -1.7)], bw + 0.3), 5)                   # sourcils froncés (3.49b : plus bas, détachés de la frange)
         P(line([R(-0.8, -3.4), R(-0.8, -1.6)], 0.5), 2)                                    # ride du front
         P(line([R(0.8, -3.2), R(0.8, -1.7)], 0.5), 2)
         nose()
         w0 = 3.6 if female else 4.2
         P(f.m_poly([R(-w0, 7.9), R(w0, 7.9), R(w0 - 1.2, 11.2), R(-w0 + 1.2, 11.2)]), 0)  # cri
         P(f.m_poly([R(-w0 + 0.6, 8.0), R(w0 - 0.6, 8.0), R(w0 - 0.9, 8.9), R(-w0 + 0.9, 8.9)]), 6)
+        if f.k * hs >= 1.5 and FACE[0]:
+            # (3.49b) gros plan : dents du bas, lèvre inférieure ombrée
+            P(f.m_poly([R(-w0 + 1.6, 10.4), R(w0 - 1.6, 10.4), R(w0 - 1.5, 11.0), R(-w0 + 1.5, 11.0)]), 6)
+            P(line([R(-w0 + 1.0, 12.0), R(w0 - 1.0, 12.0)], 0.6), 2)
         P(line([R(-6.2, 6), R(-5.2, 9.4)], 0.5), 2)                                         # plis
         P(line([R(6.2, 6), R(5.2, 9.4)], 0.5), 2)
 
@@ -1236,13 +1264,19 @@ def main():
                 try:
                     f, r = render(pose, FIXED_FEMALE.get(name, female), k, cen)
                     res = build(f, zoom)
-                    print('  (%s %d : manches sans ourlet, faute de tuiles)' % (name, female))
+                    print('  (%s %d : sans les détails des vêtements, faute de tuiles)' % (name, female))
                 except AssertionError:
-                    f, r = render(pose, FIXED_FEMALE.get(name, female), k, cen, dark=False)
-                    res = build(f, zoom)
-                    print('  (%s %d : contours dans la couleur du fond, faute de tuiles)' % (name, female))
+                    FACE[0] = False
+                    try:
+                        f, r = render(pose, FIXED_FEMALE.get(name, female), k, cen)
+                        res = build(f, zoom)
+                        print('  (%s %d : ni détails des vêtements ni du visage, faute de tuiles)' % (name, female))
+                    except AssertionError:
+                        f, r = render(pose, FIXED_FEMALE.get(name, female), k, cen, dark=False)
+                        res = build(f, zoom)
+                        print('  (%s %d : contours dans la couleur du fond, faute de tuiles)' % (name, female))
                 finally:
-                    HEM[0] = True
+                    HEM[0] = FACE[0] = True
             res['r'] = r
             res['cens'] = cens_rects(f.T, f.skels, 32, GROUND_ROW)
             out[(name, female)] = res
@@ -1273,6 +1307,15 @@ def main():
 # (3.49b : banques 10 et 27 réduites de 420 et 340 octets, code des joueurs de la caméra x 2, trk.s)
 NZ_BANKS = [(2, 4390), (6, 4320), (7, 4830), (9, 4670), (11, 4720), (16, 4840), (17, 4510), (18, 5710), (19, 5210),
             (21, 4780), (23, 4600), (24, 2440), (25, 2440), (27, 3900), (28, 5170), (10, 2900), (12, 3290), (26, 1360)]
+# (3.49b) place réelle de chaque banque pour les images HD (habillées et sans
+# vêtements ensemble) : 16368 octets moins le reste de la banque, relevé dans
+# le .map. Les deux listes ci-dessus ne disaient que la place de chacune ; une
+# image plus lourde les faisait déborder ensemble. Marge 16 octets ; les
+# bustes sans vêtements de l'affiche (NZ_VS, environ 830 octets) en plus.
+CAP = {2: 6575, 4: 8370, 6: 4656, 7: 5919, 9: 13065, 10: 4470, 11: 3769, 12: 8493, 16: 12543, 17: 15453, 18: 13568,
+       19: 4358, 20: 4060, 21: 15320, 23: 3692, 24: 1652, 25: 1545, 26: 369, 27: 2806, 28: 15390}
+CAPL = {}
+PLACE = {}
 NZ_VS = {(0, 0): 2, (0, 1): 6, (1, 0): 27, (1, 1): 10}     # bustes sans vêtements de l'affiche (banques avec ~1,4 Ko libres après les images HD)
 BANKS = [(9, 13400), (12, 11500), (4, 12200), (10, 7050), (2, 7754), (7, 6800), (6, 5800), (17, 16000), (18, 13300), (20, 9000), (21, 15500), (16, 12500), (28, 15000)]
 
@@ -1292,6 +1335,23 @@ def pack(chr_):
     return bytes(out)
 
 
+def nz_blobs(out, blobs):
+    """(3.49b) images sans vêtements à ranger (même calcul que dans export)"""
+    nb = []
+    for name in [n for n, *_ in SHOTS]:
+        for female in (0, 1):
+            if (name, female, 'n') not in out:
+                continue
+            res = out[(name, female, 'n')]
+            chr_ = pack(b''.join(res['tiles']))
+            mp = bytes(res['nt'][y][x] for y in range(res['y0'], res['y1']) for x in range(res['x0'], res['x1']))
+            key = (chr_, mp, bytes(res['at']))
+            if any(b['key'] == key for b in blobs) or any(b['key'] == key for b in nb):
+                continue
+            nb.append(dict(key=key, size=len(chr_) + len(mp) + 64, id='%s_%sn' % (name, 'mf'[female])))
+    return nb
+
+
 def export(out):
     blobs, arts = [], {}
     for name, pose, k, cen, zoom in SHOTS:
@@ -1306,14 +1366,61 @@ def export(out):
                 continue
             blobs.append(dict(key=key, size=len(chr_) + len(mp) + 64, id='%s_%s' % (name, 'mfg'[female]), res=res))
             arts[(name, female)] = len(blobs) - 1
-    # rangement : la plus grosse d'abord, dans la banque la moins remplie qui l'accepte
-    free = {b: n for b, n in BANKS}
-    for b in sorted(blobs, key=lambda b: -b['size']):
-        cand = [k for k in free if free[k] >= b['size']]
-        assert cand, 'plus de place pour ' + b['id']
-        k = max(cand, key=lambda k: free[k])
-        free[k] -= b['size']
-        b['bank'] = k
+    # (3.49b) rangement : images habillées (banques de BANKS) et sans vêtements
+    # (banques de NZ_BANKS) ensemble, dans la place réelle de chaque banque
+    # (CAP), la plus grosse d'abord, au plus juste ; si une image ne trouve
+    # pas de place, nouvel essai en tirant au hasard (graine fixe) parmi les
+    # banques qui l'acceptent. Avant : deux rangements séparés, chacun dans
+    # des budgets fixés à la main, que des images plus lourdes faisaient déborder.
+    nzb = nz_blobs(out, blobs)
+    items = [(b['size'], 'tz', b['id'], [k for k, _ in BANKS]) for b in blobs] + \
+            [(b['size'], 'nz', b['id'], [k for k, _ in NZ_BANKS]) for b in nzb]
+    items.sort(key=lambda t: -t[0])
+    rnd = random.Random(349)
+    PLACE.clear()
+    cap0 = {b: n - 16 - (830 if b in NZ_VS.values() else 0) for b, n in CAP.items()}
+    for tr in range(200):
+        # départ : au plus juste, débordement permis (dans la banque la plus libre)
+        load = {k: 0 for k in cap0}; place = {}
+        for size, kind, bid, allowed in items:
+            fit = [k for k in allowed if cap0[k] - load[k] >= size]
+            k = min(fit, key=lambda k: cap0[k] - load[k]) if fit else max(allowed, key=lambda k: cap0[k] - load[k])
+            if tr: k = rnd.choice(fit or allowed) if rnd.random() < 0.15 else k
+            load[k] += size; place[(kind, bid)] = k
+        over = lambda: sum(max(0, load[k] - cap0[k]) for k in cap0)
+        # recherche locale : déplacer une image d'une banque qui déborde, ou
+        # l'échanger avec une image d'une autre banque, si le débordement baisse
+        it = {(kind, bid): (size, allowed) for size, kind, bid, allowed in items}
+        for step in range(4000):
+            ov = over()
+            if not ov: break
+            bad = [k for k in cap0 if load[k] > cap0[k]]
+            kb = rnd.choice(bad)
+            mine = [x for x in place if place[x] == kb]
+            x = rnd.choice(mine); sx, ax = it[x]
+            best = None
+            for k2 in ax:
+                if k2 == kb: continue
+                d = max(0, load[k2] + sx - cap0[k2]) - max(0, load[k2] - cap0[k2]) + max(0, load[kb] - sx - cap0[kb]) - max(0, load[kb] - cap0[kb])
+                if d < 0 and (best is None or d < best[0]): best = (d, k2, None)
+                for y in [y for y in place if place[y] == k2]:
+                    sy, ay = it[y]
+                    if kb not in ay: continue
+                    nb_, n2 = load[kb] - sx + sy, load[k2] - sy + sx
+                    d = max(0, nb_ - cap0[kb]) + max(0, n2 - cap0[k2]) - max(0, load[kb] - cap0[kb]) - max(0, load[k2] - cap0[k2])
+                    if d < 0 and (best is None or d < best[0]): best = (d, k2, y)
+            if best:
+                _, k2, y = best
+                load[kb] -= sx; load[k2] += sx; place[x] = k2
+                if y: sy = it[y][0]; load[k2] -= sy; load[kb] += sy; place[y] = kb
+        if not over():
+            PLACE.update(place); break
+    capl = {k: cap0[k] - load[k] for k in cap0}
+    assert PLACE, 'plus de place pour les images HD'
+    CAPL.clear(); CAPL.update(capl)
+    print('images HD rangées (essai %d) ; place restante %s' % (tr + 1, ', '.join('%d:%d' % kv for kv in sorted(capl.items()))))
+    for b in blobs:
+        b['bank'] = PLACE[('tz', b['id'])]
     used = sorted(k for k, _ in BANKS)
     def arr(name, data):
         lines = ['const unsigned char %s[%d] = {' % (name, len(data))]
@@ -1392,12 +1499,9 @@ def export(out):
                 narts[(name, female)] = ('nz', same[0]); continue
             b = dict(key=key, size=len(chr_) + len(mp) + 64, id='%s_%sn' % (name, 'mf'[female]), res=res)
             nb.append(b); narts[(name, female)] = ('nz', b)
-    nfree = dict(NZ_BANKS)
-    for b in sorted(nb, key=lambda b: -b['size']):
-        cand = [k for k in nfree if nfree[k] >= b['size']]
-        assert cand, 'plus de place pour ' + b['id']
-        k = max(cand, key=lambda k: nfree[k])
-        nfree[k] -= b['size']; b['bank'] = k
+    nfree = dict(CAPL)
+    for b in nb:
+        b['bank'] = PLACE[('nz', b['id'])]
     for bk, _ in NZ_BANKS:
         L = ['/* Fichier généré par tools/gen_teaser.py — ne pas modifier. */',
              '/* Club nudiste : images HD sans vêtements (banque %d). */' % bk, '']
@@ -1424,7 +1528,7 @@ def export(out):
         len(nb), sum(b['size'] for b in nb), ', '.join('%d:%d' % kv for kv in sorted(nfree.items()))))
     tot = sum(b['size'] for b in blobs)
     print('export : %d images, %d octets, banques %s' % (len(blobs), tot,
-          ', '.join('%d (%d libres)' % (k, free[k]) for k in used)))
+          ', '.join('%d (reste %d)' % (k, CAPL[k]) for k in used)))
     return used
 
 
