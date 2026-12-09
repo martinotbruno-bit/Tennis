@@ -5026,7 +5026,8 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
     }
   }
   // (3.49b) trace au sol pendant le ralenti : après chaque rebond rejoué, la
-  // marque (tuile 2, palette 2, comme celle des balles près des lignes) reste
+  // marque (empreinte claire : tuile de la balle écrasée, palette 2 ; pas
+  // l'ombre noire, tuile 2) reste
   // au point d'impact, à chaque image du ralenti, jusqu'au rebond suivant
   for (const VIEW of [0, 1]) {
     const e = boot(); startWith(e, { FMT: 3, REPLAY: 1, VIEW }); allCpu(e);
@@ -5043,7 +5044,7 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
       if (!mx) continue;
       marked = 1; frames++;
       // (à plat : à sa place exacte ; en perspective : la marque est là, projetée)
-      for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4 + 1) === 2 && e.peek('oam_buf', i * 4 + 2) === 2 && (VIEW || (e.peek('oam_buf', i * 4 + 3) === ((mx - 3) & 255) && e.peek('oam_buf', i * 4) === ((my - 5) & 255)))) { okF++; break; }
+      for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4 + 1) === 0x9B && e.peek('oam_buf', i * 4 + 2) === 2 && (VIEW || (e.peek('oam_buf', i * 4 + 3) === ((mx - 4) & 255) && e.peek('oam_buf', i * 4) === ((my - 6) & 255)))) { okF++; break; }
     }
     if (inRep && marked) withMark++;   /* (ralenti encore en cours à la fin) */
     check(reps >= 3 && withMark === reps && frames > 30 && okF === frames, `${VIEW ? 'perspective' : 'à plat'} : trace au sol dans chaque ralenti (${withMark}/${reps} ralentis, marque à sa place ${okF}/${frames} images ; ${info.join(', ')})`);
