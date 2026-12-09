@@ -4940,9 +4940,10 @@ console.log('Version 3.48 : caméra x 2 des balles limites');
           // la balle à l'écran : sur sa trame du ralenti (x 2, moins la caméra)
           // (trame dessinée : la courante, ou la précédente si le ralenti vient d'avancer)
           x0 = mem[zb + 3]; cam = mem[zb + 4];
-          // (3.49b : à l'arrêt du rebond, point exact : un pixel doublé de plus ou de moins)
-          const tol = mem[zb] === sbi && mem[zb + 2] ? 1 : 0;
-          const at = (k) => { const fr = e.addr('rp_buf') + k * 16; return Math.abs(e.peek('oam_buf', 3) - (((mem[fr] - x0) * 2 - 3) & 255)) <= tol && Math.abs(y - ((mem[fr + 1] - mem[fr + 2]) * 2 - 4 - cam)) <= tol; };
+          // (3.49b : recalage du point exact du rebond, T_DX / T_DY = zb_nt + 28 / + 29,
+          // signés, appliqué à toute la trajectoire et non plus à la seule image tenue)
+          const dx = (mem[zb + 28] << 24) >> 24, dy = (mem[zb + 29] << 24) >> 24;
+          const at = (k) => { const fr = e.addr('rp_buf') + k * 16; return e.peek('oam_buf', 3) === ((((mem[fr] - x0) * 2 - 3) + dx) & 255) && y === (mem[fr + 1] - mem[fr + 2]) * 2 - 4 - cam + dy; };
           if (at(mem[zb]) || at((mem[zb] + 159) % 160)) near++;
         }
         if (mem[zb] === sbi) hit = 1;
