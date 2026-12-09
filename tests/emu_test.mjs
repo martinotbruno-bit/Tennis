@@ -1589,7 +1589,10 @@ console.log('Vitesse du jeu, coups gagnants, smash sauté, musiques');
   check(e.peek('hit_jump') === 1 && e.peek('last_shot') === 7 && e.peek('hitter') === 0 && e.peekS16('bvy') < 0,
     'smash sauté sur une balle à 52 px de haut');
   check(e.peek('pl_jump', 0) > 0, 'le joueur saute (sprite décalé vers le haut)');
-  e.run(40);
+  // (3.49b) saut lisible : montée en 2 trames, 6 trames au sommet (14 px, jump_d de 15 à 20), puis la retombée
+  let top = 0, air = 0;
+  for (let i = 0; i < 40; i++) { e.run(1); const d = e.peek('jump_d', 0); if (d >= 15 && d <= 20) top++; if (d >= 6) air++; }
+  check(top === 6 && air >= 15, `saut du smash : ${top} trames au sommet (6 attendues), ${air} trames à 2 px ou plus`);
   check(e.peek('pl_jump', 0) === 0, 'puis retombe');
   // une balle à 52 px reste hors de portée d'un CPU de niveau normal
   const f = boot(); startWith(f, { FMT: 0, LEVEL: 1 }); allCpu(f);   // (un set : assez de services)

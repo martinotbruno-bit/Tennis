@@ -122,7 +122,7 @@ void shot_select(void)
     sh_short = 0;
     bspin = SPIN_FLAT;
     hit_jump = (u8)(!bounces && bz > 40 * FP);   /* (balle haute après le rebond : frappée sans sauter) */
-    if (hit_jump) pl_jump[p] = 14;          /* le joueur saute, frappe en l'air et retombe */
+    if (hit_jump) pl_jump[p] = 22;          /* le joueur saute, frappe en l'air et retombe (3.49b : 22 trames, montée, sommet, retombée ; mdrawa.s jump_h) */
     if (smash) {
         last_shot = SH_SMASH;
         if (sh_btn == PAD_B) {

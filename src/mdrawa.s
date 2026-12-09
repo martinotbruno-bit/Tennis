@@ -33,7 +33,12 @@ dk:     .res 1
 dj:     .res 1
 
 .segment "RODATA22"
-jump_h: .byte 0, 0, 0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 14   ; j² / 16
+; hauteur du saut j (pl_jump, 0 à 22) en bits 0 à 3 ; code k du ralenti en
+; bits 4-5 (0 : au sol ; 1 : 1 à 3 px ; 2 : 4 à 9 ; 3 : 10 et plus ; extras.c
+; rp_person le redessine à 0, 2, 6 ou 13 px). 0 à 15 : j² / 16 (plongeon,
+; split-step, fin du smash sauté) ; (3.49b) smash sauté : j = 22, montée en
+; 2 trames (5, 10 px), 6 trames au sommet (14 px), puis la retombée
+jump_h: .byte $00, $00, $00, $00, $11, $11, $12, $13, $24, $25, $26, $27, $29, $3A, $3C, $3E, $3E, $3E, $3E, $3E, $3E, $3A, $25
 hop_h:  .byte 0, 1, 3, 5, 6, 7, 7, 7, 8, 7, 7, 7, 6, 5, 3, 1
 
 .segment "BANK22"
@@ -47,19 +52,16 @@ _draw_players:
         bcc :+
         rts
 :       ldx _dr_ord,y           ; X = joueur p
-        lda _jump_d,x           ; (3.14) hauteur de la trame (anim_tick)
+        ldy _jump_d,x           ; (3.14) saut de la trame (anim_tick)
+        lda jump_h,y            ; (3.49b) hauteur et code k
+        and #15
         sta dj
         ; (3.21) pose_cache (ralentis) : pose sur 6 bits (bits 0-5) ; pendant
-        ; un saut, bit 7, saut k = (j >> 2) & 3 en bits 4-5 et pose sur 4
-        ; bits (le saut ne va qu'avec les poses du smash, 5 et 10)
-        lsr a
-        lsr a
-        and #3
+        ; un saut, bit 7, code k en bits 4-5 et pose sur 4 bits (le saut ne
+        ; va qu'avec les poses du smash, 4, 5 et 10)
+        lda jump_h,y
+        and #$30
         beq @nj
-        asl a
-        asl a
-        asl a
-        asl a
         ora #$80
         sta tmp1
         lda _pose_now,x
@@ -80,13 +82,7 @@ _draw_players:
         cmp #EX_STATIC
         beq @vis
         jmp @next
-@vis:   ldy dj
-        cpy #16
-        bcc :+
-        ldy #15
-:       lda jump_h,y
-        sta dj
-        lda party
+@vis:   lda party
         beq @np
         txa
         and #1

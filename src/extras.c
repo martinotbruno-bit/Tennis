@@ -557,8 +557,9 @@ void rp_start(void)
 /* joueur p de la trame e (aussi pour la caméra x 2, trk.s : rp_person_f) */
 static void rp_person(const u8 *e, u8 p)
 {
-    u8 a = e[6 + p * 3], k = (u8)(a & 0x80 ? (a >> 4) & 3 : 0);   /* saut enregistré (j/4) : hauteur j²/16 = k² */
-    spr_person(e[4 + p * 3], (s16)e[5 + p * 3] - k * k + (POSE_LOW(RP_POSE(a)) ? 4 : 0), cfg.chr[p], side_of(p), pose_ok(RP_POSE(a)), (u8)((a >> 6) & 1), p);
+    static const u8 rp_jh[4] = { 0, 2, 6, 13 };   /* (3.49b) hauteur du saut selon le code k (mdrawa.s jump_h) */
+    u8 a = e[6 + p * 3], k = (u8)(a & 0x80 ? (a >> 4) & 3 : 0);   /* saut enregistré : code k */
+    spr_person(e[4 + p * 3], (s16)e[5 + p * 3] - rp_jh[k] + (POSE_LOW(RP_POSE(a)) ? 4 : 0), cfg.chr[p], side_of(p), pose_ok(RP_POSE(a)), (u8)((a >> 6) & 1), p);
 }
 u16 __fastcall__ rp_person_f(u16 a) { rp_person(rp_buf[(u8)a], (u8)(a >> 8)); return 0; }   /* (3.49b) a : trame | joueur << 8 */
 
