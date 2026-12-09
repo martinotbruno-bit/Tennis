@@ -1313,7 +1313,7 @@ NZ_BANKS = [(2, 4390), (6, 4320), (7, 4830), (9, 4670), (11, 4720), (16, 4840), 
 # image plus lourde les faisait déborder ensemble. Marge 16 octets ; les
 # bustes sans vêtements de l'affiche (NZ_VS, environ 830 octets) en plus.
 CAP = {2: 6575, 4: 8370, 6: 4656, 7: 5919, 9: 13065, 10: 4470, 11: 3769, 12: 8493, 16: 12543, 17: 15453, 18: 13568,
-       19: 4358, 20: 4060, 21: 15320, 23: 3590, 24: 1652, 25: 1545, 26: 369, 27: 2796, 28: 15390}   # (23 et 27 : balle tenue de la caméra x 2, 3.49b)
+       19: 4310, 20: 4060, 21: 15320, 23: 3590, 24: 1652, 25: 1545, 26: 369, 27: 2796, 28: 15390}   # (23 et 27 : balle tenue de la caméra x 2, 3.49b)
 CAPL = {}
 PLACE = {}
 NZ_VS = {(0, 0): 2, (0, 1): 6, (1, 0): 27, (1, 1): 10}     # bustes sans vêtements de l'affiche (banques avec ~1,4 Ko libres après les images HD)

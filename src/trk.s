@@ -41,6 +41,8 @@ T_X0  = _zb_nt+3        ; bord gauche de la bande (px du court)
 T_CAM = _zb_nt+4        ; caméra : haut de l'écran dans l'image (0 à 240)
 T_BK  = _zb_nt+5        ; couleur de fond
 T_N   = _zb_nt+6        ; trames montrées depuis le départ
+T_DX  = _zb_nt+28       ; (3.49b) recalage de la balle tenue (trk_hold), appliqué
+T_DY  = _zb_nt+29       ; à toute la trajectoire (x, y ; signés)
 bR    = _zb_nt+8
 bC    = _zb_nt+9
 bK    = _zb_nt+10
@@ -765,6 +767,8 @@ put:    sta _oam_buf+1,x
         asl a
         sec
         sbc #3                  ; (3.49 : centre de la balle sur le pixel doublé)
+        clc
+        adc T_DX                ; (3.49b) recalage du rebond, sur tout le vol
         sta _oam_buf+3,x
         lda tY
         sec
@@ -782,9 +786,11 @@ put:    sta _oam_buf+1,x
         bne @off                ; (hors de l'écran : au-dessus ou loin dessous)
         lda tY
         cmp #232
-        bcc :+
+        bcs @off
+        adc T_DY                ; (C = 0)
+        .byte $2C               ; (saute lda #$FF)
 @off:   lda #$FF
-:       sta _oam_buf,x
+        sta _oam_buf,x
         rts
 
 ; tY = A * 2 (16 bits)
@@ -809,7 +815,29 @@ ballv:  ldy #1
 
 ; u16 __fastcall__ trk_tick_f(u16)
 _trk_tick_f:
-        lda T_K
+        ; (3.49b) au départ : recalage de la balle tenue au rebond (trk_hold,
+        ; relatif : balle fictive en 100, 100), ajouté par put à la balle, à
+        ; son ombre et à sa traînée pendant tout le vol : la balle arrive sur
+        ; sa place tenue sans sauter
+        lda T_N
+        bne @d0
+        lda #100
+        sta _oam_buf
+        sta _oam_buf+3
+        lda #23
+        jsr pusha
+        lda #<trk_hold
+        ldx #>trk_hold
+        jsr _bank_call
+        lda _oam_buf+3
+        sec
+        sbc #100
+        sta T_DX
+        lda _oam_buf
+        sec
+        sbc #100
+        sta T_DY
+@d0:    lda T_K
         jsr rpad19
         ; caméra : l'ombre au milieu de l'écran, 4 px par trame au plus
         ldy #1
@@ -914,11 +942,10 @@ _trk_tick_f:
         jsr _sfx_crowd
         jmp @hold
 :       jsr _sfx_out
-@hold:  lda #23                  ; (3.49b) balle sur son rebond exact (trk_hold)
-        jsr pusha
-        lda #<trk_hold
-        ldx #>trk_hold
-        jsr _bank_call
+@hold:  lda #3                   ; (3.49b) balle tenue : déjà recalée (T_DX, T_DY) ; tuile 3,
+        sta _oam_buf+1          ; ombre retirée (la balle est au sol)
+        lda #$FF
+        sta _oam_buf+4
         inc T_H
         lda T_H
         cmp #50

@@ -4969,13 +4969,24 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
   // pixel ; balle de 2 px du court de rayon, celle que jugent les règles) et
   // dans la vue x 4 (S px par cm). Même verdict (dehors : écart ; touchée :
   // contact ; bonne : écart à l'intérieur) et même distance, à un pixel près
-  const out = []; let bad = 0, n = 0, small3 = 0;
+  const out = []; let bad = 0, n = 0, small3 = 0, jumps = 0, devN = 0;
   const kinds = [0, 0, 0, 0];
   for (const [VIEW, SURF] of [[0, 1], [1, 0], [0, 3], [1, 2]]) {
     const e = boot(true); startWith(e, { FMT: 2, REPLAY: 1, VIEW, SURF }); allCpu(e);
     const zb = e.addr('zb_nt'), mem = e.nes.cpu.mem, n0 = n;
-    let got2 = 0, got4 = 0;
+    let got2 = 0, got4 = 0, devs = new Set();
     const px = (x, y) => e.frameBuf[y * 256 + x] & 0xFFFFFF;
+    // (3.49b) écart entre la balle dessinée (sprite 0) et sa place brute dans la trame
+    // montrée (rp_buf : x = (bx - T_X0) * 2 - 3, y = (by - bz) * 2 - T_CAM - 4) : le même
+    // pendant tout le vol et à l'arrêt, sinon la balle est recalée d'un coup au rebond
+    const rb = e.addr('rp_buf');
+    const dev = () => {
+      const t = rb + mem[zb] * 16, oy = e.peek('oam_buf', 0);
+      if (oy === 0xFF) return null;
+      const rx = ((((mem[t] - mem[zb + 3]) & 255) << 1) - 3) & 255, ry = (mem[t + 1] - mem[t + 2]) * 2 - mem[zb + 4] - 4;
+      if (ry < 0 || ry > 231) return null;
+      return `${(e.peek('oam_buf', 3) - rx + 256) & 255},${(oy - ry + 256) & 255}`;
+    };
     // pixels de la ligne autour de la balle : rangées (ou colonnes) à l'écart
     // de la balle, où la ligne fait une bande étroite d'une autre couleur que la surface
     const band = (ax, a0, a1, cAt) => {
@@ -4998,10 +5009,12 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
     for (let f = 0; f < 60 * 60 * 20 && app(e) === AS.MATCH && n < n0 + 6; f++) {
       e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
       e.run(1);
-      if (e.peek('hl_mode') !== 2) { got2 = got4 = 0; continue; }
+      if (e.peek('hl_mode') !== 2) { got2 = got4 = 0; devs = new Set(); continue; }
+      if (e.peek('hl_trk') && !got2 && mem[zb + 2] === 0 && mem[zb + 1] !== 0) { const d = dev(); if (d) devs.add(d); }
       const bd = e.peek16('hl_sbd'), k = bd >> 14, ax = (bd >> 11) & 1, cm = bd & 0x400 ? 0.5 : bd & 0x3FF;
       if (e.peek('hl_trk') && !got2 && mem[zb] === e.peek('hl_sbi') && mem[zb + 2] === 8) {
         got2 = 1;
+        { const d = dev(); if (d) devs.add(d); devN++; if (devs.size !== 1) jumps++; }
         const ox = e.peek('oam_buf', 3) + 2, oy = e.peek('oam_buf', 0) + 1 + 2;   /* (3.49b) balle tenue de 5 px (tuile 3) : ox à ox + 4, oy à oy + 4 */
         if (e.peek('oam_buf', 1) !== 3) small3++;
         const l = ax ? band(1, Math.max(0, oy - 22), Math.min(239, oy + 24), (a, o) => px(Math.min(255, Math.max(0, ox + 1 + o)), a))
@@ -5105,7 +5118,7 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
     }
     check(reps >= 2 && before === 0, `ace : le ralenti commence à la frappe de ce service, pas à la fin du point précédent (${reps} ralentis d'un point sans retour, ${before} commencé(s) plus tôt ; au plus ${worst} trame(s) avant la frappe)`);
   }
-  check(n >= 16 && kinds[1] && kinds[2] && bad === 0 && !small3, `balles limites : même verdict et même distance en x 2 et en x 4, balle de 5 px tenue en x 2 (${small3} fois une autre tuile ; ${n} balles : ${kinds[1]} dehors, ${kinds[2]} touchées, ${kinds[3]} bonnes ; ${bad} différence(s) ; ${out.join(' ; ')})`);
+  check(n >= 16 && kinds[1] && kinds[2] && bad === 0 && !small3 && !jumps, `balles limites : même verdict et même distance en x 2 et en x 4, balle de 5 px tenue en x 2, sans recalage au rebond (${jumps} balle(s) sur ${devN} déplacées d'un coup à l'arrêt ; ${small3} fois une autre tuile ; ${n} balles : ${kinds[1]} dehors, ${kinds[2]} touchées, ${kinds[3]} bonnes ; ${bad} différence(s) ; ${out.join(' ; ')})`);
 }
 }
 if (sec('Version 3.49 : balles neuves')) {
