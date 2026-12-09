@@ -260,6 +260,8 @@ function toMatch(e) {
   e.run(30);
   return ann;
 }
+// (3.50) laisse passer le plan large de la remise des prix, puis n trames du gros plan
+function skipWide(e, n = 0) { if (scr(e) === SS.PODW) { runUntil(e, () => scr(e) !== SS.PODW, 400); e.run(n); } }
 function playComp(type, opts, wins, wide) {
   const e = boot(); startWith(e, Object.assign({ MODE: MODE.COMP, COMP: type, FMT: 3 }, opts));
   skipIntro(e);
@@ -279,7 +281,7 @@ function playComp(type, opts, wins, wide) {
     skipIntro(e);
   }
   // (3.50) remise des prix : d'abord le plan large sur le court (~250 trames)
-  if (!wide && scr(e) === SS.PODW) { runUntil(e, () => scr(e) !== SS.PODW, 400); e.run(2); }
+  if (!wide) skipWide(e, 40);
   return { e, matches, code };
 }
 
@@ -3460,6 +3462,7 @@ console.log('Version 2.77 : compétition à 4 joueurs');
     e.poke('sc_winner', 0); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
     runUntil(e, () => app(e) === AS.SCREENS, 120); e.run(20); e.tap('A'); e.run(40); skipIntro(e);
   }
+  skipWide(e);
   const want = 'J1t0:02 J2t0:12 J3t0:02 J4t0:12 J1t1:01 J2t1:10 J1t2:01';
   const ranks = [0, 1, 2, 3].map(k => e.peek('os_rk', k)).join('');
   check(lbl === 'HUMAINS' && pages.length === 4 && pages[3].startsWith('JOUEUR 4 : MANETTE 2') && hum.join() === '0,4,2,6' &&
@@ -3555,6 +3558,7 @@ console.log('Version 2.76 : parcours, tirage, fin de set, compétition à deux')
     runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20);
     e.tap('A'); e.run(40); skipIntro(e);
   }
+  skipWide(e);
   check(e.peek('hum_e', 1) === 4 && seq.join('') === '01010' && duo === 1 && scr(e) === SS.COMP_END && e.peek('c_rank') === 1,
     `compétition à deux : tours ${seq.join('')} (0 joueur 1, 1 joueur 2), finale à deux manettes (${duo}), podium`);
 }
@@ -3923,15 +3927,21 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
 {
   // double à plat et en perspective sur moquette : presque plus d'image sautée
   for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 1.5], [1, 0, 1.2]]) {   /* (3.33 : 1,5 % : 0,3 à 0,7 % mesuré ; 3.31 : 2,0 à 2,4 % ; 3.42 : terre battue en perspective, 3,5 % en moyenne sur 8 matchs avant le rattrapage immédiat, 0,78 % après, de 0,5 à 1,1 % selon le match) */
+    /* (3.50) terre battue en perspective : 4 matchs (graine d'origine, puis 3
+       graines fixes) : sur un seul match, la mesure variait de 76 à 106 images
+       d'une graine à l'autre, pour la même ROM */
+    let late = 0, rf = 0;
+    for (const seed of surf ? [-1] : [-1, 1111, 22222, 33333]) {
     const g = boot(); toMenu(g); setOpts(g, { MODE: MODE.P2, TYPE: 1, VIEW: view, SURF: surf, FMT: 3, REPLAY: 0 }); g.tap('START');
     runUntil(g, () => scr(g) === SS.PRESENT, 120); g.run(40); g.tap('A');
     runUntil(g, () => app(g) === AS.MATCH, 300); allCpu(g);
+    if (seed >= 0) { g.poke('rand_seed', seed & 255, 0); g.poke('rand_seed', seed >> 8, 1); }
     const wf = g.addr('wait_frame'), cpu = g.nes.cpu;
-    let late = 0, rf = 0;
     for (let f = 0; f < (surf ? 5000 : 14000) && app(g) === AS.MATCH; f++) {   /* (terre battue : plus long, mesure stable) */
       g.run(1);
       if (g.peek('ms') !== 2) continue;
       rf++; const pc = cpu.REG_PC + 1; if (pc < wf || pc > wf + 16) late++;
+    }
     }
     check(rf > 1500 && late * 100 <= rf * lim, `double ${view ? 'en perspective' : 'à plat'} (${SURF[surf]}) : ${late} image(s) rattrapée(s) sur ${rf} (${lim} % au plus)`);
   }
