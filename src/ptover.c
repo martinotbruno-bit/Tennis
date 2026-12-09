@@ -100,6 +100,7 @@ void __fastcall__ proj2(u8 x, u8 y);
 extern u8 rp_buf[RP_LEN][16];
 extern u8 rp_left, hl_bok, hl_sbi, hl_sbx, hl_sby;
 extern u16 rp_seq, hl_sbf;
+extern u8 rp_done;
 /* (3.49b) trace au sol du ralenti : seulement celle du coup gagnant (le
    premier rebond de la dernière balle : hl_sbi, hl_sbx, hl_sby, choisis
    par hl_select), à partir de la trame de ce rebond, ou dès le début si le
@@ -117,7 +118,7 @@ u16 __fastcall__ rp_mark_f(u16 a)
         return 0;
     }
     if (rp_mz && (const u8 *)a == rp_buf[hl_sbi]) { rp_mz = 0; rp_mx = hl_sbx; rp_my = hl_sby; }
-    if (rp_mx) {
+    if (rp_mx && !rp_done) {   /* (ralenti arrêté par le zoom ou une touche : la dernière image, tenue pendant le retour au court, sans la trace) */
         x = rp_mx; y = rp_my;
         if (persp) { proj2(x, y); x = proj_x; y = proj_y; }
         spr1((u8)(x - 3), (u8)(y - 3), 0xFC, 2);   /* (empreinte au sol, tuile 0xFC de gen_assets.py, MARK_TILE : cœur crème de 4 x 2 px, la largeur de la balle jugée écrasée, bord blanc, 6 x 4 px ; palette 2 ; plus la tuile de la petite balle, qu.on prenait pour une balle) */

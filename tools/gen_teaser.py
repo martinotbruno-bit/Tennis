@@ -140,6 +140,7 @@ class HS:
 
 # ------------------------------------------------------------------ corps
 CASUAL = [False]      # (2.74) tenue de ville : t-shirt sans col (public)
+HEM = [True]          # (3.49b) ourlet des manches (retiré d'une image qui manquerait de tuiles)
 ARM = {}              # (3.44) réglages propres à une pose (POSES[...]['arm']) : bras, jupe
 
 
@@ -210,10 +211,22 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
         sh_, el, wr = j['sh' + side], j['el' + side], j['wr' + side]
         # (3.44) ombre plus fine pour un bras ballant : décalée de (2.5, 1.5),
         # elle couvrait près de la moitié de l'avant-bras effilé (défaite)
-        g = f.part(f.m_caps(sh_, el, 6.5 * AW, 5.2 * AW) | f.m_caps(el, wr, 5.2 * AW, 3.8 * AW), S, s, sh=ARM.get('sh', (2.5, 1.5)))
+        # (3.49b) bras galbé : biceps au milieu du bras, avant-bras plus
+        # épais sous le coude, poignet fin (avant : deux cônes réguliers)
+        bi = lerp(sh_, el, 0.45); fa = lerp(el, wr, 0.3)
+        g = f.part(f.m_caps(sh_, bi, 6.3 * AW, 6.0 * AW) | f.m_caps(bi, el, 6.0 * AW, 4.9 * AW)
+                   | f.m_caps(el, fa, 4.9 * AW, 5.0 * AW) | f.m_caps(fa, wr, 5.0 * AW, 3.5 * AW), S, s, sh=ARM.get('sh', (2.5, 1.5)))
         if not female and not NUDE[0]:
-            # manche courte du polo
-            f.part(f.m_caps(sh_, lerp(sh_, el, 0.36), 7.4, 6.8), O, o, sh=(2.5, 1.5), group=g)
+            # manche courte du polo (3.49b) : épaule arrondie, manche droite
+            # coupée net en travers du bras, un peu évasée, ourlet ombré
+            # (avant : un bout arrondi plus large que le bras, en ballon)
+            e_ = lerp(sh_, el, 0.42)
+            d = (el[0] - sh_[0], el[1] - sh_[1]); L = math.hypot(*d) or 1; u = (d[0] / L, d[1] / L); n = (-u[1], u[0])
+            sl = f.m_poly([(sh_[0] + n[0] * 7.2, sh_[1] + n[1] * 7.2), (e_[0] + n[0] * 7.4, e_[1] + n[1] * 7.4),
+                           (e_[0] - n[0] * 7.4, e_[1] - n[1] * 7.4), (sh_[0] - n[0] * 7.2, sh_[1] - n[1] * 7.2)]) | f.m_ell(sh_, 7.2, 7.2)
+            sid_ = f.part(sl, O, o, sh=(2.5, 1.5), group=g)
+            h_ = lerp(sh_, el, 0.42 - 2.2 / L)
+            if HEM[0]: f.paint(f.m_line([(h_[0] + n[0] * 7.4, h_[1] + n[1] * 7.4), (h_[0] - n[0] * 7.4, h_[1] - n[1] * 7.4)], 0.7), 4, within=[sid_])   # ourlet
         hand = j.get('hd' + side, lerp(el, wr, 1.25))
         if hold and ARM.get('band', True):
             # poignet éponge blanc (3.44 : pas quand la raquette est lâchée,
@@ -267,7 +280,7 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
         # cou (ombre sous le menton)
         hd = j['head']; tl = j.get('tilt', 0.0)
         chin = (hd[0] - math.sin(tl) * 6, hd[1] + math.cos(tl) * 6)                # sous le menton, dans l'axe de la tête
-        nid = f.part(f.m_caps(nk, chin, (4.6 if female else 6.0), (4.2 if female else 5.8)), S, s, sh=(2.5, 0))
+        nid = f.part(f.m_caps(nk, chin, (4.6 if female else 5.6), (4.2 if female else 5.0)), S, s, sh=(2.5, 0))   # (3.49b : cou d'homme un peu plus fin, il faisait un tube aussi large que la mâchoire)
         f.paint(f.m_ell((chin[0], chin[1] + 1.5), 5.2, 2.6), 2, within=[nid])          # ombre sous le menton
         ch_l = lerp(shL, hpL, 0.36); ch_r = lerp(shR, hpR, 0.36)
         wl = lerp(shL, hpL, 0.68); wr = lerp(shR, hpR, 0.68)
@@ -1218,10 +1231,18 @@ def main():
             f, r = render(pose, FIXED_FEMALE.get(name, female), k, cen)
             try:
                 res = build(f, zoom)
-            except AssertionError:      # trop de tuiles différentes : contours dans la couleur du fond
-                f, r = render(pose, FIXED_FEMALE.get(name, female), k, cen, dark=False)
-                res = build(f, zoom)
-                print('  (%s %d : contours dans la couleur du fond, faute de tuiles)' % (name, female))
+            except AssertionError:      # trop de tuiles différentes : d'abord sans l'ourlet des manches,
+                HEM[0] = False          # puis contours dans la couleur du fond
+                try:
+                    f, r = render(pose, FIXED_FEMALE.get(name, female), k, cen)
+                    res = build(f, zoom)
+                    print('  (%s %d : manches sans ourlet, faute de tuiles)' % (name, female))
+                except AssertionError:
+                    f, r = render(pose, FIXED_FEMALE.get(name, female), k, cen, dark=False)
+                    res = build(f, zoom)
+                    print('  (%s %d : contours dans la couleur du fond, faute de tuiles)' % (name, female))
+                finally:
+                    HEM[0] = True
             res['r'] = r
             res['cens'] = cens_rects(f.T, f.skels, 32, GROUND_ROW)
             out[(name, female)] = res
@@ -1249,10 +1270,11 @@ def main():
 # ------------------------------------------------------------------ export
 # banques libres (octets disponibles, marge comprise)
 # (2.79) banques des images sans vêtements du club nudiste (place libre, marge déduite)
+# (3.49b : banques 10 et 27 réduites de 420 et 340 octets, code des joueurs de la caméra x 2, trk.s)
 NZ_BANKS = [(2, 4390), (6, 4320), (7, 4830), (9, 4670), (11, 4720), (16, 4840), (17, 4510), (18, 5710), (19, 5210),
-            (21, 4780), (23, 4600), (24, 2440), (25, 2440), (27, 4240), (28, 5170), (10, 3320), (12, 3290), (26, 1360)]
+            (21, 4780), (23, 4600), (24, 2440), (25, 2440), (27, 3900), (28, 5170), (10, 2900), (12, 3290), (26, 1360)]
 NZ_VS = {(0, 0): 2, (0, 1): 6, (1, 0): 27, (1, 1): 10}     # bustes sans vêtements de l'affiche (banques avec ~1,4 Ko libres après les images HD)
-BANKS = [(9, 13600), (12, 11500), (4, 12200), (10, 7050), (2, 7900), (7, 6800), (6, 5800), (17, 16000), (18, 13500), (20, 9000), (21, 15500), (16, 12500), (28, 15000)]
+BANKS = [(9, 13400), (12, 11500), (4, 12200), (10, 7050), (2, 7754), (7, 6800), (6, 5800), (17, 16000), (18, 13300), (20, 9000), (21, 15500), (16, 12500), (28, 15000)]
 
 
 def pack(chr_):

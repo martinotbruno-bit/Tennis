@@ -5034,7 +5034,7 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
   for (const VIEW of [0, 1]) {
     const e = boot(); startWith(e, { FMT: 3, REPLAY: 1, VIEW }); allCpu(e);
     const mem = e.nes.cpu.mem, rb = e.addr('rp_buf');
-    let tIn = 0, tOk = 0, tMax = 0; const tset = new Set(); let reps = 0, withMark = 0, noBounce = 0, srvSeq = 0, srvPrev = 0, before = 0, ahead = 0, frames0 = 0, frames = 0, okF = 0, inRep = 0, marked = 0, wrong = 0, early = 0, other = 0; const info = [];
+    let tIn = 0, tOk = 0, tMax = 0; const tset = new Set(); let reps = 0, withMark = 0, noBounce = 0, srvSeq = 0, srvPrev = 0, before = 0, ahead = 0, frames0 = 0, frames = 0, okF = 0, inRep = 0, marked = 0, wrong = 0, early = 0, other = 0, stale = 0; const info = [];
     for (let f = 0; f < 60 * 60 * 7 && (reps < 6 || inRep); f++) {
       e.run(1);
       const rep = e.peek('ms') === 5;   /* (un ralenti, gros plan et zoom compris) */
@@ -5059,7 +5059,8 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
         }
         tMax = Math.max(tMax, mem[zn + 7]);
       }
-      if (!rep || e.peek('hl_mode')) continue;
+      if (!rep) for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4 + 1) === 0xFC && e.peek('oam_buf', i * 4) < 0xEF) { stale++; break; }   /* (hors du ralenti : plus de trace) */
+      if (!rep || e.peek('hl_mode') || e.peek('rp_done')) continue;   /* (ralenti fini : image tenue sans la trace, vérifié plus bas) */
       const mx = e.peek('rp_mx'), my = e.peek('rp_my'), sbi = e.peek('hl_sbi'), pos = e.peek('rp_pos');
       const fr = rb + pos * 16;
       /* un autre rebond rejoué (au sol, pas celui du coup gagnant) : pas de trace là */
@@ -5078,7 +5079,7 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
     }
     if (inRep && marked) withMark++;   /* (ralenti encore en cours à la fin) */
     check(tIn >= 10 && tOk === tIn && tset.size >= 3, `${VIEW ? 'perspective' : 'à plat'} : caméra x 2, joueurs agrandis et animés (${tOk}/${tIn} images avec le joueur à sa place, ${tset.size} poses différentes, ${tMax} tuiles agrandies au plus)`);
-    check(reps >= 3 && withMark + noBounce >= reps && withMark >= 3 && frames > 30 && okF === frames && !wrong && !early && !other && !before, `${VIEW ? 'perspective' : 'à plat'} : au ralenti, seule la trace du coup gagnant, ralenti commencé au service du point (${before} ralenti(s) commencé(s) avant ; ${withMark}/${reps} ralentis avec trace, ${noBounce} sans rebond ; ailleurs ${wrong} image(s), avant le rebond ${early}, autre rebond ${other} ; à sa place ${okF}/${frames} images ; ${info.join(', ')})`);
+    check(reps >= 3 && withMark + noBounce >= reps && withMark >= 3 && frames > 30 && okF === frames && !wrong && !early && !other && !before && !stale, `${VIEW ? 'perspective' : 'à plat'} : au ralenti, seule la trace du coup gagnant, ralenti commencé au service du point (${before} ralenti(s) commencé(s) avant ; ${withMark}/${reps} ralentis avec trace, ${noBounce} sans rebond ; ailleurs ${wrong} image(s), avant le rebond ${early}, autre rebond ${other}, après le ralenti ${stale} ; à sa place ${okF}/${frames} images ; ${info.join(', ')})`);
   }
   // (3.49b) ralenti d'un ace : il commence au lancer de ce service, pas à
   // la fin du point précédent (le tampon gardait tout depuis le dernier ralenti)
