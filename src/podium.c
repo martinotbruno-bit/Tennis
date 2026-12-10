@@ -37,6 +37,7 @@ void gm_enter_build(void);      /* entrée de nuit du Grand Martinot */
 void gm_enter_tick(void);
 void __fastcall__ gm_banner(u8 type);   /* bandeau en grandes lettres d'or */
 void gm_fx(void);
+void gm_cones(void);
 #pragma static-locals(on)
 
 #define PPU_DATA (*(volatile u8 *)0x2007)
@@ -336,10 +337,10 @@ void podium_build(void)
         step((u8)(21 + c_dbl), (u8)(2 - c_dbl), 20, 0);   /* (en double, la marche est plus large : une colonne, espacée) */
         for (i = 0; i < 16; ++i) {
             blk(i, 2, 3);                               /* bandeau en lettres d'or (gmz.s) */
-            if (i >= (x1 >> 1) && i < (x1 >> 1) + 6 + c_dbl) for (w = 9; w < 13; ++w) blk(i, w, 3);
+            if (i >= (x1 >> 1) && i < (x1 >> 1) + 6 + c_dbl) for (w = 9; w < 12; ++w) blk(i, w, 3);   /* ((3.54) rangées 24-25 : le tapis rouge, palette 0) */
         }
         pal_buf[13] = 0x38; pal_buf[14] = 0x28; pal_buf[15] = 0x17;
-        pal_buf[16 + 5] = 0x21;                         /* faisceaux des projecteurs (gm_fx) */
+        pal_buf[1] = 0x11;                              /* (3.54) cônes des projecteurs (gm_cones, gm_fx) */
     } else {
         step(x2, 6, 20, 2);
         step(x3, 6, 22, 3);
@@ -407,7 +408,7 @@ void podium_build(void)
         const char *p = gm ? (c_slam ? "GRAND CHELEM !" : "CHAMPION !") : (c_type == CT_LEAGUE || c_type == CT_SEASON) ? "CHAMPION !" : "VAINQUEUR !";
         if (pod_new) for (i = 0; i < 19; ++i) b[i] = "NUDISTE DEBLOQUE !"[i];
         sc = (u8)(slen(p) + 1);
-        if (sc + slen(b) > 32) b[0] = 0;   /* (« GRAND CHELEM ! » : pas la place pour la suite) */
+        if (gm || sc + slen(b) > 32) b[0] = 0;   /* (« GRAND CHELEM ! » : pas la place pour la suite ; (3.54) Grand Martinot : le titre seul, le déblocage est annoncé à l'entrée) */
         w = (u8)((32 - sc - slen(b)) >> 1);
         txt_at(w, 6, p);
         txt_at((u8)(w + sc), 6, b);
@@ -438,6 +439,14 @@ void podium_build(void)
     }
     bank_call(BANK_TRAIN, pod_extra_build);     /* tribunes, plaque du finaliste (highlight.c) */
     bank_call(BANK_DECOR, pod_decor);           /* le court autour du podium (poddecor.s) */
+    if (gm) {
+        /* (3.54) la marche et le socle posés sur le bout du tapis rouge de
+           l'entrée (rangée 24, comme la 25), puis les cônes de lumière des
+           projecteurs sur les cases vides du court (gmz.s) */
+        vram_adr(NTADR(x1 >> 1 << 1, 24));
+        vram_fill(0x06, 12 + (c_dbl << 1));
+        bank_call(BANK_GM, gm_cones);
+    }
     pal_dirty = 1;
     cup_t = 0;
 }

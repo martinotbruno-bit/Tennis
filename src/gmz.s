@@ -7,22 +7,20 @@
 ; ombre brune (3). Tuiles $90 à $A7 : le bloc du 3e joueur agrandi, inutile
 ; ici. Rendu coupé, PPU écrit directement. Banque 27 (podium.c : far_call / bank_call).
 
-.export _gm_banner, _gm_fx, _win_pose
-.import _pod_buf, _pod_t, _c_dbl, _oam_buf, _win_x, _win_p, _vbuf_raw, pushax
-.importzp ptr1, tmp1, tmp2, tmp3, tmp4, sreg, _vram_len
+.export _gm_banner, _gm_fx, _win_pose, _gm_cones
+.import _pal_buf, _pod_buf, _pod_t, _c_dbl, _oam_buf, _win_x, _win_p, _vbuf_raw, pushax
+.importzp ptr1, tmp1, tmp2, tmp3, tmp4, sreg, _vram_len, _pal_dirty
 
 PPUSTATUS = $2002
 PPUADDR   = $2006
 PPUDATA   = $2007
 T_BAN     = $90
 TL        = _pod_buf + 16         ; tuile (haute) de chaque lettre
-S_BEAM    = $38                   ; faisceau : tuile de sprites (ruban des médailles, inutile ici)
 
 .segment "RODATA27"
 
 ; passes : moitié (rangées 0-3 ou 4-7 de la lettre), plan ; bit 7 : ombre
 ; seule (plan 0 et non plan 1 de la police), sinon plan 0 (lettre et ombre)
-bpass:  .byte $00, $80, $84, $04
 gm_t5:  .byte "LE GRAND MARTINOT", 0
 gm_t6:  .byte "MARTINWORLD TOUR", 0
 
@@ -37,26 +35,6 @@ _gm_banner:
 :       lda #<gm_t5
 :       sta ptr1
         stx ptr1+1
-        bit PPUSTATUS           ; tuile du faisceau : trame de couleur 1
-        lda #>($1000 + S_BEAM * 16)
-        sta PPUADDR
-        lda #<($1000 + S_BEAM * 16)
-        sta PPUADDR
-        ldx #0
-:       lda #$AA                ; plan 0 : un pixel sur deux
-        cpx #8
-        bcc :+
-        lda #0                  ; plan 1 : rien
-:       sta PPUDATA
-        inx
-        lda #$55
-        cpx #8
-        bcc :+
-        lda #0
-:       sta PPUDATA
-        inx
-        cpx #16
-        bne :---
         lda #T_BAN
         sta tmp4                ; prochaine tuile libre
         ldy #0
@@ -123,8 +101,31 @@ _gm_banner:
         bne @row
         rts
 
-; lettre A (police, table $0000) -> tuiles tmp4 (haut) et tmp4 + 1 (bas)
-glyph:  ldx #0                  ; adresse : A * 16
+; lettre A -> tuiles tmp4 (haut) et tmp4 + 1 (bas) : (3.54) police dorée
+; dessinée (gmfont.inc, tools/gen_gmfont.py), 32 octets par lettre
+glyph:  ldx #GF_N - 1
+:       cmp gf_ch,x
+        beq :+
+        dex
+        bpl :-
+        inx                     ; (inconnue : la première)
+:       lda #0
+        sta tmp1
+        txa                     ; source : gf_dat + 32 x
+        asl a
+        asl a
+        asl a
+        asl a
+        rol tmp1
+        asl a
+        rol tmp1
+        adc #<gf_dat
+        sta sreg
+        lda tmp1
+        adc #>gf_dat
+        sta sreg+1
+        lda tmp4                ; destination : tmp4 * 16
+        ldx #0
         stx tmp1
         asl a
         rol tmp1
@@ -138,120 +139,162 @@ glyph:  ldx #0                  ; adresse : A * 16
         ldx tmp1
         stx PPUADDR
         sta PPUADDR
+        ldy #0
+:       lda (sreg),y
+        sta PPUDATA
+        iny
+        cpy #32
+        bne :-
+        rts
+        .include "gmfont.inc"
+
+; ---------------------------------------------------------------------------
+; (3.54) void gm_cones(void), rendu coupé, après podium_build : les cônes de
+; lumière des projecteurs (gmcone.inc) posés sur les cases vides du court
+; (tuile 0, palette 0) ; tuiles GC_T0.. (plan 0 : couleur 1, plan 1 vide)
+_gm_cones:
+        bit PPUSTATUS
+        lda #>(GC_T0 * 16)
+        sta PPUADDR
+        lda #<(GC_T0 * 16)
+        sta PPUADDR
+        ldx #0
+@t:     ldy #8
+:       lda gc_chr,x
+        sta PPUDATA
+        inx
+        dey
+        bne :-
+        lda #0
+        ldy #8
+:       sta PPUDATA
+        dey
+        bne :-
+        cpx #GC_N * 8
+        bne @t
+        lda #<gc_map
+        sta sreg
+        lda #>gc_map
+        sta sreg+1
+        lda #GC_R0
+        sta tmp3                ; rangée r
+@row:   lda tmp3                ; adresse : $2000 + 32 r
+        lsr a
+        lsr a
+        lsr a
+        ora #$20
+        sta tmp2
+        lda tmp3
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        sta tmp1
+        jsr @rd                 ; pod_buf 0-31 : la rangée
+        lda tmp3                ; attributs : $23C0 + 8 (r / 4)
+        and #$FC
+        asl a
+        ora #$C0
+        tay
+        bit PPUSTATUS
+        lda #$23
+        sta PPUADDR
+        sty PPUADDR
+        lda PPUDATA
+        ldx #0
+:       lda PPUDATA
+        sta _pod_buf+32,x
+        inx
+        cpx #8
+        bne :-
+        ldy #0
+@c:     lda (sreg),y
+        beq @n
+        sta tmp4
+        lda _pod_buf,y
+        bne @n                  ; case occupée
+        tya                     ; palette du bloc : quart (r & 2) * 2 + (c & 2)
+        lsr a
+        lsr a
+        tax
+        lda _pod_buf+32,x
+        sta ptr1
+        lda tmp3
+        and #2
+        asl a
+        sta ptr1+1
+        tya
+        and #2
+        ora ptr1+1
+        tax
+        lda ptr1
+:       dex
+        bmi :+
+        lsr a
+        jmp :-
+:       and #3
+        bne @n
+        lda tmp4
+        sta _pod_buf,y
+@n:     iny
+        cpy #32
+        bne @c
+        bit PPUSTATUS
+        lda tmp2
+        sta PPUADDR
+        lda tmp1
+        sta PPUADDR
+        ldx #0
+:       lda _pod_buf,x
+        sta PPUDATA
+        inx
+        cpx #32
+        bne :-
+        lda sreg                ; rangée suivante de la carte
+        clc
+        adc #32
+        sta sreg
+        bcc :+
+        inc sreg+1
+:       inc tmp3
+        lda tmp3
+        cmp #GC_R1 + 1
+        beq :+
+        jmp @row
+:       rts
+@rd:    bit PPUSTATUS
+        lda tmp2
+        sta PPUADDR
+        lda tmp1
+        sta PPUADDR
         lda PPUDATA             ; (lecture à vide)
         ldx #0
 :       lda PPUDATA
         sta _pod_buf,x
         inx
-        cpx #16
+        cpx #32
         bne :-
-        lda tmp4                ; destination : tmp4 * 16
-        ldx #0
-        stx tmp1
-        asl a
-        rol tmp1
-        asl a
-        rol tmp1
-        asl a
-        rol tmp1
-        asl a
-        rol tmp1
-        ldx tmp1
-        stx PPUADDR
-        sta PPUADDR
-        lda #0
-        sta tmp1                ; passe
-@ps:    ldx tmp1
-        lda bpass,x
-        sta tmp2
-        ldy #0
-@r:     tya
-        lsr a
-        ora tmp2
-        and #7
-        tax
-        lda _pod_buf,x
-        bit tmp2
-        bpl :+
-        lda _pod_buf+8,x
-        eor #$FF
-        and _pod_buf,x
-:       sta PPUDATA
-        iny
-        cpy #8
-        bne @r
-        inc tmp1
-        lda tmp1
-        cmp #4
-        bne @ps
         rts
+        .include "gmcone.inc"
 
 ; ---------------------------------------------------------------------------
-; void gm_fx(void), à chaque trame du gros plan : deux faisceaux de
-; projecteurs partent des coins de la bâche et balaient le court en sens
-; contraires ; sprites derrière le décor (visibles sur le fond de nuit
-; seulement : ils passent derrière les joueurs, la marche, la bâche),
-; palette de sprites 1 (posée par podium.c). OAM 30-49 (10 par faisceau) ;
-; en double, 54-59 (3 : le finaliste en sprites prend 30-53).
+; void gm_fx(void), à chaque trame du gros plan : la lumière des projecteurs
+; respire (couleur 1 de la palette 0 : bleu, bleu clair, cycle de 64 trames)
 _gm_fx:
-        ldx #30 * 4
-        lda #10
-        ldy _c_dbl
+        lda _pod_t
+        and #$30
+        tax
+        lda #$11
+        cpx #$30
+        bne :+
+        lda #$21
+:       cmp _pal_buf+1
         beq :+
-        ldx #54 * 4
-        lda #3
-:       sta tmp3                ; n
-        lda _pod_t              ; écart par sprite : 4 à 11 px, va-et-vient
-        lsr a
-        lsr a
-        lsr a
-        and #31
-        cmp #16
-        bcc :+
-        eor #31
-:       lsr a
-        clc
-        adc #4
-        sta tmp1                ; gauche
-        eor #$FF
-        sec
-        adc #15
-        sta tmp2                ; droite : 15 - écart
-        lda #16
-        sta sreg                ; x gauche
-        lda #232
-        sta sreg+1              ; x droite
-        lda #72
-        sta tmp4                ; y (sous la bâche)
-@k:     lda tmp4
-        clc
-        adc #8
-        sta tmp4
-        lda sreg
-        clc
-        adc tmp1
-        sta sreg
-        jsr @spr
-        lda sreg+1
-        sec
-        sbc tmp2
-        sta sreg+1
-        jsr @spr
-        dec tmp3
-        bne @k
-        rts
-@spr:   sta _oam_buf+3,x
-        lda tmp4
-        sta _oam_buf,x
-        lda #S_BEAM
-        sta _oam_buf+1,x
-        lda #$21                ; derrière le décor, palette 1
-        sta _oam_buf+2,x
-        inx
-        inx
-        inx
-        inx
-        rts
+        sta _pal_buf+1
+        lda #1
+        sta _pal_dirty
+:       rts
 
 ; ---------------------------------------------------------------------------
 ; void __fastcall__ win_pose(u8 k) : le vainqueur agrandi change de pose

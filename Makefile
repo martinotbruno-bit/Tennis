@@ -139,8 +139,12 @@ $(BUILD)/poddecor.o: src/poddecor.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/poddecor.s
 $(BUILD)/podfx.o: src/podfx.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/podfx.s
-$(BUILD)/gmz.o: src/gmz.s | $(BUILD)
-	$(CA65) -t nes -g -o $@ src/gmz.s
+$(BUILD)/gmz.o: src/gmz.s src/gmfont.inc src/gmcone.inc | $(BUILD)
+	$(CA65) -t nes -g -I src -o $@ src/gmz.s
+src/gmfont.inc: tools/gen_gmfont.py
+	python3 tools/gen_gmfont.py
+src/gmcone.inc: tools/gen_gmcone.py
+	python3 tools/gen_gmcone.py
 $(BUILD)/gment.o: src/gment.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/gment.s
 
