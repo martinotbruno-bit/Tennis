@@ -7,7 +7,7 @@
 ; ombre brune (3). Tuiles $90 à $A7 : le bloc du 3e joueur agrandi, inutile
 ; ici. Rendu coupé, PPU écrit directement. Banque 27 (podium.c : far_call / bank_call).
 
-.export _gm_banner, _gm_fx, _win_pose, _gm_cones, _gm_kid
+.export _gm_banner, _gm_fx, _win_pose, _gm_kid
 .import _zb_nt, _oam_buf
 .importzp _oam_i
 .import _pal_buf, _pod_buf, _pod_t, _c_dbl, _win_x, _win_p, _vbuf_raw, pushax
@@ -150,135 +150,8 @@ glyph:  ldx #GF_N - 1
         rts
         .include "gmfont.inc"
 
-; ---------------------------------------------------------------------------
-; (3.54) void gm_cones(void), rendu coupé, après podium_build : les cônes de
-; lumière des projecteurs (gmcone.inc) posés sur les cases vides du court
-; (tuile 0, palette 0) ; tuiles GC_T0.. (plan 0 : couleur 1, plan 1 vide)
-_gm_cones:
-        bit PPUSTATUS
-        lda #>(GC_T0 * 16)
-        sta PPUADDR
-        lda #<(GC_T0 * 16)
-        sta PPUADDR
-        ldx #0
-@t:     ldy #8
-:       lda gc_chr,x
-        sta PPUDATA
-        inx
-        dey
-        bne :-
-        lda #0
-        ldy #8
-:       sta PPUDATA
-        dey
-        bne :-
-        cpx #GC_N * 8
-        bne @t
-        lda #<gc_map
-        sta sreg
-        lda #>gc_map
-        sta sreg+1
-        lda #GC_R0
-        sta tmp3                ; rangée r
-@row:   lda tmp3                ; adresse : $2000 + 32 r
-        lsr a
-        lsr a
-        lsr a
-        ora #$20
-        sta tmp2
-        lda tmp3
-        asl a
-        asl a
-        asl a
-        asl a
-        asl a
-        sta tmp1
-        jsr @rd                 ; pod_buf 0-31 : la rangée
-        lda tmp3                ; attributs : $23C0 + 8 (r / 4)
-        and #$FC
-        asl a
-        ora #$C0
-        tay
-        bit PPUSTATUS
-        lda #$23
-        sta PPUADDR
-        sty PPUADDR
-        lda PPUDATA
-        ldx #0
-:       lda PPUDATA
-        sta _pod_buf+32,x
-        inx
-        cpx #8
-        bne :-
-        ldy #0
-@c:     lda (sreg),y
-        beq @n
-        sta tmp4
-        lda _pod_buf,y
-        bne @n                  ; case occupée
-        tya                     ; palette du bloc : quart (r & 2) * 2 + (c & 2)
-        lsr a
-        lsr a
-        tax
-        lda _pod_buf+32,x
-        sta ptr1
-        lda tmp3
-        and #2
-        asl a
-        sta ptr1+1
-        tya
-        and #2
-        ora ptr1+1
-        tax
-        lda ptr1
-:       dex
-        bmi :+
-        lsr a
-        jmp :-
-:       and #3
-        bne @n
-        lda tmp4
-        sta _pod_buf,y
-@n:     iny
-        cpy #32
-        bne @c
-        bit PPUSTATUS
-        lda tmp2
-        sta PPUADDR
-        lda tmp1
-        sta PPUADDR
-        ldx #0
-:       lda _pod_buf,x
-        sta PPUDATA
-        inx
-        cpx #32
-        bne :-
-        lda sreg                ; rangée suivante de la carte
-        clc
-        adc #32
-        sta sreg
-        bcc :+
-        inc sreg+1
-:       inc tmp3
-        lda tmp3
-        cmp #GC_R1 + 1
-        beq :+
-        jmp @row
-:       rts
-@rd:    bit PPUSTATUS
-        lda tmp2
-        sta PPUADDR
-        lda tmp1
-        sta PPUADDR
-        lda PPUDATA             ; (lecture à vide)
-        ldx #0
-:       lda PPUDATA
-        sta _pod_buf,x
-        inx
-        cpx #32
-        bne :-
-        rts
-        .include "gmcone.inc"
+; (3.57) gm_cones (cônes fixes) retiré : la scène et ses faisceaux sont dans
+; gmshow.c (gm_stage, gm_beams)
 
 ; ---------------------------------------------------------------------------
 ; (3.54) void __fastcall__ gm_kid(u8 pose) : un ramasseur de l'entrée
@@ -306,9 +179,16 @@ _gm_kid:
         asl a
         tay
         ldx _oam_i
-@s:     lda G_KD,y
-        clc
-        adc G_N
+@s:     lda G_KD,y              ; (3.57) G_N : haut du ramasseur (pieds - 48) ;
+        clc                     ; sprite par sprite, ceux qui passent sous le
+        adc G_N                 ; titre (avant la ligne 63) ou qui débordent
+        bcs @h                  ; sont sautés : il entre et sort de l'écran
+        cmp #63                 ; peu à peu au lieu d'apparaître d'un coup
+        bcc @h
+        cmp #239                ; (sous le bas de l'écran : sauté aussi)
+        bcs @h
+        cpx #256 - 4            ; (OAM pleine : les derniers sprites, ceux du bas,
+        bcs @f                  ; sont sautés ; avant, oam_i repartait à 0)
         sta _oam_buf,x
         lda G_KD+1,y
         sta _oam_buf+1,x
@@ -322,13 +202,13 @@ _gm_kid:
         inx
         inx
         inx
-        iny
+@h:     iny
         iny
         iny
         iny
         dec tmp1
         bne @s
-        stx _oam_i
+@f:     stx _oam_i
 @r:     rts
 
 ; ---------------------------------------------------------------------------

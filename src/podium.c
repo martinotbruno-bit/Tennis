@@ -37,7 +37,8 @@ void gm_enter_build(void);      /* entrée de nuit du Grand Martinot */
 void gm_enter_tick(void);
 void __fastcall__ gm_banner(u8 type);   /* bandeau en grandes lettres d'or */
 void gm_fx(void);
-void gm_cones(void);
+void gm_stage(void);   /* (3.57) gmshow.c */
+void gm_beams(void);
 #pragma static-locals(on)
 
 #define PPU_DATA (*(volatile u8 *)0x2007)
@@ -289,7 +290,7 @@ void podium_build(void)
             if (i >= (x1 >> 1) && i < (x1 >> 1) + 6 + c_dbl) for (w = 9; w < 12; ++w) blk(i, w, 3);   /* ((3.54) rangées 24-25 : le tapis rouge, palette 0) */
         }
         pal_buf[13] = 0x38; pal_buf[14] = 0x28; pal_buf[15] = 0x17;
-        pal_buf[1] = 0x11;                              /* (3.54) cônes des projecteurs (gm_cones, gm_fx) */
+        pal_buf[1] = 0x11;                              /* (3.54) faisceaux des projecteurs (3.57 : gm_beams, gm_fx, gmshow.c) */
     } else {
         step(x2, 6, 20, 2);
         step(x3, 6, 22, 3);
@@ -378,6 +379,7 @@ void podium_build(void)
     } else {
         medal_tiles();
         for (i = 5; i < 16; ++i) if (i & 3) pal_buf[i] = pal_buf[0];
+        pal_buf[16 + 9] = 0x28; pal_buf[16 + 10] = 0x17; pal_buf[16 + 11] = 0x38;   /* (3.57) coupe dorée : or, ombre brune, reflet (avant : jaune pâle et gris, palette des menus) */
         pal_buf[16 + 12] = pal_buf[0]; pal_buf[16 + 13] = 0x28; pal_buf[16 + 14] = 0x10; pal_buf[16 + 15] = 0x17;
         if (c_dbl) {
             medal_at((u8)((x1 + 1) * 8 + 12), 12, 1); medal_at((u8)((x1 + 5) * 8 + 12), 12, 1);
@@ -394,7 +396,7 @@ void podium_build(void)
            projecteurs sur les cases vides du court (gmz.s) */
         vram_adr(NTADR(x1 >> 1 << 1, 24));
         vram_fill(0x06, 12 + (c_dbl << 1));
-        bank_call(BANK_GM, gm_cones);
+        bank_call(BANK_GM, gm_stage);   /* (3.57 : scène de nuit, rampe et projecteurs ; avant, cônes fixes, gm_cones) */
     }
     pal_dirty = 1;
     cup_t = 0;
@@ -467,7 +469,7 @@ void podium_sprites(void)
     }
     far_call(BANK_TRAIN, (void *)pod_extra_tick, cup_t);   /* public debout */
     pod_fx();                        /* (3.52) sauts sur le podium, applaudissements (podfx.s) */
-    if (gm_st == 3) bank_call(BANK_GM, gm_fx);         /* (3.53) faisceaux des projecteurs (gmz.s) */
+    if (gm_st == 3) bank_call(BANK_GM, gm_beams);      /* (3.53) faisceaux des projecteurs (3.57 : qui balayent, gmshow.c) */
     if (pod_t < 0xFFFF) ++pod_t;
     if (medals) {
         if (pod_t == 1) {

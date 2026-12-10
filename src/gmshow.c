@@ -230,7 +230,7 @@ static void kid_cache(void)
         G->kn[p] = (u8)(j >> 2);
         d = G->kd[p];
         for (j = 0; j < G->kn[p]; ++j) {
-            d[0] = (u8)(oam_buf[o] - 160); d[1] = oam_buf[(u8)(o + 1)]; d[2] = oam_buf[(u8)(o + 2)]; d[3] = (u8)(oam_buf[(u8)(o + 3)] - 128);
+            d[0] = (u8)(oam_buf[o] - 112);   /* (3.57 : par rapport au haut, 48 px au-dessus des pieds) */ d[1] = oam_buf[(u8)(o + 1)]; d[2] = oam_buf[(u8)(o + 2)]; d[3] = (u8)(oam_buf[(u8)(o + 3)] - 128);
             d += 4; o += 4;
         }
         oam_i = (u8)(oam_i - (G->kn[p] << 2));
@@ -344,8 +344,8 @@ void gm_enter_tick(void)
     /* haie d'honneur (dans la lumière) */
     if (t >= T_LIGHT && !G->kc) kid_cache();
     for (i = 0, w = 176, a = (u8)t; i < 14 && t >= T_LIGHT; ++i, w += 20, a += 4) {
-        y = sy(w);
-        if (!y || !G->kn[0]) continue;
+        if (w < G->cam || w >= G->cam + 224 || !G->kn[0]) continue;   /* (3.57) pieds de la ligne 64 à 287 : coupé sprite par sprite (gm_kid) */
+        y = (u8)(w - G->cam + 16);
         k = 0;
         if (G->wy) {
             if (G->wy + 20 > w && G->wy < w + 20) k = 1;                    /* l'arche */
@@ -401,4 +401,97 @@ void gm_enter_tick(void)
         }
     }
     spr_end();
+}
+
+/* ---------------------------------------------------------------------- */
+/* (3.57) gros plan : la scène de nuit. Le décor du court (filet, poteaux,  */
+/* lignes, chaise d'arbitre) laisse place à une rampe de projecteurs        */
+/* (rangée 10) et à deux projecteurs (rangée 11), dont les faisceaux         */
+/* balayent la scène (rangées 12 à 17, de part et d'autre du vainqueur) ;   */
+/* l'estrade dorée prend du relief (rebord, cannelures, médaillon du 1).     */
+/* Tuiles $F0-$F8 de la table du décor (libres à cet écran : les            */
+/* applaudissements du finaliste occupent $E3-$EE ; avant, les cônes y      */
+/* étaient posés et le finaliste devenait un motif de cône en applaudissant).*/
+/* ---------------------------------------------------------------------- */
+#define ST_T   0xF0             /* rampe, projecteur (2), plein, moitié gauche, moitié droite ; les mêmes atténués ($F6-$F8) */
+#define BR0    12               /* première rangée des faisceaux */
+#define BRN    6
+#define B_ROW  zb_nt[0]
+#define B_L1   zb_nt[1]         /* dernière colonne à gauche du vainqueur */
+#define B_R0   zb_nt[2]         /* première colonne à droite */
+#define B_BUF  (zb_nt + 16)
+extern u8 c_dbl;
+void gm_fx(void);
+static const u8 st_chr[12 * 16] = {
+    /* TRUSS */ 0xFF, 0x81, 0x42, 0x24, 0x18, 0x24, 0x42, 0xFF, 0xFF, 0x81, 0x42, 0x24, 0x18, 0x24, 0x42, 0xFF,
+    /* LAMPL */ 0x1F, 0x3F, 0x7F, 0x7F, 0x3F, 0x1F, 0x3F, 0x00, 0x1F, 0x3F, 0x7F, 0x7F, 0x3F, 0x00, 0x00, 0x00,
+    /* LAMPR */ 0xF8, 0xFC, 0xFE, 0xFE, 0xFC, 0xF8, 0xFC, 0x00, 0xF8, 0xFC, 0xFE, 0xFE, 0xFC, 0x00, 0x00, 0x00,
+    /* FULL  */ 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    /* LH    */ 0xA0, 0x50, 0xA0, 0x50, 0xA0, 0x50, 0xA0, 0x50, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    /* RH    */ 0x0A, 0x05, 0x0A, 0x05, 0x0A, 0x05, 0x0A, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    /* FULL atténué, moitiés (bas des faisceaux) */ 0x88, 0x22, 0x88, 0x22, 0x88, 0x22, 0x88, 0x22, 0, 0, 0, 0, 0, 0, 0, 0,
+    0x80, 0x20, 0x80, 0x20, 0x80, 0x20, 0x80, 0x20, 0, 0, 0, 0, 0, 0, 0, 0,
+    0x08, 0x02, 0x08, 0x02, 0x08, 0x02, 0x08, 0x02, 0, 0, 0, 0, 0, 0, 0, 0,
+    /* TOP   */ 0xFF, 0xFF, 0x00, 0xFF, 0x00, 0x55, 0x00, 0xFF, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xAA, 0xFF, 0xFF,
+    /* FACE  */ 0x8C, 0x8C, 0x8C, 0x8C, 0x8C, 0x8C, 0x8C, 0x8C, 0x7B, 0x7B, 0x7B, 0x7B, 0x7B, 0x7B, 0x7B, 0x7B,
+    /* MED   */ 0xBC, 0xFE, 0xFF, 0xFF, 0xFF, 0xFF, 0xFE, 0xBC, 0x7F, 0x67, 0xC7, 0xE7, 0xE7, 0xE7, 0x43, 0x7F,
+};
+static const s8 st_sin[32] = { 0, 2, 5, 7, 8, 10, 11, 12, 12, 12, 11, 10, 8, 7, 5, 2, 0, -2, -5, -7, -8, -10, -11, -12, -12, -12, -11, -10, -8, -7, -5, -2 };
+
+void gm_stage(void)
+{
+    u8 r, c;
+    const u8 *p;
+    /* tuiles : rampe, projecteurs, faisceaux ($F0-$F5), puis l'estrade
+       ($A8 dessus, $A9 face, $AA médaillon du 1) */
+    vram_adr((u16)ST_T << 4);
+    for (p = st_chr; p != st_chr + 9 * 16; ++p) vram_put(*p);
+    vram_adr(0x0A80);
+    for (; p != st_chr + 12 * 16; ++p) vram_put(*p);
+    /* rampe et projecteurs à la place des poteaux et du filet */
+    vram_adr(NTADR(2, 10)); vram_fill(ST_T, 28);
+    vram_adr(NTADR(2, 11)); vram_fill(0, 28);
+    vram_adr(NTADR(7, 11)); vram_put(ST_T + 1); vram_put(ST_T + 2);
+    vram_adr(NTADR(23, 11)); vram_put(ST_T + 1); vram_put(ST_T + 2);
+    /* chaise d'arbitre : la tribune de côté continue */
+    for (r = 8; r < 12; ++r) { vram_adr(NTADR(30, r)); vram_put((u8)(r & 1 ? 0xB1 : 0xB2)); }
+    /* lignes de côté (couloirs, colonnes 2, 4, 27 et 29 : poddecor.s)
+       effacées ; les rangées des faisceaux sont redessinées par gm_beams
+       (sans relire le plan : la NMI peut couper une lecture du PPU) */
+    for (r = BR0; r < 30; ++r)
+        for (c = 2; c < 30; c += (c == 4 ? 23 : 2)) { vram_adr(NTADR(c, r)); vram_put(0); }
+    B_ROW = 0;
+    B_L1 = (u8)(c_dbl ? 11 : 13);
+    B_R0 = (u8)(c_dbl ? 21 : 19);
+}
+
+/* une moitié de rangée : colonnes c0 à c1, faisceau de centre x (demi-
+   colonnes) et de demi-largeur w */
+static void st_half(u8 r, u8 c0, u8 c1, s8 x, u8 w)
+{
+    u8 c, *d = B_BUF, a, b, f = (u8)(r >= BR0 + 4 ? ST_T + 3 + 3 : ST_T + 3);   /* (deux dernières rangées : lumière atténuée) */
+    s8 l = (s8)(x - w), h = (s8)(x + w);
+    for (c = c0; c <= c1; ++c) {
+        a = (u8)((s8)(c << 1) >= l && (s8)(c << 1) < h);
+        b = (u8)((s8)((c << 1) + 1) >= l && (s8)((c << 1) + 1) < h);
+        *d++ = (u8)(a ? (b ? f : f + 1) : (b ? f + 2 : 0));
+    }
+    vbuf_raw(NTADR(c0, r), B_BUF, (u8)(c1 - c0 + 1));
+}
+
+/* à chaque trame du gros plan (après les autres écritures du tampon) : la
+   lumière respire (gm_fx) ; une trame sur deux, une rangée des faisceaux
+   redessinée (les deux côtés) ; les faisceaux se croisent et s'écartent en
+   2 s environ */
+void gm_beams(void)
+{
+    u8 k;
+    s8 o;
+    gm_fx();
+    if ((u8)pod_t & 1) return;
+    k = (u8)(B_ROW + 1);                              /* 1 à 6 rangées sous le projecteur */
+    o = (s8)(st_sin[(u8)(pod_t >> 2) & 31] * (s8)k / 6);
+    st_half((u8)(BR0 + B_ROW), 2, B_L1, (s8)(16 + o), (u8)(k + 1));
+    st_half((u8)(BR0 + B_ROW), B_R0, 29, (s8)(48 - o), (u8)(k + 1));
+    if (++B_ROW == BRN) B_ROW = 0;
 }

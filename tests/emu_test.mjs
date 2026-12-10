@@ -5374,13 +5374,13 @@ console.log('Version 3.52 : podium, sauts sur les marches');
     `podium : vainqueur sans raquette (${racket} px), sauts sur les marches (${seen} trames, sommet ${apex}, derrière la marche ${hid})`);
   // applaudissements : 2e (colonne 8, rangée 16), 3e (colonne 20, rangée 18)
   runUntil(e, () => e.peek('cup_t') > 60, 400);
-  let c2 = 0, c3 = 0, diff = 0;
-  for (let f = 0; f < 128; f++) {
+  let c2 = 0, c3 = 0, diff = 0, t2 = 0, t3 = 0, p2 = false, p3 = false;
+  for (let f = 0; f < 256; f++) {
     e.run(1);
     const a2 = m[0x2000 + 16 * 32 + 8] >= 0xE3, a3 = m[0x2000 + 18 * 32 + 20] >= 0xE3;
-    c2 += a2; c3 += a3; diff += a2 !== a3;
+    c2 += a2; c3 += a3; diff += a2 !== a3; t2 += a2 !== p2; t3 += a3 !== p3; p2 = a2; p3 = a3;
   }
-  check(c2 > 0 && c3 > 0 && diff > 0 && diff < 64, `podium : 2e et 3e applaudissent ensemble, frappes décalées (${c2}, ${c3}, ${diff} trames différentes)`);
+  check(c2 > 0 && c3 > 0 && diff >= 48 && t2 > t3 + 4, `podium : 2e et 3e applaudissent chacun à son rythme (3.57 : mains jointes ${c2} et ${c3} trames, ${diff} trames différentes ; frappes ${t2} et ${t3})`);
 }
 }
 if (sec('Version 3.56 : relanceur libre, service à laisser rebondir')) {
@@ -5426,6 +5426,60 @@ console.log('Version 3.56 : relanceur libre, service à laisser rebondir');
   const t = hit(false), v = hit(true);
   check(t.msg === 'BALLE TOUCHEE' && t.w === 1, `service qui touche le relanceur avant le rebond : « ${t.msg} », point au serveur (gagnant ${t.w})`);
   check(v.msg === 'VOLEE' && v.w === 1, `service repris de volée (raquette armée) : « ${v.msg} », point au serveur (gagnant ${v.w})`);
+}
+}
+if (sec('Version 3.57 : coupe dorée, ramasseurs, scène du Grand Martinot, parade gaie')) {
+console.log('Version 3.57 : coupe dorée, ramasseurs, scène du Grand Martinot, parade gaie');
+{
+  const open = (k) => {
+    const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+    for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+    e.tap('A'); e.run(30);
+    for (let d = 0; d < k; d++) { e.tap('DOWN'); e.run(4); }
+    e.tap('A'); return e;
+  };
+  // podium : la coupe en or (palette 2 des sprites : or, ombre brune, reflet)
+  { const e = open(2); runUntil(e, () => e.peek('cup_t') > 10, 2000);
+    const p = [25, 26, 27].map(i => e.peek('pal_buf', i));
+    check(p[0] === 0x28 && p[1] === 0x17 && p[2] === 0x38, `podium : coupe dorée (palette ${p.map(v => v.toString(16)).join(' ')}, avant 38 00 30)`); }
+  // entrée du Grand Martinot : les ramasseurs entrent et sortent de l'écran
+  // sprite par sprite, sans trame vide (OAM pleine : oam_i repartait à 0)
+  { const e = open(5); const m = e.nes.cpu.mem, o = e.addr('oam_buf');
+    runUntil(e, () => e.peek('gm_st') === 1 && e.peek('pod_t') > 44, 1200);
+    let prev = -1, jump = 0, empty = 0, part = 0, n0 = 0;
+    for (let f = 0; f < 700 && e.peek('gm_st') === 1; f++) {
+      e.run(1); n0++;
+      let n = 0, tot = 0; for (let i = 0; i < 64; i++) { const y = m[o + i * 4]; if (y < 239) { tot++; if ((m[o + i * 4 + 2] & 3) === 1) { n++; if (y >= 62 && y < 70) part++; } } }
+      if (tot < 8) empty++;
+      if (prev >= 0) jump = Math.max(jump, Math.abs(n - prev)); prev = n;
+    }
+    check(n0 > 300 && empty === 0 && jump <= 8 && part > 20, `entrée : ramasseurs sans apparition brusque (écart max ${jump} sprites d'une trame à l'autre, ${empty} trames presque vides sur ${n0}, ${part} sprites coupés sous le titre)`); }
+  // gros plan du Grand Martinot : rampe et projecteurs à la place du filet,
+  // plus de lignes de côté, faisceaux qui balayent, tuiles d'applaudissement
+  // ($E3...) intactes
+  { const e = open(5); const vm = e.nes.ppu.vramMem, at = (c, r) => vm[0x2000 + r * 32 + c];
+    runUntil(e, () => e.peek('gm_st') === 3, 2500); runUntil(e, () => at(2, 10) === 0xF0, 400); e.run(10);   /* (gm_st passe à 3 avant la construction du gros plan, rendu coupé quelques dizaines de trames) */
+    let truss = 0, lines = 0; for (let c = 2; c < 30; c++) { truss += at(c, 10) === 0xF0; for (let r = 12; r < 30; r++) lines += at(c, r) === 0xAE; }
+    const lamps = at(7, 11) === 0xF1 && at(8, 11) === 0xF2 && at(23, 11) === 0xF1;
+    const clap0 = Array.from(vm.slice(0xE30, 0xEF0)); const rows = new Set(); let clapSeen = 0;
+    for (let f = 0; f < 300; f++) { if (f === 70) e.tap('A');   /* (A : la coupe, puis les applaudissements) */
+      e.run(1); let s = ''; for (let c = 2; c < 14; c++) s += at(c, 15).toString(16); rows.add(s);
+      for (let r = 18; r < 24; r++) for (let c = 8; c < 12; c++) if (at(c, r) >= 0xE3 && at(c, r) <= 0xEE) clapSeen++; }
+    const clapOk = Array.from(vm.slice(0xE30, 0xEF0)).every((b, i) => b === clap0[i]);
+    check(truss === 28 && lamps && lines === 0 && rows.size >= 4 && clapSeen > 0 && clapOk,
+      `gros plan GM : rampe (${truss}/28) et projecteurs ${lamps}, lignes de côté ${lines}, faisceaux qui balayent (${rows.size} dessins d'une rangée), applaudissements (${clapSeen} cases, tuiles intactes ${clapOk})`); }
+  // parade : fanions, trois palettes gaies, trois coiffures qui agitent les
+  // bras chacune à son rythme
+  { const e = open(7); runUntil(e, () => e.peek('gm_st') === 5 && e.peek('pod_t') > 10, 2500);
+    const vm = e.nes.ppu.vramMem;
+    let flags = 0; for (let c = 0; c < 32; c++) flags += (vm[0x2000 + 32 + c] === 0x92) + (vm[0x2400 + 32 + c] === 0x92);
+    const heads = new Set(); for (let c = 0; c < 32; c++) heads.add(vm[0x2000 + 26 * 32 + c]);
+    const pals = new Set(); for (let i = 0; i < 8; i++) { const a = vm[0x23C0 + 6 * 8 + i]; pals.add((a >> 4) & 3); pals.add(a >> 6); }
+    const walls = [5, 9, 13].map(i => e.peek('pal_buf', i)), gay = walls.every(v => (v & 0x30) >= 0x20 && (v & 15) >= 1 && (v & 15) <= 12) && new Set(walls).size === 3;
+    const zb = e.addr('zb_nt'), M = e.nes.cpu.mem; let diff = 0, tog = [0, 0, 0], last = M[zb + 2];
+    for (let f = 0; f < 300; f++) { e.run(1); const h = M[zb + 2]; for (let i = 0; i < 3; i++) tog[i] += ((h ^ last) >> i) & 1; last = h; if ((h & 7) !== 0 && (h & 7) !== 7) diff++; }
+    check(flags >= 40 && heads.size >= 3 && pals.size >= 3 && gay && Math.min(...tog) >= 8 && new Set(tog).size >= 2 && diff > 120,
+      `parade : ${flags} fanions, ${heads.size} tuiles de tête, ${pals.size} palettes au premier plan, murs ${walls.map(v => v.toString(16)).join(' ')}, bras levés ${tog.join('/')} fois en 300 trames, désaccordés ${diff} trames`); }
 }
 }
 secEnd();

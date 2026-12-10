@@ -1013,3 +1013,37 @@ Les résultats détaillés sont dans le [rapport](RAPPORT.md).
   Toutes les banques s'ouvrent à $8000 : la banque 24 ne peut pas appeler point_over (banque 0). C'est human_update qui appelle point_over(hitter, 1) au retour.
 - 0 sinon : la suite de human_update (armer, frapper, courir) est inchangée. can_hit refuse toujours la frappe d'un service avant le rebond : sans armer la raquette, le service passe et le retour se joue après le rebond.
 Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'attente et le lancer, joueur resté dans son camp ; balle touchée ; volée).
+
+**Version 3.57** :
+- **Podium** :
+  - La coupe utilise la palette 2 des sprites. Celle des menus (38/00/30) la rendait pâle ; au podium, elle passe à 28/17/38. La palette 3 reste celle des médailles (or, argent, bronze).
+  - pod_fx (podfx.s) : le 2e frappe quand pod_t & 8, en salves où (pod_t & 127) < 64 ; le 3e quand (pod_t - 4) & 16, en salves où ((pod_t + 40) & 127) < 64.
+- **Entrée (gmshow.c, gmz.s)** :
+  - Les sprites des ramasseurs sont mis de côté par rapport au haut du personnage (pieds - 48). Un ramasseur est dessiné tant que ses pieds sont entre les lignes 64 et 287.
+  - gm_kid saute chaque sprite au-dessus de la ligne 63 (sous le titre), en dessous de 239, ou qui ne tient plus dans l'OAM.
+  - spr1 (crt0.s) garde oam_i sur le dernier sprite quand l'OAM est pleine. Avant, oam_i repartait à 0 et spr_end cachait tous les sprites de l'image.
+- **Gros plan (gmshow.c, banque 27)** :
+  - gm_stage, appelé par podium_build à la place de gm_cones, rendu coupé :
+    - tuiles $F0-$F8 : rampe, projecteur (2), faisceau plein, demi-gauche et demi-droit, puis les mêmes atténués. La finaliste applaudit avec $E3-$EE ;
+    - estrade : $A8 dessus, $A9 face cannelée, $AA médaillon du 1, en palette 3 (38/28/17) ;
+    - rampe en rangée 10, projecteurs en rangée 11 (colonnes 7-8 et 23-24) ;
+    - la tribune de côté continue à la place de la chaise d'arbitre ;
+    - les lignes de côté (colonnes 2, 4, 27, 29) sont effacées sans relire le plan, car la NMI peut couper une lecture du PPU.
+  - gm_beams, à chaque trame (podium_sprites, à la place de gm_fx qu'il appelle) :
+    - une trame sur deux, une rangée des faisceaux (12 à 17) est réécrite par vbuf_raw, en deux segments : à gauche du vainqueur (colonnes 2 à 13, ou 11 en double) et à droite (19 ou 21 à 29) ;
+    - centre en demi-colonnes : 16 + o et 48 - o, avec o = st_sin[(pod_t >> 2) & 31] × k / 6, où k est la rangée sous le projecteur ;
+    - demi-largeur k + 1 ;
+    - les deux dernières rangées sont atténuées.
+    Les trames impaires laissent le tampon libre pour win_pose.
+- **Parade (gmpar.c, gen_gmfin.py)** :
+  - Palettes du décor :
+    - 1 : 25/0F/37 ;
+    - 2 : 2C/0F/37 ;
+    - 3 : 28/0F/37.
+    La couleur 1 sert au mur, au maillot et au fanion, la couleur 2 aux cadres et cheveux, la couleur 3 à la fenêtre allumée et à la peau.
+  - Fanions P_FLAG en rangée 1, dans le ciel.
+  - Rangées 26-29 :
+    - têtes P_N_H1 à H3 mêlées, (5c + 3r + c/4) mod 3 ;
+    - corps P_N_BODY ;
+    - attributs 1 + ((c/2 + r/2) mod 3).
+  - Animation : pour la coiffure i, k = (((t + 37i) × (6 + i)) >> 7) & 1. Quand k change, la tuile est réécrite depuis p_nh (bras baissés ou levés), une tuile par trame au plus. L'état est dans G->hs.

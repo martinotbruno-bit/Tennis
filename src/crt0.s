@@ -967,8 +967,9 @@ _spr1:
     txa
     clc
     adc #4
+    bcs :+                      ; (3.57) OAM pleine : oam_i reste sur le dernier sprite (il repartait à 0 et spr_end cachait tout)
     sta _oam_i
-    lda sp
+:   lda sp
     clc
     adc #3
     sta sp

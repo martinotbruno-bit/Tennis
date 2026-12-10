@@ -48,16 +48,19 @@ void news_build(void);
 typedef struct {
     u8 sh;          /* décalage du motif du public (rangée 17) */
     u8 wh;          /* dessin des roues */
+    u8 hs;          /* (3.57) bras levés, une coiffure par bit */
     u8 buf[4];
     u8 at[64];
 } PS;
 #define G ((PS *)zb_nt)
 
-/* palettes : bus et rue, immeubles (brique, béton), public (et immeuble
-   clair) ; sprites : champion, partenaire, coupe, confettis */
+/* palettes : bus et rue ; (3.57) trois palettes gaies pour les immeubles,
+   le public et les fanions (1 rose, turquoise ou jaune : mur, maillot,
+   fanion ; 2 noir : cadres, cheveux ; 3 pêche : fenêtre allumée, peau) ;
+   sprites : champion, partenaire, coupe dorée, confettis */
 static const u8 p_pal[32] = {
-    0x01, 0x16, 0x00, 0x30, 0x01, 0x17, 0x07, 0x38, 0x01, 0x00, 0x0F, 0x28, 0x01, 0x37, 0x07, 0x28,
-    0x01, 0x0F, 0x0F, 0x0F, 0x01, 0x0F, 0x0F, 0x0F, 0x01, 0x28, 0x10, 0x17, 0x01, 0x30, 0x28, 0x16,
+    0x01, 0x16, 0x00, 0x30, 0x01, 0x25, 0x0F, 0x37, 0x01, 0x2C, 0x0F, 0x37, 0x01, 0x28, 0x0F, 0x37,
+    0x01, 0x0F, 0x0F, 0x0F, 0x01, 0x0F, 0x0F, 0x0F, 0x01, 0x28, 0x17, 0x38, 0x01, 0x30, 0x2A, 0x25,
 };
 /* immeubles : 8 sur 64 colonnes (colonne de départ, largeur, toit, palette) */
 static const u8 b_x[9] = { 0, 8, 14, 22, 32, 38, 46, 54, 64 };
@@ -91,14 +94,14 @@ static u8 city(u8 c, u8 r)
     if (r >= 23) {
         if (r == 24) return (u8)((c & 3) < 2 ? P_R_DASH : 0);
         if (r == 25) return (u8)((c & 2) ? P_R_KW : P_R_KR);
-        if (r >= 26) return (u8)(r & 1 ? P_N_BODY : P_N_HEAD);
+        if (r >= 26) return (u8)(r & 1 ? P_N_BODY : P_N_H1 + (u8)((u8)(c * 5 + r * 3 + (c >> 2)) % 3));   /* (3.57 : trois coiffures, mêlées) */
         return 0;
     }
     if (r == 16) return P_C_BACK;
     i = bld(c);
     x = (u8)(c - b_x[i]);
     h = (u8)((c * 7 + r * 13) & 15);
-    if (r < b_top[i]) return (u8)(h == 3 && r < 6 ? P_STAR : 0);
+    if (r < b_top[i]) return (u8)(r == 1 ? P_FLAG : h == 3 && r < 6 ? P_STAR : 0);   /* (3.57 : guirlande de fanions) */
     if (r == b_top[i]) return P_B_TOP;
     if (r == 14) return P_B_AWN;
     if (r == 15) return (u8)(x == 2 ? P_B_DOOR : P_B_SHOP);
@@ -108,7 +111,8 @@ static u8 city(u8 c, u8 r)
 
 static u8 pal_of(u8 c, u8 r)
 {
-    if (r >= 26 || r == 16 || r == 17) return 3;
+    if (r >= 26) return (u8)(1 + (u8)((c >> 1) + (r >> 1)) % 3);   /* (3.57) maillots de trois couleurs, par bloc de 16 px */
+    if (r == 16 || r == 17) return 3;
     if (r >= 17) return 0;
     return b_pal[bld(c)];
 }
@@ -157,7 +161,7 @@ void par_build(void)
     pal_set_player(0, c_pl[0]);
     if (c_dbl) pal_set_player(1, c_pl2[0]);
     pal_dirty = 1;
-    G->sh = 0xFF; G->wh = 0;
+    G->sh = 0xFF; G->wh = 0; G->hs = 0;
     gm_st = 5; pod_t = 0;
     scroll_x = 0; scroll_nt = 0;
     fly_x[0] = 0; fly_n[0] = 0; fly_x[1] = 0; fly_n[1] = 0;
@@ -191,8 +195,16 @@ void par_tick(void)
             vbuf_raw((u16)(0x2000 + (u16)(BUS_R + p_wheel[a]) * 32 + BUS_C + p_wheel[(u8)(a + 1)]), G->buf, 1);
         }
     }
-    /* le public du premier plan agite les bras */
-    if (((u8)t & 15) == 3) vbuf_raw((u16)P_N_HEAD << 4, ((u8)t & 16) ? p_nwave : p_nup, 16);
+    /* (3.57) le public du premier plan agite les bras : chaque coiffure à
+       son rythme (bras levés 21, 18 ou 16 trames), plus tous ensemble */
+    for (i = 0; i < 3; ++i) {
+        k = (u8)(((t + i * 37) * (u8)(6 + i)) >> 7 & 1);
+        if (k != (u8)(G->hs >> i & 1)) {
+            G->hs ^= (u8)(1 << i);
+            vbuf_raw((u16)(P_N_H1 + i) << 4, p_nh + (u8)((i * 2 + k) << 4), 16);
+            break;                                    /* (une tuile par trame au plus) */
+        }
+    }
     if (((u8)t & 63) == 0 && t) sfx_crowd(5);
 
     spr_begin();

@@ -241,22 +241,27 @@ _pod_fx:
         beq @cl
         lda _c_dbl
         bne @r                  ; (double : un seul finaliste)
-@cl:    lda tmp1
-        asl a
-        asl a
-        sta tmp2
-        lda _pod_t
-        sec
-        sbc tmp2                ; (pod_t - 4 i) & 8 : mains jointes
+@cl:    lda tmp1                ; (3.57) rythmes différents : le 2e frappe vite
+        bne @p1                 ; (toutes les 16 trames), le 3e lentement (toutes
+        lda _pod_t              ; les 32), salves décalées de 40 trames
         and #8
-        beq :+
+        beq @st
         lda _pod_t
-        and #127
+        jmp @sv
+@p1:    lda _pod_t
+        sec
+        sbc #4
+        and #16
+        beq @st
+        lda _pod_t
+        clc
+        adc #40
+@sv:    and #127
         cmp #64                 ; par salves : la moitié du temps
         lda #0
         rol a
         eor #1
-:       sta tmp2
+@st:    sta tmp2
         lda #BANK_CLAP
         jsr pusha
         lda #<_clap_tick_f
