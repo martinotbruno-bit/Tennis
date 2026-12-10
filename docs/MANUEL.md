@@ -538,3 +538,11 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 - **Un seul podium** : l'estrade de l'entrée est celle du gros plan : une marche dorée frappée d'un médaillon « 1 » avec sa frise, et à côté une colonne cannelée qui porte la coupe.
 - **Gros plan plus net** : le nom de la compétition est écrit dans une police dorée dessinée exprès, et non plus dans des lettres agrandies. Des cônes de lumière font maintenant partie du décor.
 - Correction : un reste de l'image précédente (image HD) pouvait apparaître au début de l'entrée.
+
+**Version 3.55** :
+- **Après la remise du trophée du Grand Martinot et du Martinworld Tour, la conférence de presse est remplacée par trois scènes**. A passe à la suivante :
+  - **Le tour d'honneur** : dans le stade vu d'en haut, le champion (en double : les deux) fait le tour du court en courant, poings levés, la coupe tenue au-dessus de la tête. La caméra le suit et le public se lève sur son passage, sous les flashs. Arrivé au milieu, il tombe à genoux, la coupe brandie, sous le feu d'artifice.
+  - **La parade en ville**, de nuit : le bus rouge à impériale ouverte traverse la ville, le nom de la compétition en bandeau lumineux sur son flanc. Le champion, debout sur l'impériale, brandit la coupe. Les immeubles défilent derrière, plus lentement que la rue au premier plan. Les fenêtres sont allumées, des gens saluent, les confettis tombent et le public agite les bras.
+  - **La une du journal** : le journal arrive en tournoyant et s'écrase plein écran. On y lit LA GAZETTE MARTINOT, un gros titre (SACRE HISTORIQUE !, ROI DU MONDE ! ou GRAND CHELEM !) et la photo du champion avec la coupe. L'article donne son nom, le score de la finale, les aces et les coups gagnants. **A : CONTINUER** mène ensuite au champion qui brandit la coupe, puis au générique.
+- **Public plus lisible** dans l'entrée du Grand Martinot et au tour d'honneur : chaque spectateur a des cheveux, un visage et un maillot.
+- L'onglet SEQUENCES propose HONNEUR, PARADE et JOURNAL à la place d'INTERVIEW.

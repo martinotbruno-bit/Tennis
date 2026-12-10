@@ -1102,7 +1102,7 @@ void screens_tick(void)
             if ((pad1_new & PAD_START) || title_cur == 0) menu_screen();
             else if (title_cur == 1) go_req = GO_MANUAL;
             else if (title_cur == 2) { pal_page = 0; pal_confirm = 0; palmares_screen(); }
-            else { screen_begin(); bank_call(12, seq_build); }   /* (temporaire) revoir les séquences : seq.s */
+            else { screen_begin(); bank_call(26, seq_build); }   /* (temporaire) revoir les séquences : seq.s */
             break;
         }
         spr_begin();

@@ -978,3 +978,26 @@ Les résultats détaillés sont dans le [rapport](RAPPORT.md).
 - **Podium unique** : STL / ST / STR, FL / FR, médaillon M1-M4, frise BS, colonne CAPL / CAPR / SHL / SHR / BASL / BASR ; la coupe est en 4 sprites (trophy_tile).
 - **Gros plan** : bandeau gm_banner dans la police gmfont.inc (tools/gen_gmfont.py, 8×16, ombre). Les cônes gm_cones (gmcone.inc, tuiles $E3+, rangées 12-17, seulement sur les tuiles vides de palette 0) remplacent les faisceaux en sprites. gm_fx ne fait plus que pulser pal_buf[1] ($11 / $21).
 - **Coucher de soleil** : images en RLE au format vram_unrle (tools/gen_sun.py, bank_unrle), réparties dans les banques 22-26.
+
+**Version 3.55** : fin du Grand Martinot. Au gros plan (gm_st 3), une fois la coupe brandie (cup_t > 30), A appelle tour_build. Valeurs de gm_st : 4 tour d'honneur, 5 parade, 6 journal ; gm_tick les distribue par bank_call. L'interview (gm_press_build, gm_text) est retirée et libère 2,9 Ko en banque 8. Les trois scènes commencent par fin_reset : ppu_off (qui coupe aussi l'interruption), mirror_h(0), chr_reload, effacement des écrans, puis pod_busy = 1.
+- **Tour d'honneur** (gmtour.c, banque 23) :
+  - Décor : fly_build (banque 20) pose le stade. Ensuite, rendu coupé : public redessiné en $C0 / $C1, public debout en $D1 / $D2, éclat en sprite $39, jeu F copié à SWAP_BASE (chr_copy, banque 13), « - TOUR D'HONNEUR - » en rangée 3, puis fly_on(39).
+  - Parcours : 944 px à 2 px par trame (bas vers la droite, virage droit, haut vers la gauche, virage gauche, retour au milieu). La caméra est le x du champion moins 128, bornée de 0 à 256 (fly_x / fly_n).
+  - Public : la colonne ou la rangée deux crans devant le champion passe aux tuiles debout (vbuf_raw).
+  - Coureur : POSE_VRUN1 / 2 et la coupe 38 px au-dessus des pieds ; à l'arrivée, POSE_VICTORY. En double, le partenaire suit 20 px derrière.
+  - Final : gerbes de 8 étoiles (g_dx) et fw_sound.
+  - Fin : T_END ou A après 30 trames.
+- **Parade** (gmpar.c, banque 27) :
+  - Tuiles en $80-$B3 (tools/gen_gmfin.py → gmpar_chr.h) : 8 immeubles sur 64 colonnes (toit, fenêtres allumées, éteintes ou avec quelqu'un qui salue, auvent, vitrine, porte), étoiles, public du fond, bus de 20 × 5 cases dédoublonnées avec deux dessins de roues (p_wheel), rue.
+  - Trois bandes en split_on 4 : split_l = 135 et split_l2 = 47 (exporté de crt0.s), soit les lignes 136 et 184. Les immeubles défilent par la NMI (scroll_x = t), le bus est fixe (fly_x[0] = 0), la rue avance de 2 t (fly_x[1]).
+  - Animations : le motif de 8 px de la rangée 17 est recopié décalé chaque trame (p_front, 8 versions). Les roues changent toutes les 4 trames et le public du premier plan toutes les 16.
+  - Champion : sur l'impériale (pieds en 158), le bas du corps derrière le décor (bit de priorité pour les sprites en y ≥ 143) ; nom en rangée 20.
+  - Palettes de nuit : bus et rue, brique, béton, public.
+- **Journal** : la page est dans gmnews.c (banque 8), l'animation et les données dans gmnews2.c (banque 22, copiées par chr_copy).
+  - La page est dessinée dès news_build, palettes noires.
+  - Lettres de double hauteur : big_ch lit la lettre dans la police (lecture du PPU, rendu coupé) et pose ses rangées doublées en N_LET + 2 i.
+  - Contenu : titre, gros titre (c_slam, c_type), photo (cadre, public en trame, sol), nom du champion, score des sets (sc_hist, sc_sets), st_aces[0] et st_winners[0], colonnes.
+  - Journal qui tournoie : 27 tuiles après le jeu F, en 3 dessins avec miroirs sur 8 pas, en spirale.
+  - T_SLAM 72 : éclair, palettes, secousse (scroll_x). T_FREE 150 : pod_busy = 0 et « A : CONTINUER ».
+- **Menu SEQUENCES** : seq_build et les noms passent en banque 26 (screens.c), NSEQ = 10. Après seq_go, seq_tick appelle gm_fin_seq(title_cur) en banque 23. Pour 6 à 8, gm_fin_seq note la scène dans gm_jump, que gm_tick lance au premier tick du podium (la compétition passe d'abord par un écran de transition).
+- **Public de l'entrée** (gen_gmshow.py) : un spectateur par tuile, et pal_buf[7] passe à $37.

@@ -1,0 +1,218 @@
+/* Royal Martinot — (3.55) parade en ville du Grand Martinot et du
+   Martinworld Tour, après le tour d'honneur (gmtour.c, gm_st = 5). Banque 27.
+
+   De nuit : le bus rouge à impériale ouverte, le nom de la compétition sur
+   son flanc, traverse la ville ; le champion (en double : les deux), debout
+   sur l'impériale, brandit la coupe ; confettis tombés des fenêtres.
+   L'écran est fait de trois bandes (miroir vertical : deux écrans de large ;
+   crt0.s, split_on 4, deux interruptions de ligne) :
+    - rangées 0-16 : le ciel et les immeubles (fenêtres allumées, gens qui
+      saluent, auvents, boutiques, public du fond), défilés à 1 px par trame
+      (NMI : scroll_x) ;
+    - rangées 17-22 : le bus, fixe (écran 0, défilement 0) ; de chaque côté,
+      la rangée du public (17) a un motif de 8 px : sa tuile est redessinée à
+      chaque trame, décalée comme les immeubles (elle semble défiler avec
+      eux) ; roues qui tournent (2 dessins) ;
+    - rangées 23-29 : la rue (tirets, bordure) et le public du premier plan,
+      qui agite les bras, défilés à 2 px par trame.
+   Fin (ou A après 30 trames) : la une du journal (gmnews.c, banque 22). */
+#include "app.h"
+#include "gfx.h"
+#include "audio.h"
+#include "assets.h"
+#include "game.h"
+#include "comp.h"
+#include "assets_swap.h"
+#include "gmpar_chr.h"
+
+#pragma static-locals(off)   /* (la RAM de travail est pleine : variables locales sur la pile) */
+
+extern u16 pod_t;
+extern u8 gm_st, pod_busy;
+extern u8 zb_nt[240];
+extern u8 fly_x[2], fly_n[2];
+#pragma zpsym("fly_x")
+#pragma zpsym("fly_n")
+extern u8 split_on, split_l, split_l2;
+#pragma zpsym("split_l2")
+extern u8 swap_nude;
+void split_stop(void);
+void news_build(void);
+
+#define BANK_NEWS 8
+#define T_END   540
+#define BUS_C   6               /* bus : colonnes 6 à 25, rangées 18 à 22 */
+#define BUS_R   18
+#define FEET    158             /* dans l'impériale : jambes derrière le panneau rouge */
+
+typedef struct {
+    u8 sh;          /* décalage du motif du public (rangée 17) */
+    u8 wh;          /* dessin des roues */
+    u8 buf[4];
+    u8 at[64];
+} PS;
+#define G ((PS *)zb_nt)
+
+/* palettes : bus et rue, immeubles (brique, béton), public (et immeuble
+   clair) ; sprites : champion, partenaire, coupe, confettis */
+static const u8 p_pal[32] = {
+    0x01, 0x16, 0x00, 0x30, 0x01, 0x17, 0x07, 0x38, 0x01, 0x00, 0x0F, 0x28, 0x01, 0x37, 0x07, 0x28,
+    0x01, 0x0F, 0x0F, 0x0F, 0x01, 0x0F, 0x0F, 0x0F, 0x01, 0x28, 0x10, 0x17, 0x01, 0x30, 0x28, 0x16,
+};
+/* immeubles : 8 sur 64 colonnes (colonne de départ, largeur, toit, palette) */
+static const u8 b_x[9] = { 0, 8, 14, 22, 32, 38, 46, 54, 64 };
+static const u8 b_top[8] = { 4, 8, 2, 6, 4, 6, 2, 8 };
+static const u8 b_pal[8] = { 1, 2, 3, 1, 2, 3, 1, 2 };
+
+static void fin_reset(void)
+{
+    ppu_off();
+    split_stop();
+    mirror_h(0);
+    scroll_x = 0; scroll_y = 0; scroll_nt = 0;
+    chr_reload();
+    vram_adr(0x2000); vram_fill(0, 0x800);
+    spr_begin(); spr_end();
+    vbuf_reset();
+    pod_busy = 1; pod_t = 0;
+}
+
+static u8 bld(u8 c)
+{
+    u8 i = 0;
+    while (c >= b_x[i + 1]) ++i;
+    return i;
+}
+
+/* tuile du décor défilé, colonne c (0-63), rangée r (0-16, 23-29) */
+static u8 city(u8 c, u8 r)
+{
+    u8 i, x, h;
+    if (r >= 23) {
+        if (r == 24) return (u8)((c & 3) < 2 ? P_R_DASH : 0);
+        if (r == 25) return (u8)((c & 2) ? P_R_KW : P_R_KR);
+        if (r >= 26) return (u8)(r & 1 ? P_N_BODY : P_N_HEAD);
+        return 0;
+    }
+    if (r == 16) return P_C_BACK;
+    i = bld(c);
+    x = (u8)(c - b_x[i]);
+    h = (u8)((c * 7 + r * 13) & 15);
+    if (r < b_top[i]) return (u8)(h == 3 && r < 6 ? P_STAR : 0);
+    if (r == b_top[i]) return P_B_TOP;
+    if (r == 14) return P_B_AWN;
+    if (r == 15) return (u8)(x == 2 ? P_B_DOOR : P_B_SHOP);
+    if (!(x & 1) || x == (u8)(b_x[i + 1] - b_x[i] - 1)) return P_B_WALL;
+    return (u8)(h < 2 ? P_B_WAVE : h < 5 ? P_B_WIND : P_B_WIN);
+}
+
+static u8 pal_of(u8 c, u8 r)
+{
+    if (r >= 26 || r == 16 || r == 17) return 3;
+    if (r >= 17) return 0;
+    return b_pal[bld(c)];
+}
+
+void par_build(void)
+{
+    u8 c, r, n, q;
+    const u8 *p;
+    const char *s;
+    fin_reset();
+    vram_adr((u16)P_B_TOP << 4);
+    for (p = p_chr; p != p_chr + sizeof p_chr; ++p) vram_put(*p);
+    /* poses du jeu F (poings levés), comme au tour d'honneur */
+    chr_copy(BANK_SWAP, swap_nude ? swap_nudeF : swap_chrF, 0x1000 + ((u16)SWAP_BASE << 4), 29 << 4);
+    /* les deux écrans : immeubles et rue ; l'écran 0 porte aussi le bus */
+    for (r = 0; r < 30; ++r) {
+        if (r >= 17 && r < 23) {
+            vram_adr((u16)(0x2000 + (u16)r * 32));
+            for (c = 0; c < 32; ++c) {
+                n = 0;
+                if (r == 17) n = P_C_FRONT;
+                else if (c >= BUS_C && c < BUS_C + 20) n = p_bus[(u8)((r - BUS_R) * 20 + c - BUS_C)];
+                vram_put(n);
+            }
+            continue;
+        }
+        vram_adr((u16)(0x2000 + (u16)r * 32));
+        for (c = 0; c < 32; ++c) vram_put(city(c, r));
+        vram_adr((u16)(0x2400 + (u16)r * 32));
+        for (c = 32; c < 64; ++c) vram_put(city(c, r));
+    }
+    /* attributs des deux écrans */
+    for (q = 0; q < 2; ++q) {
+        for (n = 0; n < 64; ++n) {
+            c = (u8)(q * 32 + ((n & 7) << 2)); r = (u8)((n >> 3) << 2);
+            G->at[n] = (u8)(pal_of(c, r) | pal_of((u8)(c + 2), r) << 2 | pal_of(c, (u8)(r + 2)) << 4 | pal_of((u8)(c + 2), (u8)(r + 2)) << 6);
+        }
+        vram_adr((u16)(q ? 0x27C0 : 0x23C0));
+        for (n = 0; n < 64; ++n) vram_put(G->at[n]);
+    }
+    /* le nom sur le flanc du bus */
+    s = c_type == CT_GRAND ? "LE GRAND MARTINOT" : "MARTINWORLD TOUR";
+    for (n = 0; s[n]; ++n) ;
+    txt_at((u8)(BUS_C + ((20 - n) >> 1)), BUS_R + 2, s);   /* (bandeau lumineux, à la place des vitres du bas) */
+    for (n = 0; n < 32; ++n) pal_buf[n] = p_pal[n];
+    pal_set_player(0, c_pl[0]);
+    if (c_dbl) pal_set_player(1, c_pl2[0]);
+    pal_dirty = 1;
+    G->sh = 0xFF; G->wh = 0;
+    gm_st = 5; pod_t = 0;
+    scroll_x = 0; scroll_nt = 0;
+    fly_x[0] = 0; fly_n[0] = 0; fly_x[1] = 0; fly_n[1] = 0;
+    music_play(MUS_VICTORY);
+    sfx_crowd(7);
+    ppu_on();
+    /* bandes : bus à partir de la ligne 136, rue à partir de la ligne 184 */
+    split_l = 135; split_l2 = 47; split_on = 4;
+    __asm__("cli");
+}
+
+void par_tick(void)
+{
+    u16 t = pod_t;
+    u8 i, x, y, k, a;
+    if (t >= T_END || (t > 30 && (pad1_new & (PAD_A | PAD_START)))) { bank_call(BANK_NEWS, news_build); return; }
+
+    /* défilement : immeubles 1 px, rue 2 px par trame */
+    scroll_x = (u8)t; scroll_nt = (u8)((t >> 8) & 1);
+    fly_x[1] = (u8)(t << 1); fly_n[1] = (u8)((t >> 7) & 1);
+
+    /* le public de la rangée 17 suit les immeubles */
+    k = (u8)(-(u8)t & 7);
+    if (k != G->sh) { G->sh = k; vbuf_raw((u16)P_C_FRONT << 4, p_front + (k << 4), 16); }
+    /* roues */
+    if (((u8)t & 3) == 1) {
+        G->wh ^= 1;
+        for (i = 0; i < P_NWH; ++i) {
+            a = (u8)(i << 2);
+            G->buf[0] = p_wheel[(u8)(a + 2 + G->wh)];
+            vbuf_raw((u16)(0x2000 + (u16)(BUS_R + p_wheel[a]) * 32 + BUS_C + p_wheel[(u8)(a + 1)]), G->buf, 1);
+        }
+    }
+    /* le public du premier plan agite les bras */
+    if (((u8)t & 15) == 3) vbuf_raw((u16)P_N_HEAD << 4, ((u8)t & 16) ? p_nwave : p_nup, 16);
+    if (((u8)t & 63) == 0 && t) sfx_crowd(5);
+
+    spr_begin();
+    /* le champion sur l'impériale, la coupe brandie (comme au tour d'honneur) */
+    k = (u8)(POSE_VRUN1 + (((u8)t >> 4) & 1));
+    a = (u8)(((u8)t >> 3) & 1);
+    x = oam_i;
+    if (c_dbl) spr_person(124, FEET - a, c_pl2[0], 1, k, 1, 1);
+    spr_person(100, FEET - a, c_pl[0], 1, k, 0, 0);
+    /* le bas du corps derrière le panneau de l'impériale (priorité du décor) */
+    for (; x != oam_i; x += 4) if (oam_buf[x] >= 143) oam_buf[(u8)(x + 2)] |= 0x20;
+    y = (u8)(FEET - a - 38);
+    spr1(92, y, trophy_tile, 2); spr1(100, y, (u8)(trophy_tile + 1), 2);
+    spr1(92, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1(100, (u8)(y + 8), (u8)(trophy_tile + 3), 2);
+    /* confettis tombés des fenêtres (ils suivent les immeubles) */
+    for (i = 0, a = (u8)t; i < 12; ++i, a += 21) {
+        y = (u8)(a + (u8)(t >> (i & 1)) + i * 19);
+        if (y >= 176) continue;
+        x = (u8)(i * 37 + 16 - (u8)t + (((t >> 3) + i) & 3));
+        spr1(x, (u8)(y + 24), confetti_tile, (u8)((i & 1 ? 3 : 2) | ((i & 6) << 5)));
+    }
+    spr_end();
+}

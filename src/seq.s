@@ -1,7 +1,7 @@
 ; (temporaire) onglet SEQUENCES de l'écran titre : revoir chaque séquence du
 ; jeu pour la tester. Trois morceaux, rangés où il reste de la place (après
 ; les données de chaque banque, qui ne bougent pas) :
-;  - seq_build (banque 12) : la liste (écran effacé par screens.c) ; title_cur sert de curseur ;
+;  - seq_build (banque 26 depuis la 3.55) : la liste (écran effacé par screens.c) ; title_cur sert de curseur ;
 ;  - seq_tick (banque 19) : curseur, A lance, B revient au titre ;
 ;  - seq_go (banque 26) : une compétition est créée avec les réglages du menu
 ;    (start_comp, comme au lancement normal ; un tournoi, le Grand Martinot
@@ -12,7 +12,7 @@
 .import pusha, pushax, _bank_call, _far_call, _txt_at, _ppu_on
 .import _spr_begin, _spr1, _spr_end, _ball_base
 .import _title_screen, _start_comp, _comp_cfg, _present_screen, _comp_end_screen
-.import _fly_build, _champ_tick, _pod_press
+.import _fly_build, _champ_tick, _gm_fin_seq
 .import _chr_reload, _ppu_off
 .importzp _scroll_x, _scroll_nt
 .import _opt_val, _scr_state, _last_mode, _title_cur, _go_req, _c_rank, _c_over
@@ -20,7 +20,7 @@
 SS_SEQ    = 18
 SS_FLY    = 12
 SS_CHAMP  = 14
-NSEQ      = 8
+NSEQ      = 10
 O_MODE    = 1
 O_COMP    = 11
 MODE_COMP = 3
@@ -38,7 +38,7 @@ PAD_DOWN  = $04
 W         = 10                  ; largeur d'un nom (zéro compris)
 
 ; ---------------------------------------------------------------------------
-.segment "RODATA12"
+.segment "RODATA26"           ; (3.55 : banque 12 trop pleine pour deux noms de plus)
 sq_names:
         .byte "SEQUENCES", 0                  ; (titre, rangée 5)
         .byte "SURVOL", 0, 0, 0, 0              ; survol du stade avant la finale
@@ -47,11 +47,13 @@ sq_names:
         .byte "CHAMPION", 0, 0                  ; le champion brandit la coupe (HD)
         .byte "TEASER GM", 0                    ; bande-annonce du Grand Martinot
         .byte "PODIUM GM", 0                    ; remise du trophée du Grand Martinot
-        .byte "INTERVIEW", 0                    ; conférence de presse du champion
+        .byte "HONNEUR", 0, 0, 0                ; (3.55) tour d'honneur du Grand Martinot
+        .byte "PARADE", 0, 0, 0, 0              ; parade en ville
+        .byte "JOURNAL", 0, 0, 0                ; la une du journal
         .byte "GENERIQUE", 0                    ; générique de fin
 
 ; void seq_build(void) — liste des séquences
-; (écran effacé avant l'appel : screen_begin, screens.c)
+; (écran effacé avant l'appel : screen_begin, screens.c ; 3.55 : banque 26)
 _seq_build:
         lda #0
         sta _title_cur
@@ -123,15 +125,13 @@ _seq_tick:
         clc
         adc #1
         jsr _far_call
-        lda _title_cur          ; INTERVIEW : après le podium du Grand
-        cmp #6                  ; Martinot, la conférence de presse
-        bne @r
-        lda #8
-        jsr pusha
-        lda #<_pod_press
-        ldx #>_pod_press
-        jmp _bank_call
-@r:     rts
+        lda #23                 ; (3.55) HONNEUR, PARADE, JOURNAL : après le
+        jsr pusha               ; podium du Grand Martinot, gm_fin_seq
+        lda #<_gm_fin_seq       ; (gmtour.c, banque 23 ; les autres : rien)
+        ldx #>_gm_fin_seq
+        jsr pushax
+        lda _title_cur
+        jmp _far_call
 @spr:   jsr _spr_begin          ; balle devant la séquence choisie
         lda #52
         jsr pusha
@@ -163,7 +163,7 @@ _seq_go:
         cmp #5
         bcc :+
         ldx #CT_GRAND
-        cmp #8
+        cmp #10
         bcc :+
         ldx #GO_CREDITS         ; générique de fin
         stx _go_req
@@ -215,7 +215,7 @@ _seq_go:
         lda #<_present_screen   ; 2 : affiche du match
         ldx #>_present_screen
         jmp _bank_call
-:       lda #<_comp_end_screen  ; 3, 6, 7 : remise des prix, podium du Grand Martinot
+:       lda #<_comp_end_screen  ; 3, 6 à 9 : remise des prix, podium du Grand Martinot (puis gm_fin_seq)
         ldx #>_comp_end_screen
         jmp _bank_call
 

@@ -60,8 +60,7 @@ void gm_cones(void);
 #define MED_T0   210           /* trames de la remise, avant la coupe */
 #pragma bss-name(push, "SAVEDATA")
 u8 pod_busy;                   /* 1 : la cérémonie retient A (screens.c) */
-u8 gm_st;                      /* 1 entrée de nuit, 2 conférence de presse, 3 gros plan du Grand Martinot (podfx.s, clap.s) */
-static u8 gm_qa, gm_q0;
+u8 gm_st;                      /* 1 entrée de nuit, 3 gros plan du Grand Martinot (podfx.s, clap.s) ; (3.55) 4 tour d'honneur, 5 parade, 6 une du journal */
 u16 pod_t;                     /* (3.52 : lus par podfx.s, sauts et applaudissements) */
 u8 pal_sv[16], fl_t, medals;
 static u8 med_x[4], med_y[4], med_ty[4], med_c[4], n_med;
@@ -211,79 +210,32 @@ static void medal_at(u8 x, u8 row, u8 c)
 }
 
 /* ====================================================================== */
-/* Grand Martinot et Martinworld Tour : remise du trophée,   */
-/* puis conférence de presse.                                               */
-/*  - (3.53) entrée de nuit (gment.s), puis le gros plan du podium dans sa  */
-/*    version du Grand Martinot (gm_st = 3 : une marche dorée, le finaliste */
-/*    à côté, la coupe sur son socle, le bandeau en grandes lettres d'or) ; */
-/*  - conférence de presse : le champion derrière la table, micros, flashs */
-/*    des photographes, trois questions et leurs réponses.                  */
+/* Grand Martinot et Martinworld Tour : remise du trophée, puis (3.55) le   */
+/* tour d'honneur, la parade en ville et la une du journal.                */
+/*  - (3.53) entrée de nuit (3.54 : gmshow.c), puis le gros plan du podium  */
+/*    dans sa version du Grand Martinot (gm_st = 3) ;                       */
+/*  - gm_st 4 : tour d'honneur (gmtour.c, banque 23), 5 : parade (gmpar.c,  */
+/*    banque 27), 6 : une du journal (gmnews.c, banque 8 ; gmnews2.c, 22) : */
+/*    main (pod_busy = 0) : A passe au champion (HD).                       */
 /* A avance (pod_busy : screens.c ne quitte l'écran qu'à la fin).           */
 /* ====================================================================== */
 #pragma static-locals(off)          /* variables locales sur la pile : RAM pleine */
-#define P_IDLE_  0
-#define P_JOY_   6
-#define G_TABLE  0x62
-#define G_CLOTH  0x63
-#define G_WALL   0x64
-/* conférence de presse : toile de fond, table et micros */
-static const char * const gm_q[12] = {
-    "UN MOT SUR CETTE FINALE ?",     "J'AI JOUE COMME UN MARTINOT :", "AVEC LE COEUR.",
-    "QUI REMERCIEZ-VOUS ?",          "DEBORAH, POUR LES GOUTERS,",    "ET MON REVERS, QUI A TENU.",
-    "AUGUSTIN VEUT LA COUPE.",       "OUI, MAIS PAS POUR Y RANGER",   "SES CHAUSSETTES.",
-    "PAUL VOUS DEFIE AU PING-PONG.", "J'ACCEPTE, SI MARGAUX",          "FAIT L'ARBITRE.",
-};
-static void gm_text(void)
-{
-    u8 k = (u8)(((gm_q0 + gm_qa) & 3) * 3), r;
-    ppu_off();                       /* (écriture hors du rendu : une image noire) */
-    for (r = 5; r < 13; ++r) { vram_adr(NTADR(1, r)); vram_fill(' ', 30); }
-    txt_at(2, 5, "QUESTION :"); txt_c(7, gm_q[k]);
-    txt_at(2, 9, "REPONSE :"); txt_c(11, gm_q[k + 1]); txt_c(12, gm_q[k + 2]);
-    if (gm_qa == 2) { txt_c(27, "A : CONTINUER"); pod_busy = 0; }   /* A quitte l'écran */
-    ppu_on();
-}
-static void gm_press_build(void)
-{
-    u8 r, i;
-    ppu_off();
-    chr_reload();                    /* (3.53 : tuiles des joueurs, prises par le gros plan) */
-    tile8(G_TABLE, 0x00, 0xFF);
-    tile8(G_CLOTH, 0xFF, 0xFF);
-    vram_adr((u16)G_WALL << 4);
-    for (i = 0; i < 8; ++i) vram_put((u8)(i & 1 ? 0x22 : 0x88));
-    for (i = 0; i < 8; ++i) vram_put(0);
-    vram_adr(0x2000);
-    for (r = 0; r < 30; ++r) vram_fill(r >= 21 ? (r == 21 ? G_CLOTH : G_TABLE) : (r >= 15 && r < 21 ? G_WALL : 0), 32);
-    vram_adr(0x23C0); vram_fill(0, 64);
-    pal_buf[0] = 0x01; pal_buf[1] = 0x11; pal_buf[2] = 0x07; pal_buf[3] = 0x30;
-    pal_dirty = 1;
-    txt_c(2, "CONFERENCE DE PRESSE");
-    gm_qa = 0;
-    gm_q0 = (u8)(rand8() & 1);
-    gm_st = 2; pod_t = 0;
-    gm_text();
-}
-void pod_press(void) { gm_press_build(); }   /* (temporaire) onglet SEQUENCES : INTERVIEW (seq.s) */
+#define BANK_TOUR 23
+#define BANK_PAR  27
+#define BANK_NEWS2 22
+void tour_build(void); void tour_tick(void);
+void par_tick(void); void news_tick(void);
+u16 __fastcall__ gm_fin_go(u16 k);
+u8 gm_jump;                         /* (temporaire) onglet SEQUENCES : scène demandée (gm_fin_seq, gmtour.c) */
 static void gm_tick(void)
 {
-    u16 t;
+    u8 k;
+    if (gm_jump) { k = gm_jump; gm_jump = 0; far_call(BANK_TOUR, gm_fin_go, k); return; }
     if (pod_t < 0xFFFF) ++pod_t;
-    t = pod_t;
-    if (gm_st == 1) { bank_call(BANK_GM, gm_enter_tick); return; }   /* (3.53) entrée de nuit (3.54 : gmshow.c) */
-    /* conférence de presse */
-    if ((pad1_new & (PAD_A | PAD_START)) || (gm_qa < 2 && t > 300)) {
-        if (gm_qa < 2) { ++gm_qa; pod_t = 0; gm_text(); }
-    }
-    /* flashs des photographes */
-    if ((u8)(pod_t * 23) < 9) { pal_buf[0] = (u8)((pod_t & 1) ? 0x30 : 0x01); pal_dirty = 1; }
-    else if (pal_buf[0] != 0x01) { pal_buf[0] = 0x01; pal_dirty = 1; }
-    spr_begin();
-    /* micros (balles noires sur la table) ; le champion derrière la table */
-    spr1(120, 158, (u8)(ball_base + 4), 2); spr1(136, 158, (u8)(ball_base + 4), 2);
-    spr_person(128, (u8)(184), c_pl[0], 1, (u8)(gm_qa == 1 && (t >> 4) & 1 ? P_JOY_ : P_IDLE_), 0, 0);
-    if (c_dbl) spr_person(152, 184, c_pl2[0], 1, P_IDLE_, 0, 0);
-    spr_end();
+    if (gm_st == 1) bank_call(BANK_GM, gm_enter_tick);   /* (3.53) entrée de nuit (3.54 : gmshow.c) */
+    else if (gm_st == 4) bank_call(BANK_TOUR, tour_tick);
+    else if (gm_st == 5) bank_call(BANK_PAR, par_tick);
+    else bank_call(BANK_NEWS2, news_tick);
 }
 #pragma static-locals(on)
 
@@ -410,7 +362,7 @@ void podium_build(void)
         txt_at(w, 6, p);
         txt_at((u8)(w + sc), 6, b);
     }
-    txt_c(28, gm ? "A : INTERVIEW" : "A : RETOUR AU TITRE");
+    txt_c(28, gm ? "A : TOUR D'HONNEUR" : "A : RETOUR AU TITRE");
 
     vram_adr(0x23C0);
     for (i = 0; i < 64; ++i) vram_put(at[i]);
@@ -508,10 +460,10 @@ void podium_sprites(void)
 {
     u8 i, o, cy, y;
     if (gm_st && gm_st != 3) { gm_tick(); return; }
-    /* (3.53) gros plan du Grand Martinot : A amène la coupe, puis la conférence de presse */
+    /* (3.53) gros plan du Grand Martinot : A amène la coupe, puis (3.55) le tour d'honneur */
     if (gm_st == 3 && (pad1_new & (PAD_A | PAD_START)) && pod_t > 60) {
         if (pod_t < MED_T0) pod_t = MED_T0;
-        else if (cup_t > 30) { gm_press_build(); return; }
+        else if (cup_t > 30) { bank_call(BANK_TOUR, tour_build); return; }
     }
     far_call(BANK_TRAIN, (void *)pod_extra_tick, cup_t);   /* public debout */
     pod_fx();                        /* (3.52) sauts sur le podium, applaudissements (podfx.s) */

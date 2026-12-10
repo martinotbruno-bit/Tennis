@@ -16,7 +16,7 @@ BANK2 = assets_tz2 assets_nz2 outmsg
 BANK4 = manual assets_tz4 album
 BANK6 = assets_nude assets_gm2 assets_tz6 assets_nz6 hawk
 BANK7 = intro teaser ump assets_tz7 assets_nz7
-BANK8 = podium menuart assets_menu8
+BANK8 = podium menuart assets_menu8 gmnews
 BANK9 = credits assets_tz9 assets_nz9 rain
 BANK10 = music_data musbank assets_tz10 assets_vs assets_nz10
 BANK11 = assets_persp assets_nz11
@@ -30,12 +30,12 @@ BANK18 = rules assets_tz18 assets_nz18 zbox rain2
 BANK19 = career angry assets_nz19
 BANK20 = fly assets_tz20 train
 BANK21 = assets_tz21 assets_nz21 records
-BANK22 = sunset mdraw assets_sun
-BANK23 = assets_sun23 assets_nz23 rain4 chalj
+BANK22 = sunset mdraw assets_sun gmnews2
+BANK23 = assets_sun23 assets_nz23 rain4 chalj gmtour
 BANK24 = assets_sun24 assets_nz24 chal
 BANK25 = assets_sun25 assets_nz25 rain5 assets_redge pmark
 BANK26 = assets_sun26 assets_nz26 cds
-BANK27 = assets_nz27 aiweak gmshow
+BANK27 = assets_nz27 aiweak gmshow gmpar
 BANK28 = assets_tz28 assets_nz28 ptover
 BANK29 = pick assets_port play2 palbank
 BANK30 = extra2
@@ -148,6 +148,11 @@ src/gmcone.inc: tools/gen_gmcone.py
 src/gmshow_chr.h: tools/gen_gmshow.py
 	python3 tools/gen_gmshow.py
 $(BUILD)/gmshow.s: src/gmshow_chr.h
+src/gmtour_chr.h src/gmpar_chr.h src/gmnews_chr.h: tools/gen_gmfin.py
+	python3 tools/gen_gmfin.py
+$(BUILD)/gmtour.s: src/gmtour_chr.h
+$(BUILD)/gmpar.s: src/gmpar_chr.h
+$(BUILD)/gmnews.s $(BUILD)/gmnews2.s: src/gmnews_chr.h
 
 $(BUILD)/flya.o: src/flya.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/flya.s

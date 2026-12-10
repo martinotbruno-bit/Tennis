@@ -2962,7 +2962,8 @@ console.log('Cérémonies de fin de compétition');
   check(e.peek('cup_t') > 60, 'puis la coupe est brandie');
 }
 for (const type of [5, 6]) {
-  // Grand Martinot, Martinworld Tour : remise du trophée, puis conférence de presse
+  // Grand Martinot, Martinworld Tour : remise du trophée, puis (3.55) tour
+  // d'honneur, parade en ville et une du journal
   const { e } = playComp(type, {}, () => true);
   for (let k = 0; k < 5 && scr(e) !== SS.COMP_END; k++) { e.tap('A'); e.run(30); }
   const name = type === 5 ? 'Grand Martinot' : 'Martinworld Tour';
@@ -2999,17 +3000,37 @@ for (const type of [5, 6]) {
     `${name} : sur la marche, bras levés : fanfare, étincelles, confettis, feu d'artifice`);
   e.tap('A'); runUntil(e, () => e.peek('gm_st') === 3 && e.peek16('pod_t') < 100 && e.peek16('pod_t') > 2, 120);
   const ban = e.nes.ppu.vramMem[0x2000 + 4 * 32 + 8], ban2 = e.nes.ppu.vramMem[0x2000 + 5 * 32 + 8];
-  check(scr(e) === SS.COMP_END && e.peek('pod_busy') === 1 && e.peek('gm_st') === 3 && ban >= 0x90 && ban < 0xA8 && ban2 === ban + 1 && e.peek('pal_buf', 14) === 0x28 && e.text(0, 28, 32).includes('A : INTERVIEW'),
+  check(scr(e) === SS.COMP_END && e.peek('pod_busy') === 1 && e.peek('gm_st') === 3 && ban >= 0x90 && ban < 0xA8 && ban2 === ban + 1 && e.peek('pal_buf', 14) === 0x28 && e.text(0, 28, 32).includes("A : TOUR D'HONNEUR"),
     `${name} : A passe au gros plan doré (bandeau en grandes lettres, marche d'or), sans quitter la cérémonie`);
   runUntil(e, () => e.peek16('pod_t') > 70, 100);
   e.tap('A'); runUntil(e, () => e.peek('cup_t') > 40, 100);
   const cx = e.peek('oam_buf', 3), cy = e.peek('oam_buf', 0);
   check(e.peek('gm_st') === 3 && cx === 112 && cy < 80, `${name} : A amène la coupe, du socle aux mains du vainqueur (${cx}, ${cy})`);
-  e.tap('A'); e.run(20);
-  const q1 = e.text(0, 7, 32).trim();
-  check(e.peek('gm_st') === 2 && e.text(0, 2, 32).includes('CONFERENCE DE PRESSE') && q1.length > 5, `${name} : conférence de presse (« ${q1} »)`);
-  e.tap('A'); e.run(10); e.tap('A'); e.run(10);
-  check(e.peek('pod_busy') === 0 && e.text(0, 27, 32).includes('A : CONTINUER'), `${name} : trois questions, puis A pour continuer`);
+  // (3.55) tour d'honneur : le stade du survol, le champion court autour du
+  // court (jeu de poses F), la caméra le suit, le public se lève
+  e.tap('A'); runUntil(e, () => e.peek('gm_st') === 4 && e.peek16('pod_t') > 5, 120);
+  const banT = e.text(0, 3, 32).trim(), fanUp = () => { let n = 0; for (let c = 0; c < 32; c++) for (const r of [6, 7, 8, 9, 28, 29]) { const t = vm[0x2000 + r * 32 + c], u = vm[0x2400 + r * 32 + c]; if (t === 0xD1 || t === 0xD2) n++; if (u === 0xD1 || u === 0xD2) n++; } return n; };
+  check(e.peek('split_on') === 4 && banT.includes("- TOUR D'HONNEUR -") && e.peek('pod_busy') === 1,
+    `${name} : A (coupe brandie) : tour d'honneur dans le stade (« ${banT} », coupure ${e.peek('split_on')}, ${e.peek('pod_busy')})`);
+  const camA = e.peek('fly_x', 0) | (e.peek('fly_n', 0) << 8);
+  runUntil(e, () => e.peek16('pod_t') >= 250, 300);
+  const camB = e.peek('fly_x', 0) | (e.peek('fly_n', 0) << 8), up = fanUp();
+  const nT = sprN();
+  check(camB > camA && up >= 20 && nT >= 8, `${name} : le champion court, coupe brandie, la caméra le suit (${camA} -> ${camB}), le public se lève (${up} tuiles debout, ${nT} sprites)`);
+  // parade : trois bandes (immeubles, bus fixe, rue), nom sur le bus
+  e.tap('A'); runUntil(e, () => e.peek('gm_st') === 5 && e.peek16('pod_t') > 40, 160);
+  const bus = e.text(0, 20, 32).trim(), sx1 = e.peek('scroll_x'), rx1 = e.peek('fly_x', 1);
+  e.run(30);
+  const sx2 = e.peek('scroll_x'), rx2 = e.peek('fly_x', 1);
+  check(e.peek('split_on') === 4 && e.peek('fly_x', 0) === 0 && bus.includes(type === 5 ? 'LE GRAND MARTINOT' : 'MARTINWORLD TOUR') && ((sx2 - sx1) & 255) === 30 && ((rx2 - rx1) & 255) === 60 && sprN() >= 12,
+    `${name} : parade en ville, bus fixe, immeubles à 1 px, rue à 2 px par trame (${(sx2 - sx1) & 255}, ${(rx2 - rx1) & 255}, coupure ${e.peek('split_on')}, ${sprN()} sprites)`);
+  // une du journal : arrivée en tournoyant, puis la page
+  e.tap('A'); runUntil(e, () => e.peek('gm_st') === 6 && e.peek16('pod_t') > 20, 160);
+  const spinN = sprN();
+  runUntil(e, () => e.peek('pod_busy') === 0, 200); e.run(3);
+  const head = vm[0x2000 + 32 + 7], art = e.text(15, 10, 16).trim();
+  check(spinN >= 5 && e.peek('split_on') === 0 && head >= 0x89 && e.peek('pal_buf', 0) === 0x30 && e.text(0, 29, 32).includes('A : CONTINUER') && art.length > 1 && e.text(0, 4, 32).includes('EDITION SPECIALE'),
+    `${name} : la une du journal arrive en tournoyant (${spinN} sprites), puis la page (« ${art} », titre ${head.toString(16)}, fond ${e.peek('pal_buf', 0).toString(16)}, coupure ${e.peek('split_on')}, « ${e.text(0, 29, 32).trim()} »), A pour continuer`);
   // (2.76) le champion brandit la coupe (image HD), puis le générique
   e.tap('A'); runUntil(e, () => scr(e) === 14, 60); e.run(80);
   const vmc = e.nes.ppu.vramMem; let used = new Set(); for (let i = 0; i < 960; i++) used.add(vmc[0x2000 + i]);
@@ -5311,14 +5332,15 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
     return { e, seen, font };
   };
   const { e } = open(-1);
-  const names = ['SURVOL', 'AFFICHE', 'PODIUM', 'CHAMPION', 'TEASER GM', 'PODIUM GM', 'INTERVIEW', 'GENERIQUE'];
-  check(scr(e) === 18 && e.text(8, 5, 9) === 'SEQUENCES' && names.every((n, i) => e.text(8, 7 + 2 * i, n.length) === n), 'titre : SEQUENCES liste les 8 séquences');
-  const want = [12, SS.PRESENT, SS.PODW, SS.CHAMP, 11, SS.COMP_END, SS.COMP_END];
+  const names = ['SURVOL', 'AFFICHE', 'PODIUM', 'CHAMPION', 'TEASER GM', 'PODIUM GM', 'HONNEUR', 'PARADE', 'JOURNAL', 'GENERIQUE'];
+  check(scr(e) === 18 && e.text(8, 5, 9) === 'SEQUENCES' && names.every((n, i) => e.text(8, 7 + 2 * i, n.length) === n), 'titre : SEQUENCES liste les 10 séquences');
+  const want = [12, SS.PRESENT, SS.PODW, SS.CHAMP, 11, SS.COMP_END];
   const got = want.map((w, k) => open(k).seen.has(w));
-  check(got.every(x => x), `chaque séquence ouvre son écran (survol, affiche, podium, champion, bande-annonce, podium GM, interview)${got.every(x => x) ? '' : ' : ' + got.join(',')}`);
-  const iv = open(6), ie = iv.e;
-  const fontOk = Array.from(ie.nes.ppu.vramMem.slice(0x410, 0x5B0)).every((b, i) => b === iv.font[i]);
-  check(ie.text(6, 2, 20) === 'CONFERENCE DE PRESSE' && fontOk, `interview : conférence de presse, lettres intactes après la bande-annonce${fontOk ? '' : ' (police abîmée)'}`);
+  check(got.every(x => x), `chaque séquence ouvre son écran (survol, affiche, podium, champion, bande-annonce, podium GM)${got.every(x => x) ? '' : ' : ' + got.join(',')}`);
+  // (3.55) HONNEUR, PARADE, JOURNAL : après le podium du Grand Martinot
+  const sq = [6, 7, 8].map(k => { const o = open(k), x = o.e; return { st: x.peek('gm_st'), fontOk: Array.from(x.nes.ppu.vramMem.slice(0x410, 0x5B0)).every((b, i) => b === o.font[i]), t3: x.text(0, 3, 32).trim(), t4: x.text(0, 4, 32) }; });
+  check(sq[0].st === 4 && sq[0].t3.includes("- TOUR D'HONNEUR -") && sq[1].st === 5 && sq[2].st === 6 && sq[2].t4.includes('EDITION SPECIALE') && sq.every(q => q.fontOk),
+    `HONNEUR, PARADE, JOURNAL : tour d'honneur, parade, une du journal (états ${sq.map(q => q.st).join(', ')}), lettres intactes après la bande-annonce`);
 }
 }
 if (sec('Version 3.52 : podium, sauts sur les marches')) {
