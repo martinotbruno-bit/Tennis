@@ -5,7 +5,7 @@
 ; même lettre n'est faite qu'une fois. Couleurs (palette 3 du décor, posée
 ; par podium.c sur ces rangées) : lettre or clair (1) en haut, or (2) en bas,
 ; ombre brune (3). Tuiles $90 à $A7 : le bloc du 3e joueur agrandi, inutile
-; ici. Rendu coupé, PPU écrit directement. Appelé par podium_build (banque 8).
+; ici. Rendu coupé, PPU écrit directement. Banque 27 (podium.c : far_call / bank_call).
 
 .export _gm_banner, _gm_fx, _win_pose
 .import _pod_buf, _pod_t, _c_dbl, _oam_buf, _win_x, _win_p, _vbuf_raw, pushax
@@ -18,15 +18,24 @@ T_BAN     = $90
 TL        = _pod_buf + 16         ; tuile (haute) de chaque lettre
 S_BEAM    = $38                   ; faisceau : tuile de sprites (ruban des médailles, inutile ici)
 
-.segment "RODATA8"
+.segment "RODATA27"
 
 ; passes : moitié (rangées 0-3 ou 4-7 de la lettre), plan ; bit 7 : ombre
 ; seule (plan 0 et non plan 1 de la police), sinon plan 0 (lettre et ombre)
 bpass:  .byte $00, $80, $84, $04
+gm_t5:  .byte "LE GRAND MARTINOT", 0
+gm_t6:  .byte "MARTINWORLD TOUR", 0
 
-; void __fastcall__ gm_banner(const char *s)
+; void __fastcall__ gm_banner(u8 type) : CT_GRAND (5) ou Martinworld Tour
 _gm_banner:
-        sta ptr1
+        ldx #>gm_t5
+        cmp #5
+        beq :+
+        lda #<gm_t6
+        ldx #>gm_t6
+        bne :++
+:       lda #<gm_t5
+:       sta ptr1
         stx ptr1+1
         bit PPUSTATUS           ; tuile du faisceau : trame de couleur 1
         lda #>($1000 + S_BEAM * 16)

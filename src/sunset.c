@@ -23,20 +23,15 @@ extern const u8 * const sun_nt[18];
 
 /* rendu coupé : tuiles (table de fond), écran 0, attributs, palettes.
    Image ph = surface * 3 + phase : le premier plan suit la surface (et le
-   lieu du tournoi Martinot qui s'y joue) ; images en banques 22 à 27 */
+   lieu du tournoi Martinot qui s'y joue) ; images en banques 22 à 26 */
 u16 __fastcall__ sun_build(u16 ph)
 {
-    u8 k = (u8)ph, i, n = sun_ntl[k];
-    const u8 *p = sun_chr[k];
-    tz_bank = sun_bk[k];
+    u8 k = (u8)ph, i;
+    /* (3.54) tuiles puis écran, compressés (vram_unrle) */
     vram_adr(0x0000);
-    /* par paquets de 16 tuiles (256 octets ; tz_n = 0) : n <= 250, le
-       compteur ne doit pas repasser par 0 (240 + 16 = 256) */
-    for (i = 0; i < 16 && (u8)(i << 4) < n; ++i) { tz_n = (u8)(n - (u8)(i << 4) >= 16 ? 0 : (u8)((n - (u8)(i << 4)) << 4)); tz_copy(p); p += 256; }
+    bank_unrle(sun_bk[k], sun_chr[k]);
     vram_adr(0x2000);
-    p = sun_nt[k];
-    for (i = 0; i < 3; ++i) { tz_n = 0; tz_copy(p); p += 256; }
-    tz_n = 192; tz_copy(p);
+    bank_unrle(sun_bk[k], sun_nt[k]);
     tz_bank = BANK_SUN;
     tz_n = 64; tz_copy(sun_at);
     for (i = 0; i < 16; ++i) pal_buf[i] = sun_pal[k][i];

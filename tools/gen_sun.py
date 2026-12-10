@@ -426,17 +426,54 @@ def chr_bytes(t):
 
 NSF = 6                                         # surfaces (gfx.c : surf_name)
 SURF_NM = ['terre battue', 'gazon', 'dur', 'moquette', 'plage', 'glace']
-BANK0, PER_BANK = 22, 3                         # images par banque (~5 Ko chacune)
+BANK0 = 22
+# (3.54) images compressées : place laissée à chaque banque par son code (la
+# 22 garde aussi les tables) ; la 27 n'en a plus aucune
+BANKS = (26, 22, 24, 25, 23)
+CAP = {22: 13400, 23: 11400, 24: 13500, 25: 13500, 26: 14500}
+
+
+def rle(d):
+    """format de vram_unrle (crt0.s) : marqueur, puis octets ; M,v,n = v
+    répété n fois (n de 1 à 255) ; M,x,0 = fin. Marqueur : l'octet le
+    moins fréquent du flux"""
+    cnt = [0] * 256
+    for v in d:
+        cnt[v] += 1
+    m = min(range(256), key=lambda v: cnt[v])
+    out, i = [m], 0
+    while i < len(d):
+        j = i
+        while j < len(d) and d[j] == d[i] and j - i < 255:
+            j += 1
+        if j - i >= 4 or d[i] == m:
+            out += [m, d[i], j - i]
+        else:
+            out += d[i:j]
+        i = j
+    return out + [m, 0, 0]
+
+
+def unrle(r):
+    m, out, i = r[0], [], 1
+    while True:
+        if r[i] == m:
+            if r[i + 2] == 0:
+                return out
+            out += [r[i + 1]] * r[i + 2]
+            i += 3
+        else:
+            out.append(r[i])
+            i += 1
 
 
 def main():
-    files = {}
+    files, csize = {}, {}
     idx = []                                    # (banque, nom, tuiles, palette)
     prev = []
     for sf in range(NSF):
         for k, ph in enumerate(PHASES):
             n = sf * 3 + k
-            bank = BANK0 + n // PER_BANK
             img = build(ph, sf)
             tiles, nt = tiles_of(img)
             assert len(tiles) <= 250, (sf, k, len(tiles))
@@ -444,11 +481,22 @@ def main():
             for t in tiles:
                 data += chr_bytes(t)
             nm = 'sun_c%d' % n
-            files.setdefault(bank, []).append('const u8 %s[%d] = {%s};' % (nm, len(data), ','.join(str(v) for v in data)))
-            files[bank].append('const u8 sun_n%d[960] = {%s};' % (n, ','.join(str(v) for v in nt)))
+            rc, rn = rle(data), rle(list(nt))             # (3.54) compressées (vram_unrle)
+            assert unrle(rc) == data and unrle(rn) == list(nt)
+            bank = BANKS[0]                             # (3.54) premier qui a la place
+            for b in BANKS:
+                if csize.get(b, 0) + len(rc) + len(rn) <= CAP[b]:
+                    bank = b
+                    break
+            else:
+                raise SystemExit('soleil : plus de place')
+            files.setdefault(bank, []).append('const u8 %s[%d] = {%s};' % (nm, len(rc), ','.join(str(v) for v in rc)))
+            files[bank].append('const u8 sun_n%d[%d] = {%s};' % (n, len(rn), ','.join(str(v) for v in rn)))
+            csize[bank] = csize.get(bank, 0) + len(rc) + len(rn)
             idx.append((bank, n, len(tiles), palette(ph, k, sf)))
             prev.append(([[tiles[nt[(y >> 3) * 32 + (x >> 3)]][y & 7][x & 7] for x in range(W)] for y in range(H)], palette(ph, k, sf)))
             print('soleil %-12s phase %d : %d tuiles (banque %d)' % (SURF_NM[sf], k, len(tiles), bank))
+    print('taille compressée par banque :', csize)
     hdr = ['/* généré par tools/gen_sun.py : ne pas modifier */', '#define u8 unsigned char', '']
     for bank, lines in files.items():
         fn = 'assets_sun.c' if bank == BANK0 else 'assets_sun%d.c' % bank

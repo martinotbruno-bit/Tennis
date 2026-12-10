@@ -1,5 +1,5 @@
 ; Royal Martinot — (3.53) Grand Martinot (et Martinworld Tour) : entrée de
-; nuit, avant le gros plan du podium (podium.c, gm_st = 1). Banque 8.
+; nuit, avant le gros plan du podium (podium.c, gm_st = 1). Banque 27.
 ;  - trames 0-127 : deux projecteurs (disques dorés en trame, 4 sprites
 ;    chacun, une tuile retournée) balaient les tribunes, la fanfare se tait,
 ;    le public murmure ;
@@ -20,7 +20,7 @@
 .import _gm_st, _podium_build, _pod_t, _fl_t, _c_pl, _c_pl2, _c_dbl, _zb_nt
 .import _pal_buf, _pal_set_player, _ppu_on, _ppu_off, _music_play, _sfx_crowd
 .import _spr_begin, _spr_end, _spr1, _spr_person_v, _view_x, _trophy_tile
-.import _clear_screen, _chr_borrow_restore
+.import _clear_screen, _chr_borrow_restore, _bank_call
 .import _pv_x, _pv_y, _pv_c, _pv_front, _pv_pose, _pv_flip
 .import _far_call, _fw_draw, _fw_sound, pusha, pushax
 .importzp _persp, _pj_sg, _pal_dirty, _pad1_new, tmp1, tmp2, tmp3
@@ -56,7 +56,7 @@ T_END  = 480
 Y_TOP  = 84                     ; ses pieds, sur l'estrade
 PAD_AS = $90                    ; A, START
 
-.segment "RODATA8"
+.segment "RODATA27"
 
 ; plan 0 puis plan 1
 ge_chr:
@@ -306,7 +306,11 @@ _gm_enter_tick:
         jsr _ppu_off
         jsr _clear_screen       ; (le tunnel restait sous les noms)
         jsr _chr_borrow_restore ; (la tuile de la coupe, prise par le projecteur)
-        jsr _podium_build
+        lda #8                  ; (podium.c, banque 8)
+        jsr pusha
+        lda #<_podium_build
+        ldx #>_podium_build
+        jsr _bank_call
         jmp _ppu_on
 @go:    ; sons : la fanfare se tait, le public murmure ; puis clameurs
         jsr evt

@@ -31,9 +31,11 @@ u16 __fastcall__ pod_extra_tick(u16 t);
 u16 __fastcall__ clap_build_f(u16 u);   /* (3.18c, clap.s) */
 u16 __fastcall__ clap_tick_f(u16 clap);
 void pod_fx(void);              /* (3.52) podfx.s, même banque */
-void gm_enter_build(void);      /* (3.53) gment.s : entrée de nuit du Grand Martinot */
+/* (3.53) gment.s, gmz.s ; (3.54) en banque 27 */
+#define BANK_GM 27
+void gm_enter_build(void);      /* entrée de nuit du Grand Martinot */
 void gm_enter_tick(void);
-void __fastcall__ gm_banner(const char *s);   /* (3.53) gmz.s : bandeau en grandes lettres d'or */
+void __fastcall__ gm_banner(u8 type);   /* bandeau en grandes lettres d'or */
 void gm_fx(void);
 #pragma static-locals(on)
 
@@ -267,7 +269,7 @@ static void gm_tick(void)
     u16 t;
     if (pod_t < 0xFFFF) ++pod_t;
     t = pod_t;
-    if (gm_st == 1) { gm_enter_tick(); return; }   /* (3.53) entrée de nuit (gment.s) */
+    if (gm_st == 1) { bank_call(BANK_GM, gm_enter_tick); return; }   /* (3.53) entrée de nuit (gment.s) */
     /* conférence de presse */
     if ((pad1_new & (PAD_A | PAD_START)) || (gm_qa < 2 && t > 300)) {
         if (gm_qa < 2) { ++gm_qa; pod_t = 0; gm_text(); }
@@ -294,7 +296,7 @@ void podium_build(void)
     gm = (u8)(c_type >= CT_GRAND);
     if (gm && gm_st != 3) {
         gm_st = 1; pod_busy = 1; pod_t = 0;
-        gm_enter_build();
+        bank_call(BANK_GM, gm_enter_build);
         txt_c(5, c_type == CT_GRAND ? "LE GRAND MARTINOT" : "MARTINWORLD TOUR");
         if (pod_new) txt_c(7, "MODE NUDISTE DEBLOQUE !");
         else if (c_slam) txt_c(7, "GRAND CHELEM !");
@@ -391,7 +393,7 @@ void podium_build(void)
         while (*n && k < 15 + 12) b[k++] = *n++;
         b[k] = 0;
     }
-    if (gm) gm_banner(c_type == CT_GRAND ? "LE GRAND MARTINOT" : "MARTINWORLD TOUR");   /* (3.53) en grandes lettres d'or (gmz.s) */
+    if (gm) far_call(BANK_GM, gm_banner, c_type);   /* (3.53) en grandes lettres d'or (gmz.s) */
     else txt_c(4, b);                /* bandeau (filets : pod_decor) */
     for (i = 0; i < 11; ++i) b[i] = "TROPHEES : "[i];
     num2(b + 11, c_trophies); b[13] = 0;
@@ -507,7 +509,7 @@ void podium_sprites(void)
     }
     far_call(BANK_TRAIN, (void *)pod_extra_tick, cup_t);   /* public debout */
     pod_fx();                        /* (3.52) sauts sur le podium, applaudissements (podfx.s) */
-    if (gm_st == 3) gm_fx();         /* (3.53) faisceaux des projecteurs (gmz.s) */
+    if (gm_st == 3) bank_call(BANK_GM, gm_fx);         /* (3.53) faisceaux des projecteurs (gmz.s) */
     if (pod_t < 0xFFFF) ++pod_t;
     if (medals) {
         if (pod_t == 1) {
@@ -517,11 +519,11 @@ void podium_sprites(void)
         medal_tick();
         if (gm_st == 3 && pod_t < MED_T0) big_spr(0, 160, 128, S_CUP, 4, 2);   /* la coupe sur son socle */
         /* (3.17) médaille d'or au cou : le vainqueur serre le poing (simple) */
-        if (!c_dbl && pod_t >= 185 && pod_t < MED_T0) win_pose(1);
+        if (!c_dbl && pod_t >= 185 && pod_t < MED_T0) far_call(BANK_GM, win_pose, 1);
         if (pod_t < MED_T0) return;
     }
     /* (3.17) la coupe dans les mains : bras levés */
-    if (cup_t) win_pose(2);
+    if (cup_t) far_call(BANK_GM, win_pose, 2);
     /* (3.18c) les finalistes applaudissent, par salves (3.52 : chacun à son rythme, podfx.s) */
     if (cup_t == 0) {
         /* première trame : tout masqué, puis coupe, confettis et 3e en place */

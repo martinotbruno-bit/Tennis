@@ -35,7 +35,7 @@ BANK23 = assets_sun23 assets_nz23 rain4 chalj
 BANK24 = assets_sun24 assets_nz24 chal
 BANK25 = assets_sun25 assets_nz25 rain5 assets_redge pmark
 BANK26 = assets_sun26 assets_nz26 cds
-BANK27 = assets_sun27 assets_nz27 aiweak
+BANK27 = assets_nz27 aiweak
 BANK28 = assets_tz28 assets_nz28 ptover
 BANK29 = pick assets_port play2 palbank
 BANK30 = extra2
@@ -60,7 +60,7 @@ src/assets_help.c: tools/gen_help.py
 src/assets_vs.c src/assets_vs.h src/assets_tz.h src/assets_tz2.c src/assets_tz4.c src/assets_tz9.c src/assets_tz10.c src/assets_tz12.c src/assets_tz6.c src/assets_tz7.c src/assets_tz17.c src/assets_tz18.c src/assets_tz20.c src/assets_tz21.c src/assets_tz28.c src/assets_nz2.c src/assets_nz6.c src/assets_nz7.c src/assets_nz9.c src/assets_nz11.c src/assets_nz16.c src/assets_nz17.c src/assets_nz18.c src/assets_nz19.c src/assets_nz21.c src/assets_nz23.c src/assets_nz24.c src/assets_nz25.c src/assets_nz27.c src/assets_nz28.c src/assets_nz10.c src/assets_nz12.c src/assets_nz26.c src/assets_cens.h: tools/gen_teaser.py
 	python3 tools/gen_teaser.py
 
-src/assets_sun.c src/assets_sun23.c src/assets_sun24.c src/assets_sun25.c src/assets_sun26.c src/assets_sun27.c: tools/gen_sun.py
+src/assets_sun.c src/assets_sun23.c src/assets_sun24.c src/assets_sun25.c src/assets_sun26.c: tools/gen_sun.py
 	python3 tools/gen_sun.py
 
 src/music_data.c: tools/gen_music.py tools/music_src.c
