@@ -1282,7 +1282,7 @@ console.log('Compétitions');
     }
     const rc = r.text(10, 22, 15).replace(/ /g, '');
     const want = ['c_type', 'c_stage', 'c_seed', 'c_n'].map(n => r.peek(n)).concat([r.peek16('c_gres')]);
-    const f = boot(); f.tap('UP'); f.tap('A'); f.run(10);
+    const f = boot(); f.tap('SELECT'); f.run(10);
     const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     for (let i = 0; i < 13; i++) {
       const n = AL.indexOf(rc[i]);
@@ -1390,7 +1390,7 @@ console.log('Code de reprise');
   runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20); e.tap('A'); e.run(40);
   const code = e.text(10, 22, 15).replace(/ /g, '');
   const want = ['c_type', 'c_stage', 'c_seed', 'c_results', 'c_surf', 'c_env', 'c_cond'].map(n => e.peek(n));
-  const f = boot(); f.tap('UP'); f.tap('A'); f.run(10);
+  const f = boot(); f.tap('SELECT'); f.run(10);
   check(scr(f) === SS.CODE, 'saisie du code depuis le titre');
   const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for (let i = 0; i < 13; i++) {
@@ -1414,7 +1414,7 @@ console.log('Code de reprise');
     check(t === 'B : REPRENDRE LA COMPETITION' && scr(h) === SS.COMP && JSON.stringify(got2) === JSON.stringify(want) && h.text(10, 22, 15).replace(/ /g, '') === code,
       `reprise rapide : « ${t} », B : la compétition reprend à son étape (${scr(h)})`);
   }
-  const g = boot(); g.tap('UP'); g.tap('A'); g.run(10); g.tap('START'); g.run(10);
+  const g = boot(); g.tap('SELECT'); g.run(10); g.tap('START'); g.run(10);
   check(scr(g) === SS.CODE, 'code invalide refusé');
 }
 
@@ -1501,7 +1501,7 @@ console.log('Compétition en double, levée de coupe et club nudiste');
   e.tap('LEFT'); e.run(20);   // (2.77 : ouverture sur le tableau ; le code est sur la page du match)
   const code = e.text(10, 22, 15).replace(/ /g, '');
   check(e.peek('c_trophies') === 1, 'les trophées se cumulent d\'une compétition à l\'autre');
-  const f = boot(); f.tap('UP'); f.tap('A'); f.run(10);
+  const f = boot(); f.tap('SELECT'); f.run(10);
   const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for (let i = 0; i < 13; i++) {
     const n = AL.indexOf(code[i]);
@@ -1532,7 +1532,7 @@ console.log('Compétition en double à deux joueurs humains');
   e.poke('sc_winner', 0); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
   runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20); e.tap('A'); e.run(40);
   const code = e.text(10, 22, 15).replace(/ /g, '');
-  const f = boot(); f.tap('UP'); f.tap('A'); f.run(10);
+  const f = boot(); f.tap('SELECT'); f.run(10);
   const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for (let i = 0; i < 13; i++) {
     const n = AL.indexOf(code[i]);
@@ -1863,7 +1863,7 @@ console.log('Margaux jouable et fatigue');
   c.tap('LEFT'); c.run(20);   // (2.77 : ouverture sur le tableau ; le code est sur la page du match)
   const code = c.text(10, 22, 15).replace(/ /g, '');
   check(scr(c) === SS.COMP && c.text(3, 11, 5) === 'MX/EM', `équipe abrégée « MX/EM » (pas de confusion avec MAYA « MA ») ; code ${code}`);
-  const h = boot(); h.tap('UP'); h.tap('A'); h.run(10);
+  const h = boot(); h.tap('SELECT'); h.run(10);
   const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for (let i = 0; i < 13; i++) { const n = AL.indexOf(code[i]); for (let k = 0; k < n; k++) h.tap('UP', 1, 1, 1); if (i < 12) h.tap('RIGHT', 1, 1, 1); }
   h.tap('START'); h.run(40);
