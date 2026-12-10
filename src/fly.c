@@ -66,42 +66,20 @@ static u8 surf_col(void)
     static const u8 sc[7] = { 0x17, 0x1A, 0x12, 0x14, 0x28, 0x31, 0x24 };   /* terre, gazon, dur, moquette, plage, glace, Margaux */
     return sc[cfg.env == ENV_MARGAUX ? 6 : (cfg.surface < 6 ? cfg.surface : 2)];
 }
-/* le stade, colonne c (0 à 63, deux écrans), rangée y (4 à 29) :
-   tribunes autour (côtés : rangées 6-9 et 28-29 ; virages : colonnes 0-5
-   et 58-63), panneaux (rangées 10 et 27, colonnes 6 et 57), puis la
-   surface. Court aux vraies proportions, vu de dessus (224 x 104 px, 2,15
-   pour 1 ; réel 23,77 x 10,97 m) : lignes de fond au bord gauche des
-   colonnes 18 et 46, de double en haut des rangées 12 et 25, de simple au
-   milieu des rangées 13 et 23 (couloirs de 12 px), de service colonnes 24
-   et 40 (64 px du filet sur 112), médiane au milieu de la rangée 18, filet
-   colonne 32 (de la rangée 11 à la 25, au-delà des lignes de double) */
+/* le stade, colonne c (0 à 63, deux écrans), rangée y (4 à 29) ; dessiné
+   par fly_draw (flya.s, en assembleur) : tribunes autour (côtés : rangées
+   6-9 et 28-29 ; virages : colonnes 0-5 et 58-63), panneaux (rangées 10 et
+   27, colonnes 6 et 57), puis la surface. Court aux vraies proportions, vu
+   de dessus (224 x 104 px, 2,15 pour 1 ; réel 23,77 x 10,97 m) : lignes de
+   fond au bord gauche des colonnes 18 et 46, de double en haut des rangées
+   12 et 25, de simple au milieu des rangées 13 et 23 (couloirs de 12 px),
+   de service colonnes 24 et 40 (64 px du filet sur 112), médiane au milieu
+   de la rangée 18, filet colonne 32 (rangées 11 à 25) */
+void fly_draw(void);
 static u8 fan(u8 c, u8 y)
 {
     return (u8)((y >= 6 && y < 10) || y >= 28 || c < 6 || c >= 58);
 }
-static u8 st_tile(u8 c, u8 y)
-{
-    u8 h, v, m, in;
-    if (y == 4) return T_RULE;
-    if (y == 5) return T_ROOF;
-    if (fan(c, y)) return (u8)((c ^ y) & 1 ? T_FANB : T_FANA);
-    if (y == 10 || y == 27 || c == 6 || c == 57) return T_ADT;
-    in = (u8)(c >= 18 && c < 46);
-    h = (u8)((y == 12 || y == 25) && in);
-    m = (u8)(((y == 13 || y == 23) && in) || (y == 18 && c >= 24 && c < 40));
-    if (c == 32 && y >= 11 && y < 26) return h ? T_NH : m ? T_NM : T_N;
-    if (c == 46 && y == 25) return T_D;
-    if (c == 24 || c == 40) {               /* lignes de service : entre les lignes de simple */
-        if (y == 13) return T_MVD;
-        if (y == 23) return T_MVU;
-        v = (u8)(y > 13 && y < 23);
-    } else v = (u8)((c == 18 || c == 46) && y >= 12 && y < 25);
-    if (h) return v ? T_HV : T_H;
-    if (m) return v ? T_MV : T_M;
-    return v ? T_V : T_GRND;
-}
-/* palette d'un carré de 16 x 16 (qc 0 à 31, qr 0 à 14) : bandeau 0,
-   tribunes 1 et 2 en damier, court et panneaux 3 */
 static u8 st_pal(u8 qc, u8 qr)
 {
     if (qr < 3) return 0;
@@ -123,12 +101,7 @@ void fly_build(void)
     vram_adr((u16)T_FANA << 4);
     for (p = fly_chr; p < fly_chr + sizeof fly_chr; ++p) vram_put(*p);
     vram_adr(0x2000); vram_fill(0, 32 * 4);              /* bandeau : fond */
-    for (y = 4; y < 30; ++y) {
-        for (c = 0; c < 64; ++c) {
-            if (!(c & 31)) vram_adr((u16)((c ? 0x2400 : 0x2000) + y * 32));
-            vram_put(st_tile(c, y));
-        }
-    }
+    fly_draw();                                          /* le stade (flya.s) */
     /* attributs : un octet = 2 x 2 carrés */
     for (c = 0; c < 16; ++c) {
         qc = (u8)(c * 2);
