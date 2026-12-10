@@ -42,7 +42,7 @@ const MODE = { P1: 0, P2: 1, TEAM: 2, COMP: 3, TRAIN: 4, DEMO: 5 };
 const CFG = { CTRL: 2, LEVEL: 10, GAMES: 17, REPLAYS: 19 };
 
 // démarrage : le générique de lancement est passé avec START, puis écran titre
-function boot(render = false) { const e = new Emu(rom); e.setRender(render); seedHook(e); e.run(40); e.tap('START', 1, 1, 0); e.run(4); e.tap('START', 1, 1, 0); e.run(40); return e; }
+function boot(render = false) { const e = new Emu(rom); e.setRender(render); seedHook(e); e.run(40); e.tap('START', 1, 1, 0); e.run(4); e.tap('START', 1, 1, 0); e.run(40); e.poke('opt_val', 0, 24); return e; }   /* (3.58 : perspective par défaut ; les tests fixent VUE eux-mêmes, à plat sauf mention) */
 // Le hasard du jeu (tirage au sort, trajectoires de l'ordinateur) dépend des
 // trames : la moindre trame de plus dans un menu changeait les matchs des
 // tests. La graine est donc fixée à l'appui qui lance le match (A sur la
@@ -5480,6 +5480,17 @@ console.log('Version 3.57 : coupe dorée, ramasseurs, scène du Grand Martinot, 
     for (let f = 0; f < 300; f++) { e.run(1); const h = M[zb + 2]; for (let i = 0; i < 3; i++) tog[i] += ((h ^ last) >> i) & 1; last = h; if ((h & 7) !== 0 && (h & 7) !== 7) diff++; }
     check(flags >= 40 && heads.size >= 3 && pals.size >= 3 && gay && Math.min(...tog) >= 8 && new Set(tog).size >= 2 && diff > 120,
       `parade : ${flags} fanions, ${heads.size} tuiles de tête, ${pals.size} palettes au premier plan, murs ${walls.map(v => v.toString(16)).join(' ')}, bras levés ${tog.join('/')} fois en 300 trames, désaccordés ${diff} trames`); }
+}
+}
+if (sec('Version 3.58 : vue en perspective par défaut')) {
+console.log('Version 3.58 : vue en perspective par défaut');
+{
+  // cartouche neuve (sans réglages retenus) : la VUE vaut PERSPECTIVE et le
+  // premier match se joue en perspective, sans rien toucher au menu
+  const e = new Emu(rom); seedHook(e); e.run(40); e.tap('START', 1, 1, 0); e.run(4); e.tap('START', 1, 1, 0); e.run(40);
+  const v0 = e.peek('opt_val', O.VIEW);
+  startWith(e, { FMT: 3 }); allCpu(e); e.run(60);
+  check(v0 === 1 && e.peek('persp') === 1 && app(e) === AS.MATCH, `perspective par défaut : réglage VUE ${v0}, match lancé en perspective (${e.peek('persp')})`);
 }
 }
 secEnd();
