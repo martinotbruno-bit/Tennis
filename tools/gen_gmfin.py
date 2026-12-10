@@ -205,32 +205,39 @@ def news(f):
         f.write('#define N_%s 0x%02X\n' % (n, NB + i))
     f.write('#define N_LET 0x%02X\n' % (NB + len(named)))
     nchr = sum((tile(t) for _, t in named), [])
-    # journal qui tournoie (24 x 24 : 0°,
-    # 45°, 90° ; les autres angles par miroirs) ; tuiles vides omises
-    tl, maps = [], []
-    for size, pw, ph, angs in ((24, 16, 20, (0, -45, -90)),):
+    # journal qui tournoie et grandit : 4 tailles (8, 16, 24, 32 px) ; 0°,
+    # 45° et 90° (les autres angles par miroirs), 0° seul pour la plus
+    # grande ; tuiles vides omises (zone du jeu de poses C : 58 tuiles)
+    tl, maps, fofs = [], [], []
+    for size, pw, ph, angs in ((8, 5, 6, (0, -45)), (16, 10, 13, (0, -45, -90)),
+                               (24, 16, 20, (0, -45, -90)), (32, 22, 28, (0,))):
         for g in paper_frames(pw, ph, size, angs):
-            m = []
+            fofs.append(len(maps))
             for ty in range(size // 8):
                 for tx in range(size // 8):
                     t = [''.join(str(g[ty * 8 + y][tx * 8 + x]) for x in range(8)) for y in range(8)]
                     if all(r == '00000000' for r in t):
-                        m.append(0xFF); continue
+                        maps.append(0xFF); continue
                     if t in tl:
-                        m.append(tl.index(t)); continue
-                    m.append(len(tl)); tl.append(t)
-            maps += m
-    assert len(tl) <= 29, len(tl)
+                        maps.append(tl.index(t)); continue
+                    maps.append(len(tl)); tl.append(t)
+    assert len(tl) <= 58, len(tl)
     f.write('#define N_NSPIN %d\n' % len(tl))
     nspin = sum((tile(t) for t in tl), [])
+    # (le journal qui tournoie : banque 26, src/gmspin.c)
+    with open(os.path.join(SRC, 'gmspin.c'), 'w') as g:
+        g.write('/* généré par tools/gen_gmfin.py : ne pas modifier. (3.55) journal qui\n'
+                '   tournoie et grandit (gmnews.c le copie par chr_copy). Banque 26. */\n'
+                'typedef unsigned char u8;\n')
+        emit('n_spin', nspin, g)
     # (données en banque 22, avec l'animation ; la page, en banque 8, les
     # copie par chr_copy)
     f.write('#ifdef GMNEWS_BUILD\n')
     f.write('extern const u8 n_chr[%d], n_spin[%d];\n' % (len(nchr), len(nspin)))
     f.write('#else\n')
     emit('n_chr', nchr, f)
-    emit('n_spin', nspin, f)
     emit('n_smap', maps, f)
+    emit('n_fofs', fofs, f)
     f.write('#endif\n')
 
 

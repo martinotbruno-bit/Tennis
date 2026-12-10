@@ -997,7 +997,10 @@ Les résultats détaillés sont dans le [rapport](RAPPORT.md).
   - La page est dessinée dès news_build, palettes noires.
   - Lettres de double hauteur : big_ch lit la lettre dans la police (lecture du PPU, rendu coupé) et pose ses rangées doublées en N_LET + 2 i.
   - Contenu : titre, gros titre (c_slam, c_type), photo (cadre, public en trame, sol), nom du champion, score des sets (sc_hist, sc_sets), st_aces[0] et st_winners[0], colonnes.
-  - Journal qui tournoie : 27 tuiles après le jeu F, en 3 dessins avec miroirs sur 8 pas, en spirale.
+  - Journal qui tournoie et grandit : 54 tuiles à SWAP_BASE, à la place du jeu C. Les dessins sont dans gmspin.c (banque 26), copiés par chr_copy.
+    - Tailles : 8 px (0° et 45°), 16 et 24 px (0°, 45° et 90°), 32 px (0°, posé à plat avant le choc) ; n_fofs donne le premier dessin de chaque taille.
+    - Rotation : 8 pas, avec miroirs ; trajectoire en spirale.
+  - Choc : à T_SLAM + 1, pendant l'éclair, l'écran est coupé sans fondu (fade_skip), il reste blanc (couleur de fond), et le jeu F de la photo est copié.
   - T_SLAM 72 : éclair, palettes, secousse (scroll_x). T_FREE 150 : pod_busy = 0 et « A : CONTINUER ».
 - **Menu SEQUENCES** : seq_build et les noms passent en banque 26 (screens.c), NSEQ = 10. Après seq_go, seq_tick appelle gm_fin_seq(title_cur) en banque 23. Pour 6 à 8, gm_fin_seq note la scène dans gm_jump, que gm_tick lance au premier tick du podium (la compétition passe d'abord par un écran de transition).
 - **Public de l'entrée** (gen_gmshow.py) : un spectateur par tuile, et pal_buf[7] passe à $37.

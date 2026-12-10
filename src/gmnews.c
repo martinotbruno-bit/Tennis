@@ -38,7 +38,7 @@ void split_stop(void);
 #define BANK_NEWS2 22
 #define T_SLAM  72
 #define T_FREE  150
-#define SPIN_T  (SWAP_BASE + 29)    /* (après le jeu F : 29 tuiles) */
+#define SPIN_T  SWAP_BASE           /* (zone du jeu de poses C ; le jeu F au choc : gmnews2.c) */
 #define PH_X    48                  /* photo : pieds du champion */
 #define PH_Y    164
 
@@ -134,8 +134,7 @@ void news_build(void)
     pal_buf[29] = 0x30; pal_buf[30] = 0x00;                   /* (sauf le journal qui tournoie) */
     pal_dirty = 1;
     chr_copy(BANK_NEWS2, n_chr, (u16)N_RULE << 4, sizeof n_chr);      /* (données : gmnews2.c) */
-    chr_copy(BANK_SWAP, swap_nude ? swap_nudeF : swap_chrF, 0x1000 + ((u16)SWAP_BASE << 4), 29 << 4);
-    chr_copy(BANK_NEWS2, n_spin, 0x1000 + ((u16)SPIN_T << 4), sizeof n_spin);
+    chr_copy(26, n_spin, 0x1000 + ((u16)SPIN_T << 4), sizeof n_spin);   /* (gmspin.c, banque 26) */
     G->nl = 0;
     /* titre du journal */
     big_txt(1, "LA GAZETTE MARTINOT");

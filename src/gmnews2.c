@@ -37,7 +37,7 @@ void split_stop(void);
 
 #define T_SLAM  72
 #define T_FREE  150
-#define SPIN_T  (SWAP_BASE + 29)    /* (après le jeu F : 29 tuiles) */
+#define SPIN_T  SWAP_BASE           /* (zone du jeu de poses C ; le jeu F au choc) */
 #define PH_X    60                  /* photo : pieds du champion */
 #define PH_Y    164
 
@@ -56,21 +56,27 @@ static const u8 n_pal[32] = {
     0x30, 0x0F, 0x0F, 0x0F, 0x30, 0x0F, 0x0F, 0x0F, 0x30, 0x28, 0x10, 0x17, 0x30, 0x30, 0x00, 0x0F,
 };
 
-/* le journal qui tournoie : pas 0-7 (45° chacun), centre (x, y) */
-static void spin(u8 x, u8 y, u8 st)
+/* le journal qui tournoie et grandit : taille z (0 à 3 : 8, 16, 24, 32
+   px ; dessins : n_fofs), pas st 0-7 (45° chacun ; 0°, 45° et 90° dessinés,
+   les autres par miroirs ; la plus petite n'a pas de 90°, la plus grande que
+   0°), centre (x, y) */
+static const u8 sz_f[4] = { 0, 2, 5, 8 }, sz_na[4] = { 2, 3, 3, 1 };
+static void spin(u8 x, u8 y, u8 z, u8 st)
 {
-    u8 f, h, v, ty, tx, m, a;
-    f = (u8)((st & 1) ? 1 : (st & 2) ? 2 : 0);
-    h = v = 0;
-    if (st >= 4) h = v = 1;
+    u8 ang, h, v, ty, tx, m, a, n, o, hx;
+    n = (u8)(z + 1); hx = (u8)(n << 2);
+    ang = (u8)((st & 1) ? 1 : (st & 2) ? 2 : 0);
+    h = v = (u8)(st >= 4);
     if (st == 3) { v = 1; h = 0; }
     else if (st == 7) { h = 1; v = 0; }
-    for (ty = 0; ty < 3; ++ty)
-        for (tx = 0; tx < 3; ++tx) {
-            m = n_smap[(u8)(f * 9 + ty * 3 + tx)];
+    if (ang >= sz_na[z]) ang = 0;
+    o = n_fofs[(u8)(sz_f[z] + ang)];
+    a = (u8)(3 | (h ? 0x40 : 0) | (v ? 0x80 : 0));
+    for (ty = 0; ty < n; ++ty)
+        for (tx = 0; tx < n; ++tx, ++o) {
+            m = n_smap[o];
             if (m == 0xFF) continue;
-            a = (u8)(3 | (h ? 0x40 : 0) | (v ? 0x80 : 0));
-            spr1((u8)(x - 12 + (h ? 2 - tx : tx) * 8), (u8)(y - 12 + (v ? 2 - ty : ty) * 8), (u8)(SPIN_T + m), a);
+            spr1((u8)(x - hx + (h ? n - 1 - tx : tx) * 8), (u8)(y - hx + (v ? n - 1 - ty : ty) * 8), (u8)(SPIN_T + m), a);
         }
 }
 
@@ -84,17 +90,25 @@ void news_tick(void)
     spr_begin();
     if (t < T_SLAM) {
         if ((u8)t == 1) sfx_canon();
-        /* arrivée en spirale, de plus en plus vite et près du centre */
-        k = (u8)(t >> 2);
+        /* arrivée en spirale vers le centre, en grandissant ; à la fin, à plat */
+        k = (u8)(t >> 1);
         r = (u8)(T_SLAM - t);
-        i = (u8)(k & 7);
-        spin((u8)(128 + ((n_dx[i] * (s8)(r >> 1)) >> 4)), (u8)(116 + ((n_dx[(u8)(i + 6) & 7] * (s8)(r >> 1)) >> 4)), (u8)(k & 7));
+        i = (u8)((t >> 2) & 7);
+        y = (u8)(t < 16 ? 0 : t < 36 ? 1 : t < 58 ? 2 : 3);
+        spin((u8)(128 + ((n_dx[i] * (s8)(r >> 1)) >> 4)), (u8)(116 + ((n_dx[(u8)(i + 6) & 7] * (s8)(r >> 1)) >> 4)), y, (u8)(y == 3 ? 0 : k & 7));
         if (((u8)t & 15) == 8) sfx_menu_move();
     } else {
         if (t == T_SLAM) {
             for (i = 0; i < 32; ++i) pal_buf[i] = 0x30;      /* éclair */
             pal_dirty = 1;
             sfx_canon(); sfx_crowd(7);
+        }
+        if (t == T_SLAM + 1) {
+            /* poses du jeu F (la photo) à la place du journal qui tournoyait :
+               rendu coupé, l'écran reste blanc (couleur de fond) */
+            fade_skip = 1; ppu_off();
+            chr_copy(BANK_SWAP, swap_nude ? swap_nudeF : swap_chrF, 0x1000 + ((u16)SWAP_BASE << 4), 29 << 4);
+            ppu_on();
         }
         if (t == T_SLAM + 4) {
             for (i = 0; i < 32; ++i) pal_buf[i] = n_pal[i];

@@ -34,7 +34,7 @@ BANK22 = sunset mdraw assets_sun gmnews2
 BANK23 = assets_sun23 assets_nz23 rain4 chalj gmtour
 BANK24 = assets_sun24 assets_nz24 chal
 BANK25 = assets_sun25 assets_nz25 rain5 assets_redge pmark
-BANK26 = assets_sun26 assets_nz26 cds
+BANK26 = assets_sun26 assets_nz26 cds gmspin
 BANK27 = assets_nz27 aiweak gmshow gmpar
 BANK28 = assets_tz28 assets_nz28 ptover
 BANK29 = pick assets_port play2 palbank
@@ -148,7 +148,7 @@ src/gmcone.inc: tools/gen_gmcone.py
 src/gmshow_chr.h: tools/gen_gmshow.py
 	python3 tools/gen_gmshow.py
 $(BUILD)/gmshow.s: src/gmshow_chr.h
-src/gmtour_chr.h src/gmpar_chr.h src/gmnews_chr.h: tools/gen_gmfin.py
+src/gmtour_chr.h src/gmpar_chr.h src/gmnews_chr.h src/gmspin.c: tools/gen_gmfin.py
 	python3 tools/gen_gmfin.py
 $(BUILD)/gmtour.s: src/gmtour_chr.h
 $(BUILD)/gmpar.s: src/gmpar_chr.h
