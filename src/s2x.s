@@ -20,6 +20,9 @@ PPUADDR   = $2006
 PPUDATA   = $2007
 
 RB = _zb_nt + 160               ; 3 rangées de 18 pixels (bords transparents)
+RA = RB                         ; (3.60) rangée du dessus
+RM = RB + 18                    ; rangée en cours
+RC = RB + 36                    ; rangée du dessous
 OB = _zb_nt + 214               ; sortie d'une rangée source : 4 x (plan 0, plan 1) x 2 rangées
 TL = _zb_nt + 230               ; tuiles sources (6 au plus)
 H8 = _zb_nt + 236               ; hauteur en pixels
@@ -27,9 +30,6 @@ BH = _zb_nt + 237               ; table de destination : $00 ou $10 (+ $80 : sou
 SRC = _zb_nt + 40               ; (source en RAM : 6 tuiles de 16 octets au plus)
 DS = _zb_nt + 238               ; première tuile de destination
 YY = _zb_nt + 239               ; rangée source en cours
-OLN = _zb_nt + 234              ; (contour, après s2x_go : TL[4] libre) rangées
-OLC = _zb_nt + 235              ; couleur du contour
-OLW = _zb_nt + 233              ; colonnes de tuiles (4, ou 2 : bit 2 de l'octet haut)
 
 .segment "BANK8"
 
@@ -124,110 +124,149 @@ unp:    sta ptr4
 :       rts
 
 _s2x_go:
-        lda #0
-        sta ptr1                ; rangée du dessus
-        lda #18
-        sta ptr1+1              ; rangée en cours
-        lda #36
-        sta ptr2                ; rangée du dessous
-        lda #$FF
-        ldx ptr1
+        ; (3.60) source dans la table $1000 : ses tuiles copiées d'un bloc en
+        ; RAM (SRC), puis lues comme en mode RAM (moins d'accès au PPU)
+        bit BH
+        bmi @ram
+        lda BH
+        ora #$80
+        sta BH
+        ldy #0
+@cp:    lda TL,y
+        pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        ora #$10
+        bit PPUSTATUS
+        sta PPUADDR
+        pla
+        asl a
+        asl a
+        asl a
+        asl a
+        sta PPUADDR
+        lda PPUDATA             ; (lecture à vide)
+        tya
+        asl a
+        asl a
+        asl a
+        asl a
+        tax
+        lda #16
+        sta sreg
+:       lda PPUDATA
+        sta SRC,x
+        inx
+        dec sreg
+        bne :-
+        iny
+        tya
+        lsr a
+        asl a
+        asl a
+        asl a                   ; (tuiles copiées / 2) x 8 = rangées
+        cmp H8
+        bcc @cp
+@ram:   lda #$FF                ; (3.60) rangées fixes : dessus RA, en cours RM, dessous RC
+        ldx #0
         jsr unp
         lda #0
-        ldx ptr1+1
+        ldx #18
         jsr unp
         lda #0
         sta YY
 @row:   ldx YY
         inx
         txa
-        ldx ptr2
+        ldx #36
         jsr unp
-        lda #0
-        sta ptr2+1              ; colonne x
-@px:    lda ptr2+1
-        clc
-        adc ptr1+1
-        tax
-        lda RB+1,x
-        sta tmp1                ; P
-        lda RB,x
-        sta tmp4                ; C (gauche)
-        lda RB+2,x
-        sta tmp3                ; B (droite)
-        lda ptr2+1
-        clc
-        adc ptr1
-        tax
-        lda RB+1,x
-        sta tmp2                ; A (haut)
-        lda ptr2+1
-        clc
-        adc ptr2
-        tax
-        lda RB+1,x
-        sta sreg                ; D (bas)
-        lda tmp1
-        sta sreg+1              ; coins : e0 e1 e2 e3
-        sta ptr3
-        sta ptr3+1
-        sta ptr4
-        lda tmp2
-        cmp sreg
-        beq @put
-        lda tmp4
-        cmp tmp3
-        beq @put
-        lda tmp4
-        cmp tmp2
+        ldx #0                  ; colonne x
+@px:    ldy RM+1,x              ; P
+        lda RA+1,x              ; A (haut)
+        cmp RC+1,x              ; D (bas)
+        beq @flat
+        lda RM,x                ; C (gauche)
+        cmp RM+2,x              ; B (droite)
+        beq @flat
+        sty ptr3                ; coins : e0 e1 e2 e3
+        sty ptr3+1
+        sty ptr4
+        sty ptr4+1
+        cmp RA+1,x
         bne :+
-        sta sreg+1              ; e0 = C (= A)
-:       lda tmp2
-        cmp tmp3
+        sta ptr3                ; e0 = C (= A)
+:       lda RA+1,x
+        cmp RM+2,x
         bne :+
-        sta ptr3                ; e1 = B (= A)
-:       lda tmp4
-        cmp sreg
+        sta ptr3+1              ; e1 = B (= A)
+:       lda RM,x
+        cmp RC+1,x
         bne :+
-        sta ptr3+1              ; e2 = C (= D)
-:       lda sreg
-        cmp tmp3
-        bne @put
-        sta ptr4                ; e3 = B (= D)
-@put:   lda ptr2+1
+        sta ptr4                ; e2 = C (= D)
+:       lda RC+1,x
+        cmp RM+2,x
+        bne :+
+        sta ptr4+1              ; e3 = B (= D)
+:       lda ptr3
+        lsr a
+        rol tmp1                ; plan 0, rangée 2y
+        lsr a
+        rol tmp2                ; plan 1, rangée 2y
+        lda ptr3+1
+        lsr a
+        rol tmp1
+        lsr a
+        rol tmp2
+        lda ptr4
+        lsr a
+        rol tmp3                ; plan 0, rangée 2y + 1
+        lsr a
+        rol tmp4                ; plan 1, rangée 2y + 1
+        lda ptr4+1
+        lsr a
+        rol tmp3
+        lsr a
+        rol tmp4
+        jmp @nx
+@flat:  tya                     ; (pas de coin : 4 fois P)
+        lsr a
+        rol tmp1
+        lsr a
+        rol tmp2
+        tya
+        lsr a
+        rol tmp1
+        lsr a
+        rol tmp2
+        tya
+        lsr a
+        rol tmp3
+        lsr a
+        rol tmp4
+        tya
+        lsr a
+        rol tmp3
+        lsr a
+        rol tmp4
+@nx:    txa
+        and #3
+        cmp #3
+        bne :+
+        txa                     ; 4 pixels : les 4 octets de la colonne de tuile
         and #$0C
-        tax                     ; colonne de tuile de sortie * 4
-        lda sreg+1
-        lsr a
-        rol OB,x
-        lda ptr3
-        lsr a
-        rol OB,x
-        lda sreg+1
-        lsr a
-        lsr a
-        rol OB+1,x
-        lda ptr3
-        lsr a
-        lsr a
-        rol OB+1,x
-        lda ptr3+1
-        lsr a
-        rol OB+2,x
-        lda ptr4
-        lsr a
-        rol OB+2,x
-        lda ptr3+1
-        lsr a
-        lsr a
-        rol OB+3,x
-        lda ptr4
-        lsr a
-        lsr a
-        rol OB+3,x
-        inc ptr2+1
-        lda ptr2+1
-        cmp #16
+        tay
+        lda tmp1
+        sta OB,y
+        lda tmp2
+        sta OB+1,y
+        lda tmp3
+        sta OB+2,y
+        lda tmp4
+        sta OB+3,y
+:       inx
+        cpx #16
         beq :+
         jmp @px
 :       ; les 4 tuiles de sortie : 2 rangées, 2 plans
@@ -280,46 +319,45 @@ _s2x_go:
         and #7
         ora tmp4
         sta tmp4                ; octet bas : rangée 2y de la tuile
-        ldy #0
-@w4:    bit PPUSTATUS
+        bit PPUSTATUS           ; (3.60) plan 0 : rangées 2y et 2y + 1 d'un trait
         lda tmp3
         sta PPUADDR
         lda tmp4
-        ora w_off,y
         sta PPUADDR
-        stx sreg
-        tya
-        clc
-        adc sreg
-        tax
         lda OB,x
         sta PPUDATA
-        ldx sreg
-        iny
-        cpy #4
-        bne @w4
+        lda OB+2,x
+        sta PPUDATA
+        lda tmp3                ; plan 1
+        sta PPUADDR
+        lda tmp4
+        ora #8
+        sta PPUADDR
+        lda OB+1,x
+        sta PPUDATA
+        lda OB+3,x
+        sta PPUDATA
         inx
         inx
         inx
         inx
         cpx #16
-        bne @wr
-        ; rangées : dessus <- en cours <- dessous
-        lda ptr1
-        ldx ptr1+1
-        stx ptr1
-        ldx ptr2
-        stx ptr1+1
-        sta ptr2
+        beq :+
+        jmp @wr
+:       ; rangées : dessus <- en cours <- dessous
+        ldx #17
+:       lda RM,x
+        sta RA,x
+        lda RC,x
+        sta RM,x
+        dex
+        bpl :-
         inc YY
         lda YY
         cmp H8
         beq :+
         jmp @row
 :       rts
-; OB + 0 : plan 0 rangée 2y, + 1 : plan 1 (adresse + 8), + 2 : plan 0
-; rangée 2y + 1 (+ 1), + 3 : plan 1 rangée 2y + 1 (+ 9)
-w_off:  .byte 0, 8, 1, 9
 
 .segment "BANK26"                ; (retouches : banque 26, appelées par far_call)
 
@@ -501,12 +539,16 @@ af_pl1: lda tmp4
 ; 2 colonnes de tuiles seulement (jambe des applaudissements) ; ordre de
 ; pod_dbl), comme l'affiche du match et le champion HD : chaque pixel vide
 ; voisin (haut, bas, gauche, droite) d'un pixel de peau ou de tenue
-; (couleurs 1 et 2) prend la couleur 3 (sombre : cheveux, short). Les
-; parties déjà sombres (cheveux, short, raquette) n'en reçoivent pas : la
-; raquette effacée ensuite (pod_noracket) ne laisse pas de trace. Rangée par
-; rangée, voisins d'origine gardés : RB + 0 (M0, rangée du dessus : masque
-; des couleurs 1-2), + 4 (M1), + 8 (M2), + 12 (plans de la rangée), + 20
-; (plans de la suivante). Écran coupé.
+; (couleurs 1 et 2) prend la couleur du contour. Les parties déjà sombres
+; (cheveux, short, raquette) n'en reçoivent pas : la raquette effacée
+; ensuite (pod_noracket) ne laisse pas de trace. Par bandes de 8 rangées
+; (4 tuiles lues d'un bloc dans BND, traitées, réécrites d'un bloc) ;
+; masques d'origine des couleurs 1-2 : PRV (rangée du dessus), CUR, NXM
+; (première rangée de la bande suivante). Écran coupé.
+BND = RB                        ; 4 tuiles de 16 octets
+PRV = _zb_nt + 224
+CUR = _zb_nt + 228
+NXM = _zb_nt + 232
 _outline_f:
         sta DS
         txa
@@ -515,156 +557,208 @@ _outline_f:
         lda #2                  ; (bit 2 : 2 colonnes de tuiles, 16 px)
         bne :++
 :       lda #4
-:       sta OLW
+:       sta tmp2                ; colonnes
         txa
         and #3
         bne :+
         lda #3                  ; (couleur 0 : sombre)
-:       sta OLC
+:       sta tmp1                ; couleur
         lda H8
-        asl a
-        sta OLN                 ; rangées agrandies : 2 x H8 (s2x_go)
+        lsr a
+        lsr a
+        sta ptr3+1              ; bandes de 8 rangées : 2 H8 / 8
         lda #0
-        sta YY
-        sta RB
-        sta RB+1
-        sta RB+2
-        sta RB+3
-        ldx #12
-        jsr ol_rd
+        sta ptr3                ; bande
         ldx #3
-:       lda RB+12,x
-        eor RB+16,x
-        sta RB+4,x
+:       sta PRV,x
         dex
         bpl :-
-@y:     inc YY
+@band:  lda ptr3
+        asl a
+        asl a
+        asl a
+        sta YY                  ; haut de la bande
+        ; les 4 tuiles de la bande (vides hors de l'image)
+        ldy #0
+@ld:    tya
+        asl a
+        asl a
+        asl a
+        asl a
+        tax
+        lda #16
+        sta sreg
+        cpy tmp2
+        bcs @z
+        tya
+        jsr af_adr
+        lda PPUDATA             ; (lecture à vide)
+:       lda PPUDATA
+        sta BND,x
+        inx
+        dec sreg
+        bne :-
+        beq @ln
+@z:     lda #0
+:       sta BND,x
+        inx
+        dec sreg
+        bne :-
+@ln:    iny
+        cpy #4
+        bne @ld
+        ; masque de la rangée suivant la bande
+        ldx #3
+        lda #0
+:       sta NXM,x
+        dex
+        bpl :-
+        lda ptr3
+        clc
+        adc #1
+        cmp ptr3+1
+        bcs @rows
         lda YY
-        cmp OLN
-        bcs @none
-        ldx #20
-        jsr ol_rd
-        ldx #3
-:       lda RB+20,x
-        eor RB+24,x
-        sta RB+8,x
-        dex
-        bpl :-
-        bmi @go
-@none:  lda #0
-        sta RB+8
-        sta RB+9
-        sta RB+10
-        sta RB+11
-@go:    dec YY
+        clc
+        adc #8
+        sta YY
+        ldy #0
+@nm:    cpy tmp2
+        bcs @nd
+        tya
+        jsr af_adr
+        lda PPUDATA
+        lda PPUDATA
+        sta sreg
+        jsr af_pl1
+        lda PPUDATA
+        lda PPUDATA
+        eor sreg
+        sta NXM,y
+        iny
+        cpy #4
+        bne @nm
+@nd:    lda YY
+        sec
+        sbc #8
+        sta YY
+@rows:  lda #0
+        sta sreg+1              ; rangée r de la bande
+@r:     ldy #0
+:       tya
+        asl a
+        asl a
+        asl a
+        asl a
+        ora sreg+1
+        tax
+        lda BND,x
+        eor BND+8,x
+        sta CUR,y
+        iny
+        cpy #4
+        bne :-
         lda #0
         sta ptr4                ; bit 0 de l'octet de gauche, en bit 7
-        ldx #0
-@b:     lda RB+4,x
+        ldy #0
+@t:     lda CUR,y
         lsr a
         ora ptr4
-        sta sreg                ; voisins de gauche
+        sta ptr4+1              ; voisins de gauche
         lda #0
         ror a
         sta ptr4
-        lda RB+4,x
+        lda CUR,y
         asl a
-        sta sreg+1              ; voisins de droite
-        cpx #3
+        ora ptr4+1
+        sta ptr4+1              ; + voisins de droite
+        cpy #3
         beq :+
-        lda RB+5,x
+        lda CUR+1,y
         asl a
         lda #0
         rol a
+        ora ptr4+1
+        sta ptr4+1
+:       lda PRV,y
+        ora ptr4+1
+        sta ptr4+1              ; + dessus
+        tya
+        asl a
+        asl a
+        asl a
+        asl a
         ora sreg+1
-        sta sreg+1
-:       lda sreg
-        ora sreg+1
-        ora RB,x
-        ora RB+8,x
-        sta ptr4+1              ; voisins de couleur 1-2
-        lda RB+12,x
-        ora RB+16,x
+        tax
+        lda sreg+1
+        cmp #7
+        bcc :+
+        lda NXM,y
+        jmp :++
+:       lda BND+1,x
+        eor BND+9,x
+:       ora ptr4+1              ; + dessous
+        sta ptr4+1
+        lda BND,x
+        ora BND+8,x
         eor #$FF
         and ptr4+1              ; pixels vides à border
         sta ptr4+1
-        lda OLC
+        lda tmp1
         lsr a
         bcc :+
         lda ptr4+1
-        ora RB+12,x
-        sta RB+12,x
-:       lda OLC
+        ora BND,x
+        sta BND,x
+:       lda tmp1
         and #2
         beq :+
         lda ptr4+1
-        ora RB+16,x
-        sta RB+16,x
-:
-        inx
-        cpx #4
-        bne @b
-        ; la rangée réécrite
-        ldy #0
-@w:     tya
-        jsr af_adr
-        lda RB+12,y
-        sta PPUDATA
-        jsr af_pl1
-        lda RB+16,y
-        sta PPUDATA
-        iny
-        cpy OLW
-        bne @w
-        ; décalage : M0 <- M1 <- M2, plans <- suivante
-        ldx #3
-:       lda RB+4,x
-        sta RB,x
-        lda RB+8,x
-        sta RB+4,x
-        lda RB+20,x
-        sta RB+12,x
-        lda RB+24,x
-        sta RB+16,x
+        ora BND+8,x
+        sta BND+8,x
+:       iny
+        cpy #4
+        beq :+
+        jmp @t
+:       ldx #3
+:       lda CUR,x
+        sta PRV,x
         dex
         bpl :-
-        inc YY
-        lda YY
-        cmp OLN
+        inc sreg+1
+        lda sreg+1
+        cmp #8
         beq :+
-        jmp @y
+        jmp @r
+        ; la bande réécrite
+:       ldy #0
+@wb:    cpy tmp2
+        bcs @wd
+        tya
+        jsr af_adr
+        tya
+        asl a
+        asl a
+        asl a
+        asl a
+        tax
+        lda #16
+        sta sreg
+:       lda BND,x
+        sta PPUDATA
+        inx
+        dec sreg
+        bne :-
+        iny
+        cpy #4
+        bne @wb
+@wd:    inc ptr3
+        lda ptr3
+        cmp ptr3+1
+        beq :+
+        jmp @band
 :       lda #0
         tax
-        rts
-; rangée YY (4 tuiles, 2 plans) -> RB + X (plan 0), RB + X + 4 (plan 1)
-ol_rd:  stx ptr3
-        lda #0                  ; (colonnes hors de l'image : vides)
-        ldy #7
-:       sta RB,x
-        inx
-        dey
-        bpl :-
-        ldy #0
-@t:     tya
-        jsr af_adr
-        lda PPUDATA
-        lda PPUDATA
-        sta ptr3+1
-        jsr af_pl1
-        lda PPUDATA
-        lda PPUDATA
-        pha
-        tya
-        clc
-        adc ptr3
-        tax
-        lda ptr3+1
-        sta RB,x
-        pla
-        sta RB+4,x
-        iny
-        cpy OLW
-        bne @t
         rts
 
 ; ---------------------------------------------------------------------------

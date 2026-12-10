@@ -335,8 +335,10 @@ void podium_build(void)
         /* (3.17) les deux vainqueurs : au repos, puis bras levés avec la coupe */
         big_person(c_pl[0], POSE_IDLE, 0x0000, T_PLAYER);
         big_person(c_pl2[0], POSE_IDLE, 0x0000, T_PLAYER + 24);
-        big_person(c_pl[0], POSE_JOY, 0x0000, T_ALT);
-        big_person(c_pl2[0], POSE_JOY, 0x0000, T_ALT + 24);
+        /* (3.60) la pose de joie, remplacée par les bras levés vers la coupe
+           (troph_ram_f), seulement pour Margaux */
+        if (c_pl[0] == 16) big_person(c_pl[0], POSE_JOY, 0x0000, T_ALT);
+        if (c_pl2[0] == 16) big_person(c_pl2[0], POSE_JOY, 0x0000, T_ALT + 24);
         big_person(third_c, POSE_IDLE, 0x1000, S_THIRD);
         put_big((u8)(x1 + 1), 12, T_PLAYER, 1);
         put_big((u8)(x1 + 5), 12, T_PLAYER + 24, 2);
@@ -350,7 +352,7 @@ void podium_build(void)
            rechange en T_ALT, échangées dans le plan pendant le VBlank) */
         big_person(c_pl[0], POSE_IDLE, 0x0000, T_PLAYER);
         big_person(c_pl[0], POSE_FIST, 0x0000, T_ALT);
-        big_person(c_pl[0], POSE_JOY, 0x0000, T_ALT + 24);
+        if (c_pl[0] == 16) big_person(c_pl[0], POSE_JOY, 0x0000, T_ALT + 24);   /* (3.60 : sinon remplacée par les bras levés) */
         big_person(c_pl[c_pod[1]], POSE_IDLE, 0x0000, T_PLAYER + 24);
         put_big((u8)(x1 + 1), 12, T_PLAYER, 1);
         put_big((u8)(x2 + 1), (u8)(gm ? 18 : 14), T_PLAYER + 24, 2);   /* (Grand Martinot : au pied de la marche) */
