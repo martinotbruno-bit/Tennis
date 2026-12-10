@@ -161,7 +161,7 @@ void news_tick(void)
                 big_spr(PH_X - 16, (u8)(PH_Y - 80 - k), 0x00, 4, 2);
             } else {
                 big_spr(PH_X - 16, PH_Y - 48, 0x90, 6, 0);
-                big_spr(PH_X - 16, (u8)(PH_Y - 66 - k), 0x00, 4, 2);
+                big_spr(PH_X - 16, (u8)(PH_Y - 81 - k), 0x00, 4, 2);   /* (3.60 : pied au-dessus des cheveux, rien derrière la tête) */
             }
         }
         if (t == T_FREE) { pod_busy = 0; vbuf_text(9, 29, "A : CONTINUER", 13); }

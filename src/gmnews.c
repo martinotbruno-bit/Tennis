@@ -111,7 +111,8 @@ static void row_fill(u8 r, u8 x, u8 n, u8 t)
 {
     vram_adr(NTADR(x, r)); vram_fill(t, n);
 }
-u16 __fastcall__ news_fix(u16 t);   /* (3.59, s2x.s) : la photo sans raquette, bras droit en miroir */
+u16 __fastcall__ news_fix(u16 t);
+u16 __fastcall__ outline_f(u16 t);   /* (3.60, s2x.s) */   /* (3.59, s2x.s) : la photo sans raquette, bras droit en miroir */
 
 void news_build(void)
 {
@@ -153,10 +154,10 @@ void news_build(void)
        podium ; hors des tuiles sources des poses ($10-$89, $C1 et plus),
        qu'une copie en $20 écrasait en cours de route ; avant que le
        journal qui tournoie n'occupe le jeu de poses ; l'article du bas : gmnews2.c (texte en banque 22) */
-    /* (3.59) la pose du podium (bras levés vers la coupe, bras redessinés) ;
+    /* (3.59) la pose du podium (bras levés vers la coupe) ;
        Margaux : bras levés du jeu C, sans raquette */
-    if (!big_troph(0, 0x90)) { big_person(c_pl[0], POSE_CHEER, 0x1000, 0x90); far_call(26, (void *)news_fix, 0x90); }
-    if (c_dbl && !big_troph(1, 0xA8)) { big_person(c_pl2[0], POSE_CHEER, 0x1000, 0xA8); far_call(26, (void *)news_fix, 0xA8); }
+    if (!big_troph(0, 0x90)) { big_person(c_pl[0], POSE_CHEER, 0x1000, 0x90); far_call(26, (void *)news_fix, 0x90); far_call(26, (void *)outline_f, 0x90); }
+    if (c_dbl && !big_troph(1, 0xA8)) { big_person(c_pl2[0], POSE_CHEER, 0x1000, 0xA8); far_call(26, (void *)news_fix, 0xA8); far_call(26, (void *)outline_f, 0xA8); }
     s2x_cup(0x1000, 0x00);   /* (3.59 : adoucie, podium.c) */
     chr_copy(26, n_spin, 0x1000 + ((u16)SPIN_T << 4), sizeof n_spin);   /* (gmspin.c, banque 26) */
     gm_st = 6; pod_t = 0;

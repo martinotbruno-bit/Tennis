@@ -11,7 +11,7 @@
 ; l'image : transparent. Écran coupé. Paramètres et travail : fin de zb_nt.
 ; Source : tuiles TL[] de la table $1000, ou (BH bit 7) tuiles copiées en
 ; RAM à SRC (vainqueur bras levés vers la coupe, données de la banque 12).
-.export _s2x_go, _news_fix, _arms_fix
+.export _s2x_go, _news_fix, _outline_f, _sleeve_f
 .import _zb_nt
 .importzp tmp1, tmp2, tmp3, tmp4, ptr1, ptr2, ptr3, ptr4, sreg
 
@@ -27,6 +27,9 @@ BH = _zb_nt + 237               ; table de destination : $00 ou $10 (+ $80 : sou
 SRC = _zb_nt + 40               ; (source en RAM : 6 tuiles de 16 octets au plus)
 DS = _zb_nt + 238               ; première tuile de destination
 YY = _zb_nt + 239               ; rangée source en cours
+OLN = _zb_nt + 234              ; (contour, après s2x_go : TL[4] libre) rangées
+OLC = _zb_nt + 235              ; couleur du contour
+OLW = _zb_nt + 233              ; colonnes de tuiles (4, ou 2 : bit 2 de l'octet haut)
 
 .segment "BANK8"
 
@@ -426,91 +429,7 @@ nf_flip:
         rts
 
 ; ---------------------------------------------------------------------------
-; (3.59) void __fastcall__ arms_fix(u8 t) : les bras levés du vainqueur
-; agrandi (32 x 48 à partir de la tuile t, table BH & $7F : $00 podium,
-; $10 journal ; ordre de pod_dbl) redessinés à la main : poing arrondi,
-; avant-bras, manche du maillot à l'épaule ; bras gauche
-; x 0-9, rangées 0-19 (af_art), bras droit en miroir (x 22-31). Colonnes
-; 0-7 et 24-31 écrites, colonnes 8-9 et 22-23 fusionnées avec la tête et
-; le buste (lecture puis écriture). Écran coupé.
-_arms_fix:
-        sta DS
-        lda #0
-        sta YY                  ; rangée y
-@y:     lda YY
-        asl a
-        asl a
-        tay                     ; af_art + 4 y
-        ; tuile col. 0 : octets tels quels
-        lda #0
-        jsr af_adr
-        lda af_art,y
-        sta PPUDATA
-        jsr af_pl1
-        lda af_art+1,y
-        sta PPUDATA
-        ; col. 3 : miroir
-        lda #3
-        jsr af_adr
-        lda af_art,y
-        jsr af_rev
-        sta PPUDATA
-        jsr af_pl1
-        lda af_art+1,y
-        jsr af_rev
-        sta PPUDATA
-        ; col. 1 (bits 7-6) et col. 2 (bits 1-0, miroir) : fusion
-        lda #1
-        sta ptr3
-        lda #$3F
-        sta ptr3+1
-@m:     lda ptr3
-        jsr af_adr
-        lda PPUDATA
-        lda PPUDATA
-        sta tmp1                ; plan 0
-        jsr af_pl1
-        lda PPUDATA
-        lda PPUDATA
-        sta tmp2                ; plan 1
-        lda af_art+2,y
-        ldx ptr3
-        cpx #2
-        bne :+
-        jsr af_rev
-:       sta sreg
-        lda tmp1
-        and ptr3+1
-        ora sreg
-        sta tmp1
-        lda af_art+3,y
-        cpx #2
-        bne :+
-        jsr af_rev
-:       sta sreg
-        lda tmp2
-        and ptr3+1
-        ora sreg
-        sta tmp2
-        lda ptr3
-        jsr af_adr
-        lda tmp1
-        sta PPUDATA
-        jsr af_pl1
-        lda tmp2
-        sta PPUDATA
-        lda #$FC
-        sta ptr3+1
-        inc ptr3
-        lda ptr3
-        cmp #3
-        bne @m
-        inc YY
-        lda YY
-        cmp #20
-        beq :+
-        jmp @y
-:       rts
+; (3.59) outils du contour : adresse d'une rangée d'une tuile agrandie
 ; adresse PPU de la rangée YY, colonne de tuile A (0-3) : tmp3 (haut), tmp4 (bas)
 af_adr: sta tmp4
         lda YY
@@ -575,41 +494,223 @@ af_pl1: lda tmp4
         and #$F7
         sta tmp4
         rts
-; A retourné gauche-droite (X, Y gardés)
-af_rev: sta sreg+1
+; ---------------------------------------------------------------------------
+; (3.60) u16 __fastcall__ outline_f(u16 t | couleur << 8) : contour du
+; personnage agrandi (32 x 2 H8 à partir de la tuile t, juste après s2x_go ;
+; table BH & $7F ; couleur 0 : 3, la sombre ; la coupe : 2, brune ; bit 2 :
+; 2 colonnes de tuiles seulement (jambe des applaudissements) ; ordre de
+; pod_dbl), comme l'affiche du match et le champion HD : chaque pixel vide
+; voisin (haut, bas, gauche, droite) d'un pixel de peau ou de tenue
+; (couleurs 1 et 2) prend la couleur 3 (sombre : cheveux, short). Les
+; parties déjà sombres (cheveux, short, raquette) n'en reçoivent pas : la
+; raquette effacée ensuite (pod_noracket) ne laisse pas de trace. Rangée par
+; rangée, voisins d'origine gardés : RB + 0 (M0, rangée du dessus : masque
+; des couleurs 1-2), + 4 (M1), + 8 (M2), + 12 (plans de la rangée), + 20
+; (plans de la suivante). Écran coupé.
+_outline_f:
+        sta DS
         txa
-        pha
+        and #4
+        beq :+
+        lda #2                  ; (bit 2 : 2 colonnes de tuiles, 16 px)
+        bne :++
+:       lda #4
+:       sta OLW
+        txa
+        and #3
+        bne :+
+        lda #3                  ; (couleur 0 : sombre)
+:       sta OLC
+        lda H8
+        asl a
+        sta OLN                 ; rangées agrandies : 2 x H8 (s2x_go)
         lda #0
-        ldx #8
-:       lsr sreg+1
-        rol a
+        sta YY
+        sta RB
+        sta RB+1
+        sta RB+2
+        sta RB+3
+        ldx #12
+        jsr ol_rd
+        ldx #3
+:       lda RB+12,x
+        eor RB+16,x
+        sta RB+4,x
         dex
-        bne :-
+        bpl :-
+@y:     inc YY
+        lda YY
+        cmp OLN
+        bcs @none
+        ldx #20
+        jsr ol_rd
+        ldx #3
+:       lda RB+20,x
+        eor RB+24,x
+        sta RB+8,x
+        dex
+        bpl :-
+        bmi @go
+@none:  lda #0
+        sta RB+8
+        sta RB+9
+        sta RB+10
+        sta RB+11
+@go:    dec YY
+        lda #0
+        sta ptr4                ; bit 0 de l'octet de gauche, en bit 7
+        ldx #0
+@b:     lda RB+4,x
+        lsr a
+        ora ptr4
+        sta sreg                ; voisins de gauche
+        lda #0
+        ror a
+        sta ptr4
+        lda RB+4,x
+        asl a
+        sta sreg+1              ; voisins de droite
+        cpx #3
+        beq :+
+        lda RB+5,x
+        asl a
+        lda #0
+        rol a
+        ora sreg+1
         sta sreg+1
-        pla
+:       lda sreg
+        ora sreg+1
+        ora RB,x
+        ora RB+8,x
+        sta ptr4+1              ; voisins de couleur 1-2
+        lda RB+12,x
+        ora RB+16,x
+        eor #$FF
+        and ptr4+1              ; pixels vides à border
+        sta ptr4+1
+        lda OLC
+        lsr a
+        bcc :+
+        lda ptr4+1
+        ora RB+12,x
+        sta RB+12,x
+:       lda OLC
+        and #2
+        beq :+
+        lda ptr4+1
+        ora RB+16,x
+        sta RB+16,x
+:
+        inx
+        cpx #4
+        bne @b
+        ; la rangée réécrite
+        ldy #0
+@w:     tya
+        jsr af_adr
+        lda RB+12,y
+        sta PPUDATA
+        jsr af_pl1
+        lda RB+16,y
+        sta PPUDATA
+        iny
+        cpy OLW
+        bne @w
+        ; décalage : M0 <- M1 <- M2, plans <- suivante
+        ldx #3
+:       lda RB+4,x
+        sta RB,x
+        lda RB+8,x
+        sta RB+4,x
+        lda RB+20,x
+        sta RB+12,x
+        lda RB+24,x
+        sta RB+16,x
+        dex
+        bpl :-
+        inc YY
+        lda YY
+        cmp OLN
+        beq :+
+        jmp @y
+:       lda #0
         tax
-        lda sreg+1
         rts
-; bras gauche : par rangée, colonnes 0-7 (plan 0, plan 1), colonnes 8-9
-; (bits 7-6, plan 0, plan 1)
-af_art:
-        .byte $00, $00, $00, $00
-        .byte $38, $00, $00, $00
-        .byte $7C, $00, $00, $00
-        .byte $7C, $00, $00, $00
-        .byte $7C, $00, $00, $00
-        .byte $3C, $00, $00, $00
-        .byte $3C, $00, $00, $00
-        .byte $3C, $00, $00, $00
-        .byte $3C, $00, $00, $00
-        .byte $1E, $00, $00, $00
-        .byte $1E, $00, $00, $00
-        .byte $0F, $00, $00, $00
-        .byte $0F, $00, $00, $00
-        .byte $0F, $00, $00, $00
-        .byte $0F, $00, $00, $00
-        .byte $00, $07, $00, $C0
-        .byte $00, $07, $00, $C0
-        .byte $00, $03, $00, $C0
-        .byte $00, $03, $00, $C0
-        .byte $00, $01, $00, $C0
+; rangée YY (4 tuiles, 2 plans) -> RB + X (plan 0), RB + X + 4 (plan 1)
+ol_rd:  stx ptr3
+        lda #0                  ; (colonnes hors de l'image : vides)
+        ldy #7
+:       sta RB,x
+        inx
+        dey
+        bpl :-
+        ldy #0
+@t:     tya
+        jsr af_adr
+        lda PPUDATA
+        lda PPUDATA
+        sta ptr3+1
+        jsr af_pl1
+        lda PPUDATA
+        lda PPUDATA
+        pha
+        tya
+        clc
+        adc ptr3
+        tax
+        lda ptr3+1
+        sta RB,x
+        pla
+        sta RB+4,x
+        iny
+        cpy OLW
+        bne @t
+        rts
+
+; ---------------------------------------------------------------------------
+; (3.60) u16 __fastcall__ sleeve_f(u16 t) : manches de polo du vainqueur
+; bras levés (32 x 48 à partir de la tuile t, table BH & $7F) : la peau du
+; haut des bras (rangées 14-19, x 0-9 et 22-31) prend la couleur du maillot.
+; Avant le contour. Écran coupé.
+_sleeve_f:
+        sta DS
+        lda #14
+        sta YY
+@y:     ldy #0
+@c:     tya
+        jsr af_adr
+        lda PPUDATA
+        lda PPUDATA
+        sta tmp1                ; plan 0
+        jsr af_pl1
+        lda PPUDATA
+        lda PPUDATA
+        sta tmp2                ; plan 1
+        eor #$FF
+        and tmp1
+        and sl_m,y              ; pixels de peau (couleur 1) des bras
+        sta sreg
+        eor #$FF
+        and tmp1
+        sta tmp1
+        lda tmp2
+        ora sreg
+        sta tmp2                ; -> couleur 2
+        tya
+        jsr af_adr
+        lda tmp1
+        sta PPUDATA
+        jsr af_pl1
+        lda tmp2
+        sta PPUDATA
+        iny
+        cpy #4
+        bne @c
+        inc YY
+        lda YY
+        cmp #20
+        bne @y
+        lda #0
+        tax
+        rts
+sl_m:   .byte $FF, $C0, $03, $FF

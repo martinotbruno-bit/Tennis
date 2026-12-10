@@ -98,7 +98,8 @@ void __fastcall__ pod_dbl(u16 sa, u16 da);
    zb_nt (tuiles sources, hauteur, table et tuile de destination) */
 extern u8 zb_nt[240];
 void s2x_go(void);
-u16 __fastcall__ arms_fix(u16 t);   /* (3.59, s2x.s, banque 26) */
+u16 __fastcall__ outline_f(u16 t);  /* (3.60, s2x.s, banque 26) : contour sombre */
+u16 __fastcall__ sleeve_f(u16 t);   /* (3.60, s2x.s, banque 26) : manches de polo */
 #define BANK_FIX 26
 static void s2x(u8 h, u16 base, u8 dst)
 {
@@ -116,14 +117,16 @@ void big_person(u8 c, u8 pose, u16 base, u8 dst)   /* (3.58 : aussi pour la phot
         if (c == 16 && k < 2) tl[k] = (u8)(marg_map[NPOSE + pose] + k);   /* Margaux (de face) */
     }
     s2x(3, base, dst);
+    far_call(BANK_FIX, (void *)outline_f, dst);   /* (3.60) contour sombre, comme l'affiche */
 }
-/* (3.59) journal : le vainqueur w bras levés vers la coupe, adouci et aux
-   bras redessinés, en tuiles dst de la table $1000 ; 0 pour Margaux */
+/* (3.59) journal : le vainqueur w bras levés vers la coupe, adouci, avec
+   son contour sombre (3.60), en tuiles dst de la table $1000 ; 0 pour Margaux */
 u8 big_troph(u8 w, u8 dst)
 {
     if (!far_call(BANK_CLAP, (void *)troph_ram_f, w)) return 0;
     s2x(3, 0x9000, dst);
-    far_call(BANK_FIX, (void *)arms_fix, dst);
+    far_call(BANK_FIX, (void *)sleeve_f, dst);
+    far_call(BANK_FIX, (void *)outline_f, dst);
     return 1;
 }
 /* (3.59) la coupe adoucie (4 tuiles sources : trophy_tile + 0..3) */
@@ -132,6 +135,7 @@ void s2x_cup(u16 base, u8 dst)
     u8 i;
     for (i = 0; i < 4; ++i) zb_nt[(u8)(230 + i)] = (u8)(trophy_tile + i);
     s2x(2, base, dst);
+    far_call(BANK_FIX, (void *)outline_f, 0x200 | dst);   /* (3.60) contour brun */
 }
 
 /* palette du bloc de 16 x 16 px (colonne bx, rangée by de blocs) */
@@ -356,10 +360,20 @@ void podium_build(void)
         }
     }
     far_call(BANK_CLAP, (void *)clap_build_f, 0);   /* (3.18c) applaudissements des finalistes, vainqueur bras levés (clap.s) */
+    /* (3.60) contour sombre des tuiles « mains jointes » ($E3, 12 par
+       finaliste : buste 32 x 16, puis jambe droite 16 x 16), comme le reste
+       du personnage (sinon il clignoterait à chaque battement) */
+    for (i = 0; i < (u8)(c_dbl ? 1 : 2); ++i) {
+        sc = (u8)(0xE3 + i * 12);
+        zb_nt[236] = 8; zb_nt[237] = 0;
+        far_call(BANK_FIX, (void *)outline_f, sc);
+        zb_nt[236] = 8;
+        far_call(BANK_FIX, (void *)outline_f, 0x400 | (u8)(sc + 8));
+    }
     /* (3.59) le vainqueur bras levés vers la coupe, adouci (s2x en mode RAM) */
     for (i = 0; i < (u8)(c_dbl ? 2 : 1); ++i) {
         sc = (u8)far_call(BANK_CLAP, (void *)troph_ram_f, i);
-        if (sc) { s2x(3, 0x8000, sc); far_call(BANK_FIX, (void *)arms_fix, sc); }   /* (bras redessinés : poings, manches) */
+        if (sc) { s2x(3, 0x8000, sc); far_call(BANK_FIX, (void *)sleeve_f, sc); far_call(BANK_FIX, (void *)outline_f, sc); }   /* (3.60 : contour sombre) */
     }
     /* coupe agrandie (sprites) */
     s2x_cup(0x1000, S_CUP);   /* (3.59 : adoucie) */
