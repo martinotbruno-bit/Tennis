@@ -849,7 +849,7 @@ console.log('Version 2.73 : bandes du ralenti, survol, bandeau, dehors de peu');
   check(vm.slice(0x5F0, 0x600).every(v => v === 0) && vm.slice(0xFF0, 0xFF8).some(v => v), 'perspective : tuile $5F vide (bord du court), filet du bandeau sur $FF');
 }
 {
-  // survol du stade avant une finale : 3 bandes à des vitesses différentes
+  // survol du stade avant une finale : plan large du stade, bandeau du tournoi fixe
   const e = boot(); startWith(e, { MODE: MODE.COMP, COMP: 0, FMT: 3 }); skipIntro(e);
   let m = 0;
   while (scr(e) === SS.COMP && m < 2) {
@@ -858,12 +858,21 @@ console.log('Version 2.73 : bandes du ralenti, survol, bandeau, dehors de peu');
     runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20); m++;
     e.tap('A'); e.run(40); skipIntro(e);
   }
-  e.tap('A'); e.run(5);
+  e.tap('A');
+  let fb = 0; while (scr(e) !== 12 && fb < 120) { e.run(1); fb++; }
   const fly = scr(e) === 12;
+  console.log('  (survol : construit en ' + fb + ' trames)');
   runUntil(e, () => e.peek16('fly_t') >= 120, 300);
-  const sky = e.peek('scroll_x'), st = e.peek('fly_x', 0), ct = e.peek('fly_x', 1);
+  /* (3.51) bandeau du tournoi fixe, le stade entier défile d'un bloc ;
+     court aux vraies proportions (224 x 104 px) */
+  const sky = e.peek('scroll_x') | e.peek('scroll_nt'), st = e.peek('fly_x', 0), ct = e.peek('fly_x', 1), t = e.peek16('fly_t');
+  const v = (a) => e.nes.ppu.vramMem[a];
+  const title = e.text(9, 1, 14) === 'ROYAL MARTINOT' && e.text(9, 3, 13) === '- LA FINALE -';
+  const court = v(0x2000 + 12 * 32 + 18) === 0xC8 && v(0x2400 + 12 * 32 + 14) === 0xC7 && v(0x2000 + 25 * 32 + 18) === 0xC6
+    && [11, 12, 13, 18, 25].every(y => [0xCB, 0xCC, 0xCD].includes(v(0x2400 + y * 32)));
   runUntil(e, () => scr(e) === SS.PRESENT, 400);
-  check(fly && sky < st && st < ct && scr(e) === SS.PRESENT, `finale : survol du stade (ciel ${sky}, tribunes ${st}, court ${ct}), puis l'affiche`);
+  check(fly && sky === 0 && st === ct && st === (t & 255) && st > 0 && title && court && scr(e) === SS.PRESENT,
+    `finale : survol du stade (bandeau fixe ${sky}, stade ${st}/${ct}, titre ${title}, court ${court}), puis l'affiche`);
 }
 }
 if (sec('Ralenti : gros plan et zoom')) {

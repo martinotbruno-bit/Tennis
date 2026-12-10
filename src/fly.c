@@ -22,27 +22,26 @@
 #define T_FANA  0xC0
 #define T_FANB  0xC1
 #define T_ROOF  0xC2
-#define T_AD    0xC3
-#define T_ADT   0xC4
-#define T_RULE  0xC5
-#define T_GRND  0xC6            /* surface ; puis les lignes (1 px, blanches) : */
-#define T_H     0xC7            /* en haut de la tuile */
-#define T_V     0xC8            /* à gauche */
-#define T_HV    0xC9
-#define T_M     0xCA            /* au milieu (ligne médiane de service) */
-#define T_MV    0xCB
-#define T_N     0xCC            /* filet (2 px sombres à gauche), croisant les lignes : */
-#define T_NH    0xCD
-#define T_NM    0xCE
-#define T_P     0xCF            /* poteau */
-#define T_D     0xD0            /* coin (un point) */
+#define T_ADT   0xC3
+#define T_RULE  0xC4
+#define T_GRND  0xC5            /* surface ; puis les lignes (1 px, blanches) : */
+#define T_H     0xC6            /* en haut de la tuile */
+#define T_V     0xC7            /* à gauche */
+#define T_HV    0xC8
+#define T_M     0xC9            /* au milieu (ligne médiane de service) */
+#define T_MV    0xCA
+#define T_N     0xCB            /* filet (2 px sombres à gauche), croisant les lignes : */
+#define T_NH    0xCC
+#define T_NM    0xCD
+#define T_D     0xCE            /* coin (un point) */
+#define T_MVD   0xCF            /* ligne médiane et ligne verticale vers le bas */
+#define T_MVU   0xD0            /* ... vers le haut */
 
 /* tuiles : plan 0 puis plan 1 ; court : 1 surface, 2 lignes, 3 filet */
 static const u8 fly_chr[17 * 16] = {
     0x99,0x99,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x66,0x66,0xF7,0xF7,0x94,0xFF,0x00,0x00,   /* fanA */
     0x33,0x33,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xCC,0xCC,0xEF,0xEF,0x91,0xFF,0x00,0x00,   /* fanB */
     0xFF,0xFF,0x00,0xFF,0xFF,0xFF,0x00,0xFF,0x00,0x00,0xFF,0x00,0x00,0x00,0xFF,0x00,   /* roof */
-    0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,   /* ad */
     0xFF,0x91,0xAB,0x91,0xAB,0x91,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,   /* adt */
     0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF,0x00,0x00,0xFF,0x00,0x00,   /* rule */
     0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,   /* ground */
@@ -54,8 +53,9 @@ static const u8 fly_chr[17 * 16] = {
     0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0,   /* n */
     0xC0,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0,   /* nh */
     0xFF,0xFF,0xFF,0xFF,0xC0,0xFF,0xFF,0xFF,0xC0,0xC0,0xC0,0xC0,0xFF,0xC0,0xC0,0xC0,   /* nm */
-    0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0xC0,0xE0,0xE0,0xC0,   /* post */
     0x7F,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,   /* d */
+    0xFF,0xFF,0xFF,0xFF,0x00,0x7F,0x7F,0x7F,0x00,0x00,0x00,0x00,0xFF,0x80,0x80,0x80,   /* mvd */
+    0x7F,0x7F,0x7F,0x7F,0x00,0xFF,0xFF,0xFF,0x80,0x80,0x80,0x80,0xFF,0x00,0x00,0x00,   /* mvu */
 };
 
 #pragma bss-name(push, "SAVEDATA")   /* (zone libre, après les blocs sauvegardés : fly.c est lié en dernier) */
@@ -67,27 +67,35 @@ static u8 surf_col(void)
     return sc[cfg.env == ENV_MARGAUX ? 6 : (cfg.surface < 6 ? cfg.surface : 2)];
 }
 /* le stade, colonne c (0 à 63, deux écrans), rangée y (4 à 29) :
-   tribunes autour (côtés : rangées 6-11 et 26-29 ; virages : colonnes 0-5
-   et 58-63), panneaux (rangées 12 et 25, colonnes 6 et 57), puis la surface ;
-   court : lignes de fond (bord gauche des colonnes 14 et 50), de double
-   (haut des rangées 14 et 23), de simple (15 et 22), de service (colonnes
-   22 et 42), médiane (rangée 18), filet (colonne 32) */
+   tribunes autour (côtés : rangées 6-9 et 28-29 ; virages : colonnes 0-5
+   et 58-63), panneaux (rangées 10 et 27, colonnes 6 et 57), puis la
+   surface. Court aux vraies proportions, vu de dessus (224 x 104 px, 2,15
+   pour 1 ; réel 23,77 x 10,97 m) : lignes de fond au bord gauche des
+   colonnes 18 et 46, de double en haut des rangées 12 et 25, de simple au
+   milieu des rangées 13 et 23 (couloirs de 12 px), de service colonnes 24
+   et 40 (64 px du filet sur 112), médiane au milieu de la rangée 18, filet
+   colonne 32 (de la rangée 11 à la 25, au-delà des lignes de double) */
 static u8 fan(u8 c, u8 y)
 {
-    return (u8)((y >= 6 && y < 12) || y >= 26 || c < 6 || c >= 58);
+    return (u8)((y >= 6 && y < 10) || y >= 28 || c < 6 || c >= 58);
 }
 static u8 st_tile(u8 c, u8 y)
 {
-    u8 h, v, m;
+    u8 h, v, m, in;
     if (y == 4) return T_RULE;
     if (y == 5) return T_ROOF;
     if (fan(c, y)) return (u8)((c ^ y) & 1 ? T_FANB : T_FANA);
-    if (y == 12 || y == 25 || c == 6 || c == 57) return (u8)((c + y) & 1 ? T_ADT : T_AD);
-    h = (u8)((y == 14 || y == 15 || y == 22 || y == 23) && c >= 14 && c < 50);
-    m = (u8)(y == 18 && c >= 22 && c < 42);
-    if (c == 32 && y >= 13 && y < 24) return y == 13 ? T_P : h ? T_NH : m ? T_NM : T_N;
-    if (c == 50 && y == 23) return T_D;
-    v = (u8)(((c == 14 || c == 50) && y >= 14 && y < 23) || ((c == 22 || c == 42) && y >= 15 && y < 22));
+    if (y == 10 || y == 27 || c == 6 || c == 57) return T_ADT;
+    in = (u8)(c >= 18 && c < 46);
+    h = (u8)((y == 12 || y == 25) && in);
+    m = (u8)(((y == 13 || y == 23) && in) || (y == 18 && c >= 24 && c < 40));
+    if (c == 32 && y >= 11 && y < 26) return h ? T_NH : m ? T_NM : T_N;
+    if (c == 46 && y == 25) return T_D;
+    if (c == 24 || c == 40) {               /* lignes de service : entre les lignes de simple */
+        if (y == 13) return T_MVD;
+        if (y == 23) return T_MVU;
+        v = (u8)(y > 13 && y < 23);
+    } else v = (u8)((c == 18 || c == 46) && y >= 12 && y < 25);
     if (h) return v ? T_HV : T_H;
     if (m) return v ? T_MV : T_M;
     return v ? T_V : T_GRND;
@@ -161,6 +169,7 @@ u16 __fastcall__ fly_tick(u16 pad)
         chr_reload();
         return 1;
     }
+    if (fade_lvl) return 0;             /* (le balayage attend la fin du fondu : virage gauche visible) */
     ++fly_t;
     fly_x[0] = fly_x[1] = (u8)fly_t;    /* le stade glisse d'un virage à l'autre ; le bandeau reste */
     if ((fly_t & 63) == 0) sfx_crowd(5);
