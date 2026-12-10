@@ -116,6 +116,7 @@ static void put_pal(void)
 {
     u8 i;
     for (i = 0; i < 16; ++i) pal_buf[i] = g_pal[i];
+    pal_buf[25] = 0x28; pal_buf[26] = 0x10; pal_buf[27] = 0x17;   /* la coupe (comme au gros plan) */
     for (i = 0; i < 4; ++i) pal_buf[28 + i] = g_spr3[i];
     pal_buf[16] = pal_buf[0];
     pal_dirty = 1;
@@ -137,7 +138,7 @@ void gm_enter_build(void)
     chr_reload();       /* (l'écran d'avant peut être une image HD : motifs d'origine) */
     mirror_h(1);
     vram_adr(0x0600);
-    for (r = 0; r < sizeof g_bg; ++r) vram_put(g_bg[r]);
+    for (p = g_bg; p != g_bg + sizeof g_bg; ++p) vram_put(*p);
     vram_adr(0x1380);
     for (r = 0; r < sizeof g_sp; ++r) vram_put(g_sp[r]);
     vram_adr(0x2000); vram_fill(0, 0x400);
@@ -156,13 +157,22 @@ void gm_enter_build(void)
     }
     vram_adr(adr(7, 0)); vram_fill(G_WL, 32);          /* bas du bandeau */
     vram_adr(adr(10, 4)); vram_fill(G_HL, 24);         /* filet doré */
-    /* la marche dorée (colonnes 13-18, rangées 14-17) et le socle (21-22) */
-    vram_adr(adr(14, 13)); vram_fill(G_STT, 6);
-    for (r = 15; r < 18; ++r) { vram_adr(adr(r, 13)); vram_fill(G_STF, 6); }
-    vram_adr(adr(15, 15)); vram_put(G_ST1);
-    vram_adr(adr(15, 21)); vram_fill(G_STT, 2);
-    vram_adr(adr(16, 21)); vram_fill(G_STF, 2);
-    vram_adr(adr(17, 21)); vram_fill(G_STF, 2);
+    /* la marche dorée (colonnes 13-18, rangées 14-17) : dessus biseauté,
+       médaillon au « 1 », socle ; la colonne de la coupe (21-22) */
+    {
+        static const u8 st[24] = {
+            G_STL, G_ST, G_ST, G_ST, G_ST, G_STR,
+            G_FL, G_STF, G_M1, G_M2, G_STF, G_FR,
+            G_FL, G_STF, G_M3, G_M4, G_STF, G_FR,
+            G_BS, G_BS, G_BS, G_BS, G_BS, G_BS };
+        static const u8 cl[8] = { G_CAPL, G_CAPR, G_SHL, G_SHR, G_SHL, G_SHR, G_BASL, G_BASR };
+        for (r = 0; r < 4; ++r) {
+            vram_adr(adr((u8)(14 + r), 13));
+            for (c = 0; c < 6; ++c) vram_put(st[r * 6 + c]);
+            vram_adr(adr((u8)(14 + r), 21));
+            vram_put(cl[r * 2]); vram_put(cl[r * 2 + 1]);
+        }
+    }
     /* le tunnel (rangées 56-59, colonnes 12-19) */
     vram_adr(adr(56, 12)); vram_fill(G_TF, 8);
     for (r = 57; r < 60; ++r) { vram_adr(adr(r, 12)); vram_put(G_TF); vram_fill(G_TI, 6); vram_put(G_TF); }
@@ -346,7 +356,12 @@ void gm_enter_tick(void)
     }
     /* la coupe sur son socle */
     y = sy(120);
-    if (y && t >= T_LIGHT) spr1(172, (u8)(y - 8), trophy_tile, 3);
+    if (y && t >= T_LIGHT) {   /* (la vraie coupe, 16 x 16, couleurs du gros plan : palette 2) */
+        spr1(168, (u8)(y - 24), trophy_tile, 2);
+        spr1(176, (u8)(y - 24), (u8)(trophy_tile + 1), 2);
+        spr1(168, (u8)(y - 16), (u8)(trophy_tile + 2), 2);
+        spr1(176, (u8)(y - 16), (u8)(trophy_tile + 3), 2);
+    }
     /* le rouleau du tapis */
     if (t >= T_CARP && G->fy < 448) {
         y = sy(G->fy);
