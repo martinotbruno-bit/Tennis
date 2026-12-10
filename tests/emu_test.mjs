@@ -5516,7 +5516,7 @@ console.log('Version 3.59 : journal, parade désynchronisée, images adoucies');
   // plus large que l'avant-bras, manche du maillot (couleur 2) à l'épaule
   const arms = (p) => { let sym = 0; for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++) sym += p[y][x] !== p[y][31 - x];
     const w = (y) => p[y].slice(0, 10).filter(v => v === 1).length;
-    return [sym, w(2) === 5 && w(7) === 4 && p[3][5] === 3, p[16].slice(5, 10).every(v => v === 2)]; };
+    return [sym, w(2) === 5 && w(3) === 5 && w(7) === 4, p[16].slice(5, 10).every(v => v === 2)]; };
   // journal : photo agrandie et adoucie, la pose du podium, deux bras levés ;
   // colonne de l'article dans la page
   { const e = open(8); runUntil(e, () => e.peek('gm_st') === 6, 2500); e.run(300);

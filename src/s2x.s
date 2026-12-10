@@ -428,8 +428,8 @@ nf_flip:
 ; ---------------------------------------------------------------------------
 ; (3.59) void __fastcall__ arms_fix(u8 t) : les bras levés du vainqueur
 ; agrandi (32 x 48 à partir de la tuile t, table BH & $7F : $00 podium,
-; $10 journal ; ordre de pod_dbl) redessinés à la main : poing arrondi aux
-; doigts marqués, avant-bras, manche du maillot à l'épaule ; bras gauche
+; $10 journal ; ordre de pod_dbl) redessinés à la main : poing arrondi,
+; avant-bras, manche du maillot à l'épaule ; bras gauche
 ; x 0-9, rangées 0-19 (af_art), bras droit en miroir (x 22-31). Colonnes
 ; 0-7 et 24-31 écrites, colonnes 8-9 et 22-23 fusionnées avec la tête et
 ; le buste (lecture puis écriture). Écran coupé.
@@ -596,8 +596,8 @@ af_art:
         .byte $00, $00, $00, $00
         .byte $38, $00, $00, $00
         .byte $7C, $00, $00, $00
-        .byte $7C, $04, $00, $00
-        .byte $7C, $04, $00, $00
+        .byte $7C, $00, $00, $00
+        .byte $7C, $00, $00, $00
         .byte $3C, $00, $00, $00
         .byte $3C, $00, $00, $00
         .byte $3C, $00, $00, $00
