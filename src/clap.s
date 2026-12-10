@@ -208,15 +208,15 @@ dbl16:  lda #0
         bne @q
         rts
 
-; u16 __fastcall__ clap_tick_f(u16 clap) — clap : 1 mains jointes, 0 repos
+; u16 __fastcall__ clap_tick_f(u16 clap) — clap : 1 mains jointes, 0 repos ;
+; octet haut : le finaliste (0 le 2e, 1 le 3e ; en double, 0 seulement)
 _clap_tick_f:
         sta tmp4                ; clap
         lda _vram_len
         beq :+
         jmp @ret                ; (tampon pris : 8 trames plus tard)
-:       lda #0
-        sta ptr2                ; finaliste i
-@fin:   ldx ptr2
+:       stx ptr2                ; finaliste i (3.52 : un seul par appel, X)
+        ldx ptr2
         lda _c_dbl
         beq :+
         ldx #2
@@ -305,13 +305,7 @@ _clap_tick_f:
         cmp #6
         beq :+
         jmp @row
-:       inc ptr2
-        lda ptr2
-        ldx _c_dbl
-        bne @ret
-        cmp #2
-        bcs @ret
-        jmp @fin
+:
 @ret:   lda #0
         tax
         rts

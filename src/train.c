@@ -400,53 +400,38 @@ void hl_rec_row(void)
 /* Remise du trophée (podium.c, banque 8 pleine) : tribunes de chaque  */
 /* côté du court (colonnes 0-1 et 30-31, rangées 8 à 27) ; le public est    */
 /* assis pendant les médailles, se lève quand la coupe est brandie et agite */
-/* les bras ; le finaliste lève une plaque d'argent (sprites 62-63, palette */
-/* des médailles) ; confettis aux couleurs du vainqueur et or (podium.c).   */
+/* les bras (3.52 : plus de plaque d'argent pour le finaliste) ; confettis aux couleurs du vainqueur et or (podium.c).   */
 /* ====================================================================== */
 #define T_FAN 0xB1                 /* 2 tuiles du décor ($B1, $B2), libres au podium */
-#define S_PLATE 0x3C               /* 2 tuiles de sprites (personnages de dos, inutiles ici) */
+void pod_noracket(void);          /* (podfx.s) : vainqueur sans raquette, copies des joueurs pour leurs sauts */
 static const u8 fan_sit[32] = {   /* (sièges rouges : couleur 2 en fond) */
     0x00,0x18,0x18,0x3C,0x7E,0x7E,0x7E,0xFF, 0xFF,0xE7,0xE7,0xFF,0xFF,0xFF,0xFF,0x00,
     0x00,0x0C,0x0C,0x1E,0x3F,0x3F,0x3F,0xFF, 0xFF,0xF3,0xF3,0xFF,0xFF,0xFF,0xFF,0x00 };
 static const u8 fan_up[32] = {    /* debout : bras écartés, puis mains jointes */
     0x42,0x24,0x3C,0x18,0x3C,0x3C,0x24,0x24, 0xBD,0xDB,0xC3,0xFF,0xFF,0xFF,0xFF,0xFF,
     0x18,0x24,0x3C,0x18,0x3C,0x3C,0x24,0x24, 0xE7,0xDB,0xC3,0xFF,0xFF,0xFF,0xFF,0xFF };
-static const u8 plate_chr[32] = {
-    0x00,0x7F,0x80,0x80,0x80,0x7F,0x00,0x00, 0x00,0x00,0x7F,0x7F,0x7F,0x00,0x00,0x00,
-    0x00,0xFE,0x01,0x01,0x01,0xFE,0x00,0x00, 0x00,0x00,0xFE,0xFE,0xFE,0x00,0x00,0x00 };
-static u8 pod_px, pod_py;
 /* écran du podium (rendu coupé) */
 void pod_extra_build(void)
 {
     u8 r, i;
     vram_adr((u16)T_FAN << 4);
     for (i = 0; i < 32; ++i) vram_put(fan_sit[i]);
-    vram_adr(0x1000 + ((u16)S_PLATE << 4));
-    for (i = 0; i < 32; ++i) vram_put(plate_chr[i]);
     for (r = 8; r < 28; ++r) {
         i = (u8)(T_FAN + (r & 1));
         vram_adr(NTADR(0, r)); vram_put(i); vram_put((u8)(i ^ 3));     /* ($B1 <-> $B2) */
         vram_adr(NTADR(30, r)); vram_put((u8)(i ^ 3)); vram_put(i);
     }
-    /* le finaliste (2e marche, à gauche) : x2 + 1, rangée 14 */
-    pod_px = (u8)((((32 - (c_dbl ? 22 : 18)) >> 1) + 1) * 8 + 8);
-    pod_py = 14 * 8;
+    pod_noracket();                    /* (3.52) le vainqueur sans raquette (podfx.s) */
 }
 /* à chaque trame : t = 0 avant la coupe, puis l'âge de la coupe (cup_t) */
 u16 __fastcall__ pod_extra_tick(u16 t)
 {
-    u8 y;
     oam_buf[248] = oam_buf[252] = 0xFF;
     if (t < 24) return 0;
     if (t == 24) sfx_crowd(7);                         /* le public se lève */
     if (t == 24 || (t & 15) == 8)                      /* et agite les bras */
         if (vbuf_raw((u16)T_FAN << 4, fan_up + (((t >> 4) & 1) << 4), 16))
             vbuf_raw((u16)(T_FAN + 1) << 4, fan_up + ((((t >> 4) & 1) ^ 1) << 4), 16);
-    /* la plaque, tenue à deux mains devant le finaliste : elle apparaît
-       avec la coupe, puis il la soulève un peu, en rythme */
-    y = (u8)(pod_py + 28 - (t < 40 ? (t - 24) >> 2 : 4 + (((t >> 4) & 1) ? 1 : 0)));
-    oam_buf[248] = (u8)(y - 1); oam_buf[249] = S_PLATE;     oam_buf[250] = 3; oam_buf[251] = pod_px;
-    oam_buf[252] = (u8)(y - 1); oam_buf[253] = S_PLATE + 1; oam_buf[254] = 3; oam_buf[255] = (u8)(pod_px + 8);
     return 0;
 }
 

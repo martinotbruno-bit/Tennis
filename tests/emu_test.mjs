@@ -709,12 +709,12 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   check(dives > 0 && close, `service canon : plongeons de dernière chance (${dives}), plongeon gagnant mis en valeur au ralenti (${close === 1 ? 'gros plan' : 'zoom'})`);
 }
 {
-  // remise du trophée : tribunes, public debout, plaque du finaliste
+  // remise du trophée : tribunes, public debout (3.52 : plus de plaque du finaliste)
   const { e } = playComp(0, {}, () => true);
   while (e.peek16('pod_t') < 330) e.run(1);
   const nt = e.nes.ppu.vramMem;
   const fans = nt[0x2000 + 12 * 32] >= 0xB1 && nt[0x2000 + 12 * 32] <= 0xB2 && nt[0x2000 + 12 * 32 + 31] >= 0xB1;
-  check(fans && e.peek('oam_buf', 249) === 0x3C && e.peek('oam_buf', 248) < 0xF0, `podium : tribunes, plaque du finaliste (${fans}, ${e.peek('oam_buf', 249).toString(16)}, ${e.peek('oam_buf', 248)}, coupe ${e.peek('cup_t')}, t ${e.peek16('pod_t')}, écran ${scr(e)})`);
+  check(fans && e.peek('oam_buf', 248) >= 0xF0 && e.peek('oam_buf', 252) >= 0xF0, `podium : tribunes, plus de plaque du finaliste (${fans}, ${e.peek('oam_buf', 248)}, coupe ${e.peek('cup_t')}, t ${e.peek16('pod_t')}, écran ${scr(e)})`);
 }
 {
   // mode d'emploi illustré
@@ -2936,7 +2936,9 @@ console.log('Cérémonies de fin de compétition');
   for (let k = 0; k < 5 && scr(e) !== SS.COMP_END; k++) { e.tap('A'); e.run(30); }
   const pal = (i) => e.nes.ppu.vramMem[0x3F00 + i] ?? 0;
   const t0 = e.peek16('pod_t');
-  // (arrivée sur l'écran vers la trame 40 : le 3e est déjà là, pas le vainqueur)
+  // (3.52 : le 3e saute sur sa marche de la trame 20 à 43 ; à la trame 50,
+  // il est en place, pas le vainqueur)
+  runUntil(e, () => e.peek16('pod_t') >= 50, 100);
   const hidden = e.peek('pal_buf', 5) === e.peek('pal_buf', 0) && e.peek('pal_buf', 13) !== e.peek('pal_buf', 0);
   runUntil(e, () => e.peek16('pod_t') >= 205, 400);
   const shown = e.peek('pal_buf', 5) !== e.peek('pal_buf', 0) && e.peek('pal_buf', 9) !== e.peek('pal_buf', 0) && e.peek('pal_buf', 13) !== e.peek('pal_buf', 0);
@@ -5263,6 +5265,46 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
   const iv = open(6), ie = iv.e;
   const fontOk = Array.from(ie.nes.ppu.vramMem.slice(0x410, 0x5B0)).every((b, i) => b === iv.font[i]);
   check(ie.text(6, 2, 20) === 'CONFERENCE DE PRESSE' && fontOk, `interview : conférence de presse, lettres intactes après la bande-annonce${fontOk ? '' : ' (police abîmée)'}`);
+}
+}
+if (sec('Version 3.52 : podium, sauts sur les marches')) {
+console.log('Version 3.52 : podium, sauts sur les marches');
+{
+  // gros plan : vainqueur sans raquette ; les joueurs surgissent de derrière
+  // le podium en sautant sur leur marche (3e, 2e, vainqueur) ; les finalistes
+  // applaudissent ensemble, mais pas au même instant
+  const { e } = playComp(0, {}, () => true);
+  for (let k = 0; k < 5 && scr(e) !== SS.COMP_END; k++) { e.tap('A'); e.run(30); }
+  const m = e.nes.ppu.vramMem, o = e.addr('oam_buf'), M = e.nes.cpu.mem;
+  // raquette : couleur 3 à droite du corps (colonnes 24-31, rangées 28-47
+  // du joueur agrandi au repos, tuiles $60..)
+  let racket = 0;
+  for (let y = 28; y < 48; y++) for (let x = 24; x < 32; x++) {
+    const t = 0x60 + ((y >> 4) * 2 + (x >> 4)) * 4 + ((y >> 3) & 1) * 2 + ((x >> 3) & 1);
+    const a = m[t * 16 + (y & 7)], b = m[t * 16 + 8 + (y & 7)], bit = 7 - (x & 7);
+    if (((a >> bit) & 1) && ((b >> bit) & 1)) racket++;
+  }
+  // sauts : à chaque trame, la hauteur du joueur en sprites (entrées 0 à 23)
+  const tops = [], behind = [];
+  runUntil(e, () => e.peek16('pod_t') >= 18, 100);
+  while (e.peek16('pod_t') < 130) {
+    e.run(1);
+    let top = 255, bh = 0;
+    for (let i = 0; i < 24; i++) { const y = M[o + i * 4]; if (y < 240) { top = Math.min(top, y + 1); if (M[o + i * 4 + 2] & 0x20) bh++; } }
+    tops.push(top); behind.push(bh);
+  }
+  const apex = Math.min(...tops), hid = behind.some(b => b > 0), seen = tops.filter(t => t < 255).length;
+  check(racket === 0 && seen > 40 && apex < 96 && hid && e.peek('pal_buf', 5) !== e.peek('pal_buf', 0),
+    `podium : vainqueur sans raquette (${racket} px), sauts sur les marches (${seen} trames, sommet ${apex}, derrière la marche ${hid})`);
+  // applaudissements : 2e (colonne 8, rangée 16), 3e (colonne 20, rangée 18)
+  runUntil(e, () => e.peek('cup_t') > 60, 400);
+  let c2 = 0, c3 = 0, diff = 0;
+  for (let f = 0; f < 128; f++) {
+    e.run(1);
+    const a2 = m[0x2000 + 16 * 32 + 8] >= 0xE3, a3 = m[0x2000 + 18 * 32 + 20] >= 0xE3;
+    c2 += a2; c3 += a3; diff += a2 !== a3;
+  }
+  check(c2 > 0 && c3 > 0 && diff > 0 && diff < 64, `podium : 2e et 3e applaudissent ensemble, frappes décalées (${c2}, ${c3}, ${diff} trames différentes)`);
 }
 }
 secEnd();

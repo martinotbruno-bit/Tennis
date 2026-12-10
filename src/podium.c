@@ -30,6 +30,7 @@ u16 __fastcall__ pod_extra_tick(u16 t);
 #define BANK_CLAP 12                   /* (3.18c) clap.s, assets_clap.c */
 u16 __fastcall__ clap_build_f(u16 u);   /* (3.18c, clap.s) */
 u16 __fastcall__ clap_tick_f(u16 clap);
+void pod_fx(void);              /* (3.52) podfx.s, même banque */
 #pragma static-locals(on)
 
 #define PPU_DATA (*(volatile u8 *)0x2007)
@@ -53,8 +54,9 @@ u16 __fastcall__ clap_tick_f(u16 clap);
 #pragma bss-name(push, "SAVEDATA")
 u8 pod_busy;                   /* 1 : la cérémonie retient A (screens.c) */
 static u8 gm_st, gm_qa, gm_q0;
-static u16 pod_t;
-static u8 pal_sv[16], med_x[4], med_y[4], med_ty[4], med_c[4], n_med, fl_t, medals;
+u16 pod_t;                     /* (3.52 : lus par podfx.s, sauts et applaudissements) */
+u8 pal_sv[16], fl_t, medals;
+static u8 med_x[4], med_y[4], med_ty[4], med_c[4], n_med;
 #pragma bss-name(pop)
 #pragma bss-name(push, "SAVEDATA")    /* (zone de sauvegarde libre, hors du bloc sauvegardé ; libère la RAM de travail) */
 u8 pod_new;
@@ -64,38 +66,22 @@ u8 pod_buf[144];
 #define src pod_buf
 #define out (pod_buf + 16)
 #define at (pod_buf + 80)
-static u8 cup_t, fw_c, third_c;
+u8 cup_t;
+static u8 fw_c, third_c;
 #pragma bss-name(push, "VRAMBUF")       /* (3.38 : en RAM interne ; SAVETAIL garde l'album) */
 static u8 win_x, win_p;                /* (3.17) colonne du vainqueur (agrandi) ; pose affichée : 0 repos, 1 poing, 2 bras levés */
 #pragma bss-name(pop)
 #pragma bss-name(pop)
 
-/* un quartet de pixels doublé : chaque bit devient 2 bits */
-static const u8 dbl[16] = { 0x00, 0x03, 0x0C, 0x0F, 0x30, 0x33, 0x3C, 0x3F,
-                            0xC0, 0xC3, 0xCC, 0xCF, 0xF0, 0xF3, 0xFC, 0xFF };
 /* variante de bras de la tête de Margaux par pose (comme sprp.s) */
 /* couleur de la surface (fond universel) ; Margaux : rose */
 static const u8 surf_col[7] = { 0x26, 0x1A, 0x12, 0x13, 0x28, 0x21, 0x25 };   /* (3.35 : gazon $1A, comme le court) */
 
 /* une tuile source (adresse PPU sa) -> 4 tuiles agrandies (haut-gauche,
-   haut-droite, bas-gauche, bas-droite) à partir de l'adresse PPU da */
-static void dbl_tile(u16 sa, u16 da)
-{
-    u8 i, b, h;
-    vram_adr(sa);
-    src[0] = PPU_DATA;               /* lecture à vide (tampon du PPU) ; « (void) » serait supprimé par cc65 */
-    for (i = 0; i < 16; ++i) src[i] = PPU_DATA;
-    for (i = 0; i < 8; ++i) {
-        h = (u8)(i >> 1);
-        b = src[h];      out[i] = dbl[b >> 4];      out[16 + i] = dbl[b & 15];
-        b = src[8 + h];  out[8 + i] = dbl[b >> 4];  out[24 + i] = dbl[b & 15];
-        b = src[4 + h];  out[32 + i] = dbl[b >> 4]; out[48 + i] = dbl[b & 15];
-        b = src[12 + h]; out[40 + i] = dbl[b >> 4]; out[56 + i] = dbl[b & 15];
-    }
-    vram_adr(da);
-    for (i = 0; i < 64; ++i) vram_put(out[i]);
-}
-
+   haut-droite, bas-gauche, bas-droite) à partir de l'adresse PPU da
+   (3.52 : en assembleur, podfx.s) */
+void __fastcall__ pod_dbl(u16 sa, u16 da);
+#define dbl_tile pod_dbl
 /* personnage c, vu de face, dans la pose donnée : 24 tuiles à partir de la
    tuile dst de la table base ($0000 décor, $1000 sprites). Tuile source k
    (rangée k/2, colonne k&1) -> tuiles dst + 4k .. dst + 4k + 3 */
@@ -529,20 +515,11 @@ static void big_spr(u8 o, u8 x, u8 y, u8 t, u8 rows, u8 pal)
 }
 /* remise des médailles : apparitions, flashs des photographes, médailles
    (entrées 54 à 61 de l'OAM, réécrites à chaque trame) */
-static void reveal(u8 pal)
-{
-    u8 i;
-    for (i = 1; i < 4; ++i) pal_buf[pal * 4 + i] = pal_sv[pal * 4 + i];
-    pal_dirty = 1;
-    fl_t = 3;
-    sfx_crowd(4);
-}
 static void medal_tick(void)
 {
     u8 i, o, k;
-    if (pod_t == 20) { if (c_dbl) big_spr(120, (u8)((((32 - 22) >> 1) + 16 + 1) * 8), 128, S_THIRD, 6, 0); else reveal(3); }
-    if (pod_t == 60) reveal(c_dbl ? 3 : 2);
-    if (pod_t == 100) { reveal(1); if (c_dbl) reveal(2); music_play(MUS_MEDAL); }
+    /* (3.52) les joueurs surgissent de derrière le podium en sautant sur leur
+       marche, l'un après l'autre (podfx.s, pod_fx : flash, public, musique) */
     /* flashs des photographes : le fond blanchit 2 trames, de temps en temps */
     if (pod_t > 100 && pod_t < 420 && (u8)(pod_t * 37) < 6) fl_t = 2;
     if (fl_t) { --fl_t; pal_buf[0] = fl_t ? 0x30 : pal_sv[0]; pal_dirty = 1; }
@@ -587,7 +564,8 @@ void podium_sprites(void)
 {
     u8 i, o, cy, y;
     if (gm_st) { gm_tick(); return; }
-    far_call(BANK_TRAIN, (void *)pod_extra_tick, cup_t);   /* public debout, plaque du finaliste */
+    far_call(BANK_TRAIN, (void *)pod_extra_tick, cup_t);   /* public debout */
+    pod_fx();                        /* (3.52) sauts sur le podium, applaudissements (podfx.s) */
     if (pod_t < 0xFFFF) ++pod_t;
     if (medals) {
         if (pod_t == 1) for (i = 0; i < 64; ++i) oam_buf[i * 4] = 0xFF;
@@ -598,7 +576,7 @@ void podium_sprites(void)
     }
     /* (3.17) la coupe dans les mains : bras levés */
     if (cup_t) win_pose(2);
-    if (cup_t && ((u8)pod_t & 7) == 0) far_call(BANK_CLAP, (void *)clap_tick_f, (u16)(((u8)pod_t & 127) < 64 && ((u8)pod_t & 8)));   /* (3.18c) les finalistes applaudissent, par salves */
+    /* (3.18c) les finalistes applaudissent, par salves (3.52 : chacun à son rythme, podfx.s) */
     if (cup_t == 0) {
         /* première trame : tout masqué, puis coupe, confettis et 3e en place */
         for (i = 0; i < (u8)(medals ? 30 : 64); ++i) oam_buf[i * 4] = 0xFF;   /* (le 3e et les médailles restent) */
