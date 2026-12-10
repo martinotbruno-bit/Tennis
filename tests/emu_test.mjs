@@ -5206,7 +5206,13 @@ console.log('Version 3.50 : remise des prix sur le court');
   for (const [view, dbl] of [[0, 0], [1, 0], [0, 1]]) {
     const { e } = playComp(0, Object.assign({ VIEW: view }, dbl ? { TYPE: 1 } : {}), () => true, true);
     const ok0 = scr(e) === SS.PODW && e.text(8, 1, 15) === 'REMISE DES PRIX';
-    e.run(150);
+    // (3.52) pas de glissement au fondu (les marches sont des sprites) ; le 3e
+    // entre en courant, devant le podium, avant de sauter sur sa marche
+    let slide = 0; for (let i = 0; i < 8; i++) { e.run(1); slide |= e.peek('scroll_y'); }
+    e.run(42);
+    let low = 0; for (let i = 0; i < 64; i++) { const y = e.peek('oam_buf', i * 4), a = e.peek('oam_buf', i * 4 + 2) & 3; if (a < 3 && y >= 0xB0 && y < 0xEF) low++; }
+    check(slide === 0 && low >= 4, `remise des prix (${['à plat', 'perspective'][view]}${dbl ? ', double' : ''}) : le court ne glisse pas au fondu, le 3e arrive en courant devant le podium (${low} sprites)`);
+    e.run(100);
     const tt = e.peek('trophy_tile'), tiles = new Set(), stepT = new Set(); let pers = 0;
     for (let i = 0; i < 64; i++) {
       const y = e.peek('oam_buf', i * 4), t = e.peek('oam_buf', i * 4 + 1), a = e.peek('oam_buf', i * 4 + 2) & 3;

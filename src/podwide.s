@@ -1,9 +1,11 @@
 ; Royal Martinot — (3.50) cérémonie du podium, premier plan : le vrai court
 ; de la compétition (lieu, surface, lumière et vue du dernier match), un
 ; podium à trois marches au milieu du court, entre le filet et la ligne de
-; service du bas, et les premiers à la taille du match : le 3e monte, puis le
-; 2e, puis le vainqueur (en double : les deux vainqueurs sur la marche du
-; milieu, plus large), sous les applaudissements ; le vainqueur serre le poing
+; service du bas, et les premiers à la taille du match. (3.52) Ils entrent
+; l'un après l'autre en courant (le 3e par la droite, puis le 2e et le
+; vainqueur par la gauche), devant le podium, et sautent sur leur marche (en
+; double : les deux vainqueurs ensemble, sur la marche du milieu, plus
+; large), sous les applaudissements ; le vainqueur serre le poing
 ; puis lève les bras. Ensuite le gros plan (podium.c, joueurs agrandis) : au
 ; bout de 250 trames, ou sur A / START.
 ;
@@ -50,6 +52,7 @@ PW_Y   = 176            ; pied du podium (à plat)
 PW_END = 250
 MUS_VICTORY = 4
 POSE_IDLE = 0
+POSE_RUN1 = 1
 POSE_JOY  = 6
 POSE_FIST = 16
 
@@ -74,7 +77,14 @@ st_n:   .byte 2, 3, 1
 pl_x:   .byte 128, 112, 144, 0,   120, 136, 104, 152
 pl_h:   .byte 24, 16, 8, 0,       24, 24, 16, 8
 pl_p:   .byte 0, 1, 2, 0,         0, 1, 2, 2
-pl_t:   .byte 110, 70, 30, 255,   110, 110, 70, 30
+; (3.52) entrée : arrivée au pied de la marche (début du saut ; 0 : personne),
+; côté d'entrée (0 : gauche, 1 : droite), course à 2 px par trame
+pl_a:   .byte 150, 100, 60, 0,    150, 150, 100, 60
+pl_r:   .byte 0, 0, 1, 0,         0, 0, 0, 1
+; course 24 px devant le pied du podium (8 sprites au plus par ligne : la
+; rangée du bas des marches en compte déjà 8 en double), puis saut sur la
+; marche en 16 trames : montée régulière de 24 + h px, plus cet arc
+pw_jmp: .byte 0, 2, 5, 6, 8, 9, 10, 10, 11, 10, 10, 9, 8, 6, 5, 2, 0
 pl_w:   .byte 1, 0, 0, 0,         1, 1, 0, 0
 title:  .byte "REMISE DES PRIX", 0
 
@@ -140,45 +150,11 @@ _podw_build:
         lda tmp4
         ldx #0
         jsr _far_call
-        ; accentuation : crépuscule et château de nuit rouges, nuit bleutée
-        lda _is_pal
-        beq :+
-        lda #$40
-        .byte $2C
-:       lda #$20
-        sta tmp1                        ; (rouge selon la norme)
-        lda _cfg+CFG_COND
-        cmp #COND_SUNSET
-        beq @red
-        ldx #0
-        cmp #COND_NIGHT
-        bne @emph
-        lda _cfg+CFG_ENV
-        cmp #ENV_HALL
-        beq @emph
-        ldx #$80
-        cmp #ENV_CASTLE
-        bne @emph
-@red:   ldx tmp1
-@emph:  stx _ppu_emph
-        ; joueurs (palettes de sprites 0 à 2), marches (palette 3)
-        ldx #0
-:       stx PW_K
-        txa
+        lda #27                         ; accentuation, palettes (banque 27 : place)
         jsr pusha
-        ldx PW_K
-        lda PW_C,x
-        jsr _pal_set_player
-        ldx PW_K
-        inx
-        cpx #3
-        bne :-
-        lda #$06
-        sta _pal_buf+16+13
-        lda #$30
-        sta _pal_buf+16+14
-        lda #$10
-        sta _pal_buf+16+15
+        lda #<pw_emph
+        ldx #>pw_emph
+        jsr _bank_call
         lda #<($1000 + PW_FACE * 16)   ; face et 1
         ldx #>($1000 + PW_FACE * 16)
         jsr _vram_adr
@@ -280,15 +256,6 @@ _podw_tick:
         lda PW_D
         sta PW_K
 @pl:    ldx PW_K
-        lda PW_T
-        cmp pl_t,x
-        bcc @pn
-        lda pl_x,x
-        sta _pv_x
-        lda #PW_Y
-        sec
-        sbc pl_h,x
-        sta _pv_y
         lda #0
         sta _pv_x+1
         sta _pv_y+1
@@ -296,24 +263,90 @@ _podw_tick:
         sta _pj_sg
         lda #1
         sta _pv_front
-        txa
-        and #3
-        tay
-        lda PW_C,y
-        sta _pv_c
+        lda pl_a,x
+        bne :+
+        jmp @pn
+:       sec
+        sbc PW_T                        ; d = arrivée - t
+        bcc @hop
+        beq @hop
+        asl a                           ; course : 2 d px du pied de la marche
+        bcs @pj
+        sta tmp1
+        lda pl_r,x
+        bne @rr
+        lda pl_x,x
+        sec
+        sbc tmp1
+        bcc @pj
+        bcs @wx
+@rr:    lda pl_x,x
+        clc
+        adc tmp1
+        bcs @pj
+@wx:    sta _pv_x
+        lda #PW_Y + 24                  ; (devant le podium : pas sur les rangées de ses marches)
+        sta _pv_y
+        lda PW_T
+        and #4
+        lsr a
+        lsr a
+        adc #POSE_RUN1                  ; (de profil : sprp.s)
+        bne @pc
+@pj:    jmp @pn
+@hop:   lda PW_T
+        sec
+        sbc pl_a,x
+        cmp #16
+        bcc :+
+        lda #16
+:       sta tmp2                        ; k (16 : posé)
+        lda pl_h,x                      ; montée : 24 + h = 8 m
+        lsr a
+        lsr a
+        lsr a
+        adc #3
+        sta tmp1                        ; m
+        lda #0
+        ldy tmp2
+        beq @k0
+:       clc
+        adc tmp1
+        dey
+        bne :-
+@k0:    lsr a                           ; m k / 2, plus l'arc du saut
+        ldy tmp2
+        adc pw_jmp,y
+        sta tmp1
+        lda #PW_Y + 24
+        sec
+        sbc tmp1
+        sta _pv_y
+        lda pl_x,x
+        sta _pv_x
+        lda #POSE_RUN1                  ; en l'air : jambes écartées
+        cpy #16
+        bcc @pc
         lda #POSE_IDLE
         ldy pl_w,x
-        beq @ps
+        beq @pc
         lda PW_T
-        cmp #140
+        cmp #180
         lda #POSE_IDLE
-        bcc @ps
+        bcc @pc
         lda PW_T
         and #16
         beq :+
         lda #POSE_JOY
         .byte $2C
 :       lda #POSE_FIST
+@pc:    sta tmp2
+        txa
+        and #3
+        tay
+        lda PW_C,y
+        sta _pv_c
+        lda tmp2
 @ps:    sta _pv_pose
         lda _oam_i
         sta PW_O
@@ -444,4 +477,48 @@ _podw_tick:
         sta _persp                      ; (gros plan : à plat ; l'accentuation tombe avec ppu_off)
         lda #1
         ldx #0
+        rts
+
+.segment "RODATA27"
+
+pw_emph:
+        ; accentuation : crépuscule et château de nuit rouges, nuit bleutée
+        lda _is_pal
+        beq :+
+        lda #$40
+        .byte $2C
+:       lda #$20
+        sta tmp1                        ; (rouge selon la norme)
+        lda _cfg+CFG_COND
+        cmp #COND_SUNSET
+        beq @red
+        ldx #0
+        cmp #COND_NIGHT
+        bne @emph
+        lda _cfg+CFG_ENV
+        cmp #ENV_HALL
+        beq @emph
+        ldx #$80
+        cmp #ENV_CASTLE
+        bne @emph
+@red:   ldx tmp1
+@emph:  stx _ppu_emph
+        ; joueurs (palettes de sprites 0 à 2), marches (palette 3)
+        ldx #0
+:       stx PW_K
+        txa
+        jsr pusha
+        ldx PW_K
+        lda PW_C,x
+        jsr _pal_set_player
+        ldx PW_K
+        inx
+        cpx #3
+        bne :-
+        lda #$06
+        sta _pal_buf+16+13
+        lda #$30
+        sta _pal_buf+16+14
+        lda #$10
+        sta _pal_buf+16+15
         rts
