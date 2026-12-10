@@ -546,3 +546,7 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
   - **La une du journal** : le journal arrive en tournoyant et en grandissant, puis s'écrase plein écran. On y lit LA GAZETTE MARTINOT, un gros titre (SACRE HISTORIQUE !, ROI DU MONDE ! ou GRAND CHELEM !) et la photo du champion avec la coupe. L'article donne son nom, le score de la finale, les aces et les coups gagnants. **A : CONTINUER** mène ensuite au champion qui brandit la coupe, puis au générique.
 - **Public plus lisible** dans l'entrée du Grand Martinot et au tour d'honneur : chaque spectateur a des cheveux, un visage et un maillot.
 - L'onglet SEQUENCES propose HONNEUR, PARADE et JOURNAL à la place d'INTERVIEW.
+
+**Version 3.56** :
+- **Le joueur qui reçoit le service se place où il veut dans son camp**. Pendant que le serveur se prépare et lance la balle, la croix déplace le relanceur dans les quatre directions : en avant pour attaquer le retour, en arrière pour avoir le temps sur un service puissant, ou sur le côté pour couvrir son revers. Son partenaire de double peut lui aussi se placer librement.
+- **Règles respectées** : le service doit rebondir avant d'être renvoyé. Si la balle de service touche un joueur de l'équipe qui reçoit avant le rebond, le serveur gagne le point (**BALLE TOUCHEE**). Si le relanceur la reprend de volée, raquette armée, le point va aussi au serveur (**VOLEE**). Le relanceur peut donc monter tout près du filet, mais il doit laisser passer le service.

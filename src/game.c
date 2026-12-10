@@ -240,7 +240,8 @@ static u8 judge_near(void)
 u16 __fastcall__ ump_dead_f(u16 u);   /* (3.38) coup de colère */
 extern u8 ump_loud, ang_t, ang_p, pen_pend;
 extern u16 tv_idle;
-u16 __fastcall__ point_tail_f(u16 a);   /* (3.43, ptover.c, banque 28) */
+u16 __fastcall__ point_tail_f(u16 a);
+u16 __fastcall__ rcv_free_f(u16 a);   /* (3.56) chal.c */   /* (3.43, ptover.c, banque 28) */
 void point_over(u8 winner, u8 reason)   /* (3.43 : aussi appelé par ball_update, aifast.s) */
 {
     /* reason : 0 normal, 1 faute adverse (filet/dehors), 2 coup gagnant */
@@ -711,12 +712,13 @@ static void human_update(u8 p, u8 pad, u8 pressed)
         }
         return;
     }
-    if (ms == MS_SERVE || ms == MS_TOSS) {
-        /* avant le service : petits ajustements latéraux */
-        if (pad & PAD_LEFT) plx[p] -= 64;
-        if (pad & PAD_RIGHT) plx[p] += 64;
-        clamp_player(p);
-        return;
+    /* (3.56) avant le service, placement libre dans son camp ; service
+       touché ou repris de volée par l'équipe qui reçoit : point au serveur
+       (rcv_free_f, chal.c, banque 24) */
+    {
+        u8 r = (u8)far_call(BANK_CHAL, (void *)rcv_free_f, (u16)(p | (pad << 8)));
+        if (r == 1) return;
+        if (r) { point_over(hitter, 1); return; }
     }
 
     /* plongeon, décidé au lâcher du bouton : joueur bien placé, frappe

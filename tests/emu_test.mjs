@@ -5383,6 +5383,51 @@ console.log('Version 3.52 : podium, sauts sur les marches');
   check(c2 > 0 && c3 > 0 && diff > 0 && diff < 64, `podium : 2e et 3e applaudissent ensemble, frappes décalées (${c2}, ${c3}, ${diff} trames différentes)`);
 }
 }
+if (sec('Version 3.56 : relanceur libre, service à laisser rebondir')) {
+console.log('Version 3.56 : relanceur libre, service à laisser rebondir');
+{
+  // le joueur qui reçoit se place où il veut dans son camp (quatre
+  // directions) pendant l'attente et le lancer ; le service qui le touche,
+  // ou qu'il reprend de volée, donne le point au serveur
+  const toRecv = () => {
+    const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 2 });
+    runUntil(e, () => (e.peek('ms') === 0 && e.peek('sc_server') === 1 && !e.peek('cer') && !e.peek('band_hold')) || app(e) !== AS.MATCH, 60 * 60 * 3, () => {
+      e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+      if (e.peek('ms') === 0 && e.peek('sc_server') === 0) { e.tap('A'); e.run(20); e.tap('A'); }
+      if (e.peek('band_hold')) e.tap('A');
+    });
+    return e;
+  };
+  const e = toRecv();
+  const bot = e.peekS16('ply', 0) > 132 * 64, fwd = bot ? 'UP' : 'DOWN';
+  const y0 = e.peekS16('ply', 0) >> 6, x0 = e.peekS16('plx', 0) >> 6;
+  e.down(fwd); e.down('LEFT'); let tossSeen = 0, n = 0;
+  for (; n < 140 && e.peek('ms') < 2; n++) { e.run(1); if (e.peek('ms') === 1) tossSeen++; }
+  e.up(fwd); e.up('LEFT');
+  const y1 = e.peekS16('ply', 0) >> 6, x1 = e.peekS16('plx', 0) >> 6;
+  const dy = bot ? y0 - y1 : y1 - y0, side = bot ? y1 > 132 : y1 < 132;
+  check(e.peek('ms') >= 1 && dy >= 20 && x1 < x0 - 10 && side, `avant le service : relanceur avancé de ${dy} px vers le filet et décalé de ${x0 - x1} px (${n} trames, lancer vu ${tossSeen} trames), resté dans son camp (y ${y1})`);
+  // balle de service touchée : le relanceur est mis sur sa trajectoire
+  const hit = (volley) => {
+    const e = toRecv(); let msg = '', w = -1;
+    let armed = 0;
+    for (let f = 0; f < 600 && e.peek('ms') !== 3; f++) {
+      if (volley && !armed && e.peek('ms') === 2 && e.peek('b_serve')) { e.down('A'); armed = 1; }   /* (armer pendant le vol : avant le service, l'appui ne fait rien) */
+      if (e.peek('ms') === 2 && e.peek('b_serve') && !e.peek('bounces') && ((e.peekS16('by') >> 6) < 132) === ((e.peekS16('ply', 0) >> 6) < 132)) {   /* (balle passée dans le camp du relanceur) */
+        const bx = e.peekS16('bx') + (volley ? 12 * 64 : 0), by = e.peekS16('by');
+        e.poke('plx', bx & 255, 0); e.poke('plx', (bx >> 8) & 255, 1); e.poke('ply', by & 255, 0); e.poke('ply', (by >> 8) & 255, 1);
+      }
+      e.run(1);
+      if (e.peek('ms') === 3) { msg = msgText(e); w = e.peek('pending_winner'); }
+    }
+    if (volley) e.up('A');
+    return { msg, w, b: e.peek('bounces') };
+  };
+  const t = hit(false), v = hit(true);
+  check(t.msg === 'BALLE TOUCHEE' && t.w === 1, `service qui touche le relanceur avant le rebond : « ${t.msg} », point au serveur (gagnant ${t.w})`);
+  check(v.msg === 'VOLEE' && v.w === 1, `service repris de volée (raquette armée) : « ${v.msg} », point au serveur (gagnant ${v.w})`);
+}
+}
 secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {

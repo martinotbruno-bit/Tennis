@@ -1004,3 +1004,12 @@ Les résultats détaillés sont dans le [rapport](RAPPORT.md).
   - T_SLAM 72 : éclair, palettes, secousse (scroll_x). T_FREE 150 : pod_busy = 0 et « A : CONTINUER ».
 - **Menu SEQUENCES** : seq_build et les noms passent en banque 26 (screens.c), NSEQ = 10. Après seq_go, seq_tick appelle gm_fin_seq(title_cur) en banque 23. Pour 6 à 8, gm_fin_seq note la scène dans gm_jump, que gm_tick lance au premier tick du podium (la compétition passe d'abord par un écran de transition).
 - **Public de l'entrée** (gen_gmshow.py) : un spectateur par tuile, et pal_buf[7] passe à $37.
+
+**Version 3.56** : relanceur libre. Dans human_update (banque 0), pour tout joueur humain autre que le serveur, far_call(BANK_CHAL, rcv_free_f, p | pad << 8) remplace les petits ajustements latéraux. rcv_free_f (chal.c, banque 24, locales sur la pile : la RAM n'a pas la place pour des locales statiques) renvoie :
+- 1 en MS_SERVE ou MS_TOSS : déplacement de 64 en x et de 44 en y par trame (11/16, comme pendant l'échange), pl_moving, puis clamp_player (de son côté du filet). human_update s'arrête là.
+- 2 en MS_RALLY, avec b_serve, b_live, aucun rebond et l'équipe qui reçoit :
+  - balle touchée : |dx| < 6 px, |dy| < 4 px, bz < 26 px ; message BALLE TOUCHEE ;
+  - volée : ST_CHARGE ou ST_SWING, |dx| < 22 px, |dy| < 8 px, bz < 36 px ; message VOLEE.
+  Toutes les banques s'ouvrent à $8000 : la banque 24 ne peut pas appeler point_over (banque 0). C'est human_update qui appelle point_over(hitter, 1) au retour.
+- 0 sinon : la suite de human_update (armer, frapper, courir) est inchangée. can_hit refuse toujours la frappe d'un service avant le rebond : sans armer la raquette, le service passe et le retour se joue après le rebond.
+Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'attente et le lancer, joueur resté dans son camp ; balle touchée ; volée).

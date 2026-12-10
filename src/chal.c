@@ -116,3 +116,43 @@ u16 __fastcall__ chal_tick_f(u16 a)
     return 0;
 }
 #pragma bss-name(pop)
+
+/* ---------------------------------------------------------------------- */
+/* (3.56) Relanceur libre : avant le service (attente et lancer), le      */
+/* joueur humain qui ne sert pas se place où il veut dans son camp, dans   */
+/* les quatre directions (clamp_player : de son côté du filet). Règle :    */
+/* le service doit rebondir avant le retour ; une balle de service qui     */
+/* touche un joueur de l'équipe qui reçoit, ou qu'il reprend de volée      */
+/* (raquette armée ou en plein geste, balle à portée), donne le point au   */
+/* serveur. Appelé par human_update (banque 0) ; 1 : rien d'autre à faire ; */
+/* 2 : point au serveur (point_over, banque 0 : appelé au retour).         */
+/* ---------------------------------------------------------------------- */
+extern u8 pl_state[4], pl_moving[4];
+void __fastcall__ clamp_player(u8 p);
+#pragma static-locals(off)   /* (pas de place en RAM pour des locales statiques) */
+u16 __fastcall__ rcv_free_f(u16 a)
+{
+    u8 p = (u8)a, pad = (u8)(a >> 8);
+    s16 dx, dy;
+    if (ms < MS_RALLY) {
+        if (pad & PAD_LEFT) plx[p] -= 64;
+        if (pad & PAD_RIGHT) plx[p] += 64;
+        if (pad & PAD_UP) ply[p] -= 44;      /* (en profondeur : 11/16, comme pendant l'échange) */
+        if (pad & PAD_DOWN) ply[p] += 44;
+        pl_moving[p] = (u8)((pad & (PAD_LEFT | PAD_RIGHT | PAD_UP | PAD_DOWN)) != 0);
+        clamp_player(p);
+        return 1;
+    }
+    if (ms == MS_RALLY && b_serve && b_live && !bounces && hitter != (u8)(p & 1)) {
+        dx = bx - plx[p]; if (dx < 0) dx = -dx;
+        dy = by - ply[p]; if (dy < 0) dy = -dy;
+        if (dx < 6 * FP && dy < 4 * FP && bz < 26 * FP) {
+            set_msg("BALLE TOUCHEE", "POINT SERVEUR", 60);
+            return 2;
+        } else if ((pl_state[p] == 1 || pl_state[p] == 2) && dx < 22 * FP && dy < 8 * FP && bz < 36 * FP) {
+            set_msg("VOLEE", "POINT SERVEUR", 60);   /* (14 caractères par ligne) */
+            return 2;
+        }
+    }
+    return 0;
+}
