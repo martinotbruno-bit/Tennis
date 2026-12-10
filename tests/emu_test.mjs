@@ -5543,6 +5543,35 @@ console.log('Version 3.59 : journal, parade désynchronisée, images adoucies');
     check(win > 20 && idle > 20 && sym === 0 && fist && slv, `podium : vainqueur bras levés (${win} cases adoucies) et au repos (${idle}) adoucis ; bras symétriques (${sym} écarts), contour ${fist}, sombre ${slv}`); }
 }
 }
+if (sec('Version 3.60 : contours, manches de polo, coupe')) {
+console.log('Version 3.60 : contours, manches de polo, coupe');
+{
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(900);
+  const vm = e.nes.ppu.vramMem;
+  // image w x h (ordre de pod_dbl) à partir de la tuile t de la table tb
+  const img = (tb, t, w, h) => { const p = [];
+    for (let y = 0; y < h; y++) { const row = [];
+      for (let x = 0; x < w; x++) { const r = y >> 3, c = x >> 3, n = t + ((r >> 1) * 2 + (c >> 1)) * 4 + (r & 1) * 2 + (c & 1), a = tb + n * 16 + (y & 7), b = 7 - (x & 7);
+        row.push(((vm[a] >> b) & 1) | (((vm[a + 8] >> b) & 1) << 1)); }
+      p.push(row); }
+    return p; };
+  // pixels de couleur 1 ou 2 au contact d'un pixel vide (dans l'image)
+  const bare = (p) => { let n = 0; for (let y = 0; y < p.length; y++) for (let x = 0; x < p[0].length; x++) { const v = p[y][x]; if (v !== 1 && v !== 2) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && X < p[0].length && Y >= 0 && Y < p.length && p[Y][X] === 0) n++; } } return n; };
+  const b1 = bare(img(0x0000, 0xE3, 32, 16)), b2 = bare(img(0x0000, 0xEB, 16, 16)), b3 = bare(img(0x0000, 0xEF, 32, 16));
+  // coupe : contour brun (couleur 2) ; aucun pixel doré (1) au contact du vide
+  const cup = img(0x1000, 0x10, 32, 32); let cb = 0, c2 = 0;
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const v = cup[y][x]; if (!v) continue;
+    const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const X = x + dx, Y = y + dy; return X >= 0 && X < 32 && Y >= 0 && Y < 32 && cup[Y][X] === 0; });
+    if (edge) { if (v === 2) c2++; else if (v === 1) cb++; } }   /* (bords de l'image et reflets clairs : sans contour) */
+  // manches de polo : rangée 16 du vainqueur bras levés, haut des bras couleur 2
+  const w = img(0x0000, 0xCB, 32, 48), polo = [5, 6, 7, 8, 9].every(x => w[16][x] === 2) && [22, 23, 24, 25, 26].every(x => w[16][x] === 2);
+  check(b1 === 0 && b2 === 0 && b3 === 0 && cb === 0 && c2 > 40 && polo,
+    `contours : applaudissements (buste ${b1}, jambe ${b2}, 3e ${b3} pixels sans contour), coupe brune (${c2} pixels de bord, ${cb} autres), manches de polo ${polo}`);
+}
+}
 secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {
