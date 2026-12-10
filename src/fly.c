@@ -136,9 +136,9 @@ void fly_build(void)
 u16 __fastcall__ fly_tick(u16 pad)
 {
     if ((pad & (PAD_A | PAD_START)) || fly_t >= 255) {
+        ppu_off();                      /* (fondu d'abord, bandes actives : le stade reste où il est) */
         split_stop();
         scroll_x = 0; scroll_nt = 0;
-        ppu_off();
         chr_reload();
         return 1;
     }
