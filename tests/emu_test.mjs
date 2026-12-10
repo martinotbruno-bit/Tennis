@@ -262,6 +262,15 @@ function toMatch(e) {
 }
 // (3.50) laisse passer le plan large de la remise des prix, puis n trames du gros plan
 function skipWide(e, n = 0) { if (scr(e) === SS.PODW) { runUntil(e, () => scr(e) !== SS.PODW, 400); e.run(n); } }
+// (3.53) podium du Grand Martinot / Martinworld Tour : textes de l'entrée de nuit
+// (titre ; rangée 7 : GRAND CHELEM ou déblocage), puis ceux du gros plan (A)
+function gmPodTxt(e) {
+  const txt = () => [...Array(30).keys()].map((y) => e.text(0, y, 32)).join('|');
+  let t = txt();
+  runUntil(e, () => e.peek('pod_t') > 60, 200); e.tap('A');
+  runUntil(e, () => e.peek('gm_st') === 3 && e.peek('pod_t') >= 3 && e.peek('pod_t') < 60, 200);
+  return t + '|' + txt();
+}
 function playComp(type, opts, wins, wide) {
   const e = boot(); startWith(e, Object.assign({ MODE: MODE.COMP, COMP: type, FMT: 3 }, opts));
   skipIntro(e);
@@ -272,6 +281,7 @@ function playComp(type, opts, wins, wide) {
     if (matches === 1) code = e.text(10, 22, 15).replace(/ /g, '');
     toMatch(e);
     if (app(e) !== AS.MATCH) break;
+    e.chr1 = e.nes.ppu.vramMem.slice(0x1000, 0x2000);   // (3.52) motifs des sprites avant la copie des joueurs agrandis (S_JUMP)
     // victoire forcée du joueur pour parcourir la compétition
     e.poke('sc_winner', wins(matches) ? 0 : 1); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
     runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20);
@@ -1215,7 +1225,7 @@ console.log('Compétitions');
   const { e, matches } = playComp(5, {}, () => true);
   for (let k = 0; k < 5 && scr(e) !== SS.COMP_END; k++) { e.tap('A'); e.run(60); }
   e.run(30);
-  const podTxt = [...Array(30).keys()].map((y) => e.text(0, y, 32)).join('|');
+  const podTxt = gmPodTxt(e);
   check(matches === 16 && scr(e) === SS.COMP_END && e.peek('c_rank') === 1 && e.peek('c_slam') === 1 && podTxt.includes('GRAND CHELEM !') && podTxt.includes('LE GRAND MARTINOT'),
     `Grand Martinot : 16 matchs gagnés, Grand Chelem et podium (${matches} matchs)`);
   // en double : 8 équipes ; une défaite ne termine que le tournoi en cours
@@ -1268,7 +1278,7 @@ console.log('Compétitions');
   const { e, matches, code } = playComp(6, {}, () => true);
   for (let k = 0; k < 5 && scr(e) !== SS.COMP_END; k++) { e.tap('A'); e.run(60); }
   e.run(30);
-  const podTxt = [...Array(30).keys()].map((y) => e.text(0, y, 32)).join('|');
+  const podTxt = gmPodTxt(e);
   check(matches === 21 && scr(e) === SS.COMP_END && e.peek('c_rank') === 1 && e.peek('c_slam') === 1 && podTxt.includes('GRAND CHELEM !') && podTxt.includes('MARTINWORLD TOUR'),
     `Martinworld Tour : 21 matchs gagnés, Grand Chelem et podium (${matches} matchs)`);
   check(/^[A-Z2-9]{13}$/.test(code), `Martinworld Tour : code de reprise (${code})`);
@@ -1324,7 +1334,7 @@ console.log('Compétitions');
   const chr = e.nes.ppu.vramMem, f0 = e.nes.cpu.mem;
   let okz = true;
   { const c = e.peek('c_pl', 0), fem = e.peek('char_female', c), base = e.peek('row_l', e.peek(fem ? 'person_map_f' : 'person_map_m', e.peek('person_row', 1) + 6 * 3));   /* (3.22 : rangée -> tuile de gauche) */
-    for (let y = 0; y < 8; y++) { const s0 = chr[0x1000 + base * 16 + (y >> 1)], d0 = chr[0x60 * 16 + y];
+    for (let y = 0; y < 8; y++) { const s0 = e.chr1[base * 16 + (y >> 1)], d0 = chr[0x60 * 16 + y];
       let exp = 0; for (let b = 0; b < 4; b++) if (s0 & (0x80 >> b)) exp |= 0xC0 >> (b * 2);
       if (d0 !== exp) okz = false; } }
   check(okz, 'podium : agrandissement exact (pixel doublé, sans décalage de lecture)');
