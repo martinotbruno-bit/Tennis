@@ -270,7 +270,7 @@ static void gm_tick(void)
     u16 t;
     if (pod_t < 0xFFFF) ++pod_t;
     t = pod_t;
-    if (gm_st == 1) { bank_call(BANK_GM, gm_enter_tick); return; }   /* (3.53) entrée de nuit (gment.s) */
+    if (gm_st == 1) { bank_call(BANK_GM, gm_enter_tick); return; }   /* (3.53) entrée de nuit (3.54 : gmshow.c) */
     /* conférence de presse */
     if ((pad1_new & (PAD_A | PAD_START)) || (gm_qa < 2 && t > 300)) {
         if (gm_qa < 2) { ++gm_qa; pod_t = 0; gm_text(); }
@@ -292,15 +292,12 @@ void podium_build(void)
     static char b[32];
     u8 i, sc, w, x1, x2, x3, wc, light, gm;
     COMP(comp_podium, 0);
-    /* (3.53) Grand Martinot : l'entrée de nuit d'abord (gment.s), qui
+    /* (3.53) Grand Martinot : l'entrée de nuit d'abord (3.54 : gmshow.c), qui
        revient ici avec gm_st = 3 pour le gros plan */
     gm = (u8)(c_type >= CT_GRAND);
     if (gm && gm_st != 3) {
         gm_st = 1; pod_busy = 1; pod_t = 0;
-        bank_call(BANK_GM, gm_enter_build);
-        txt_c(5, c_type == CT_GRAND ? "LE GRAND MARTINOT" : "MARTINWORLD TOUR");
-        if (pod_new) txt_c(7, "MODE NUDISTE DEBLOQUE !");
-        else if (c_slam) txt_c(7, "GRAND CHELEM !");
+        bank_call(BANK_GM, gm_enter_build);   /* (3.54 : gmshow.c, avec son bandeau) */
         return;
     }
     pod_busy = gm; gm_st = (u8)(gm ? 3 : 0);

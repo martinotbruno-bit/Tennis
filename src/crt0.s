@@ -12,7 +12,7 @@
 .export _wait_frame, _pad_poll, _ppu_off, _ppu_on, _vram_adr, _vram_put
 .export _swap_put, _vram_fill, _vram_unrle, _rand8, _rand_seed
 .export _scroll_y, _scroll_nt, _mirror_h, _scroll_x, _tz_bank, _tz_n, _tz_unpack, _tz_copy, _tz_src
-.export _chr_data, _split_start, _split_stop, _split_o, _ctrl_swap, _rp_seq, _band_on, _lbox_on, _fly_on, _cband_on
+.export _chr_data, _split_start, _split_stop, _split_on = split_on, _split_l = split_l, _split_o, _ctrl_swap, _rp_seq, _band_on, _fly_on, _cband_on
 .exportzp _fly_x, _fly_n, _band_hold, _crowd_big, _hl_flags, _mp_t, _fc_last, _ck1, _ck2
 .export _spr1, _spr_meta, _spr_end, _oam_i, _spr_rot, _set_bank, _cur_bank, _bank_call, _far_call, _rp_record
 .import _bx, _by, _bz, _b_vis, _plx, _ply, _pose_cache, _flip_cache
@@ -378,6 +378,13 @@ nmi:
     eor _ctrl_swap
     ora _scroll_nt
     sta PPUCTRL
+    ; (3.54) et le défilement : l'interruption a pu poser l'adresse du PPU
+    ; (split_on 6), que le haut de l'image reprendrait sinon
+    bit PPUSTATUS
+    lda _scroll_x
+    sta PPUSCROLL
+    lda _scroll_y
+    sta PPUSCROLL
     lda #0
     sta split_ph
     lda split_l         ; (31 : affiche VS ; bandeau du score : plus bas)
@@ -429,6 +436,22 @@ irq:
     pha
     sta MMC3_IRQD       ; acquitte (une seule par trame)
     lda split_on
+    cmp #6
+    bne @novs
+    ; (3.54) entrée du Grand Martinot : bandeau fixe en haut, puis la scène
+    ; défilée verticalement (écrans 0 et 2, miroir horizontal) ; adresse du
+    ; PPU posée directement : fly_x = écran et haut de Y, Y ; fly_n = bas
+    bit PPUSTATUS
+    lda _fly_x
+    sta PPUADDR
+    lda _fly_x+1
+    sta PPUSCROLL
+    lda #0
+    sta PPUSCROLL
+    lda _fly_n
+    sta PPUADDR
+    jmp @out
+@novs:
     cmp #4
     bne @nofly
     ; survol du stade : défilement horizontal propre à chaque bande
@@ -452,26 +475,7 @@ irq:
     sta MMC3_IRQE
     jmp @out
 @nofly:
-    cmp #3
-    bne @nolb
-    ; bandes du ralenti : l'écran 1 (bandes noires) en haut ; à la
-    ; première interruption, le court (écran 0), puis l'interruption est
-    ; réarmée pour le bas ; à la seconde, de nouveau l'écran 1
-    lda split_ph
-    bne @lb2
-    lda #CTRL_VAL
-    sta PPUCTRL
-    inc split_ph
-    lda split_l2
-    sta MMC3_IRQL
-    sta MMC3_IRQR
-    sta MMC3_IRQE
-    jmp @out
-@lb2:
-    lda #CTRL_VAL | 1
-    sta PPUCTRL
-    jmp @out
-@nolb:
+    ; ((3.54) mode 3, bandes du ralenti : retiré, plus utilisé)
     cmp #5
     bne @nocb
     ; bandeau central : écran 1 de la ligne 96 à la ligne 143, puis
@@ -564,16 +568,6 @@ _split_start:
 _band_on:
     sta split_l
     lda #2
-    sta split_on
-    cli
-    rts
-; void __fastcall__ lbox_on(u8 l2) : bandes du ralenti (lignes 0-15 et 224-239
-; sur l'écran 1) : interruptions aux lignes 15 et l2 (relative)
-_lbox_on:
-    sta split_l2
-    lda #15
-    sta split_l
-    lda #3
     sta split_on
     cli
     rts

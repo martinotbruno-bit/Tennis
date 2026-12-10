@@ -7,8 +7,10 @@
 ; ombre brune (3). Tuiles $90 à $A7 : le bloc du 3e joueur agrandi, inutile
 ; ici. Rendu coupé, PPU écrit directement. Banque 27 (podium.c : far_call / bank_call).
 
-.export _gm_banner, _gm_fx, _win_pose, _gm_cones
-.import _pal_buf, _pod_buf, _pod_t, _c_dbl, _oam_buf, _win_x, _win_p, _vbuf_raw, pushax
+.export _gm_banner, _gm_fx, _win_pose, _gm_cones, _gm_kid
+.import _zb_nt, _oam_buf
+.importzp _oam_i
+.import _pal_buf, _pod_buf, _pod_t, _c_dbl, _win_x, _win_p, _vbuf_raw, pushax
 .importzp ptr1, tmp1, tmp2, tmp3, tmp4, sreg, _vram_len, _pal_dirty
 
 PPUSTATUS = $2002
@@ -277,6 +279,57 @@ _gm_cones:
         bne :-
         rts
         .include "gmcone.inc"
+
+; ---------------------------------------------------------------------------
+; (3.54) void __fastcall__ gm_kid(u8 pose) : un ramasseur de l'entrée
+; (gmshow.c) recopié dans l'OAM depuis ses sprites mis de côté (GS : k = x,
+; n = y, kn[pose] = nombre, kd[pose] = dy, tuile, attribut, dx)
+G_K  = _zb_nt + 11
+G_N  = _zb_nt + 12
+G_KN = _zb_nt + 23
+G_KD = _zb_nt + 25
+_gm_kid:
+        tax
+        lda G_KN,x
+        beq @r
+        sta tmp1
+        asl a
+        asl a
+        clc
+        adc _oam_i
+        bcs @r                  ; (plus de place dans l'OAM)
+        txa                     ; source : pose * 32
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        tay
+        ldx _oam_i
+@s:     lda G_KD,y
+        clc
+        adc G_N
+        sta _oam_buf,x
+        lda G_KD+1,y
+        sta _oam_buf+1,x
+        lda G_KD+2,y
+        sta _oam_buf+2,x
+        lda G_KD+3,y
+        clc
+        adc G_K
+        sta _oam_buf+3,x
+        inx
+        inx
+        inx
+        inx
+        iny
+        iny
+        iny
+        iny
+        dec tmp1
+        bne @s
+        stx _oam_i
+@r:     rts
 
 ; ---------------------------------------------------------------------------
 ; void gm_fx(void), à chaque trame du gros plan : la lumière des projecteurs

@@ -35,12 +35,12 @@ BANK23 = assets_sun23 assets_nz23 rain4 chalj
 BANK24 = assets_sun24 assets_nz24 chal
 BANK25 = assets_sun25 assets_nz25 rain5 assets_redge pmark
 BANK26 = assets_sun26 assets_nz26 cds
-BANK27 = assets_nz27 aiweak
+BANK27 = assets_nz27 aiweak gmshow
 BANK28 = assets_tz28 assets_nz28 ptover
 BANK29 = pick assets_port play2 palbank
 BANK30 = extra2
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/gment.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o
 
 all: $(ROM)
 
@@ -145,8 +145,9 @@ src/gmfont.inc: tools/gen_gmfont.py
 	python3 tools/gen_gmfont.py
 src/gmcone.inc: tools/gen_gmcone.py
 	python3 tools/gen_gmcone.py
-$(BUILD)/gment.o: src/gment.s | $(BUILD)
-	$(CA65) -t nes -g -o $@ src/gment.s
+src/gmshow_chr.h: tools/gen_gmshow.py
+	python3 tools/gen_gmshow.py
+$(BUILD)/gmshow.s: src/gmshow_chr.h
 
 $(BUILD)/flya.o: src/flya.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/flya.s

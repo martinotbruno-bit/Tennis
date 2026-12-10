@@ -263,13 +263,15 @@ function toMatch(e) {
 // (3.50) laisse passer le plan large de la remise des prix, puis n trames du gros plan
 function skipWide(e, n = 0) { if (scr(e) === SS.PODW) { runUntil(e, () => scr(e) !== SS.PODW, 400); e.run(n); } }
 // (3.53) podium du Grand Martinot / Martinworld Tour : textes de l'entrée de nuit
-// (titre ; rangée 7 : GRAND CHELEM ou déblocage), puis ceux du gros plan (A)
+// (rangée 6 : GRAND CHELEM ou déblocage), puis ceux du gros plan (A) ; (3.54)
+// le nom de la compétition est en lettres d'or (tuiles) : « BANDEAU »
 function gmPodTxt(e) {
   const txt = () => [...Array(30).keys()].map((y) => e.text(0, y, 32)).join('|');
   let t = txt();
   runUntil(e, () => e.peek('pod_t') > 60, 200); e.tap('A');
   runUntil(e, () => e.peek('gm_st') === 3 && e.peek('pod_t') >= 3 && e.peek('pod_t') < 60, 200);
-  return t + '|' + txt();
+  const b = e.nes.ppu.vramMem[0x2000 + 4 * 32 + 8];   // (3.54) le nom en lettres d'or (tuiles), au gros plan
+  return t + '|' + txt() + (b >= 0x90 && b < 0xA8 ? '|BANDEAU' : '');
 }
 function playComp(type, opts, wins, wide) {
   const e = boot(); startWith(e, Object.assign({ MODE: MODE.COMP, COMP: type, FMT: 3 }, opts));
@@ -1226,7 +1228,7 @@ console.log('Compétitions');
   for (let k = 0; k < 5 && scr(e) !== SS.COMP_END; k++) { e.tap('A'); e.run(60); }
   e.run(30);
   const podTxt = gmPodTxt(e);
-  check(matches === 16 && scr(e) === SS.COMP_END && e.peek('c_rank') === 1 && e.peek('c_slam') === 1 && podTxt.includes('GRAND CHELEM !') && podTxt.includes('LE GRAND MARTINOT'),
+  check(matches === 16 && scr(e) === SS.COMP_END && e.peek('c_rank') === 1 && e.peek('c_slam') === 1 && podTxt.includes('GRAND CHELEM !') && podTxt.includes('BANDEAU'),
     `Grand Martinot : 16 matchs gagnés, Grand Chelem et podium (${matches} matchs)`);
   // en double : 8 équipes ; une défaite ne termine que le tournoi en cours
   const r = playComp(5, { TYPE: 1, P2: 3 }, (m) => m !== 1);
@@ -1279,7 +1281,7 @@ console.log('Compétitions');
   for (let k = 0; k < 5 && scr(e) !== SS.COMP_END; k++) { e.tap('A'); e.run(60); }
   e.run(30);
   const podTxt = gmPodTxt(e);
-  check(matches === 21 && scr(e) === SS.COMP_END && e.peek('c_rank') === 1 && e.peek('c_slam') === 1 && podTxt.includes('GRAND CHELEM !') && podTxt.includes('MARTINWORLD TOUR'),
+  check(matches === 21 && scr(e) === SS.COMP_END && e.peek('c_rank') === 1 && e.peek('c_slam') === 1 && podTxt.includes('GRAND CHELEM !') && podTxt.includes('BANDEAU'),
     `Martinworld Tour : 21 matchs gagnés, Grand Chelem et podium (${matches} matchs)`);
   check(/^[A-Z2-9]{13}$/.test(code), `Martinworld Tour : code de reprise (${code})`);
   // reprise par le code : 4 matchs gagnés (Margaux-les-Neiges, demi-finale)
@@ -2965,13 +2967,36 @@ for (const type of [5, 6]) {
   for (let k = 0; k < 5 && scr(e) !== SS.COMP_END; k++) { e.tap('A'); e.run(30); }
   const name = type === 5 ? 'Grand Martinot' : 'Martinworld Tour';
   const st = e.peek('gm_st'), busy = e.peek('pod_busy');
-  // (3.53) entrée de nuit : le vainqueur sort du tunnel et monte le tapis
-  // rouge entre les ramasseurs, un projecteur à ses pieds
-  runUntil(e, () => e.peek16('pod_t') >= 260, 400);
-  const sprTiles = new Set(); const o = e.addr('oam_buf'); let n = 0;
-  for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[o + i * 4] < 240) { sprTiles.add(e.nes.cpu.mem[o + i * 4 + 1]); n++; }
-  check(st === 1 && busy === 1 && e.text(0, 5, 32).includes(type === 5 ? 'LE GRAND MARTINOT' : 'MARTINWORLD TOUR') && sprTiles.has(e.peek('trophy_tile')) && n >= 40,
-    `${name} : entrée de nuit (tapis rouge, haie d'honneur, projecteur ; ${n} sprites)`);
+  // (3.54) entrée : noir, tribunes allumées bloc par bloc, tapis rouge
+  // déroulé jusqu'au tunnel (caméra qui descend), vainqueur qui monte entre
+  // la haie d'honneur (ola, flashs), saut sur la marche et final
+  const vm = e.nes.ppu.vramMem, G = e.addr('zb_nt');
+  const g16 = (o) => e.nes.cpu.mem[G + o] | (e.nes.cpu.mem[G + o + 1] << 8);
+  const sprN = () => { let n = 0; for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4) < 240) n++; return n; };
+  runUntil(e, () => e.peek16('pod_t') >= 20, 100);
+  const dark = [...Array(16).keys()].every(i => e.peek('pal_buf', i) === 0x0F);
+  const hud = vm[0x2000 + 4 * 32 + 8] >= 0x90 && vm[0x2000 + 4 * 32 + 8] < 0xA8 && e.text(0, 6, 32).trim().length > 5;
+  check(st === 1 && busy === 1 && dark && hud && e.peek('split_on') === 6,
+    `${name} : entrée, d'abord le noir ; bandeau fixe en lettres d'or (« ${e.text(0, 6, 32).trim()} »), coupure d'écran`);
+  runUntil(e, () => e.peek16('pod_t') >= 105, 200);
+  check(vm[0x23C0] === 0x55 && vm[0x23C0 + 16] === 0x55 && vm[0x2BC0 + 56] === 0x55 && vm[0x2BC0 + 63] === 0x55 && vm[0x2BC0 + 59] === 0xFF && e.peek('pal_buf', 5) === 0x21,
+    `${name} : les tribunes s'allument bloc par bloc (attributs ${vm[0x23C0].toString(16)}, ${vm[0x2BC0 + 56].toString(16)})`);
+  const cam0 = g16(0);
+  runUntil(e, () => e.peek16('pod_t') >= 275, 300);
+  check(cam0 === 64 && g16(0) === 304 && vm[0x2800 + 25 * 32 + 14] === 0x65 && vm[0x2800 + 25 * 32 + 17] === 0x67 && vm[0x2000 + 18 * 32 + 15] === 0x66,
+    `${name} : le tapis rouge se déroule de la marche au tunnel, la caméra le suit (${cam0} -> ${g16(0)})`);
+  let ola = false, arch = false;
+  runUntil(e, () => {
+    for (let r = 10; r < 30; r++) if (vm[0x2000 + r * 32] === 0x62 || vm[0x2000 + r * 32] === 0x63) ola = true;
+    for (let r = 0; r < 30; r++) if (vm[0x2800 + r * 32] === 0x62 || vm[0x2800 + r * 32] === 0x63) ola = true;
+    return e.peek16('pod_t') >= 400;
+  }, 300);
+  const wy = g16(2), cam = g16(0), n = sprN();
+  check(wy > 146 && wy < 300 && cam === wy - 140 && n >= 30 && ola,
+    `${name} : le vainqueur monte le tapis, la caméra le suit (pieds ${wy}, caméra ${cam}), haie d'honneur, ola (${n} sprites)`);
+  runUntil(e, () => e.peek16('pod_t') >= 530, 300);
+  check(e.peek('zb_nt', 10) === 1 && g16(2) === 112 && g16(0) === 64 && e.peek('music_cur') === 4 && sprN() >= 20,
+    `${name} : sur la marche, bras levés : fanfare, étincelles, confettis, feu d'artifice`);
   e.tap('A'); runUntil(e, () => e.peek('gm_st') === 3 && e.peek16('pod_t') < 100 && e.peek16('pod_t') > 2, 120);
   const ban = e.nes.ppu.vramMem[0x2000 + 4 * 32 + 8], ban2 = e.nes.ppu.vramMem[0x2000 + 5 * 32 + 8];
   check(scr(e) === SS.COMP_END && e.peek('pod_busy') === 1 && e.peek('gm_st') === 3 && ban >= 0x90 && ban < 0xA8 && ban2 === ban + 1 && e.peek('pal_buf', 14) === 0x28 && e.text(0, 28, 32).includes('A : INTERVIEW'),
