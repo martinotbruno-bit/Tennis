@@ -5232,6 +5232,30 @@ console.log('Version 3.50 : remise des prix sur le court');
   check(bad.length === 0, `gros plan : tribunes pleines, bandeau, rien derrière le filet, couloirs devant, filet et poteaux, chaise d'arbitre, tapis rouge${bad.length ? ' (manque : ' + bad.join(', ') + ')' : ''}`);
 }
 }
+if (sec('Version 3.51 : onglet SEQUENCES (temporaire)')) {
+console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
+{
+  // 4e choix du titre : la liste des séquences ; chacune s'ouvre sur son écran
+  const open = (k) => {
+    const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+    for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+    e.tap('A'); e.run(30);
+    const font = Array.from(e.nes.ppu.vramMem.slice(0x410, 0x5B0));
+    if (k >= 0) { for (let d = 0; d < k; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); }
+    const seen = new Set(); for (let f = 0; f < 450; f++) { e.run(1); seen.add(scr(e)); }
+    return { e, seen, font };
+  };
+  const { e } = open(-1);
+  const names = ['SURVOL', 'AFFICHE', 'PODIUM', 'CHAMPION', 'TEASER GM', 'PODIUM GM', 'INTERVIEW', 'GENERIQUE'];
+  check(scr(e) === 18 && e.text(8, 5, 9) === 'SEQUENCES' && names.every((n, i) => e.text(8, 7 + 2 * i, n.length) === n), 'titre : SEQUENCES liste les 8 séquences');
+  const want = [12, SS.PRESENT, SS.PODW, SS.CHAMP, 11, SS.COMP_END, SS.COMP_END];
+  const got = want.map((w, k) => open(k).seen.has(w));
+  check(got.every(x => x), `chaque séquence ouvre son écran (survol, affiche, podium, champion, bande-annonce, podium GM, interview)${got.every(x => x) ? '' : ' : ' + got.join(',')}`);
+  const iv = open(6), ie = iv.e;
+  const fontOk = Array.from(ie.nes.ppu.vramMem.slice(0x410, 0x5B0)).every((b, i) => b === iv.font[i]);
+  check(ie.text(6, 2, 20) === 'CONFERENCE DE PRESSE' && fontOk, `interview : conférence de presse, lettres intactes après la bande-annonce${fontOk ? '' : ' (police abîmée)'}`);
+}
+}
 secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {

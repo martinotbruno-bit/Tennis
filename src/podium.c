@@ -312,6 +312,7 @@ static void gm_press_build(void)
     gm_st = 2; pod_t = 0;
     gm_text();
 }
+void pod_press(void) { gm_press_build(); }   /* (temporaire) onglet SEQUENCES : INTERVIEW (seq.s) */
 static void gm_tick(void)
 {
     u8 i, x, y, f, hy, cupx, cupy;

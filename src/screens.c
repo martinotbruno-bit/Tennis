@@ -29,6 +29,8 @@
 #define SS_CHAMP    14   /* le champion brandit la coupe (highlight.c) */
 #define SS_PICK     15   /* pages de choix illustrées (pick.c) */
 #define SS_CDS      16   /* (3.34) le coup du set, avant la fin de set (highlight.c) */
+#define SS_SEQ      18   /* (temporaire) onglet SEQUENCES (seq.s) */
+void seq_build(void); u16 __fastcall__ seq_tick(u16 pad);
 #define SS_PODW     17   /* (3.50) podium, plan large sur le court (podwide.s, banque 10) */
 void podw_build(void); u16 __fastcall__ podw_tick(u16 a);
 u16 __fastcall__ pick_begin(u16 first); u16 __fastcall__ pick_tick(u16 pad); u16 __fastcall__ comp_opts_f(u16 unused);
@@ -140,7 +142,7 @@ extern u8 gm_ev;
 void gm_intro_build(void);
 void gm_intro_tick(void);
 static void comp_screen(void);
-static void screen_begin(void);
+void screen_begin(void);
 /* (2.96) balle de fond des réglages (extra2.c) */
 extern u8 mb_on, mb_n;
 extern const char *mb_s;
@@ -159,7 +161,7 @@ static void comp_next(void)
 }
 u8 vis[NOPT];        /* (lu par menuart.c : accolades des groupes) */
 u8 nvis, cursor;     /* non statiques : lus par les tests */
-static u8 last_mode, demo_dbl;
+u8 last_mode; static u8 demo_dbl;   /* (last_mode : aussi seqgo.c) */
 static u16 idle;
 static char line[32];
 
@@ -262,7 +264,7 @@ void port_load(void); void title_court(void); void palmares_sprites(void); void 
 void menu_deco_begin(void); void deco_title(void); void deco_frame(void); void deco_filet(void); void palmares_build(void);
 extern char deco_str[24];
 extern u8 deco_kind, deco_row;
-static void screen_begin(void)
+void screen_begin(void)
 {
     mb_on = 0;                       /* (balle des réglages : plus d'espaces remplacés) */
     ppu_off();
@@ -313,12 +315,12 @@ static void draw_logo(u8 y)
 /* ---------------------------------------------------------------------- */
 /* Titre                                                                   */
 u8 title_cur;
-static const char * const title_items[4] = { "JOUER", "MODE D'EMPLOI", "PALMARES", "CODE DE REPRISE" };
+static const char * const title_items[4] = { "JOUER", "MODE D'EMPLOI", "PALMARES", "SEQUENCES" };   /* (temporaire : à la place de CODE DE REPRISE, toujours sur SELECT) */
 
 u16 __fastcall__ msave_ok(u16 unused); void msave_load_cfg(void); void __fastcall__ msave_mode(u8 m);   /* career.c */
 static u8 comp_saved(void); static void code_go(void);   /* (3.47) reprise rapide de la compétition */
 static u8 opts_loaded;
-static void title_screen(void)
+void title_screen(void)
 {
     u8 i;
     SV(sv_check);
@@ -489,7 +491,7 @@ static void menu_info_tick(void)
 static void setup_cfg(u8 mode);
 static void go_match(void);
 static void cust_screen(u8 first);
-static void present_screen(void);
+void present_screen(void);
 static void menu_go(void)
 {
     u8 v = opt_val[O_MODE];
@@ -614,7 +616,7 @@ static void setup_cfg(u8 mode)
     last_mode = mode;
 }
 
-static void comp_cfg(void)
+void comp_cfg(void)
 {
     u8 o = COMP(comp_opponent, 0);
     base_cfg();
@@ -648,7 +650,7 @@ void fly_build(void); u16 __fastcall__ fly_tick(u16 pad);   /* fly.c, banque 20 
 void vs_texts(void); void fiche_tick(void); u16 __fastcall__ car_end_text(u16 y);   /* career.c, banque 19 */
 static u16 brk_t;            /* (aussi : temps de l'entrée de l'affiche VS) */
 u8 __fastcall__ vs_anim(u8 t);
-static void present_screen(void)
+void present_screen(void)
 {
     u8 fin;
     screen_begin();
@@ -760,7 +762,7 @@ extern u8 pod_busy;             /* podium.c : cérémonie du Grand Martinot en c
 /* Fin de compétition : victoire = podium (banque BANK_PODIUM) ; sinon,
    classement et joueur déçu */
 static const char * const rank_txt[6] = { "", "VAINQUEUR !", "FINALISTE", "DEMI-FINALISTE", "4E", "ELIMINE" };
-static void comp_end_screen(void)
+void comp_end_screen(void)
 {
     char b[6];
     if (scr_state != SS_PODW) SV(sv_comp_end);   /* (avant l'écran : les points de la carrière ; 3.50 : pas une 2e fois après le plan large) */
@@ -807,7 +809,7 @@ static void comp_end_sprites(void)
     spr_end();
 }
 
-static void start_comp(void)
+void start_comp(void)
 {
     far_call(BANK_PICK, (void *)comp_opts_f, 0);   /* (réglages -> compétition : pick.c, banque 29, banque 1 pleine) */
     COMP(comp_new, 0);
@@ -1100,7 +1102,7 @@ void screens_tick(void)
             if ((pad1_new & PAD_START) || title_cur == 0) menu_screen();
             else if (title_cur == 1) go_req = GO_MANUAL;
             else if (title_cur == 2) { pal_page = 0; pal_confirm = 0; palmares_screen(); }
-            else code_screen();
+            else { screen_begin(); bank_call(12, seq_build); }   /* (temporaire) revoir les séquences : seq.s */
             break;
         }
         spr_begin();
@@ -1239,6 +1241,9 @@ void screens_tick(void)
         if (((pad1_new | pad2_new) & (PAD_A | PAD_B | PAD_START | PAD_SELECT)) || ++brk_t > 600) {
             music_play(MUS_NONE); sfx_menu_ok(); fade_skip = 1; go_req = GO_RESUME;
         }
+        break;
+    case SS_SEQ:
+        far_call(19, (void *)seq_tick, pad1_new);
         break;
     case SS_PODW:
         if (far_call(BANK_MUSIC, (void *)podw_tick, pad1_new)) { ppu_off(); chr_reload(); comp_end_screen(); }   /* (tuiles du court : motifs d'origine) */
