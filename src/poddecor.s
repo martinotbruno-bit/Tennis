@@ -31,6 +31,8 @@ T_UMP  = $03
 T_SEAT = $04
 T_LAD  = $05
 T_CARP = $06
+T_SHD  = $08                    ; (3.52) bâche (tuiles : podfx.s)
+T_BRD  = $09
 T_HL   = $AD
 T_VL   = $AE
 T_CTL  = $AF
@@ -136,10 +138,29 @@ dc_run:
         .byte $21,$62, 1, T_POST                        ; rangée 11 : le filet
         .byte $21,$63, $80+26, T_NET
         .byte $21,$7D, 2, T_POST, T_LAD
+        .byte $21,$02, $80+28, T_BRD                    ; (3.52) rangées 8 et 9 : la bâche
+        .byte $21,$22, $80+28, T_BRD
+        .byte $21,$25, 5, T_BRD+1,T_BRD+2,T_BRD+3,T_BRD+4,T_BRD+5           ; ROYAL
+        .byte $21,$34, 8, T_BRD+6,T_BRD+4,T_BRD+1,T_BRD+7,T_BRD+8,T_BRD+9,T_BRD+2,T_BRD+7 ; MARTINOT
+        .byte $21,$43, $80+26, T_SHD                    ; rangée 10 : son ombre
         .byte $23,$25, $80+22, T_CARP                   ; rangée 25 : tapis rouge
         .byte 0
 
+; (3.52) T_SHD : l'ombre de la bâche sur la surface (plan 1 : rouge foncé)
+dc_shd: .byte 0,0,0,0,0,0,0,0, $AA,$55,$AA,$11,$44,$00,$00,$00
+
 dc_rows:
+        bit PPUSTATUS
+        lda #$00
+        sta PPUADDR
+        lda #T_SHD * 16
+        sta PPUADDR
+        ldx #0
+:       lda dc_shd,x
+        sta PPUDATA
+        inx
+        cpx #16
+        bne :-
         ldx #0
 @run:   lda dc_run,x
         beq @end

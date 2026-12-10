@@ -5233,14 +5233,19 @@ console.log('Version 3.50 : remise des prix sur le court');
   let stands = true; for (let y = 0; y < 3; y++) for (let x = 0; x < 32; x++) if (v(x, y) !== 0xB1 + ((x ^ y) & 1)) stands = false;
   const parts = {
     tribunes: stands, bandeau: row(3, 0, 31, 0xAD) && row(7, 0, 31, 0xAD) && e.text(5, 4, 22) === 'ROYAL MARTINOT TOURNOI',
-    /* (3.50b) ni ramasseurs ni lignes derrière le filet : la surface seule */
-    derriere: row(8, 2, 29, 0) && row(9, 2, 29, 0) && row(10, 3, 28, 0),
+    /* (3.50b) ni ramasseurs ni lignes derrière le filet ; (3.52) la bâche à
+       panneaux ROYAL / MARTINOT (lettres blanches sur rouge foncé : plan 1 du
+       fond plein), son ombre sur la surface */
+    derriere: row(8, 2, 29, 9) && [9, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E].every((t, i) => v(4 + i, 9) === t) &&
+      [0x0F, 0x0D, 0x0A, 0x10, 0x11, 0x12, 0x0B, 0x10, 9].every((t, i) => v(20 + i, 9) === t) && row(10, 3, 28, 8) &&
+      e.nes.ppu.vramMem[0x9F] === 0xFF && e.nes.ppu.vramMem[0x98] === 0xFF && e.nes.ppu.vramMem[0x90] === 0 &&
+      e.nes.ppu.vramMem[0xA0] === 0x78 && e.nes.ppu.vramMem[0xA8] === 0xFF,
     lignes: [2, 4, 27, 29].every(x => v(x, 12) === 0xAE && v(x, 20) === 0xAE),
     filet: row(11, 3, 28, 1) && v(2, 11) === 2 && v(29, 11) === 2,
     chaise: v(30, 8) === 3 && v(30, 9) === 4 && v(30, 10) === 5 && v(30, 11) === 5,
     tapis: row(25, 5, 26, 6), rouge: e.peek('pal_buf', 2) === 0x06 };
   const bad = Object.keys(parts).filter(k => !parts[k]);
-  check(bad.length === 0, `gros plan : tribunes pleines, bandeau, rien derrière le filet, couloirs devant, filet et poteaux, chaise d'arbitre, tapis rouge${bad.length ? ' (manque : ' + bad.join(', ') + ')' : ''}`);
+  check(bad.length === 0, `gros plan : tribunes pleines, bandeau, bâche ROYAL / MARTINOT derrière le filet, couloirs devant, filet et poteaux, chaise d'arbitre, tapis rouge${bad.length ? ' (manque : ' + bad.join(', ') + ')' : ''}`);
 }
 }
 if (sec('Version 3.51 : onglet SEQUENCES (temporaire)')) {

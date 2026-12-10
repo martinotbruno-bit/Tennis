@@ -18,6 +18,7 @@ PPUADDR   = $2006
 PPUDATA   = $2007
 T_PLAYER  = $60
 T_ALT     = $B3
+T_BRD     = $09                 ; panneaux de la bâche : " ROYALMTIN" ($09..$12)
 S_JUMP    = $40                 ; copies des 3 joueurs agrandis (72 tuiles de sprites)
 BANK_CLAP = 12
 MUS_MEDAL = 18
@@ -131,15 +132,7 @@ jcopy:  lda #0
 @t:     lda tmp1
         clc
         adc #T_PLAYER
-        jsr tadr
-        jsr seta
-        lda PPUDATA             ; (lecture à vide)
-        ldx #0
-:       lda PPUDATA
-        sta _pod_buf,x
-        inx
-        cpx #16
-        bne :-
+        jsr rd16
         lda tmp1
         clc
         adc #S_JUMP
@@ -159,6 +152,53 @@ jcopy:  lda #0
         lda tmp1
         cmp #72
         bne @t
+
+; ---------------------------------------------------------------------------
+; (3.52) la bâche derrière le court, sous les tribunes (poddecor.s place les
+; tuiles) : lettres de la police (plan 1 : lettre, plan 0 : lettre et ombre)
+; recopiées en blanc à ombre grise sur fond rouge foncé (plan 0 gardé, plan
+; 1 = non plan 0 ou plan 1) ; son ombre sur la surface : poddecor.s
+        ldx #0
+@k:     stx tmp1
+        lda bl,x
+        jsr rd16
+        lda tmp1
+        clc
+        adc #T_BRD
+        jsr tadr
+        jsr seta
+        ldx #0
+:       lda _pod_buf,x          ; plan 0
+        sta PPUDATA
+        inx
+        cpx #8
+        bne :-
+        ldx #0
+:       lda _pod_buf,x          ; plan 1
+        eor #$FF
+        ora _pod_buf+8,x
+        sta PPUDATA
+        inx
+        cpx #8
+        bne :-
+        ldx tmp1
+        inx
+        cpx #BL_N
+        bne @k
+        rts
+bl:     .byte " ROYALMTIN"
+BL_N = * - bl
+
+; A : tuile (table $0000) lue dans pod_buf (16 octets)
+rd16:   jsr tadr
+        jsr seta
+        lda PPUDATA             ; (lecture à vide)
+        ldx #0
+:       lda PPUDATA
+        sta _pod_buf,x
+        inx
+        cpx #16
+        bne :-
         rts
 tadr:   pha                     ; tuile A : tmp4 = A >> 4, A = Y = A << 4
         lsr a
