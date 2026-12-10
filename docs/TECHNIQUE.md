@@ -1047,3 +1047,8 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
     - corps P_N_BODY ;
     - attributs 1 + ((c/2 + r/2) mod 3).
   - Animation : pour la coiffure i, k = (((t + 37i) × (6 + i)) >> 7) & 1. Quand k change, la tuile est réécrite depuis p_nh (bras baissés ou levés), une tuile par trame au plus. L'état est dans G->hs.
+
+**Version 3.58** :
+- opt_val[O_VIEW] (indice 24) vaut 1 à l'initialisation (screens.c) : perspective par défaut. Les réglages retenus en SRAM (so_load) priment toujours.
+- Tests : boot() remet VUE à 0 après le démarrage, pour que les sections existantes gardent leur vue à plat (celles qui veulent la perspective la fixent avec VUE: 1). Section 3.58 : démarrage sans boot(), réglage VUE à 1 et premier match en perspective.
+
