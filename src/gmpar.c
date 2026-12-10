@@ -48,11 +48,15 @@ void news_build(void);
 typedef struct {
     u8 sh;          /* décalage du motif du public (rangée 17) */
     u8 wh;          /* dessin des roues */
-    u8 hs;          /* (3.57) bras levés, une coiffure par bit */
+    u8 hs;          /* bras levés, un groupe de têtes par bit (3.59 : 8 groupes) */
+    u8 cnt[8];      /* (3.59) trames avant le prochain geste de chaque groupe */
     u8 buf[4];
     u8 at[64];
 } PS;
 #define G ((PS *)zb_nt)
+/* (3.59) coiffure de chaque groupe de têtes : les colonnes voisines sont
+   aux groupes g et g + 5 (mod 8), de coiffures toujours différentes */
+static const u8 p_hair[8] = { 0, 2, 2, 1, 1, 1, 0, 0 };
 
 /* palettes : bus et rue ; (3.57) trois palettes gaies pour les immeubles,
    le public et les fanions (1 rose, turquoise ou jaune : mur, maillot,
@@ -94,7 +98,7 @@ static u8 city(u8 c, u8 r)
     if (r >= 23) {
         if (r == 24) return (u8)((c & 3) < 2 ? P_R_DASH : 0);
         if (r == 25) return (u8)((c & 2) ? P_R_KW : P_R_KR);
-        if (r >= 26) return (u8)(r & 1 ? P_N_BODY : P_N_H1 + (u8)((u8)(c * 5 + r * 3 + (c >> 2)) % 3));   /* (3.57 : trois coiffures, mêlées) */
+        if (r >= 26) return (u8)(r & 1 ? P_N_BODY : P_N_H1 + (u8)((u8)(c * 5 + r * 3) & 7));   /* (3.59 : huit groupes ; voisins : +5, coiffures toujours différentes, p_hair) */
         return 0;
     }
     if (r == 16) return P_C_BACK;
@@ -162,6 +166,9 @@ void par_build(void)
     if (c_dbl) pal_set_player(1, c_pl2[0]);
     pal_dirty = 1;
     G->sh = 0xFF; G->wh = 0; G->hs = 0;
+    for (n = 0; n < 8; ++n) G->cnt[n] = (u8)(rand8() & 31);
+    /* (3.59) les huit têtes, bras baissés, chacune avec sa coiffure */
+    for (n = 0; n < 8; ++n) { vram_adr((u16)(P_N_H1 + n) << 4); for (p = p_nh + (u8)(p_hair[n] << 5), q = 0; q < 16; ++q) vram_put(p[q]); }
     gm_st = 5; pod_t = 0;
     scroll_x = 0; scroll_nt = 0;
     fly_x[0] = 0; fly_n[0] = 0; fly_x[1] = 0; fly_n[1] = 0;
@@ -195,15 +202,19 @@ void par_tick(void)
             vbuf_raw((u16)(0x2000 + (u16)(BUS_R + p_wheel[a]) * 32 + BUS_C + p_wheel[(u8)(a + 1)]), G->buf, 1);
         }
     }
-    /* (3.57) le public du premier plan agite les bras : chaque coiffure à
-       son rythme (bras levés 21, 18 ou 16 trames), plus tous ensemble */
-    for (i = 0; i < 3; ++i) {
-        k = (u8)(((t + i * 37) * (u8)(6 + i)) >> 7 & 1);
-        if (k != (u8)(G->hs >> i & 1)) {
-            G->hs ^= (u8)(1 << i);
-            vbuf_raw((u16)(P_N_H1 + i) << 4, p_nh + (u8)((i * 2 + k) << 4), 16);
-            break;                                    /* (une tuile par trame au plus) */
-        }
+    /* (3.59) le public du premier plan agite les bras : huit groupes, chacun
+       avec ses propres durées tirées au hasard (bras levés 6 à 13 trames,
+       baissés 10 à 41) ; deux tuiles par trame au plus (une les trames des
+       roues : place du tampon vidéo), les autres attendent la suivante */
+    a = (u8)(((u8)t & 3) == 1 ? 1 : 2);
+    for (i = 0; i < 8; ++i) {
+        if (G->cnt[i]) { --G->cnt[i]; continue; }
+        if (!a) continue;
+        --a;
+        G->hs ^= (u8)(1 << i);
+        k = (u8)(G->hs >> i & 1);
+        G->cnt[i] = (u8)(k ? 6 + (rand8() & 7) : 10 + (rand8() & 31));
+        vbuf_raw((u16)(P_N_H1 + i) << 4, p_nh + (u8)((p_hair[i] * 2 + k) << 4), 16);
     }
     if (((u8)t & 63) == 0 && t) sfx_crowd(5);
 

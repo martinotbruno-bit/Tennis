@@ -560,3 +560,9 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.58** :
 - **Vue en perspective par défaut** : une cartouche neuve démarre en perspective. La vue à plat reste disponible (page OPTIONS, ligne VUE, ou VUE dans la pause), et le dernier réglage choisi est toujours retenu par la cartouche à pile.
 
+**Version 3.59** :
+- **Images agrandies plus fines** : le podium, le gros plan du Grand Martinot et la une du journal agrandissent les personnages et la coupe en arrondissant les diagonales et les contours, au lieu de doubler chaque pixel en gros carré.
+- **Vainqueur bras levés vers la coupe** : bras redessinés, avec des poings fermés et des manches de maillot à l'épaule.
+- **Une du journal** : la photo montre le champion agrandi, la coupe tenue au-dessus de la tête. Le texte est net, sans ombre qui bave. La colonne de l'article raconte la finale : vainqueur, compétition, adversaire, score des sets s'il est connu, aces et coups gagnants. L'article du bas raconte la journée.
+- **Parade** : le public du premier plan forme huit groupes ; chaque groupe lève et baisse les bras à des moments tirés au hasard, et deux voisins n'ont jamais la même coiffure.
+

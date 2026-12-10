@@ -139,7 +139,10 @@ def parade(f):
     named = [('B_TOP', B_TOP), ('B_WALL', B_WALL), ('B_WIN', B_WIN), ('B_WIND', B_WIND), ('B_WAVE', B_WAVE),
              ('B_AWN', B_AWN), ('B_SHOP', B_SHOP), ('B_DOOR', B_DOOR), ('STAR', STAR), ('C_BACK', C_BACK),
              ('C_FRONT', C_FRONT), ('R_DASH', R_DASH), ('R_KR', R_KR), ('R_KW', R_KW), ('N_H1', N_H1), ('N_H2', N_H2),
-             ('N_H3', N_H3), ('N_BODY', N_BODY), ('FLAG', FLAG)]
+             ('N_H3', N_H3), ('N_H4', N_H1), ('N_H5', N_H1), ('N_H6', N_H1), ('N_H7', N_H1), ('N_H8', N_H1),
+             ('N_BODY', N_BODY), ('FLAG', FLAG)]
+    # (3.59) huit groupes de têtes (P_N_H1..H8), chacun réécrit par gmpar.c
+    # avec sa coiffure (p_nh_hair) et ses bras levés ou baissés
     tiles = [t for _, t in named]
     for i, (n, _) in enumerate(named):
         f.write('#define P_%s 0x%02X\n' % (n, PB + i))

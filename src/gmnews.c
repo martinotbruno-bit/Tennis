@@ -30,6 +30,10 @@ extern u8 gm_st, pod_busy;
 extern u8 zb_nt[240];
 extern u8 swap_nude;
 void split_stop(void);
+void big_person(u8 c, u8 pose, u16 base, u8 dst);
+void s2x_cup(u16 base, u8 dst);
+u8 big_troph(u8 w, u8 dst);       /* (3.59, podium.c) */   /* (3.59, podium.c) */   /* (podium.c, même banque) */
+void __fastcall__ pod_dbl(u16 sa, u16 da);
 
 #define PPUSTATUS (*(volatile u8 *)0x2002)
 #define PPUADDR   (*(volatile u8 *)0x2006)
@@ -107,34 +111,17 @@ static void row_fill(u8 r, u8 x, u8 n, u8 t)
 {
     vram_adr(NTADR(x, r)); vram_fill(t, n);
 }
-/* nombre (0-255) suivi de rien : dans b à partir de k ; renvoie la fin */
-static u8 num(char *b, u8 k, u8 v)
-{
-    if (v >= 100) { b[k++] = (char)('0' + v / 100); v %= 100; b[k++] = (char)('0' + v / 10); }
-    else if (v >= 10) b[k++] = (char)('0' + v / 10);
-    b[k++] = (char)('0' + v % 10);
-    b[k] = 0;
-    return k;
-}
-static void lab(u8 x, u8 y, const char *s, u8 v)
-{
-    u8 k = slen(s);
-    char *b = G->b;
-    for (k = 0; s[k]; ++k) b[k] = s[k];
-    num(b, k, v);
-    txt_at(x, y, b);
-}
+u16 __fastcall__ news_fix(u16 t);   /* (3.59, s2x.s) : la photo sans raquette, bras droit en miroir */
 
 void news_build(void)
 {
-    u8 i, r, k, n;
+    u8 i, r, k;
     char *b = G->b;
     fin_reset();
     for (i = 0; i < 32; ++i) pal_buf[i] = 0x0F;               /* noir jusqu'au choc */
     pal_buf[29] = 0x30; pal_buf[30] = 0x00;                   /* (sauf le journal qui tournoie) */
     pal_dirty = 1;
     chr_copy(BANK_NEWS2, n_chr, (u16)N_RULE << 4, sizeof n_chr);      /* (données : gmnews2.c) */
-    chr_copy(26, n_spin, 0x1000 + ((u16)SPIN_T << 4), sizeof n_spin);   /* (gmspin.c, banque 26) */
     G->nl = 0;
     /* titre du journal */
     big_txt(1, "LA GAZETTE MARTINOT");
@@ -159,30 +146,19 @@ void news_build(void)
     /* légende : le champion */
     txt_at(2, 22, char_name[c_pl[0]]);
     if (c_dbl) { txt_at((u8)(3 + slen(char_name[c_pl[0]])), 22, "ET"); txt_at((u8)(6 + slen(char_name[c_pl[0]])), 22, char_name[c_pl2[0]]); }
-    /* l'article : vainqueur, finale */
-    txt_at(15, 10, char_name[c_pl[0]]);
-    r = 11;
-    if (c_dbl) { txt_at(15, 11, "ET"); txt_at(18, 11, char_name[c_pl2[0]]); r = 12; }
-    txt_at(15, r, c_dbl ? "REMPORTENT LE" : "REMPORTE LE");
-    txt_at(15, (u8)(r + 1), c_type == CT_GRAND ? "GRAND MARTINOT" : "MARTINWORLD TOUR");
-    txt_at(15, 15, "LA FINALE :");
-    n = (u8)(sc_sets[0] + sc_sets[1]);
-    if (n > MAX_SETS) n = MAX_SETS;
-    for (i = 0, k = 0; i < n; ++i) {
-        k = num(b, k, sc_hist[i][0]); b[k++] = '-'; k = num(b, k, sc_hist[i][1]);
-        if (i == 2 && n > 3) { txt_at(15, 16, b); k = 0; continue; }
-        b[k++] = ' '; b[k] = 0;
-    }
-    if (k) txt_at(15, n > 3 ? 17 : 16, b);
-    lab(15, 19, "ACES : ", st_aces[0]);
-    lab(15, 20, "GAGNANTS : ", st_winners[0]);
+    /* (3.58) l'article : écrit ligne par ligne avant le choc (gmnews2.c) */
     row_fill(23, 1, 30, N_RULE);
-    /* colonnes d'articles */
-    txt_at(2, 24, "LA FOULE EN DELIRE");
-    for (r = 25; r < 29; ++r) {
-        vram_adr(NTADR(2, r));
-        for (i = 0; i < 28; ++i) vram_put((u8)(i == 9 || i == 18 ? 0 : N_LINES));
-    }
+    /* (3.58) la photo : le champion agrandi (x 2, sprites $90-$A7, en double
+       le partenaire en $A8-$BF) et la coupe (sprites $00-$0F), comme au
+       podium ; hors des tuiles sources des poses ($10-$89, $C1 et plus),
+       qu'une copie en $20 écrasait en cours de route ; avant que le
+       journal qui tournoie n'occupe le jeu de poses ; l'article du bas : gmnews2.c (texte en banque 22) */
+    /* (3.59) la pose du podium (bras levés vers la coupe, bras redessinés) ;
+       Margaux : bras levés du jeu C, sans raquette */
+    if (!big_troph(0, 0x90)) { big_person(c_pl[0], POSE_CHEER, 0x1000, 0x90); far_call(26, (void *)news_fix, 0x90); }
+    if (c_dbl && !big_troph(1, 0xA8)) { big_person(c_pl2[0], POSE_CHEER, 0x1000, 0xA8); far_call(26, (void *)news_fix, 0xA8); }
+    s2x_cup(0x1000, 0x00);   /* (3.59 : adoucie, podium.c) */
+    chr_copy(26, n_spin, 0x1000 + ((u16)SPIN_T << 4), sizeof n_spin);   /* (gmspin.c, banque 26) */
     gm_st = 6; pod_t = 0;
     sfx_hush();
     ppu_on();

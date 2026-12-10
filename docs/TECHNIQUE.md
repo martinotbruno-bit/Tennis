@@ -1052,3 +1052,10 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
 - opt_val[O_VIEW] (indice 24) vaut 1 à l'initialisation (screens.c) : perspective par défaut. Les réglages retenus en SRAM (so_load) priment toujours.
 - Tests : boot() remet VUE à 0 après le démarrage, pour que les sections existantes gardent leur vue à plat (celles qui veulent la perspective la fixent avec VUE: 1). Section 3.58 : démarrage sans boot(), réglage VUE à 1 et premier match en perspective.
 
+**Version 3.59** :
+- s2x.s (banque 8) : s2x_go, agrandissement Scale2x d'une image de H8 rangées x 16 px (tuiles TL[] de la table $1000, ou en RAM à zb_nt + 40 si BH a le bit 7) vers 4h x 4 tuiles dans l'ordre de pod_dbl. Toute l'image d'un coup (3 rangées de 18 pixels en zb_nt + 160, sortie en zb_nt + 214, paramètres en zb_nt + 230..239). big_person, la coupe (s2x_cup) et le vainqueur bras levés (troph_ram_f, clap.s : 6 tuiles de la banque 12 copiées en RAM) passent par lui. Les applaudissements (clap.s, 3 tuiles fusionnées dans une pose) restent doublés pixel par pixel.
+- arms_fix (s2x.s, banque 26, far_call) : bras du vainqueur bras levés redessinés à la main sur l'image agrandie (af_art : x 0-9, rangées 0-19 ; miroir pour le bras droit ; colonnes 8-9 et 22-23 fusionnées). news_fix : repli pour Margaux (pose bras levés du jeu C, raquette effacée, bras droit en miroir).
+- Journal (gmnews.c, gmnews2.c, gmnews3.c en banque 25) : palette 1 sans ombre (30/30/00/0F), attributs n_at ; article écrit ligne par ligne (news_col_f) ; photo en sprites $90-$A7 (partenaire $A8-$BF) et coupe $00-$0F, hors des tuiles sources des poses ($10-$89, $C1 et plus).
+- Parade (gmpar.c, gen_gmfin.py) : têtes P_N_H1..H8 (coiffure p_hair), groupe (c x 5 + r x 3) & 7 ; G->cnt[8] : bras levés 6 à 13 trames, baissés 10 à 41 (rand8) ; deux tuiles réécrites par trame au plus (une les trames des roues).
+- Tests : section 3.59 (3 vérifications) ; section 3.57 : fanions en $97.
+

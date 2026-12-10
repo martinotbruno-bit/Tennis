@@ -10,7 +10,8 @@
 ; (20, 16, $90) ; en double le capitaine 2e (6, 14, $90) (le 3e est fait de
 ; sprites). En assembleur : la version en C prenait 1,3 Ko.
 
-.export _clap_build_f, _clap_tick_f
+.export _clap_build_f, _clap_tick_f, _troph_ram_f
+.import _zb_nt
 .import _gm_st, _pod_buf, _clap_chr, _troph_chr, _c_pl2, _c_pl, _c_pod, _c_dbl, _char_female, _chr_nude, _vram_buf
 .importzp _vram_len
 .importzp ptr1, ptr2, tmp1, tmp2, tmp3, tmp4, sreg
@@ -137,6 +138,65 @@ _clap_build_f:
         bcc @win
 @end:   lda #0
         tax
+        rts
+
+; (3.59) u16 __fastcall__ troph_ram_f(u16 w) : les 6 tuiles du vainqueur w
+; bras levés vers la coupe copiées en RAM (zb_nt + 40, source de s2x.s en
+; mode RAM) ; renvoie la tuile de destination du décor ($CB, ou $B3 pour le
+; 2e en double), 0 pour Margaux (pose de joie gardée)
+_troph_ram_f:
+        tax
+        lda _c_pl               ; (w = 0 : c_pl[0])
+        cpx #0
+        beq :+
+        lda _c_pl2              ; (w = 1 : c_pl2[0])
+:       stx ptr2
+        cmp #16
+        bne :+
+        lda #0
+        tax
+        rts
+:       tax
+        lda _char_female,x
+        beq :+
+        lda #2
+:       ldy _chr_nude
+        cpy #1
+        bne :+
+        ora #1
+:       sta tmp4
+        asl a
+        adc tmp4
+        sta tmp4                ; v3 = 0..9
+        lsr a
+        lsr a
+        lsr a
+        sta tmp3
+        lda tmp4
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc #<_troph_chr
+        sta ptr1
+        lda #>_troph_chr
+        adc tmp3
+        sta ptr1+1
+        ldy #0
+:       lda (ptr1),y
+        sta _zb_nt+40,y
+        iny
+        cpy #96
+        bne :-
+        lda #$CB
+        ldx _c_dbl
+        beq :+
+        ldx ptr2
+        bne :+
+        lda #$B3
+:       ldx #0
         rts
 
 ; tuile ptr1 agrandie vers la tuile sreg du décor ; ptr1 += 16, sreg += 4

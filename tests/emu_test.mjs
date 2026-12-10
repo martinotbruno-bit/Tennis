@@ -5472,7 +5472,7 @@ console.log('Version 3.57 : coupe dorée, ramasseurs, scène du Grand Martinot, 
   // bras chacune à son rythme
   { const e = open(7); runUntil(e, () => e.peek('gm_st') === 5 && e.peek('pod_t') > 10, 2500);
     const vm = e.nes.ppu.vramMem;
-    let flags = 0; for (let c = 0; c < 32; c++) flags += (vm[0x2000 + 32 + c] === 0x92) + (vm[0x2400 + 32 + c] === 0x92);
+    let flags = 0; for (let c = 0; c < 32; c++) flags += (vm[0x2000 + 32 + c] === 0x97) + (vm[0x2400 + 32 + c] === 0x97);
     const heads = new Set(); for (let c = 0; c < 32; c++) heads.add(vm[0x2000 + 26 * 32 + c]);
     const pals = new Set(); for (let i = 0; i < 8; i++) { const a = vm[0x23C0 + 6 * 8 + i]; pals.add((a >> 4) & 3); pals.add(a >> 6); }
     const walls = [5, 9, 13].map(i => e.peek('pal_buf', i)), gay = walls.every(v => (v & 0x30) >= 0x20 && (v & 15) >= 1 && (v & 15) <= 12) && new Set(walls).size === 3;
@@ -5491,6 +5491,54 @@ console.log('Version 3.58 : vue en perspective par défaut');
   const v0 = e.peek('opt_val', O.VIEW);
   startWith(e, { FMT: 3 }); allCpu(e); e.run(60);
   check(v0 === 1 && e.peek('persp') === 1 && app(e) === AS.MATCH, `perspective par défaut : réglage VUE ${v0}, match lancé en perspective (${e.peek('persp')})`);
+}
+}
+if (sec('Version 3.59 : journal, parade désynchronisée, images adoucies')) {
+console.log('Version 3.59 : journal, parade désynchronisée, images adoucies');
+{
+  const open = (k) => {
+    const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+    for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+    e.tap('A'); e.run(30);
+    for (let d = 0; d < k; d++) { e.tap('DOWN'); e.run(4); }
+    e.tap('A'); return e;
+  };
+  // image 32 x 48 (ordre de pod_dbl) à partir de la tuile t de la table tb
+  const img = (vm, tb, t, h = 48) => { const p = [];
+    for (let y = 0; y < h; y++) { const row = [];
+      for (let x = 0; x < 32; x++) { const r = y >> 3, c = x >> 3, n = t + ((r >> 1) * 2 + (c >> 1)) * 4 + (r & 1) * 2 + (c & 1), a = tb + n * 16 + (y & 7), b = 7 - (x & 7);
+        row.push(((vm[a] >> b) & 1) | (((vm[a + 8] >> b) & 1) << 1)); }
+      p.push(row); }
+    return p; };
+  // cases de 2 x 2 px non unies : l'agrandissement adoucit (un simple doublement n'en a aucune)
+  const soft = (p) => { let n = 0; for (let y = 0; y < p.length; y += 2) for (let x = 0; x < 32; x += 2) { const v = p[y][x]; if (p[y][x + 1] !== v || p[y + 1][x] !== v || p[y + 1][x + 1] !== v) n++; } return n; };
+  // bras redessinés (s2x.s, arms_fix) : symétriques (x 0-9 / 31-x), poing
+  // plus large que l'avant-bras, manche du maillot (couleur 2) à l'épaule
+  const arms = (p) => { let sym = 0; for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++) sym += p[y][x] !== p[y][31 - x];
+    const w = (y) => p[y].slice(0, 10).filter(v => v === 1).length;
+    return [sym, w(2) === 5 && w(7) === 4 && p[3][5] === 3, p[16].slice(5, 10).every(v => v === 2)]; };
+  // journal : photo agrandie et adoucie, la pose du podium, deux bras levés ;
+  // colonne de l'article dans la page
+  { const e = open(8); runUntil(e, () => e.peek('gm_st') === 6, 2500); e.run(300);
+    const vm = e.nes.ppu.vramMem, p = img(vm, 0x1000, 0x90), [sym, fist, slv] = arms(p);
+    const sv = soft(p), cup = soft(img(vm, 0x1000, 0x00, 16));
+    const oam = e.nes.cpu.mem.slice(0x200, 0x300); let s90 = 0, s00 = 0; for (let i = 0; i < 256; i += 4) if (oam[i] < 0xEF) { s90 += oam[i + 1] >= 0x90 && oam[i + 1] < 0xA8; s00 += oam[i + 1] < 0x10; }
+    let over = 0; for (let r = 10; r < 22; r++) over += vm[0x2000 + r * 32 + 31] !== vm[0x2000 + 9 * 32 + 31];
+    const col = [10, 11, 12, 13, 14, 15, 16, 17].map(r => e.text(15, r, 16)).join('|');
+    check(sym === 0 && fist && slv && sv > 20 && cup > 4 && s90 === 24 && s00 === 16 && over === 0 && col.includes('FINALE CONTRE'),
+      `journal : pose du podium, bras levés symétriques (${sym} écarts), poings ${fist}, manches ${slv}, adoucie (${sv} cases, coupe ${cup}), sprites ${s90} + ${s00}, article dans la page (${over})`); }
+  // parade : huit groupes de têtes, gestes à des durées tirées au hasard
+  { const e = open(7); runUntil(e, () => e.peek('gm_st') === 5 && e.peek('pod_t') > 10, 2500);
+    const vm = e.nes.ppu.vramMem, heads = new Set(); for (let c = 0; c < 32; c++) heads.add(vm[0x2000 + 26 * 32 + c]);
+    let nb = 0; for (let c = 0; c < 31; c++) nb += vm[0x2000 + 26 * 32 + c] === vm[0x2000 + 26 * 32 + c + 1];
+    const zb = e.addr('zb_nt'), M = e.nes.cpu.mem, tog = Array(8).fill(0); let last = M[zb + 2];
+    for (let f = 0; f < 300; f++) { e.run(1); const h = M[zb + 2]; for (let i = 0; i < 8; i++) tog[i] += ((h ^ last) >> i) & 1; last = h; }
+    check(heads.size === 8 && nb === 0 && Math.min(...tog) >= 4 && new Set(tog).size >= 4,
+      `parade : ${heads.size} groupes de têtes, voisins tous différents (${nb} pareils), gestes par groupe en 300 trames ${tog.join('/')}`); }
+  // podium : vainqueurs, finalistes et coupe agrandis adoucis
+  { const e = open(2); e.run(900);
+    const vm = e.nes.ppu.vramMem, wp = img(vm, 0x0000, 0xCB), win = soft(wp), idle = soft(img(vm, 0x0000, 0x60)), [sym, fist, slv] = arms(wp);
+    check(win > 20 && idle > 20 && sym === 0 && fist && slv, `podium : vainqueur bras levés (${win} cases adoucies) et au repos (${idle}) adoucis ; bras redessinés (${sym} écarts, poings ${fist}, manches ${slv})`); }
 }
 }
 secEnd();

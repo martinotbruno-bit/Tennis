@@ -29,6 +29,7 @@ u16 __fastcall__ pod_extra_tick(u16 t);
 
 #define BANK_CLAP 12                   /* (3.18c) clap.s, assets_clap.c */
 u16 __fastcall__ clap_build_f(u16 u);   /* (3.18c, clap.s) */
+u16 __fastcall__ troph_ram_f(u16 w);    /* (3.59, clap.s) */
 u16 __fastcall__ clap_tick_f(u16 clap);
 void pod_fx(void);              /* (3.52) podfx.s, même banque */
 /* (3.53) gment.s, gmz.s ; (3.54) en banque 27 */
@@ -93,15 +94,44 @@ void __fastcall__ pod_dbl(u16 sa, u16 da);
 /* personnage c, vu de face, dans la pose donnée : 24 tuiles à partir de la
    tuile dst de la table base ($0000 décor, $1000 sprites). Tuile source k
    (rangée k/2, colonne k&1) -> tuiles dst + 4k .. dst + 4k + 3 */
-static void big_person(u8 c, u8 pose, u16 base, u8 dst)
+/* (3.59) agrandissement adouci (Scale2x, s2x.s) : paramètres à la fin de
+   zb_nt (tuiles sources, hauteur, table et tuile de destination) */
+extern u8 zb_nt[240];
+void s2x_go(void);
+u16 __fastcall__ arms_fix(u16 t);   /* (3.59, s2x.s, banque 26) */
+#define BANK_FIX 26
+static void s2x(u8 h, u16 base, u8 dst)
 {
-    u8 k, s, m = (u8)(person_row[1] + pose * 3);
+    zb_nt[236] = (u8)(h * 8); zb_nt[237] = (u8)(base >> 8); zb_nt[238] = dst;
+    s2x_go();
+}
+
+void big_person(u8 c, u8 pose, u16 base, u8 dst)   /* (3.58 : aussi pour la photo du journal, gmnews.c ; 3.59 : adouci, s2x) */
+{
+    u8 k, m = (u8)(person_row[1] + pose * 3);
+    u8 *tl = zb_nt + 230;
     const u8 *map = char_female[c] ? person_map_f : person_map_m;
     for (k = 0; k < 6; ++k) {
-        s = row_tile(map[m + (k >> 1)] | ((u16)(k & 1) << 8));   /* (3.22) rangée -> tuile */
-        if (c == 16 && k < 2) s = (u8)(marg_map[NPOSE + pose] + k);   /* Margaux (de face) */
-        dbl_tile((u16)(0x1000 + ((u16)s << 4)), (u16)(base + ((u16)(u8)(dst + k * 4) << 4)));
+        tl[k] = row_tile(map[m + (k >> 1)] | ((u16)(k & 1) << 8));   /* (3.22) rangée -> tuile */
+        if (c == 16 && k < 2) tl[k] = (u8)(marg_map[NPOSE + pose] + k);   /* Margaux (de face) */
     }
+    s2x(3, base, dst);
+}
+/* (3.59) journal : le vainqueur w bras levés vers la coupe, adouci et aux
+   bras redessinés, en tuiles dst de la table $1000 ; 0 pour Margaux */
+u8 big_troph(u8 w, u8 dst)
+{
+    if (!far_call(BANK_CLAP, (void *)troph_ram_f, w)) return 0;
+    s2x(3, 0x9000, dst);
+    far_call(BANK_FIX, (void *)arms_fix, dst);
+    return 1;
+}
+/* (3.59) la coupe adoucie (4 tuiles sources : trophy_tile + 0..3) */
+void s2x_cup(u16 base, u8 dst)
+{
+    u8 i;
+    for (i = 0; i < 4; ++i) zb_nt[(u8)(230 + i)] = (u8)(trophy_tile + i);
+    s2x(2, base, dst);
 }
 
 /* palette du bloc de 16 x 16 px (colonne bx, rangée by de blocs) */
@@ -326,9 +356,13 @@ void podium_build(void)
         }
     }
     far_call(BANK_CLAP, (void *)clap_build_f, 0);   /* (3.18c) applaudissements des finalistes, vainqueur bras levés (clap.s) */
+    /* (3.59) le vainqueur bras levés vers la coupe, adouci (s2x en mode RAM) */
+    for (i = 0; i < (u8)(c_dbl ? 2 : 1); ++i) {
+        sc = (u8)far_call(BANK_CLAP, (void *)troph_ram_f, i);
+        if (sc) { s2x(3, 0x8000, sc); far_call(BANK_FIX, (void *)arms_fix, sc); }   /* (bras redessinés : poings, manches) */
+    }
     /* coupe agrandie (sprites) */
-    for (i = 0; i < 4; ++i)
-        dbl_tile((u16)(0x1000 + ((u16)(u8)(trophy_tile + i) << 4)), (u16)(0x1000 + ((u16)(u8)(S_CUP + i * 4) << 4)));
+    s2x_cup(0x1000, S_CUP);   /* (3.59 : adoucie) */
 
     win_x = (u8)(x1 + 1); win_p = 0;
     label(x2, 6, c_pod[1]);
