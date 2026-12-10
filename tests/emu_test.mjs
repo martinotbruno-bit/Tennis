@@ -2955,13 +2955,21 @@ for (const type of [5, 6]) {
   for (let k = 0; k < 5 && scr(e) !== SS.COMP_END; k++) { e.tap('A'); e.run(30); }
   const name = type === 5 ? 'Grand Martinot' : 'Martinworld Tour';
   const st = e.peek('gm_st'), busy = e.peek('pod_busy');
-  runUntil(e, () => e.peek16('pod_t') >= 520, 700);
-  const sprTiles = new Set(); const o = e.addr('oam_buf');
-  for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[o + i * 4] < 240) sprTiles.add(e.nes.cpu.mem[o + i * 4 + 1]);
-  check(st === 1 && busy === 1 && e.text(0, 2, 32).includes(type === 5 ? 'LE GRAND MARTINOT' : 'MARTINWORLD TOUR') && sprTiles.has(e.peek('trophy_tile')),
-    `${name} : remise du trophée (tapis rouge, coupe)`);
-  e.tap('A'); e.run(10);
-  check(scr(e) === SS.COMP_END && e.peek('pod_busy') === 1, `${name} : A n'interrompt pas la cérémonie`);
+  // (3.53) entrée de nuit : le vainqueur sort du tunnel et monte le tapis
+  // rouge entre les ramasseurs, un projecteur à ses pieds
+  runUntil(e, () => e.peek16('pod_t') >= 260, 400);
+  const sprTiles = new Set(); const o = e.addr('oam_buf'); let n = 0;
+  for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[o + i * 4] < 240) { sprTiles.add(e.nes.cpu.mem[o + i * 4 + 1]); n++; }
+  check(st === 1 && busy === 1 && e.text(0, 5, 32).includes(type === 5 ? 'LE GRAND MARTINOT' : 'MARTINWORLD TOUR') && sprTiles.has(e.peek('trophy_tile')) && n >= 40,
+    `${name} : entrée de nuit (tapis rouge, haie d'honneur, projecteur ; ${n} sprites)`);
+  e.tap('A'); runUntil(e, () => e.peek('gm_st') === 3 && e.peek16('pod_t') < 100 && e.peek16('pod_t') > 2, 120);
+  const ban = e.nes.ppu.vramMem[0x2000 + 4 * 32 + 8], ban2 = e.nes.ppu.vramMem[0x2000 + 5 * 32 + 8];
+  check(scr(e) === SS.COMP_END && e.peek('pod_busy') === 1 && e.peek('gm_st') === 3 && ban >= 0x90 && ban < 0xA8 && ban2 === ban + 1 && e.peek('pal_buf', 14) === 0x28 && e.text(0, 28, 32).includes('A : INTERVIEW'),
+    `${name} : A passe au gros plan doré (bandeau en grandes lettres, marche d'or), sans quitter la cérémonie`);
+  runUntil(e, () => e.peek16('pod_t') > 70, 100);
+  e.tap('A'); runUntil(e, () => e.peek('cup_t') > 40, 100);
+  const cx = e.peek('oam_buf', 3), cy = e.peek('oam_buf', 0);
+  check(e.peek('gm_st') === 3 && cx === 112 && cy < 80, `${name} : A amène la coupe, du socle aux mains du vainqueur (${cx}, ${cy})`);
   e.tap('A'); e.run(20);
   const q1 = e.text(0, 7, 32).trim();
   check(e.peek('gm_st') === 2 && e.text(0, 2, 32).includes('CONFERENCE DE PRESSE') && q1.length > 5, `${name} : conférence de presse (« ${q1} »)`);

@@ -11,7 +11,7 @@
 ; sprites). En assembleur : la version en C prenait 1,3 Ko.
 
 .export _clap_build_f, _clap_tick_f
-.import _pod_buf, _clap_chr, _troph_chr, _c_pl2, _c_pl, _c_pod, _c_dbl, _char_female, _chr_nude, _vram_buf
+.import _gm_st, _pod_buf, _clap_chr, _troph_chr, _c_pl2, _c_pl, _c_pod, _c_dbl, _char_female, _chr_nude, _vram_buf
 .importzp _vram_len
 .importzp ptr1, ptr2, tmp1, tmp2, tmp3, tmp4, sreg
 
@@ -22,11 +22,12 @@ T_CLAP    = $E3
 
 .segment "RODATA12"
 dblq:   .byte $00, $03, $0C, $0F, $30, $33, $3C, $3F, $C0, $C3, $CC, $CF, $F0, $F3, $FC, $FF
-; par finaliste (0 : 2e en simple, 1 : 3e en simple, 2 : 2e en double)
-fin_x:  .byte 8, 20, 6
-fin_y:  .byte 14, 16, 14
-fin_d:  .byte $78, $90, $90
-fin_t:  .byte T_CLAP, T_CLAP + 12, T_CLAP
+; par finaliste (0 : 2e en simple, 1 : 3e en simple, 2 : 2e en double ;
+; 3 : (3.53) finaliste du Grand Martinot, au pied de la marche dorée)
+fin_x:  .byte 8, 20, 6, 8
+fin_y:  .byte 14, 16, 14, 18
+fin_d:  .byte $78, $90, $90, $78
+fin_t:  .byte T_CLAP, T_CLAP + 12, T_CLAP, T_CLAP
 .segment "BANK12"
 
 ; u16 __fastcall__ clap_build_f(u16 unused) — rendu coupé
@@ -220,6 +221,10 @@ _clap_tick_f:
         lda _c_dbl
         beq :+
         ldx #2
+:       lda _gm_st
+        cmp #3
+        bne :+
+        ldx #3                  ; (3.53) Grand Martinot
 :       stx ptr2+1              ; ligne des tables
         ; bases : rangées 2-3 (B) et 4-5 (C)
         lda tmp4

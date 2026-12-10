@@ -31,6 +31,10 @@ u16 __fastcall__ pod_extra_tick(u16 t);
 u16 __fastcall__ clap_build_f(u16 u);   /* (3.18c, clap.s) */
 u16 __fastcall__ clap_tick_f(u16 clap);
 void pod_fx(void);              /* (3.52) podfx.s, même banque */
+void gm_enter_build(void);      /* (3.53) gment.s : entrée de nuit du Grand Martinot */
+void gm_enter_tick(void);
+void __fastcall__ gm_banner(const char *s);   /* (3.53) gmz.s : bandeau en grandes lettres d'or */
+void gm_fx(void);
 #pragma static-locals(on)
 
 #define PPU_DATA (*(volatile u8 *)0x2007)
@@ -53,7 +57,8 @@ void pod_fx(void);              /* (3.52) podfx.s, même banque */
 #define MED_T0   210           /* trames de la remise, avant la coupe */
 #pragma bss-name(push, "SAVEDATA")
 u8 pod_busy;                   /* 1 : la cérémonie retient A (screens.c) */
-static u8 gm_st, gm_qa, gm_q0;
+u8 gm_st;                      /* 1 entrée de nuit, 2 conférence de presse, 3 gros plan du Grand Martinot (podfx.s, clap.s) */
+static u8 gm_qa, gm_q0;
 u16 pod_t;                     /* (3.52 : lus par podfx.s, sauts et applaudissements) */
 u8 pal_sv[16], fl_t, medals;
 static u8 med_x[4], med_y[4], med_ty[4], med_c[4], n_med;
@@ -69,7 +74,7 @@ u8 pod_buf[144];
 u8 cup_t;
 static u8 fw_c, third_c;
 #pragma bss-name(push, "VRAMBUF")       /* (3.38 : en RAM interne ; SAVETAIL garde l'album) */
-static u8 win_x, win_p;                /* (3.17) colonne du vainqueur (agrandi) ; pose affichée : 0 repos, 1 poing, 2 bras levés */
+u8 win_x, win_p;                       /* (3.17) colonne du vainqueur (agrandi) ; pose affichée : 0 repos, 1 poing, 2 bras levés */
 #pragma bss-name(pop)
 #pragma bss-name(pop)
 
@@ -205,67 +210,19 @@ static void medal_at(u8 x, u8 row, u8 c)
 /* ====================================================================== */
 /* Grand Martinot et Martinworld Tour : remise du trophée,   */
 /* puis conférence de presse.                                               */
-/*  - tapis rouge jusqu'à la table des trophées ; ramasseurs de balles en   */
-/*    haie d'honneur ; le finaliste monte recevoir sa plaque, salue et se   */
-/*    range ; le vainqueur monte, reçoit la coupe, l'embrasse, puis la      */
-/*    soulève sous les confettis et les feux d'artifice ;                   */
+/*  - (3.53) entrée de nuit (gment.s), puis le gros plan du podium dans sa  */
+/*    version du Grand Martinot (gm_st = 3 : une marche dorée, le finaliste */
+/*    à côté, la coupe sur son socle, le bandeau en grandes lettres d'or) ; */
 /*  - conférence de presse : le champion derrière la table, micros, flashs */
 /*    des photographes, trois questions et leurs réponses.                  */
 /* A avance (pod_busy : screens.c ne quitte l'écran qu'à la fin).           */
 /* ====================================================================== */
 #pragma static-locals(off)          /* variables locales sur la pile : RAM pleine */
-#define G_CARPET 0x60          /* tuiles du décor : tapis, liseré, table, nappe, toile */
-#define G_EDGE   0x61
+#define P_IDLE_  0
+#define P_JOY_   6
 #define G_TABLE  0x62
 #define G_CLOTH  0x63
 #define G_WALL   0x64
-#define G_END    560           /* trophée soulevé : fin de la remise */
-#define P_IDLE_  0
-#define P_JOY_   6
-#define P_SERVE_ 5
-static const u8 run4g[4] = { 1, 19, 2, 20 };
-static const u8 kid_x[4] = { 100, 156, 100, 156 };
-static const u8 kid_y[4] = { 150, 150, 200, 200 };
-static const u8 kid_c[4] = { 3, 7, 9, 12 };
-static void gm_head(void)
-{
-    txt_c(2, c_type == CT_GRAND ? "LE GRAND MARTINOT" : "MARTINWORLD TOUR");
-    txt_c(4, c_slam ? "GRAND CHELEM !" : "CHAMPION !");
-}
-static void gm_build(void)
-{
-    u8 i, r;
-    gm_st = 1; pod_busy = 1; pod_t = 0;
-    /* tuiles : tapis rouge (1), liseré doré (3 sur 1), table (2), nappe (3) */
-    tile8(G_CARPET, 0xFF, 0x00);
-    vram_adr((u16)G_EDGE << 4);
-    for (i = 0; i < 8; ++i) vram_put(0xFF);
-    for (i = 0; i < 8; ++i) vram_put(0x81);
-    tile8(G_TABLE, 0x00, 0xFF);
-    tile8(G_CLOTH, 0xFF, 0xFF);
-    vram_adr((u16)G_WALL << 4);
-    for (i = 0; i < 8; ++i) vram_put((u8)(i & 1 ? 0x22 : 0x88));
-    for (i = 0; i < 8; ++i) vram_put(0);
-    medal_tiles();
-    /* tapis : colonnes 14 à 17, des rangées 11 à 29 ; table : rangées 9-10 */
-    for (r = 11; r < 30; ++r) {
-        vram_adr(NTADR(13, r)); vram_put(G_EDGE);
-        vram_fill(G_CARPET, 4); vram_put(G_EDGE);
-    }
-    vram_adr(NTADR(11, 9)); vram_fill(G_CLOTH, 10);
-    vram_adr(NTADR(11, 10)); vram_fill(G_TABLE, 10);
-    gm_head();
-    if (pod_new) txt_c(6, "MODE NUDISTE DEBLOQUE !");
-    /* palettes : fond = surface ; rouge, brun, blanc ; sprites : 0
-       vainqueur, 1 finaliste, 2 ramasseurs et officiel, 3 or, argent, blanc */
-    pal_buf[0] = pal_buf[16] = surf_col[c_env == ENV_MARGAUX ? 6 : 2];
-    pal_buf[1] = 0x16; pal_buf[2] = 0x07; pal_buf[3] = 0x30;
-    pal_set_player(0, c_pl[0]);
-    pal_set_player(1, c_pl[c_pod[1]]);
-    pal_set_player(2, 3);
-    pal_buf[16 + 12] = pal_buf[0]; pal_buf[16 + 13] = 0x28; pal_buf[16 + 14] = 0x10; pal_buf[16 + 15] = 0x30;
-    pal_dirty = 1;
-}
 /* conférence de presse : toile de fond, table et micros */
 static const char * const gm_q[12] = {
     "UN MOT SUR CETTE FINALE ?",     "J'AI JOUE COMME UN MARTINOT :", "AVEC LE COEUR.",
@@ -285,8 +242,14 @@ static void gm_text(void)
 }
 static void gm_press_build(void)
 {
-    u8 r;
+    u8 r, i;
     ppu_off();
+    chr_reload();                    /* (3.53 : tuiles des joueurs, prises par le gros plan) */
+    tile8(G_TABLE, 0x00, 0xFF);
+    tile8(G_CLOTH, 0xFF, 0xFF);
+    vram_adr((u16)G_WALL << 4);
+    for (i = 0; i < 8; ++i) vram_put((u8)(i & 1 ? 0x22 : 0x88));
+    for (i = 0; i < 8; ++i) vram_put(0);
     vram_adr(0x2000);
     for (r = 0; r < 30; ++r) vram_fill(r >= 21 ? (r == 21 ? G_CLOTH : G_TABLE) : (r >= 15 && r < 21 ? G_WALL : 0), 32);
     vram_adr(0x23C0); vram_fill(0, 64);
@@ -301,57 +264,10 @@ static void gm_press_build(void)
 void pod_press(void) { gm_press_build(); }   /* (temporaire) onglet SEQUENCES : INTERVIEW (seq.s) */
 static void gm_tick(void)
 {
-    u8 i, x, y, f, hy, cupx, cupy;
     u16 t;
     if (pod_t < 0xFFFF) ++pod_t;
     t = pod_t;
-    if (gm_st == 1) {
-        if ((pad1_new & (PAD_A | PAD_START)) && t > 60) {      /* (pas l'appui qui a mené ici) */
-            if (t < G_END) { pod_t = t = G_END; }
-            else { gm_press_build(); return; }
-        }
-        spr_begin();
-        cupx = 124; cupy = 66;                      /* coupe sur la table */
-        /* le vainqueur : monte le tapis (266-390), reçoit la coupe,
-           l'embrasse (420-480), la soulève */
-        if (t >= 266) {
-            y = (u8)(t < 390 ? 236 - (t - 266) : 112);
-            f = (u8)(t < 390 ? run4g[(t >> 3) & 3] : (t < 480 ? P_IDLE_ : P_SERVE_));
-            spr_person(128, y, c_pl[0], (u8)(t >= 390), f, 0, 0);
-            if (c_dbl) spr_person(150, (u8)(y + 6), c_pl2[0], (u8)(t >= 390), f, 0, 0);
-            if (t >= 390) {
-                hy = (u8)(t < 420 ? 66 + ((t - 390) * 2 / 3) : t < 480 ? 84 : 66 - ((t >> 3) & 1));
-                cupx = 120; cupy = hy;
-            }
-        }
-        /* la coupe (4 tuiles) */
-        spr1(cupx, cupy, trophy_tile, 3); spr1((u8)(cupx + 8), cupy, (u8)(trophy_tile + 1), 3);
-        spr1(cupx, (u8)(cupy + 8), (u8)(trophy_tile + 2), 3); spr1((u8)(cupx + 8), (u8)(cupy + 8), (u8)(trophy_tile + 3), 3);
-        /* le finaliste : monte (40-164), reçoit la plaque (164-214), se range à gauche */
-        if (t >= 40) {
-            if (t < 164) { x = 128; y = (u8)(236 - (t - 40)); f = run4g[(t >> 3) & 3]; }
-            else if (t < 214) { x = 128; y = 112; f = P_IDLE_; }
-            else if (t < 266) { x = (u8)(128 - (t - 214)); y = 112; f = run4g[(t >> 3) & 3]; }
-            else { x = 76; y = 112; f = (u8)((t >> 4) & 1 ? P_JOY_ : P_IDLE_); }
-            spr_person(x, y, c_pl[c_pod[1]], (u8)(t >= 164), f, 0, 1);
-            /* la plaque : sur la table, puis dans ses mains */
-            spr1((u8)(t < 184 ? 140 : x - 4), (u8)(t < 184 ? 70 : y - 14), (u8)(S_MED + 2), 3);
-        } else spr1(140, 70, (u8)(S_MED + 2), 3);
-        if (t == 184 || t == 420) sfx_crowd(5);
-        if (t == 480) { sfx_crowd(7); music_play(MUS_VICTORY); }
-        /* l'officiel, à droite de la table ; les ramasseurs en haie d'honneur */
-        spr_person(176, 100, 5, 1, P_IDLE_, 1, 2);
-        for (i = 0; i < (u8)(c_dbl ? 2 : 4); ++i) spr_person(kid_x[i], kid_y[i], kid_c[i], 1, P_IDLE_, (u8)(i & 1), 2);
-        /* trophée soulevé : confettis et feux d'artifice */
-        if (t >= 480) {
-            for (i = 0; i < 8; ++i) spr1((u8)(i * 31 + 9), (u8)(((t + i * 29) * (u8)(1 + (i & 1))) & 0xFF), confetti_tile, (u8)(i & 3));
-            far_call(BANK_TRAIN, (void *)fw_draw, (u8)(130 - ((t - 480) % 130)));
-            fw_sound((u8)(130 - ((t - 480) % 130)));
-        }
-        if (t == G_END) vbuf_text(4, 28, "A : CONFERENCE DE PRESSE", 24);   /* (3.15 : par le tampon du VBlank ; txt_at écrivait pendant le rendu) */
-        spr_end();
-        return;
-    }
+    if (gm_st == 1) { gm_enter_tick(); return; }   /* (3.53) entrée de nuit (gment.s) */
     /* conférence de presse */
     if ((pad1_new & (PAD_A | PAD_START)) || (gm_qa < 2 && t > 300)) {
         if (gm_qa < 2) { ++gm_qa; pod_t = 0; gm_text(); }
@@ -371,17 +287,27 @@ static void gm_tick(void)
 void podium_build(void)
 {
     static char b[32];
-    u8 i, sc, w, x1, x2, x3, wc, light;
+    u8 i, sc, w, x1, x2, x3, wc, light, gm;
     COMP(comp_podium, 0);
-    pod_busy = 0; gm_st = 0;
-    if (c_type >= CT_GRAND) { gm_build(); return; }
+    /* (3.53) Grand Martinot : l'entrée de nuit d'abord (gment.s), qui
+       revient ici avec gm_st = 3 pour le gros plan */
+    gm = (u8)(c_type >= CT_GRAND);
+    if (gm && gm_st != 3) {
+        gm_st = 1; pod_busy = 1; pod_t = 0;
+        gm_enter_build();
+        txt_c(5, c_type == CT_GRAND ? "LE GRAND MARTINOT" : "MARTINWORLD TOUR");
+        if (pod_new) txt_c(7, "MODE NUDISTE DEBLOQUE !");
+        else if (c_slam) txt_c(7, "GRAND CHELEM !");
+        return;
+    }
+    pod_busy = gm; gm_st = (u8)(gm ? 3 : 0);
     for (i = 0; i < 64; ++i) at[i] = 0;
     make_tiles();
 
     /* palettes : court, marches grises, blanc (noir sur les surfaces claires) */
     sc = c_env == ENV_MARGAUX ? 6 : c_surf;
-    light = (u8)(sc == 4 || sc == 5);
-    pal_buf[0] = pal_buf[16] = surf_col[sc];
+    light = (u8)(!gm && (sc == 4 || sc == 5));
+    pal_buf[0] = pal_buf[16] = gm ? 0x01 : surf_col[sc];   /* (Grand Martinot : de nuit) */
     pal_buf[1] = 0x10; pal_buf[2] = 0x06;   /* (marches, tapis et sièges rouge foncé) */
     pal_buf[3] = light ? 0x0F : 0x30;
     /* joueurs du décor : pal_set_player(61..63) écrit les palettes 1..3 du
@@ -389,7 +315,7 @@ void podium_build(void)
     pal_set_player(61, c_pl[0]);
     pal_set_player(62, c_dbl ? c_pl2[0] : c_pl[c_pod[1]]);
     pal_set_player(63, c_dbl ? c_pl[c_pod[1]] : c_pl[c_pod[2]]);
-    third_c = c_pl[c_pod[2]];
+    third_c = c_pl[c_pod[gm ? 1 : 2]];       /* (Grand Martinot en double : le finaliste en sprites) */
     /* sprites : 0 le 3e en double (sinon le vainqueur), 1 le 2e ; confettis */
     pal_set_player(0, c_dbl ? third_c : c_pl[0]);
     pal_set_player(1, c_pl[c_pod[1]]);
@@ -401,9 +327,21 @@ void podium_build(void)
     wc = c_dbl ? 10 : 6;
     w = (u8)(6 + wc + 6);
     x2 = (u8)((32 - w) >> 1); x1 = (u8)(x2 + 6); x3 = (u8)(x1 + wc);
-    step(x2, 6, 20, 2);
     step(x1, wc, 18, 1);
-    step(x3, 6, 22, 3);
+    if (gm) {
+        /* (3.53) une seule marche, dorée (palette 3 : or clair, or, brun),
+           et le socle de la coupe à sa droite (colonnes 21-22) */
+        step((u8)(21 + c_dbl), (u8)(2 - c_dbl), 20, 0);   /* (en double, la marche est plus large : une colonne, espacée) */
+        for (i = 0; i < 16; ++i) {
+            blk(i, 2, 3);                               /* bandeau en lettres d'or (gmz.s) */
+            if (i >= (x1 >> 1) && i < (x1 >> 1) + 6 + c_dbl) for (w = 9; w < 13; ++w) blk(i, w, 3);
+        }
+        pal_buf[13] = 0x38; pal_buf[14] = 0x28; pal_buf[15] = 0x17;
+        pal_buf[16 + 5] = 0x21;                         /* faisceaux des projecteurs (gm_fx) */
+    } else {
+        step(x2, 6, 20, 2);
+        step(x3, 6, 22, 3);
+    }
 
     /* joueurs agrandis : vainqueur(s) bras levés, les autres au repos */
     if (c_dbl) {
@@ -412,11 +350,13 @@ void podium_build(void)
         big_person(c_pl2[0], POSE_IDLE, 0x0000, T_PLAYER + 24);
         big_person(c_pl[0], POSE_JOY, 0x0000, T_ALT);
         big_person(c_pl2[0], POSE_JOY, 0x0000, T_ALT + 24);
-        big_person(c_pl[c_pod[1]], POSE_IDLE, 0x0000, T_PLAYER + 48);
         big_person(third_c, POSE_IDLE, 0x1000, S_THIRD);
         put_big((u8)(x1 + 1), 12, T_PLAYER, 1);
         put_big((u8)(x1 + 5), 12, T_PLAYER + 24, 2);
-        put_big((u8)(x2 + 1), 14, T_PLAYER + 48, 3);
+        if (!gm) {
+            big_person(c_pl[c_pod[1]], POSE_IDLE, 0x0000, T_PLAYER + 48);
+            put_big((u8)(x2 + 1), 14, T_PLAYER + 48, 3);
+        }
     } else {
         /* (3.17) le vainqueur : au repos d'abord, puis le poing serré quand
            la médaille d'or arrive, les bras levés avec la coupe (poses de
@@ -425,10 +365,12 @@ void podium_build(void)
         big_person(c_pl[0], POSE_FIST, 0x0000, T_ALT);
         big_person(c_pl[0], POSE_JOY, 0x0000, T_ALT + 24);
         big_person(c_pl[c_pod[1]], POSE_IDLE, 0x0000, T_PLAYER + 24);
-        big_person(c_pl[c_pod[2]], POSE_IDLE, 0x0000, T_PLAYER + 48);
         put_big((u8)(x1 + 1), 12, T_PLAYER, 1);
-        put_big((u8)(x2 + 1), 14, T_PLAYER + 24, 2);
-        put_big((u8)(x3 + 1), 16, T_PLAYER + 48, 3);
+        put_big((u8)(x2 + 1), (u8)(gm ? 18 : 14), T_PLAYER + 24, 2);   /* (Grand Martinot : au pied de la marche) */
+        if (!gm) {
+            big_person(c_pl[c_pod[2]], POSE_IDLE, 0x0000, T_PLAYER + 48);
+            put_big((u8)(x3 + 1), 16, T_PLAYER + 48, 3);
+        }
     }
     far_call(BANK_CLAP, (void *)clap_build_f, 0);   /* (3.18c) applaudissements des finalistes, vainqueur bras levés (clap.s) */
     /* coupe agrandie (sprites) */
@@ -438,7 +380,7 @@ void podium_build(void)
     win_x = (u8)(x1 + 1); win_p = 0;
     label(x2, 6, c_pod[1]);
     label(x1, wc, 0);
-    label(x3, 6, c_pod[2]);
+    if (!gm) label(x3, 6, c_pod[2]);
 
     /* textes centrés */
     for (i = 0; i < 15; ++i) b[i] = "ROYAL MARTINOT "[i];
@@ -449,7 +391,8 @@ void podium_build(void)
         while (*n && k < 15 + 12) b[k++] = *n++;
         b[k] = 0;
     }
-    txt_c(4, b);                     /* bandeau (filets : pod_decor) ; le Grand Martinot a sa propre fête (gm_build) */
+    if (gm) gm_banner(c_type == CT_GRAND ? "LE GRAND MARTINOT" : "MARTINWORLD TOUR");   /* (3.53) en grandes lettres d'or (gmz.s) */
+    else txt_c(4, b);                /* bandeau (filets : pod_decor) */
     for (i = 0; i < 11; ++i) b[i] = "TROPHEES : "[i];
     num2(b + 11, c_trophies); b[13] = 0;
     if (b[11] == ' ') { b[11] = b[12]; b[12] = 0; }   /* (2.98 : « TROPHEES : 3 », sans double espace) */
@@ -458,23 +401,29 @@ void podium_build(void)
        nombre de trophées, qui vaut 1) */
     /* « VAINQUEUR ! TROPHEES : 3 » sur une ligne, centrée (le premier titre
        débloque le club nudiste : ce message à la place du nombre) */
-    sc = (u8)(c_type == CT_LEAGUE || c_type == CT_SEASON);
-    if (pod_new) for (i = 0; i < 19; ++i) b[i] = "NUDISTE DEBLOQUE !"[i];
-    w = (u8)((32 - 12 + sc - slen(b)) >> 1);
-    txt_at(w, 6, sc ? "CHAMPION !" : "VAINQUEUR !");
-    txt_at((u8)(w + 12 - sc), 6, b);
-    txt_c(28, "A : RETOUR AU TITRE");
+    {
+        const char *p = gm ? (c_slam ? "GRAND CHELEM !" : "CHAMPION !") : (c_type == CT_LEAGUE || c_type == CT_SEASON) ? "CHAMPION !" : "VAINQUEUR !";
+        if (pod_new) for (i = 0; i < 19; ++i) b[i] = "NUDISTE DEBLOQUE !"[i];
+        sc = (u8)(slen(p) + 1);
+        if (sc + slen(b) > 32) b[0] = 0;   /* (« GRAND CHELEM ! » : pas la place pour la suite) */
+        w = (u8)((32 - sc - slen(b)) >> 1);
+        txt_at(w, 6, p);
+        txt_at((u8)(w + sc), 6, b);
+    }
+    txt_c(28, gm ? "A : INTERVIEW" : "A : RETOUR AU TITRE");
 
     vram_adr(0x23C0);
     for (i = 0; i < 64; ++i) vram_put(at[i]);
     /* remise des médailles (compétitions classiques) : les joueurs
        apparaissent un à un (palettes du décor 1 à 3 masquées), puis les
        médailles descendent ; la coupe vient ensuite */
-    medals = (u8)(c_type < CT_GRAND);
-    pod_t = medals ? 0 : MED_T0;
+    medals = 1;                      /* (Grand Martinot : le même temps avant la coupe, sans médailles) */
+    pod_t = 0;
     n_med = 0; fl_t = 0;
     for (i = 0; i < 16; ++i) pal_sv[i] = pal_buf[i];
-    if (medals) {
+    if (gm) {
+        pal_buf[16 + 12] = pal_buf[0]; pal_buf[16 + 13] = 0x28; pal_buf[16 + 14] = 0x10; pal_buf[16 + 15] = 0x17;
+    } else {
         medal_tiles();
         for (i = 5; i < 16; ++i) if (i & 3) pal_buf[i] = pal_buf[0];
         pal_buf[16 + 12] = pal_buf[0]; pal_buf[16 + 13] = 0x28; pal_buf[16 + 14] = 0x10; pal_buf[16 + 15] = 0x17;
@@ -544,32 +493,29 @@ extern u8 fw_o2;                /* train.c */
 /* (3.17) pose du vainqueur agrandi : ses 24 tuiles du plan remplacées par
    celles d'une autre pose (6 rangées de 4 tuiles, par le tampon du VBlank :
    42 octets) ; en double, les deux vainqueurs côte à côte (2 x 4 tuiles par
-   rangée). k : 0 repos, 1 poing serré (simple), 2 bras levés */
-#pragma static-locals(push, off)
-static void win_pose(u8 k)
-{
-    u8 row[8];
-    u8 r, c, t, n = (u8)(c_dbl ? 8 : 4);
-    if (k == win_p || vram_len) return;                 /* (tampon pris : à la trame suivante) */
-    t = k == 0 ? T_PLAYER : c_dbl ? T_ALT : (u8)(k == 1 ? T_ALT : T_ALT + 24);
-    for (r = 0; r < 6; ++r) {
-        for (c = 0; c < n; ++c)
-            row[c] = (u8)(t + (c >> 2) * 24 + ((r >> 1) * 2 + ((c & 3) >> 1)) * 4 + (r & 1) * 2 + (c & 1));
-        vbuf_raw(NTADR(win_x, 12 + r), row, n);
-    }
-    win_p = k;
-}
-#pragma static-locals(pop)
+   rangée). k : 0 repos, 1 poing serré (simple), 2 bras levés ; 3.53 : en
+   assembleur, gmz.s) */
+void __fastcall__ win_pose(u8 k);
 void podium_sprites(void)
 {
     u8 i, o, cy, y;
-    if (gm_st) { gm_tick(); return; }
+    if (gm_st && gm_st != 3) { gm_tick(); return; }
+    /* (3.53) gros plan du Grand Martinot : A amène la coupe, puis la conférence de presse */
+    if (gm_st == 3 && (pad1_new & (PAD_A | PAD_START)) && pod_t > 60) {
+        if (pod_t < MED_T0) pod_t = MED_T0;
+        else if (cup_t > 30) { gm_press_build(); return; }
+    }
     far_call(BANK_TRAIN, (void *)pod_extra_tick, cup_t);   /* public debout */
     pod_fx();                        /* (3.52) sauts sur le podium, applaudissements (podfx.s) */
+    if (gm_st == 3) gm_fx();         /* (3.53) faisceaux des projecteurs (gmz.s) */
     if (pod_t < 0xFFFF) ++pod_t;
     if (medals) {
-        if (pod_t == 1) for (i = 0; i < 64; ++i) oam_buf[i * 4] = 0xFF;
+        if (pod_t == 1) {
+            for (i = 0; i < 64; ++i) oam_buf[i * 4] = 0xFF;
+            if (gm_st == 3 && c_dbl) big_spr(120, 48, 144, S_THIRD, 6, 0);   /* (Grand Martinot en double : le finaliste, au pied de la marche) */
+        }
         medal_tick();
+        if (gm_st == 3 && pod_t < MED_T0) big_spr(0, 160, 128, S_CUP, 4, 2);   /* la coupe sur son socle */
         /* (3.17) médaille d'or au cou : le vainqueur serre le poing (simple) */
         if (!c_dbl && pod_t >= 185 && pod_t < MED_T0) win_pose(1);
         if (pod_t < MED_T0) return;
@@ -584,13 +530,17 @@ void podium_sprites(void)
         for (i = 0; i < 10; ++i) {
             o = (u8)(80 + i * 4);
             conf_y[i] = conf_y0[i];
-            oam_buf[o + 1] = confetti_tile; oam_buf[o + 2] = (u8)((i & 1) || c_dbl ? 2 : 0); oam_buf[o + 3] = conf_x[i];   /* or, et couleurs du vainqueur */
+            oam_buf[o + 1] = confetti_tile; oam_buf[o + 2] = (u8)((i & 1) || c_dbl || gm_st == 3 ? 2 : 0); oam_buf[o + 3] = conf_x[i];   /* or, et couleurs du vainqueur */
         }
-        if (c_dbl && !medals) big_spr(120, (u8)((((32 - 22) >> 1) + 16 + 1) * 8), 128, S_THIRD, 6, 0);
     }
     if (cup_t < 255) ++cup_t;
     /* la coupe monte des mains au-dessus de la tête, puis oscille */
-    if (cup_t < 24) cy = 80;
+    if (cup_t < 25) {
+        /* (3.53) Grand Martinot : la coupe vole du socle aux mains */
+        y = (u8)(gm_st == 3 ? (24 - cup_t) * 2 : 0);
+        cy = (u8)(80 + y);
+        for (i = 0; i < 16; ++i) oam_buf[i * 4 + 3] = (u8)(112 + y + (i & 3) * 8);
+    }
     else if (cup_t < 54) cy = (u8)(80 - ((cup_t - 24) >> 1));
     else {
         /* (3.17) la coupe est brandie à nouveau toutes les 2 secondes :

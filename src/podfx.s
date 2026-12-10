@@ -8,7 +8,7 @@
 ; (4 x 6, ordre de big_person), première et dernière rangée de la tuile,
 ; masque des pixels ; ceux de couleur 3 sous le masque passent en couleur 0.
 .export _pod_noracket, _pod_fx, _pod_dbl
-.import _c_dbl, _oam_buf, _pal_buf, _pod_t, _pal_sv, _fl_t, _medals, _cup_t
+.import _gm_st, _c_dbl, _oam_buf, _pal_buf, _pod_t, _pal_sv, _fl_t, _medals, _cup_t
 .import _far_call, _clap_tick_f, _sfx_crowd, _music_play, pusha, pushax, incsp2, _pod_buf
 .importzp sp
 .importzp tmp1, tmp2, tmp3, tmp4, ptr1, ptr2, sreg, _pal_dirty
@@ -231,10 +231,17 @@ _pod_fx:
         lsr a
         and #1
         sta tmp1                ; finaliste i
-        beq :+
+        ldx _gm_st
+        cpx #3
+        bne @nogm
+        ora _c_dbl              ; (3.53) Grand Martinot : le finaliste seul (en double : en sprites)
+        bne @r
+        beq @cl
+@nogm:  lda tmp1
+        beq @cl
         lda _c_dbl
         bne @r                  ; (double : un seul finaliste)
-:       lda tmp1
+@cl:    lda tmp1
         asl a
         asl a
         sta tmp2
@@ -259,7 +266,10 @@ _pod_fx:
         ldx tmp1
         jmp _far_call
 @r:     rts
-@jump:  lda _medals
+@jump:  lda _gm_st
+        cmp #3
+        beq @r                  ; (3.53) Grand Martinot : pas de sauts
+        lda _medals
         beq @r
         lda _pod_t+1
         bne @r
