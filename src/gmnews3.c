@@ -68,3 +68,24 @@ u16 __fastcall__ news_col_f(u16 a)
     if (k) vbuf_text(15, G->ar, G->b, k);
     return 0;
 }
+
+/* (3.62, déplacé de gmnews2.c : place dans la banque 22) */
+/* (3.58) l'article du bas de la page, posé avant le choc (page encore noire) */
+static const char * const n_art[5] = {
+    "LA FOULE EN DELIRE",
+    "DES MILLIERS DE SUPPORTERS",
+    "ONT ACCLAME LE CHAMPION LORS",
+    "DE LA PARADE EN VILLE. UNE",
+    "JOURNEE QUI RESTERA GRAVEE.",
+};
+static u8 slen(const char *s)
+{
+    u8 n = 0;
+    while (s[n]) ++n;
+    return n;
+}
+u16 __fastcall__ news_art_f(u16 i)
+{
+    vbuf_text(2, (u8)(24 + i), n_art[i], slen(n_art[i]));
+    return 0;
+}

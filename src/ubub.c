@@ -42,7 +42,22 @@ u8 ub_st;                               /* (remis à 0 par crowd_load, extras.c 
 #define BUB_Y 106
 #pragma static-locals(off)
 
+/* (entrée en assembleur : rien à faire hors de la fin du point, bulle et
+   sursaut finis ; la fonction C, ses variables sur la pile, n'est pas
+   appelée : fluidité du double) */
+static void ub_run(void);
 void ump_bubble(void)
+{
+    __asm__("lda %v", ub_st);
+    __asm__("bne %g", go);
+    __asm__("lda %v", ms);
+    __asm__("cmp #%b", MS_DEAD);
+    __asm__("beq %g", go);
+    __asm__("rts");
+go:
+    ub_run();
+}
+static void ub_run(void)
 {
     u8 t = 0, x, n;
     /* sursaut du public (lieux à tribunes : pas le club ni le court Margaux) */

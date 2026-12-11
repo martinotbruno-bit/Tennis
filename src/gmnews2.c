@@ -65,20 +65,7 @@ static const u8 n_at[64] = {
     0x00, 0x00, 0x00, 0x44, 0x55, 0x55, 0x55, 0x55, 0x50, 0x50, 0x50, 0x54, 0x55, 0x55, 0x55, 0x55,
     0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05,
 };
-/* (3.58) l'article du bas de la page, posé avant le choc (page encore noire) */
-static const char * const n_art[5] = {
-    "LA FOULE EN DELIRE",
-    "DES MILLIERS DE SUPPORTERS",
-    "ONT ACCLAME LE CHAMPION LORS",
-    "DE LA PARADE EN VILLE. UNE",
-    "JOURNEE QUI RESTERA GRAVEE.",
-};
-static u8 slen(const char *s)
-{
-    u8 n = 0;
-    while (s[n]) ++n;
-    return n;
-}
+u16 __fastcall__ news_art_f(u16 i);   /* (3.62) article du bas : gmnews3.c, banque 25 (place pour la banque 22) */
 u16 __fastcall__ news_col_f(u16 j);   /* (3.58) gmnews3.c, banque 25 */
 #define BANK_NEWS3 25
 
@@ -125,7 +112,7 @@ void news_tick(void)
     u8 i, k, y, r;
     spr_begin();
     if ((u8)t == 1) vbuf_raw(0x23C0, n_at, 64);
-    else if (t >= 2 && t < 7) { i = (u8)(t - 2); vbuf_text(2, (u8)(24 + i), n_art[i], slen(n_art[i])); }
+    else if (t >= 2 && t < 7) far_call(BANK_NEWS3, (void *)news_art_f, (u16)(t - 2));
     else if (t >= 8 && t < 19) far_call(BANK_NEWS3, (void *)news_col_f, (u16)(t - 8));
     if (t < T_SLAM) {
         if ((u8)t == 1) sfx_canon();

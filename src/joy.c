@@ -29,8 +29,8 @@ u16 __fastcall__ joy_f(u16 a)
     (void)a;
     if (!(p & 127)) sfx_crowd(4);
     dy = (u8)((frame_cnt >> 3) & 1);
+    if (c_dbl || c_pl[0] == 16) return dy;          /* (double : sprites 44-46 pris par le 3e agrandi) */
     oam_buf[176] = oam_buf[180] = oam_buf[184] = 0xFF;
-    if (c_dbl || c_pl[0] == 16) return dy;
     /* larmes (yeux : x 126-127 et 130-131, y 102-103) */
     q = (u8)(p & 63);
     if (q < 32) { oam_buf[176] = (u8)(103 + (q >> 2)); oam_buf[177] = S_TEAR; oam_buf[178] = 0; oam_buf[179] = 125; }
