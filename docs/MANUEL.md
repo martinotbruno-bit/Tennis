@@ -572,5 +572,6 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 
 **Version 3.61** :
 - **Podium** : le vainqueur tient la coupe à deux mains par le vase, juste au-dessus de la tête (avant, elle flottait au-dessus et son pied brun recouvrait la tête). Il n'y a plus de poing serré à la médaille d'or (la main de la raquette sortait de l'image, coupée). Le ruban et la médaille passent derrière la tête en descendant, sans effacer les cheveux ni le visage. Même chose au gros plan du Grand Martinot.
+- **Vainqueur au repos** : la main qui tenait la raquette n'est plus coupée ; bras, main et jambe droits sont le reflet des gauches.
 - **Parade** : la banderole du bus est blanche, avec le nom de la compétition en lettres rouges (avant, son fond avait la couleur de la rue).
 

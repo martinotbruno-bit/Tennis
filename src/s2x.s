@@ -11,8 +11,8 @@
 ; l'image : transparent. Écran coupé. Paramètres et travail : fin de zb_nt.
 ; Source : tuiles TL[] de la table $1000, ou (BH bit 7) tuiles copiées en
 ; RAM à SRC (vainqueur bras levés vers la coupe, données de la banque 12).
-.export _s2x_go, _news_fix, _outline_f, _sleeve_f
-.import _zb_nt
+.export _s2x_go, _news_fix, _outline_f, _sleeve_f, _idle_fix
+.import _zb_nt, _c_dbl
 .importzp tmp1, tmp2, tmp3, tmp4, ptr1, ptr2, ptr3, ptr4, sreg
 
 PPUSTATUS = $2002
@@ -21,6 +21,7 @@ PPUDATA   = $2007
 
 RB = _zb_nt + 160               ; 3 rangées de 18 pixels (bords transparents)
 RA = RB                         ; (3.60) rangée du dessus
+NFT = _zb_nt + 237              ; (3.61) table des retouches (news_fix $10, idle_fix $00)
 RM = RB + 18                    ; rangée en cours
 RC = RB + 36                    ; rangée du dessous
 OB = _zb_nt + 214               ; sortie d'une rangée source : 4 x (plan 0, plan 1) x 2 rangées
@@ -370,6 +371,8 @@ _s2x_go:
 ; miroir (t -> t + 5, t + 2 -> t + 7). Écran coupé.
 _news_fix:
         sta YY
+        ldx #$10
+        stx NFT
         clc
         adc #4
         jsr nf_rd
@@ -427,7 +430,7 @@ nf_adr: pha
         lsr a
         lsr a
         lsr a
-        ora #$10
+        ora NFT                 ; (3.61 : table, $10 ou $00)
         bit PPUSTATUS
         sta PPUADDR
         pla
@@ -465,6 +468,42 @@ nf_flip:
         cpx #16
         bne @f
         rts
+
+; ---------------------------------------------------------------------------
+; (3.61) void __fastcall__ idle_fix(u8) : le vainqueur au repos du podium
+; (en double : les deux ; 32 x 48 à partir de T_PLAYER, table $0000, ordre de pod_dbl) : ses
+; rangées de tuiles 2 à 5 (y 16-47) à droite = celles de gauche en miroir.
+; Plus de raquette, la main et le contour de la jambe droite retrouvés.
+_idle_fix:
+        lda #$60                ; T_PLAYER (en double : puis T_PLAYER + 24)
+        jsr idf1
+        lda _c_dbl
+        beq :+
+        lda #$60 + 24
+        jmp idf1
+:       rts
+idf1:   sta YY
+        lda #0
+        sta NFT
+        tay
+@l:     sty DS
+        lda YY
+        clc
+        adc idf_s,y
+        jsr nf_rd
+        jsr nf_flip
+        ldy DS
+        lda YY
+        clc
+        adc idf_d,y
+        jsr nf_wr
+        ldy DS
+        iny
+        cpy #8
+        bne @l
+        rts
+idf_s:  .byte 8, 9, 10, 11, 16, 17, 18, 19
+idf_d:  .byte 13, 12, 15, 14, 21, 20, 23, 22
 
 ; ---------------------------------------------------------------------------
 ; (3.59) outils du contour : adresse d'une rangée d'une tuile agrandie

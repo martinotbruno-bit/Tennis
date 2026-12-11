@@ -26,89 +26,11 @@ MUS_MEDAL = 18
 .segment "BANK20"
 
 _pod_noracket:
-        lda #6 * 4
-        sta ptr1                ; fin des entrées : repos
-        lda #T_PLAYER
-        ldx #0
-        jsr strip
-        lda _c_dbl
-        beq :+
-        lda #T_PLAYER + 24      ; double : le 2e vainqueur, au repos
-        ldx #0
-        jsr strip
-        jmp jcopy
-:       lda #13 * 4
-        sta ptr1                ; poing serré : 7 entrées
-        lda #T_ALT
-        ldx #6 * 4
-        jsr strip
+        ; (3.61) la raquette du vainqueur au repos n'est plus effacée pixel par
+        ; pixel : idle_fix (s2x.s, avant) recopie en miroir sa moitié gauche,
+        ; bras, main et jambe compris (la main de la raquette restait coupée)
         jmp jcopy
 
-; A : première tuile du bloc ; X : première entrée ; ptr1 : fin des entrées
-strip:  sta tmp1
-@ent:   lda rk,x                ; tuile du bloc (+ $80 : peau, plan 0 gardé)
-        and #$7F
-        clc
-        adc tmp1
-        sta tmp2                ; tuile (table $0000)
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        sta tmp4                ; adresse, octet haut
-        lda rk+1,x
-        sta tmp3                ; rangée
-@row:   lda tmp2
-        asl a
-        asl a
-        asl a
-        asl a
-        ora tmp3
-        tay                     ; adresse, octet bas (plan 0 ; plan 1 : + 8)
-        jsr rd
-        sta ptr1+1              ; plan 0
-        tya
-        ora #8
-        jsr rd
-        sta sreg                ; plan 1
-        and ptr1+1
-        and rk+3,x              ; pixels de couleur 3 sous le masque
-        eor #$FF
-        sta ptr2
-        lda rk,x
-        bpl :+
-        lda #$FF                ; (peau : couleur 3 -> 1, plan 0 intact)
-        ora ptr2
-        sta ptr2+1
-        bne :++
-:       lda ptr2
-        sta ptr2+1
-:       tya
-        jsr seta
-        lda ptr1+1
-        and ptr2+1
-        sta PPUDATA
-        tya
-        ora #8
-        jsr seta
-        lda sreg
-        and ptr2
-        sta PPUDATA
-        inc tmp3
-        lda rk+2,x
-        cmp tmp3
-        bcs @row
-        inx
-        inx
-        inx
-        inx
-        cpx ptr1
-        bne @ent
-        rts
-rd:     jsr seta                ; lecture : une à vide (tampon du PPU), puis l'octet
-        lda PPUDATA
-        lda PPUDATA
-        rts
 seta:   bit PPUSTATUS           ; A : octet bas, tmp4 : octet haut
         pha
         lda tmp4
@@ -116,11 +38,6 @@ seta:   bit PPUSTATUS           ; A : octet bas, tmp4 : octet haut
         pla
         sta PPUADDR
         rts
-
-; repos (raquette à droite), puis poing serré (à gauche)
-rk:     .byte 14,4,7,$03, 15,4,7,$FF, 20,0,7,$03, 21,0,7,$FF, 22,0,3,$03, 23,0,7,$FF
-        .byte 10,0,7,$FF, 11,0,7,$C0, 16,0,7,$FF, 17,0,7,$C0, 18,0,3,$FF, 19,0,3,$C0
-        .byte 17+$80,2,7,$30    ; (le manche, sur la jambe : couleur de peau)
 
 ; ---------------------------------------------------------------------------
 ; (3.52) copie des 72 tuiles des joueurs agrandis (T_PLAYER.., table du

@@ -1067,5 +1067,6 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
 **Version 3.61** :
 - podium.c : coupe au repos en CUP_R = 81 (simple ; double : 65 comme avant), sans levée de 6 px (seul le public répond toutes les 128 trames). Une fois tenue (cup_t >= 24, simple) : rangée 2 (pied) derrière le décor (attribut $22), rangée 3 (socle) masquée. Pose POSE_FIST retirée (T_ALT inutilisé en simple). Médailles : ruban toujours derrière le décor ($23), disque derrière tant qu'il descend.
 - gmpar.c : banderole du bus en 17 tuiles $E0-$F0, faites à la construction à partir de la police relue dans la VRAM (plan 0 = $FF, plan 1 = non (lettre) : fond 3 blanc, lettre 1 rouge, ombre retirée), rangée 20, colonnes 7 à 23 (nom centré, blanc devant s'il a 16 lettres).
-- Tests : section 3.61 (2 vérifications) ; tests adaptés : poses du podium (0 puis 2), coupe du Grand Martinot en 80 à 82, attributs des médailles (& 3), nom du bus en tuiles $E0.
+- idle_fix (s2x.s, banque 26, appelé par podium_build) : vainqueur(s) au repos (T_PLAYER, en double aussi T_PLAYER + 24), rangées de tuiles 2 à 5 de droite = celles de gauche en miroir (nf_flip ; nf_adr lit la table dans NFT). La raquette disparaît avec : pod_noracket (podfx.s) ne fait plus que la copie des sauts (jcopy).
+- Tests : section 3.61 (3 vérifications) ; tests adaptés : poses du podium (0 puis 2), coupe du Grand Martinot en 80 à 82, attributs des médailles (& 3), nom du bus en tuiles $E0.
 

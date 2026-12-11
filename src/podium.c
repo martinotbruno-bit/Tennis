@@ -30,6 +30,7 @@ u16 __fastcall__ pod_extra_tick(u16 t);
 #define BANK_CLAP 12                   /* (3.18c) clap.s, assets_clap.c */
 u16 __fastcall__ clap_build_f(u16 u);   /* (3.18c, clap.s) */
 u16 __fastcall__ troph_ram_f(u16 w);    /* (3.59, clap.s) */
+u16 __fastcall__ idle_fix(u16 t);       /* (3.61, s2x.s) */
 u16 __fastcall__ clap_tick_f(u16 clap);
 void pod_fx(void);              /* (3.52) podfx.s, même banque */
 /* (3.53) gment.s, gmz.s ; (3.54) en banque 27 */
@@ -363,6 +364,7 @@ void podium_build(void)
             put_big((u8)(x3 + 1), 16, T_PLAYER + 48, 3);
         }
     }
+    far_call(BANK_FIX, (void *)idle_fix, 0);   /* (3.61) vainqueur(s) au repos sans raquette, main droite entière (s2x.s) */
     far_call(BANK_CLAP, (void *)clap_build_f, 0);   /* (3.18c) applaudissements des finalistes, vainqueur bras levés (clap.s) */
     /* (3.60) contour sombre des tuiles « mains jointes » ($E3, 12 par
        finaliste : buste 32 x 16, puis jambe droite 16 x 16), comme le reste

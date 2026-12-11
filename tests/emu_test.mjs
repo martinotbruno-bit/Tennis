@@ -5588,6 +5588,11 @@ console.log('Version 3.61 : coupe dans les mains, médaille, banderole du bus');
     if (e.peek('cup_t') > 60) { held++; ys.add(m[0x200]); if (m[0x200 + 48] === 0xFF) hid++; if (m[0x202 + 32] === 0x22) back++; }
   }
   const okY = [...ys].every(y => y >= 80 && y <= 81);
+  // vainqueur au repos (T_PLAYER $60, table $0000) : bas du corps symétrique (la main de la raquette entière)
+  const vm = e.nes.ppu.vramMem, px = (x, y) => { const r = y >> 3, c = x >> 3, t = 0x60 + ((r >> 1) * 2 + (c >> 1)) * 4 + (r & 1) * 2 + (c & 1), a = t * 16 + (y & 7), b = 7 - (x & 7); return ((vm[a] >> b) & 1) | (((vm[a + 8] >> b) & 1) << 1); };
+  let asym = 0, hand = 0; for (let y = 16; y < 48; y++) for (let x = 0; x < 16; x++) if (px(x, y) !== px(31 - x, y)) asym++;
+  for (let y = 26; y < 31; y++) for (let x = 22; x < 28; x++) if (px(x, y)) hand++;
+  check(asym === 0 && hand > 8, `podium : vainqueur au repos, bas du corps symétrique (${asym} écarts), main droite entière (${hand} pixels)`);
   check(!wp.has(1) && rib.size === 1 && rib.has(0x23) && held > 50 && hid === held && back === held && okY,
     `podium : ruban derrière la tête (${[...rib].map(v => v.toString(16))}), pas de poing serré (poses ${[...wp].join(', ')}), coupe tenue par le vase (y ${[...ys].join('/')}, pied derrière ${back}/${held}, socle caché ${hid}/${held})`);
 }

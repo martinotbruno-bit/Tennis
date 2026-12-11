@@ -421,7 +421,7 @@ void pod_extra_build(void)
         vram_adr(NTADR(0, r)); vram_put(i); vram_put((u8)(i ^ 3));     /* ($B1 <-> $B2) */
         vram_adr(NTADR(30, r)); vram_put((u8)(i ^ 3)); vram_put(i);
     }
-    pod_noracket();                    /* (3.52) le vainqueur sans raquette (podfx.s) */
+    pod_noracket();                    /* (3.52) copies des joueurs pour leurs sauts (podfx.s) */
 }
 /* à chaque trame : t = 0 avant la coupe, puis l'âge de la coupe (cup_t) */
 u16 __fastcall__ pod_extra_tick(u16 t)
