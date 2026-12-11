@@ -11,7 +11,7 @@
 ; l'image : transparent. Écran coupé. Paramètres et travail : fin de zb_nt.
 ; Source : tuiles TL[] de la table $1000, ou (BH bit 7) tuiles copiées en
 ; RAM à SRC (vainqueur bras levés vers la coupe, données de la banque 12).
-.export _s2x_go, _news_fix, _outline_f, _sleeve_f, _idle_fix, _armtop_f, _fly_deco
+.export _s2x_go, _news_fix, _outline_f, _sleeve_f, _idle_fix, _armtop_f, _hand_f
 .import _zb_nt, _c_dbl
 .importzp tmp1, tmp2, tmp3, tmp4, ptr1, ptr2, ptr3, ptr4, sreg
 
@@ -475,6 +475,13 @@ nf_flip:
 ; rangées de tuiles 2 à 5 (y 16-47) à droite = celles de gauche en miroir.
 ; Plus de raquette, la main et le contour de la jambe droite retrouvés.
 _idle_fix:
+        jsr _hand_f
+        lda #$60                ; T_PLAYER (en double : puis T_PLAYER + 24)
+        jmp idf0
+; (3.61) void __fastcall__ hand_f(u8) : tuile de sprites $3C, poing qui tient
+; le socle de la coupe (podium.c, S_HAND ; journal, gmnews2.c)
+_hand_f:
+        bit PPUSTATUS
         lda #$13                ; (3.61) tuile de sprites $3C : poing qui tient
         sta PPUADDR             ; le socle de la coupe (podium.c, S_HAND)
         lda #$C0
@@ -485,8 +492,8 @@ _idle_fix:
         inx
         cpx #16
         bne :-
-        lda #$60                ; T_PLAYER (en double : puis T_PLAYER + 24)
-        jsr idf1
+        rts
+idf0:   jsr idf1
         lda _c_dbl
         beq :+
         lda #$60 + 24
@@ -516,14 +523,13 @@ idf_hand: .byte $3C, $7E, $FF, $FF, $FF, $7E, $7E, $7E, $3C, $42, $81, $81, $81,
 idf_s:  .byte 8, 9, 10, 11, 16, 17, 18, 19
 
 ; ---------------------------------------------------------------------------
-; (3.61) void __fastcall__ armtop_f(u8 t) : le vainqueur bras levés du podium
-; (tuile t, table $0000) : le haut des avant-bras (rangées 0-3, x 1-6 et
+; (3.61) void __fastcall__ armtop_f(u16 t) : le vainqueur bras levés du podium
+; ou du journal (tuile : octet bas ; table : octet haut, $00 ou $10) : le haut des avant-bras (rangées 0-3, x 1-6 et
 ; 25-30) droit, sans la main arrondie : il rejoint les poings (sprites
 ; S_HAND) qui tiennent le socle de la coupe au-dessus de la tête.
 _armtop_f:
         sta YY
-        lda #0
-        sta NFT
+        stx NFT                 ; (table : $00 podium, $10 journal)
         lda YY
         jsr at1
         lda YY
@@ -885,80 +891,3 @@ _sleeve_f:
         rts
 sl_m:   .byte $FF, $C0, $03, $FF
 
-; ---------------------------------------------------------------------------
-; (3.61) void __fastcall__ fly_deco(u8) : détails du survol du stade (fly.c,
-; écran coupé) : chaise d'arbitre au filet, bancs des joueurs, ramasseurs de
-; balles, caméras de télévision (tuiles $D1-$D4, palette du court : 1 surface,
-; 2 blanc, 3 noir), « ROYAL » et « MARTINOT » peints en blanc derrière les
-; lignes de fond (lettres de la police recopiées en $D8-$E4).
-_fly_deco:
-        bit PPUSTATUS
-        lda #$0D
-        sta PPUADDR
-        lda #$10
-        sta PPUADDR
-        ldx #0
-:       lda fd_chr,x
-        sta PPUDATA
-        inx
-        cpx #64
-        bne :-
-        lda #0
-        sta NFT
-        ldx #0
-@l:     stx DS
-        lda fd_txt,x
-        jsr nf_rd
-        ldx #7
-:       lda RB,x
-        and RB+8,x
-        sta RB+8,x              ; plan 1 : la lettre (blanc)
-        eor #$FF
-        sta RB,x                ; plan 0 : le reste (surface)
-        dex
-        bpl :-
-        lda DS
-        clc
-        adc #$D8
-        jsr nf_wr
-        ldx DS
-        inx
-        cpx #13
-        bne @l
-        ldy #0
-@n:     lda fd_nt,y
-        beq @t
-        sta PPUADDR
-        lda fd_nt+1,y
-        sta PPUADDR
-        lda fd_nt+2,y
-        sta PPUDATA
-        iny
-        iny
-        iny
-        bne @n
-@t:     lda #$22                ; « ROYAL » : rangée 18, colonnes 9-13
-        sta PPUADDR
-        lda #$49
-        sta PPUADDR
-        ldx #$D8
-:       stx PPUDATA
-        inx
-        cpx #$DD
-        bne :-
-        lda #$26                ; « MARTINOT » : rangée 18, colonnes 48-55
-        sta PPUADDR
-        lda #$50
-        sta PPUADDR
-:       stx PPUDATA
-        inx
-        cpx #$E5
-        bne :-
-        rts
-fd_chr:
-        .byte $FF, $FF, $E7, $E7, $FF, $FF, $FF, $FF, $3C, $42, $5A, $5A, $42, $7E, $42, $42   ; chair
-        .byte $FF, $FF, $99, $FF, $FF, $FF, $FF, $FF, $00, $FF, $FF, $FF, $42, $00, $00, $00   ; bench
-        .byte $FF, $E7, $E7, $FF, $FF, $FF, $FF, $FF, $00, $18, $3C, $3C, $3C, $18, $00, $00   ; kid
-        .byte $FF, $FF, $FC, $FC, $FF, $FF, $FF, $FF, $00, $7C, $7F, $7F, $7C, $24, $00, $00   ; cam
-fd_txt: .byte "ROYALMARTINOT"
-fd_nt:  .byte $27, $41, $D1, $23, $5C, $D2, $23, $5D, $D2, $27, $44, $D2, $27, $45, $D2, $21, $7F, $D3, $25, $62, $D3, $21, $71, $D3, $25, $6E, $D3, $23, $51, $D3, $27, $4E, $D3, $21, $6A, $D4, $25, $75, $D4, $23, $4A, $D4, $27, $55, $D4, 0

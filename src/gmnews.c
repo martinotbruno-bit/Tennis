@@ -112,6 +112,8 @@ static void row_fill(u8 r, u8 x, u8 n, u8 t)
     vram_adr(NTADR(x, r)); vram_fill(t, n);
 }
 u16 __fastcall__ news_fix(u16 t);
+u16 __fastcall__ armtop_f(u16 t);
+u16 __fastcall__ hand_f(u16 t);
 u16 __fastcall__ outline_f(u16 t);   /* (3.60, s2x.s) */   /* (3.59, s2x.s) : la photo sans raquette, bras droit en miroir */
 
 void news_build(void)
@@ -157,8 +159,10 @@ void news_build(void)
     /* (3.59) la pose du podium (bras levés vers la coupe) ;
        Margaux : bras levés du jeu C, sans raquette */
     if (!big_troph(0, 0x90)) { big_person(c_pl[0], POSE_CHEER, 0x1000, 0x90); far_call(26, (void *)news_fix, 0x90); far_call(26, (void *)outline_f, 0x90); }
+    else if (!c_dbl) far_call(26, (void *)armtop_f, 0x1090);   /* (3.61) comme au podium : avant-bras droits jusqu'aux poings */
     if (c_dbl && !big_troph(1, 0xA8)) { big_person(c_pl2[0], POSE_CHEER, 0x1000, 0xA8); far_call(26, (void *)news_fix, 0xA8); far_call(26, (void *)outline_f, 0xA8); }
     s2x_cup(0x1000, 0x00);   /* (3.59 : adoucie, podium.c) */
+    far_call(26, (void *)hand_f, 0);   /* (3.61) le poing ($3C), après les agrandissements (tuiles sources) */
     chr_copy(26, n_spin, 0x1000 + ((u16)SPIN_T << 4), sizeof n_spin);   /* (gmspin.c, banque 26) */
     gm_st = 6; pod_t = 0;
     sfx_hush();

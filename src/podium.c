@@ -569,7 +569,7 @@ void podium_sprites(void)
         cy = (u8)((c_dbl ? 65 : CUP_R) + (((frame_cnt >> 3) & 1) ? 1 : 0));   /* (3.61) sans quitter les mains */
     }
     for (i = 0; i < 16; ++i) oam_buf[i * 4] = (u8)(cy + (i >> 2) * 8 - 1);
-    if (cup_t >= 24 && !c_dbl) {
+    if (cup_t >= 24 && !c_dbl && c_pl[0] != 16) {
         /* (3.61) les poings (tuile S_HAND, palette du vainqueur) prolongent
            les avant-bras de 8 px et tiennent le socle, au-dessus de la tête */
         oam_buf[120] = oam_buf[124] = (u8)(cy + 24);

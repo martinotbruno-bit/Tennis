@@ -161,7 +161,18 @@ void news_tick(void)
                 big_spr(PH_X - 16, (u8)(PH_Y - 80 - k), 0x00, 4, 2);
             } else {
                 big_spr(PH_X - 16, PH_Y - 48, 0x90, 6, 0);
-                big_spr(PH_X - 16, (u8)(PH_Y - 81 - k), 0x00, 4, 2);   /* (3.60 : pied au-dessus des cheveux, rien derrière la tête) */
+                if (c_pl[0] == 16) big_spr(PH_X - 16, (u8)(PH_Y - 81 - k), 0x00, 4, 2);   /* (Margaux : sa pose de joie) */
+                else {
+                    /* (3.61) comme au podium : la coupe tenue par le socle,
+                       les poings de part et d'autre (les deux coins de la
+                       rangée du socle, à 1 pixel de socle chacun, laissés
+                       aux poings : 8 sprites par ligne) */
+                    big_spr(PH_X - 16, (u8)(PH_Y - 78 - k), 0x00, 3, 2);
+                    spr1(PH_X - 8, (u8)(PH_Y - 54 - k), 0x0B, 2);
+                    spr1(PH_X, (u8)(PH_Y - 54 - k), 0x0E, 2);
+                    spr1(PH_X - 16, (u8)(PH_Y - 53 - k), 0x3C, 0);
+                    spr1(PH_X + 8, (u8)(PH_Y - 53 - k), 0x3C, 0x40);
+                }
             }
         }
         if (t == T_FREE) { pod_busy = 0; vbuf_text(9, 29, "A : CONTINUER", 13); }

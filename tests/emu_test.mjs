@@ -5525,11 +5525,12 @@ console.log('Version 3.59 : journal, parade désynchronisée, images adoucies');
   { const e = open(8); runUntil(e, () => e.peek('gm_st') === 6, 2500); e.run(300);
     const vm = e.nes.ppu.vramMem, p = img(vm, 0x1000, 0x90), [sym, fist, slv] = arms(p);
     const sv = soft(p), cup = soft(img(vm, 0x1000, 0x00, 16));
-    const oam = e.nes.cpu.mem.slice(0x200, 0x300); let s90 = 0, s00 = 0; for (let i = 0; i < 256; i += 4) if (oam[i] < 0xEF) { s90 += oam[i + 1] >= 0x90 && oam[i + 1] < 0xA8; s00 += oam[i + 1] < 0x10; }
+    const oam = e.nes.cpu.mem.slice(0x200, 0x300); let s90 = 0, s00 = 0, sh = 0, line = 0; for (let i = 0; i < 256; i += 4) if (oam[i] < 0xEF) { s90 += oam[i + 1] >= 0x90 && oam[i + 1] < 0xA8; s00 += oam[i + 1] < 0x10; sh += oam[i + 1] === 0x3C; }
+    for (let y = 0; y < 240; y++) { let n = 0; for (let i = 0; i < 256; i += 4) if (oam[i] < 0xEF && y >= oam[i] + 1 && y < oam[i] + 9) n++; line = Math.max(line, n); }   /* (3.61 : 8 sprites par ligne au plus) */
     let over = 0; for (let r = 10; r < 22; r++) over += vm[0x2000 + r * 32 + 31] !== vm[0x2000 + 9 * 32 + 31];
     const col = [10, 11, 12, 13, 14, 15, 16, 17].map(r => e.text(15, r, 16)).join('|');
-    check(sym === 0 && fist && slv && sv > 20 && cup > 4 && s90 === 24 && s00 === 16 && over === 0 && col.includes('FINALE CONTRE'),
-      `journal : pose du podium, bras levés symétriques (${sym} écarts), contour ${fist}, sombre ${slv}, adoucie (${sv} cases, coupe ${cup}), sprites ${s90} + ${s00}, article dans la page (${over})`); }
+    check(sym === 0 && fist && slv && sv > 20 && cup > 4 && s90 === 24 && s00 === 14 && sh === 2 && line <= 8 && over === 0 && col.includes('FINALE CONTRE'),
+      `journal : pose du podium, bras levés symétriques (${sym} écarts), contour ${fist}, sombre ${slv}, adoucie (${sv} cases, coupe ${cup}), sprites ${s90} + ${s00} + ${sh} poings (3.61 : coupe tenue par le socle ; ${line} par ligne au plus), article dans la page (${over})`); }
   // parade : huit groupes de têtes, gestes à des durées tirées au hasard
   { const e = open(7); runUntil(e, () => e.peek('gm_st') === 5 && e.peek('pod_t') > 10, 2500);
     const vm = e.nes.ppu.vramMem, heads = new Set(); for (let c = 0; c < 32; c++) heads.add(vm[0x2000 + 26 * 32 + c]);
@@ -5622,17 +5623,6 @@ console.log('Version 3.61 : coupe dans les mains, médaille, banderole du bus');
   for (const r of [1, 2, 7, 8]) for (let c = 0; c < 32; c++) { const t = vm[0x2000 + r * 32 + c];
     for (let y = 0; y < 8; y++) { const a = vm[t * 16 + y], b = vm[t * 16 + 8 + y]; if (t) { grey += pc(a ^ b); black += pc(a & b); } } }
   check(grey === 0 && black > 200, `gazette : titres nets (${grey} pixels gris, ${black} noirs)`);
-}
-{
-  // survol du stade : arbitre, bancs, ramasseurs, caméras, nom peint derrière les lignes de fond
-  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); e.tap('A'); e.run(60);
-  const vm = e.nes.ppu.vramMem, n = (a) => vm[a];
-  const deco = n(0x2741) === 0xD1 && n(0x235C) === 0xD2 && n(0x2744) === 0xD2 && n(0x217F) === 0xD3 && n(0x274E) === 0xD3 && n(0x216A) === 0xD4 && n(0x2755) === 0xD4;
-  let name = true; for (let i = 0; i < 5; i++) if (n(0x2249 + i) !== 0xD8 + i) name = false; for (let i = 0; i < 8; i++) if (n(0x2650 + i) !== 0xDD + i) name = false;
-  let white = 0; for (let a = 0xD80; a < 0xE50; a += 16) for (let y = 0; y < 8; y++) { let v = vm[a + 8 + y] & ~vm[a + y]; for (; v; v >>= 1) white += v & 1; }
-  check(deco && name && white > 100, `survol : arbitre, bancs, ramasseurs, caméras (${deco}), ROYAL et MARTINOT peints (${name}, ${white} pixels blancs)`);
 }
 }
 secEnd();
