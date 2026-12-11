@@ -578,3 +578,10 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 - **Gazette** : les gros titres sont nets (lettres noires épaissies, plus de rangées grises).
 - **Parade** : la banderole du bus est blanche, avec le nom de la compétition en lettres rouges (avant, son fond avait la couleur de la rue).
 
+**Version 3.62** :
+- **Arbitre de chaise** : en plus de tourner la tête vers la balle et de tendre le bras, il parle : une bulle « OUT » (balle dehors), « FAUTE » (service) ou « LET » apparaît au-dessus de sa tête.
+- **Public** : sur un « Oooh » (balle dehors de peu), les tribunes se lèvent d'un bond, rangée par rangée, puis se rassoient vite.
+- **Podium** (et gros plan du Grand Martinot) : larmes de joie qui coulent des yeux du vainqueur ; toutes les 4 secondes environ, il ramène la coupe vers lui pour l'embrasser, le public fait « Oooh » et un petit cœur s'envole.
+- **Tour d'honneur** : à chacun des quatre coins du court, le champion s'arrête, saute la coupe brandie et salue le virage ; le public répond par une clameur et toute la tribune ondule.
+- **Défis** : quatre nouveaux défis (16 en tout) : 10 aces dans un match, gagner sans céder un set (match en 3 ou 5 sets), remonter un set perdu, série de 10 points. Au palmarès, page DEFIS, une médaille d'or, d'argent ou de bronze (selon la difficulté) devant chaque défi réussi. À la fin d'un match, « NOUVEAU DEFI REUSSI ! » s'affiche en or sur l'écran des résultats.
+

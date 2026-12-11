@@ -49,7 +49,9 @@ void news_build(void);
 #define X0      256
 #define LEN     944             /* 176 + 120 + 352 + 120 + 176 */
 #define T_RUN   30
-#define T_END   (T_RUN + LEN / 2 + 160)
+#define SAL     48              /* (3.62) arrêt à chaque coin : salut au public */
+#define T_ARR   (T_RUN + LEN / 2 + 4 * SAL)   /* arrivée au milieu */
+#define T_END   (T_ARR + 160)
 
 /* gerbes : 8 directions (x ; y = celle de deux crans plus loin) */
 static const s8 g_dx[8] = { 16, 11, 0, -11, -16, -11, 0, 11 };
@@ -62,6 +64,7 @@ typedef struct {
     u8 y, dir;      /* dir : 0 droite, 1 haut, 2 gauche, 3 bas */
     u16 cam;
     u8 key;         /* dernière colonne / rangée du public levée */
+    u8 hold;        /* (3.62) trames d'arrêt restantes au coin */
     u8 buf[8];
 } TS;
 #define G ((TS *)zb_nt)
@@ -110,10 +113,10 @@ static void stand_col(u8 c, u8 r0, u8 r1)
         vbuf_raw(nt(c, r), G->buf, 1);
     }
 }
-static void stand_row(u8 r, u8 c0)
+static void stand_row(u8 r, u8 c0, u8 f)
 {
     u8 c;
-    for (c = 0; c < 6; ++c) G->buf[c] = (u8)(T_UP + (((c0 + c) ^ r) & 1));
+    for (c = 0; c < 6; ++c) G->buf[c] = (u8)(T_UP + (((c0 + c) ^ r ^ f) & 1));
     vbuf_raw(nt(c0, r), G->buf, 6);
 }
 
@@ -147,7 +150,7 @@ void tour_build(void)
     pal_buf[25] = 0x28; pal_buf[26] = 0x10; pal_buf[27] = 0x17;
     pal_buf[29] = 0x30; pal_buf[30] = 0x38; pal_buf[31] = 0x28;
     pal_dirty = 1;
-    G->s = 0; G->key = 0xFF;
+    G->s = 0; G->key = 0xFF; G->hold = 0;
     fw_o2 = 0;
     gm_st = 4; pod_t = 0;
     music_play(MUS_VICTORY);
@@ -169,6 +172,7 @@ static void runner(u16 s, u8 who, u8 t)
     else {
         pose = (u8)(POSE_VRUN1 + ((t >> 3) & 1));
         lift = (u8)((t >> 2) & 1);          /* (foulée) */
+        if (G->hold) { pose = POSE_VRUN1; lift = (u8)((G->hold & 8) ? 5 : 0); }   /* (3.62) salut : il saute, la coupe brandie */
         front = 1;
     }
     spr_person(sx, (u8)(y - lift), who ? c_pl2[0] : c_pl[0], front, pose, (u8)(d == 2), who);
@@ -190,8 +194,13 @@ void tour_tick(void)
 
     /* le champion avance (2 px par trame) */
     if (t >= T_RUN && G->s < LEN) {
-        G->s += 2;
-        if (G->s >= LEN) { G->s = LEN; sfx_crowd(7); }
+        /* (3.62) à chaque coin, il s'arrête et salue le virage : clameur */
+        if (G->hold) --G->hold;
+        else {
+            G->s += 2;
+            if (G->s == 176 || G->s == 296 || G->s == 648 || G->s == 768) { G->hold = SAL; sfx_crowd(7); }
+            if (G->s >= LEN) { G->s = LEN; sfx_crowd(7); }
+        }
     }
     path(G->s, &x, &y, &d);
     G->x = x; G->y = y; G->dir = d;
@@ -217,10 +226,15 @@ void tour_tick(void)
             k = (u8)((y >> 3) + (d == 3 ? 2 : -2));
             if (k != G->key && k >= 10 && k < 28) {
                 G->key = k;
-                stand_row(k, (u8)(d == 1 ? 58 : 0));
+                stand_row(k, (u8)(d == 1 ? 58 : 0), 0);
             }
         }
     }
+
+    /* (3.62) le virage salué répond : ses rangées debout ondulent (une
+       rangée toutes les 2 trames, motif inversé toutes les 8 trames) */
+    k = (u8)(G->hold >> 1);
+    if ((G->hold & 1) && k < 18) stand_row((u8)(10 + k), (u8)(x > 256 ? 58 : 0), (u8)((G->hold >> 3) & 1));
 
     spr_begin();
     a = (u8)t;
@@ -236,7 +250,7 @@ void tour_tick(void)
     }
     /* arrivée : feu d'artifice (gerbes de 8 étoiles qui s'ouvrent) */
     if (G->s >= LEN) {
-        w = (u16)(t - (T_RUN + LEN / 2));
+        w = (u16)(t - T_ARR);
         if (w < 130) fw_sound((u8)(130 - w));
         if (w < 200) {
             for (i = 0; i < 2; ++i) {

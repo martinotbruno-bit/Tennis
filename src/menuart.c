@@ -216,7 +216,7 @@ void palmares_build(void)
     } else if (pal_page >= 4) {
         bank_call(4, album_build);                /* (3.38) vitrine des trophées (album.c, banque 4) */
     } else if (pal_page == 3) {
-        bank_call(BANK_PICK, defis_build);         /* (3.16) défis (palbank.c) */
+        bank_call(25, defis_build);                /* (3.16) défis (defis.c, banque 25 depuis la 3.62) */
     } else {
         txt_at(3, 5, "RECORDS D'ENTRAINEMENT");
         for (i = 0; i < NEX_SV; ++i) {          /* (3.47 : rangées 6 à 14, puis les records de match) */

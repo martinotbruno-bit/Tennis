@@ -78,7 +78,16 @@ static void car_commit(void) { sw_car[11] = blk_sum(sw_car, 11); }
 /* (3.16) défis réussis (palmarès, page DEFIS) : sw_car[9] et sw_car[10],
    les deux octets libres du bloc de la carrière (sauvegardé, contrôlé ;
    remis à zéro avec tout le palmarès), un bit par défi */
-static void defi(u8 lo, u8 hi) { hc_check(); sw_car[9] |= lo; sw_car[10] |= hi; car_commit(); }
+u16 __fastcall__ defi_bits_f(u16 d);   /* (3.62) defis2.c */
+/* (3.62) sp_new bit 1 : un défi de plus réussi (écran des résultats, train.c) */
+#pragma static-locals(push, off)
+static void __fastcall__ defi(u16 m)
+{
+    hc_check();
+    if ((u8)(((u8)m & ~sw_car[9]) | ((u8)(m >> 8) & ~sw_car[10]))) sp_new |= 2;   /* (tout le test en octet : cc65 y mêlait l'octet haut d'une promotion en entier) */
+    sw_car[9] |= (u8)m; sw_car[10] |= (u8)(m >> 8); car_commit();
+}
+#pragma static-locals(pop)
 #pragma static-locals(push, off)      /* (3.47 : RAM de cartouche de travail pleine) */
 static void rc_check(void)
 {
@@ -237,13 +246,10 @@ u8 __fastcall__ sv_after_match(u8 unused)
     /* défis : battre l'ordinateur (EXPERT, CHAMPION, sans double faute, en
        double, en 5 sets) ; 3 aces, échange de 25 frappes, service canon,
        5 coups parfaits dans un match */
-    if (sc_winner == 0 && cfg.ctrl[1] == CTRL_CPU)
-        defi((u8)(1 | (cfg.level[1] >= 2 ? 2 : 0) | (cfg.level[1] >= 3 ? 4 : 0) | (st_dfaults[0] ? 0 : 32)),
-             (u8)((d ? 1 : 0) | (cfg.sets_to_win == 3 ? 8 : 0)));
-    defi((u8)((st_aces[0] >= 3 ? 8 : 0) | (st_longest >= 25 ? 16 : 0) | (st_canon[0] ? 64 : 0) | (st_perf[0] >= 5 ? 128 : 0)), 0);
+    defi(far_call(BANK_CHALJ, (void *)defi_bits_f, d));   /* (3.62) défis réussis par ce match (defis2.c) */
     rc_update();                           /* (3.47) records détaillés */
     if (st_vmax[0] > sw_spd[1]) {          /* service le plus rapide (joueur humain de l'équipe 1) */
-        sw_spd[1] = st_vmax[0]; sw_spd[2] = cfg.chr[st_vmaxp[0]]; sw_spd[3] = sp_sum(); sp_new = 1;
+        sw_spd[1] = st_vmax[0]; sw_spd[2] = cfg.chr[st_vmaxp[0]]; sw_spd[3] = sp_sum(); sp_new |= 1;
     }
     sx_check();
     add16(&sx.ok, st_canon[0]);
@@ -284,7 +290,7 @@ u8 __fastcall__ sv_comp_end(u8 unused)
     if (sv.hist_n < 8) ++sv.hist_n;
     commit();
     if (rank == 1) alb_add(type, surf);   /* (3.38) album des trophées */
-    if (rank == 1) defi(0, (u8)(2 | (type == CT_GRAND ? 4 : 0)));   /* (3.16) défis : un titre ; le Grand Martinot */
+    if (rank == 1) defi((u16)(2 | (type == CT_GRAND ? 4 : 0)) << 8);   /* (3.16) défis : un titre ; le Grand Martinot */
     bank_call(BANK_CAR, car_comp_end);   /* carrière : points et classement (career.c) */
     return 0;
 }

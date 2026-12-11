@@ -343,7 +343,9 @@ static u8 cr_cur[18], rowbuf[6];
 extern u8 crowd_big;
 #pragma zpsym("crowd_big")
 u8 ola_on;                          /* (0 rien, 1 ola, 2 à 4 standing ovation : lu par flags_draw, highlight.c) */
-static u8 ola_o, cr_prev_t, cr_prev_ms, cr_df, cr_mp, cr_clap, cr_react, cr_all;
+u8 ola_o, cr_react;                  /* (3.62 : lus par ump_bubble, ubub.c) */
+extern u8 ub_st;
+static u8 cr_prev_t, cr_prev_ms, cr_df, cr_mp, cr_clap, cr_all;
 #pragma bss-name(pop)
 
 #define PPU_DATA (*(volatile u8 *)0x2007)
@@ -376,7 +378,7 @@ static void crowd_load(void)
             vram_adr((u16)(ps_idx[0] + ((c >> 2) << 3) + (c & 3)) << 4);
             for (r = 0; r < 16; ++r) vram_put((cfg.env == ENV_STADIUM ? small_normA : small_normB)[c * 16 + r]);
         }
-    ola_on = 0; crowd_big = 0; cr_prev_t = 0; cr_prev_ms = 0xFF; cr_mp = 0; cr_clap = 0; cr_react = 0; cr_all = 0;
+    ola_on = 0; crowd_big = 0; cr_prev_t = 0; cr_prev_ms = 0xFF; cr_mp = 0; cr_clap = 0; cr_react = 0; cr_all = 0; ub_st = 0;   /* (3.62, ub_st : bulle de l'arbitre à réécrire, ubub.c) */
     cr_df = (u8)(st_dfaults[0] + st_dfaults[1]);
 }
 
@@ -644,7 +646,7 @@ static void pj(u8 x, u8 y)
 
 extern u8 mk_on, mk_x, mk_y;              /* (3.05) marque au sol (play2.c) */
 extern u8 plc_on, pm_x, pm_y, pm_t;       /* (3.47) repère de placement, point d'écran (mreset.c) */
-u16 __fastcall__ pm_calc(u16 a);          /* (3.47) pmark.c, banque 25 */
+u16 __fastcall__ pm_calc(u16 a);          /* (3.47) pmark.c, banque 29 (3.62) */
 extern u8 band_vis;                       /* (highlight.c) */
 void fx_shadows(void);
 void match_fx(void)
@@ -696,7 +698,7 @@ void match_fx(void)
            de l'ordinateur (predict : point de chute + 12 trames ; 16 sur le
            lift, 9 sur le coupé, comme spin_adj) */
         pm_t = 0;
-        if (plc_on && cfg.mode == GM_MATCH && rally_hits) far_call(25, (void *)pm_calc, j);   /* (pmark.c) */
+        if (plc_on && cfg.mode == GM_MATCH && rally_hits) far_call(29, (void *)pm_calc, j);   /* (pmark.c) */
     }
     /* repère : balle en jeu, pas encore frappée par le joueur (pm_calc) */
     if (pm_t && b_live && rally_hits == fx_hits && ms == MS_RALLY && !hl_mode) {

@@ -507,6 +507,7 @@ static void medal_tick(void)
    copie de l'OAM : entrées 0-15 la coupe (hauteur), 16-19 et 60-61 les
    feux d'artifice (blancs, jaunes ; 62-63 la plaque du finaliste), 20-29 les confettis (hauteur, par addition), 30-53 le 3e
    (écrit une seule fois). */
+u16 __fastcall__ joy_f(u16 a);   /* (3.62) joy.c */
 extern u8 fw_o2;                /* train.c */
 /* (3.17) pose du vainqueur agrandi : ses 24 tuiles du plan remplacées par
    celles d'une autre pose (6 rangées de 4 tuiles, par le tampon du VBlank :
@@ -564,9 +565,8 @@ void podium_sprites(void)
     else {
         /* (3.17) la coupe est brandie à nouveau toutes les 2 secondes :
            elle monte de 6 px et redescend en 24 trames, le public répond */
-        y = (u8)(pod_t & 127);
-        if (y == 0) sfx_crowd(4);
-        cy = (u8)((c_dbl ? 65 : CUP_R) + (((frame_cnt >> 3) & 1) ? 1 : 0));   /* (3.61) sans quitter les mains */
+        /* (3.62) larmes de joie, baiser de la coupe (joy.c) : décalage de la coupe */
+        cy = (u8)((c_dbl ? 65 : CUP_R) + (u8)far_call(BANK_FIX, (void *)joy_f, 0));   /* (3.61) sans quitter les mains */
     }
     for (i = 0; i < 16; ++i) oam_buf[i * 4] = (u8)(cy + (i >> 2) * 8 - 1);
     if (cup_t >= 24 && !c_dbl && c_pl[0] != 16) {

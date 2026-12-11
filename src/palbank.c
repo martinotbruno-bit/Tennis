@@ -164,27 +164,7 @@ void chr_borrow_f(void)
     chr_copy(BANK_CHR, chr_data + 0x1000 + (4 << 4), 0x1000 + (4 << 4), 80);     /* goutte et éclaboussure (animations des lieux, extra2.c) */
 }
 
-/* (3.16) palmarès, page DEFIS (menuart.c, palmares_build) : les 12 défis,
-   réussis (OK) ou non, et leur nombre (bits de sw_car[9], sw_car[10]) */
-extern u8 sw_car[12];
-static const char * const defi_txt[12] = {
-    "GAGNER UN MATCH", "BATTRE L'EXPERT", "BATTRE LE CHAMPION", "3 ACES DANS UN MATCH",
-    "ECHANGE DE 25 FRAPPES", "GAGNER SANS DOUBLE FAUTE", "UN SERVICE CANON", "5 COUPS PARFAITS",
-    "GAGNER EN DOUBLE", "GAGNER UNE COMPETITION", "LE GRAND MARTINOT", "GAGNER EN 5 SETS" };
-void defis_build(void)
-{
-    u8 i, n = 0;
-    u16 m = sw_car[0] == 'C' ? (u16)(sw_car[9] | (sw_car[10] << 8)) : 0;
-    char b[6];
-    txt_at(3, 5, "DEFIS");
-    for (i = 0; i < 12; ++i) {
-        txt_at(3, (u8)(7 + i), defi_txt[i]);
-        if ((m >> i) & 1) { txt_at(27, (u8)(7 + i), "OK"); ++n; }
-        else txt_at(28, (u8)(7 + i), "-");
-    }
-    b[0] = (char)(n >= 10 ? '1' : ' '); b[1] = (char)('0' + n % 10); b[2] = '/'; b[3] = '1'; b[4] = '2'; b[5] = 0;
-    txt_at(3, 20, "REUSSIS :"); txt_at(13, 20, b);
-}
+/* (3.16) palmarès, page DEFIS : defis.c depuis la 3.62 */
 #pragma static-locals(pop)
 
 /* ---------------------------------------------------------------------- */

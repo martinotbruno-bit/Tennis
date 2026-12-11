@@ -4128,12 +4128,12 @@ console.log('Version 3.16 : niveau CHAMPION, défis, rappel des touches');
   cpu.mem[c + 1] = 1; cpu.mem[c + 16] = 3;     // double, 5 sets
   call('sv_after_match', 30);
   const m2 = e.peek('sw_car', 9) | (e.peek('sw_car', 10) << 8);
-  check(m2 === (0xFF | 0x100 | 0x800), `défis cumulés : double et 5 sets en plus (${m2.toString(2)})`);
+  check(m2 === (0xFF | 0x100 | 0x800 | 0x2000), `défis cumulés : double, 5 sets et (3.62) sans céder un set en plus (${m2.toString(2)})`);
   // page DEFIS du palmarès
   e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(40);
   for (let k = 0; k < 3; k++) { e.tap('RIGHT'); e.run(30); }
   let t = ''; for (let y = 5; y < 21; y++) t += e.text(0, y, 32) + '|';
-  check(e.peek('pal_page') === 3 && t.includes('DEFIS') && t.includes('BATTRE LE CHAMPION') && t.includes('10/12'), `palmarès : page DEFIS, 10 réussis sur 12 (« ${t.replace(/\0/g, ' ').replace(/ +/g, ' ').slice(0, 100)} »)`);
+  check(e.peek('pal_page') === 3 && t.includes('DEFIS') && t.includes('BATTRE LE CHAMPION') && t.includes('11/16'), `palmarès : page DEFIS, 11 réussis sur 16 (« ${t.replace(/\0/g, ' ').replace(/ +/g, ' ').slice(0, 100)} »)`);
 }
 }
 if (sec('Version 3.17 : ralenti des services limites, palmarès, podium')) {
@@ -5623,6 +5623,95 @@ console.log('Version 3.61 : coupe dans les mains, médaille, banderole du bus');
   for (const r of [1, 2, 7, 8]) for (let c = 0; c < 32; c++) { const t = vm[0x2000 + r * 32 + c];
     for (let y = 0; y < 8; y++) { const a = vm[t * 16 + y], b = vm[t * 16 + 8 + y]; if (t) { grey += pc(a ^ b); black += pc(a & b); } } }
   check(grey === 0 && black > 200, `gazette : titres nets (${grey} pixels gris, ${black} noirs)`);
+}
+}
+if (sec('Version 3.62 : arbitre qui parle, public qui sursaute, larmes et baiser, salut aux coins, défis')) {
+console.log('Version 3.62 : arbitre qui parle, public qui sursaute, larmes et baiser, salut aux coins, défis');
+{
+  // arbitre de chaise : bulle « OUT » / « FAUTE » / « LET » au-dessus de sa
+  // tête (tuiles $FD, $FE et coupe + 3, y 106) ; « OOOH » : le public se
+  // lève d'un bond (standing ovation tenue 24 trames au lieu de 90)
+  const e = boot(); startWith(e, { FMT: 3, ENV: 0, REPLAY: 0 }); allCpu(e);
+  const m = e.nes.cpu.mem, vm = e.nes.ppu.vramMem, tt = e.peek('trophy_tile'), kinds = new Set();
+  let seen = 0, okPos = 0, okTile = 0, nTile = 0, was = 0, react = 0, hold = 0, jolt = 0;
+  runUntil(e, () => kinds.size >= 2 && jolt, 60 * 60 * 20, () => {
+    let k = -1; for (let i = 0; i < 64; i++) if (m[0x200 + i * 4] < 0xEF && m[0x201 + i * 4] === 0xFD) k = i;
+    if (k >= 0) {
+      seen++; kinds.add(e.peek('end_reason') === 3 ? 'LET' : e.peek('b_serve') ? 'FAUTE' : 'OUT');
+      if (m[0x205 + k * 4] === 0xFE && m[0x209 + k * 4] === tt + 3 && m[0x200 + k * 4] === 105 && m[0x204 + k * 4] === 105 && [26, 198].includes(m[0x203 + k * 4]) && m[0x207 + k * 4] === m[0x203 + k * 4] + 8) okPos++;
+      if (was) { nTile++; if (vm[0x1FD0] === 0 && vm[0x1FD8] === 0x7F && vm[0x1FE0] === 0 && vm[0x1FE8] === 0xFF) okTile++; }   /* (tuiles écrites au VBlank qui suit, avec les sprites) */
+    }
+    was = k >= 0;
+    if (!react && e.peek('cr_react') === 1 && e.peek('ola_on') === 2) react = 1;
+    if (react && e.peek('ola_on') === 3) hold++;
+    if (react && hold && e.peek('ola_on') === 4) { jolt = hold; react = 0; hold = 0; }
+  });
+  check(seen > 20 && okPos === seen && okTile === nTile && kinds.size >= 2, `arbitre : bulle au-dessus de la tête (${[...kinds].join(', ')} ; ${okPos}/${seen} images bien placées, cadre ${okTile}/${nTile})`);
+  check(jolt > 0 && jolt <= 30, `public : « OOOH » sur une balle dehors de peu, les tribunes se lèvent d'un bond (debout ${jolt} trames)`);
+}
+{
+  // podium (SEQUENCES) : larmes de joie (goutte $FD sous chaque œil) et
+  // baiser de la coupe (coupe ramenée de 3 px, cœur $FE qui s'envole)
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A');
+  const m = e.nes.cpu.mem, vm = e.nes.ppu.vramMem; let tears = 0, heart = 0, kiss = 0, rest = 0, n = 0;
+  runUntil(e, () => e.peek('cup_t') >= 60, 2000);
+  for (let f = 0; f < 600; f++) {
+    e.run(1); const p = e.peek('pod_t') & 255; n++;
+    if ((m[0x200 + 176] < 0xEF && m[0x201 + 176] === 0xFD && m[0x203 + 176] === 125) || (m[0x200 + 180] < 0xEF && m[0x201 + 180] === 0xFD && m[0x203 + 180] === 129)) tears++;
+    if (m[0x200 + 184] < 0xEF && m[0x201 + 184] === 0xFE) heart++;
+    if (p >= 132 && p < 168 && m[0x200] === 66 + 3 - 1) kiss++;
+    if (p < 120 && (m[0x200] === 65 || m[0x200] === 66)) rest++;
+  }
+  const tile = vm[0x1FD8] === 0x40 && vm[0x1FD9] === 0xC0 && vm[0x1FE0] === 0x6C && vm[0x1FE9] === 0xFE;
+  check(tile && tears > 250 && heart >= 80 && kiss >= 60 && rest > 200, `podium : larmes de joie (${tears}/${n} images), baiser (coupe ramenée ${kiss} images, cœur ${heart} images, tuiles ${tile})`);
+}
+{
+  // tour d'honneur (SEQUENCES) : arrêt de 48 trames à chacun des 4 coins,
+  // le virage salué ondule (public debout $D1/$D2, motif inversé)
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); for (let d = 0; d < 6; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  runUntil(e, () => e.peek('gm_st') === 4, 3000);
+  const stops = {}, vm = e.nes.ppu.vramMem, pat = new Set(); let prev = -1, wave = 0;
+  for (let f = 0; f < 900 && e.peek('gm_st') === 4; f++) {
+    e.run(1); const s = e.peek('zb_nt', 0) | (e.peek('zb_nt', 1) << 8), h = e.peek('zb_nt', 9);
+    if (h && s === prev) stops[s] = (stops[s] || 0) + 1;
+    prev = s;
+    if (s === 176 && h > 0 && h < 30) pat.add(vm[0x2400 + 20 * 32 + 26] + '/' + vm[0x2400 + 20 * 32 + 27]);
+  }
+  const ks = Object.keys(stops).map(Number);
+  check(ks.length === 4 && [176, 296, 648, 768].every(k => stops[k] >= 46) && pat.size >= 2, `tour d'honneur : salut aux 4 coins (${ks.map(k => k + ':' + stops[k]).join(' ')}), le virage ondule (${[...pat].join(' ')})`);
+}
+{
+  // défis (3.62) : 16 défis ; 10 aces, sans céder un set, set perdu remonté,
+  // série de 10 points ; « NOUVEAU DEFI REUSSI ! » à l'écran des résultats (sp_new bit 1)
+  const e = boot(); for (let i = 0; i < 30 && scr(e) !== SS.TITLE; i++) e.run(1);
+  const cpu = e.nes.cpu, c = e.addr('cfg');
+  const call = (fn, bank) => {
+    e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, bank * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, bank * 2 + 1); cpu.mem[e.addr('cur_bank')] = bank;
+    const st = cpu.toJSON(), b0 = cpu.mem[e.addr('cur_bank')];
+    const ret = 0xFFEF; cpu.push(ret >> 8); cpu.push(ret & 255); cpu.REG_ACC = 0; cpu.REG_PC = e.addr(fn) - 1;
+    for (let n = 0; n < 2e6 && cpu.REG_PC + 1 !== 0xFFF0; n++) cpu.emulate();
+    const mem = cpu.mem.slice(); cpu.fromJSON(st); cpu.mem.set(mem);
+    e.nes.mmap.write(0x8000, 6); e.nes.mmap.write(0x8001, b0 * 2); e.nes.mmap.write(0x8000, 7); e.nes.mmap.write(0x8001, b0 * 2 + 1); cpu.mem[e.addr('cur_bank')] = b0;
+  };
+  e.poke('sw_car', 0, 0);
+  cpu.mem[c + 0] = 0; cpu.mem[c + 1] = 0; cpu.mem[c + CFG.CTRL] = 0; cpu.mem[c + CFG.CTRL + 1] = 2; cpu.mem[c + CFG.LEVEL + 1] = 0;
+  cpu.mem[c + 16] = 2; e.poke('sc_winner', 0); e.poke('sc_sets', 0, 1); e.poke('st_aces', 10, 0); e.poke('st_dfaults', 1, 0); e.poke('st_longest', 3);
+  e.poke('st_canon', 0, 0); e.poke('st_perf', 0, 0); e.poke('st_brun', 10); e.poke('sc_hist', 3, 0); e.poke('sc_hist', 6, 1);
+  call('sv_after_match', 30);
+  const m = e.peek('sw_car', 9) | (e.peek('sw_car', 10) << 8), n1 = e.peek('sp_new');
+  call('sv_after_match', 30);
+  const n2 = e.peek('sp_new');
+  check(m === (1 | 8 | 0x1000 | 0x2000 | 0x4000 | 0x8000) && (n1 & 2) && !(n2 & 2), `défis : 10 aces, sans céder un set, set perdu remonté, série de 10 points (${m.toString(2)}) ; annonce d'un nouveau défi (${n1}), pas au match suivant (${n2})`);
+  // page DEFIS : 16 lignes et une médaille devant chaque défi réussi
+  e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(40);
+  for (let k = 0; k < 3; k++) { e.tap('RIGHT'); e.run(30); }
+  let t = ''; for (let y = 5; y < 23; y++) t += e.text(0, y, 32) + '|';
+  const med = []; for (let i = 0; i < 64; i++) { const y = e.peek('oam_buf', i * 4); if (y < 0xEF && e.peek('oam_buf', i * 4 + 3) === 9) med.push(((y + 2) >> 3) - 7 + ':' + (e.peek('oam_buf', i * 4 + 2) & 3)); }
+  check(t.includes('6/16') && t.includes('SERIE DE 10 POINTS') && t.includes('REMONTER UN SET PERDU') && med.join(' ') === '0:2 3:2 12:0 13:1 14:0 15:1', `palmarès : page DEFIS, 6 sur 16, médailles or, argent, bronze (${med.join(' ')})`);
 }
 }
 secEnd();

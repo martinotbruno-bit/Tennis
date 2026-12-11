@@ -476,6 +476,16 @@ nf_flip:
 ; Plus de raquette, la main et le contour de la jambe droite retrouvés.
 _idle_fix:
         jsr _hand_f
+        lda #$1F                ; (3.62) tuiles $FD larme, $FE coeur (joy.c)
+        sta PPUADDR
+        lda #$D0
+        sta PPUADDR
+        ldx #0
+:       lda idf_joy,x
+        sta PPUDATA
+        inx
+        cpx #32
+        bne :-
         lda #$60                ; T_PLAYER (en double : puis T_PLAYER + 24)
         jmp idf0
 ; (3.61) void __fastcall__ hand_f(u8) : tuile de sprites $3C, poing qui tient
@@ -519,6 +529,9 @@ idf1:   sta YY
         cpy #8
         bne @l
         rts
+idf_joy:
+        .byte $00,$00,$00,$00,$00,$00,$00,$00, $40,$C0,$C0,$00,$00,$00,$00,$00
+        .byte $6C,$92,$82,$44,$28,$10,$00,$00, $6C,$FE,$FE,$7C,$38,$10,$00,$00
 idf_hand: .byte $3C, $7E, $FF, $FF, $FF, $7E, $7E, $7E, $3C, $42, $81, $81, $81, $42, $42, $42
 idf_s:  .byte 8, 9, 10, 11, 16, 17, 18, 19
 

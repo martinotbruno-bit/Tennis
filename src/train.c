@@ -299,6 +299,7 @@ extern u8 pal_page;
    chaque compétition de l'historique terminée sur le podium (1er, 2e, 3e) */
 /* (3.38) vitrine des trophées : album.c (banque 4) ; ici, les coupes */
 extern u8 sw_alb[33];
+void defis_spr(void);
 void palmares_sprites(void)
 {
     u8 i, t;
@@ -311,6 +312,7 @@ void palmares_sprites(void)
             spr1(18, (u8)(t + 8), (u8)(trophy_tile + 2), 0); spr1(26, (u8)(t + 8), (u8)(trophy_tile + 3), 0);
         }
     }
+    if (pal_page == 3) bank_call(BANK_CHALJ, defis_spr);   /* (3.62) médailles des défis réussis (defis2.c) */
     if (pal_page == 1) {
         for (i = 0; i < NCT; ++i) {
             t = (u8)(i < 5 ? sv.comp_best[i] : sw_best[i - 4]);
@@ -353,7 +355,7 @@ u16 __fastcall__ hl_vmax_row(u16 y)
     u8 t;
     u16 k;
     char n[4];
-    if (sp_new) { txt_off = 0x40; txt_at(2, (u8)y, "KM/H : RECORD !"); txt_off = 0; }   /* (palmarès, en or) */
+    if (sp_new & 1) { txt_off = 0x40; txt_at(2, (u8)y, "KM/H : RECORD !"); txt_off = 0; }   /* (palmarès, en or) */
     else txt_at(2, (u8)y, "SERVICE MAX KM/H");
     n[3] = 0;
     for (t = 0; t < 2; ++t) {
@@ -380,6 +382,7 @@ u16 __fastcall__ hl_rally_row(u16 y)
     x = (u8)(v > 1 ? 11 - (x >> 1) : 12 - (x >> 1));      /* (centré sur la colonne 15,5) */
     txt_at(x, (u8)(y + 2), n);
     txt_at((u8)(x + (v >= 10 ? 3 : 2)), (u8)(y + 2), v > 1 ? "FRAPPES" : "FRAPPE");
+    if (sp_new & 2) txt_at(5, 24, "NOUVEAU DEFI REUSSI !");   /* (3.62) palmarès, page DEFIS (stats.c) */
     txt_off = 0;
     return 0;
 }
