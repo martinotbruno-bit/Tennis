@@ -1086,3 +1086,6 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
 - s2x.s : font_flat (appelé par idle_fix) recopie le plan 1 dans le plan 0 des tuiles $21 à $5A : lettres sans leur ombre claire (couleur 1, beige sur la terre battue) ; chr_reload les rétablit à la scène suivante. outline_f (personnage entier : couleur 3, 4 colonnes, 48 rangées) ajoute un sourire de 4 px (rangées 9-10, x 15-18) si les yeux (rangée 7) et la peau dessous sont bien là (table ff_t).
 - Tests : section 3.63 (3 vérifications) ; section 3.62 : coins du tour à 168, 238, 574, 644.
 
+**Version 3.63b** :
+- gen_teaser.py, face_features : hors gros plan (f.k × hs < 1,5), bouche sombre remontée de 1 à 2 unités et sans langue ni lèvre (avant : posée sur l'ombre et le contour du menton, ses dents blanches, absentes de la palette du bloc 16 x 16, devenaient couleur peau : plus de bouche sur victoire femme, colère homme, impact, défaite, smash, trophée) ; tête d'une douzaine de pixels (f.k × hs < 1) : bouche plus petite et plus haute, sans dents. Gros plans inchangés. Images et affiche VS régénérées ; CAP[19] remesurée (4190 : le code de la banque 19 a grandi).
+

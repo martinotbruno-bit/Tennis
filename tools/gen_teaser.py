@@ -600,6 +600,13 @@ def face_features(f, x, y, face, hid, tilt=0.0, female=False, hs=1.0):
     gm = small and female == 2
     if small:
         bw = 0.6 if female else 0.8
+    # (3.63) hors gros plan, la bouche tombait sur l'ombre et le contour du
+    # menton, et ses dents blanches (absentes de la palette du bloc) y
+    # devenaient couleur peau : des images sans bouche. Bouche sombre plus
+    # marquée et remontée (mc : couleur ; Margaux en petit : l'ombre)
+    mid = f.k * hs < 1.5
+    tiny = f.k * hs < 1.0       # (tête d'une douzaine de pixels : bouche plus petite, plus haute, sans dents)
+    mc = 2 if gm else 0
     def eye(sx, look=0.0, lid=0.0):
         c = R(sx * 4.4, -0.2)
         if small:
@@ -648,7 +655,9 @@ def face_features(f, x, y, face, hid, tilt=0.0, female=False, hs=1.0):
             eye(sx, look=-0.9, lid=0.25)
             brow(sx, -3.2, -3.9)
         nose()
-        if female:
+        if mid:
+            P(line([R(-2.8, 7.0 if tiny else 7.7), R(0, 7.4 if tiny else 8.1), R(2.8, 7.0 if tiny else 7.7)], 1.1 if small else 1.0), mc)
+        elif female:
             P(line([R(-2.6, 8.9), R(0, 9.3), R(2.6, 8.9)], 0.7), 2 if gm else 0)
             P(f.m_ell(R(0, 10.0), 2.2, 0.8, tilt), 2)                                    # lèvre inférieure
         else:
@@ -659,13 +668,24 @@ def face_features(f, x, y, face, hid, tilt=0.0, female=False, hs=1.0):
             P(line([R(sx * 6.6, -0.5), R(sx * 4.3, 0.4), R(sx * 2.3, -0.1)], 1.0), 5 if female else 0)   # yeux plissés
             brow(sx, -2.2, -4.4, 0.6)
         nose()
-        P(f.m_ell(R(0, 9.4), 3.8 if female else 4.2, 1.7, tilt), 0)                        # dents serrées
-        P(f.m_ell(R(0, 9.4), 3.1 if female else 3.5, 0.8, tilt), 6 if f.k >= 2 else 1)
+        if mid:
+            P(f.m_ell(R(0, 7.2 if tiny else 8.0), 3.0 if tiny else (3.4 if female else 3.8), 1.1 if tiny else 1.4, tilt), mc)   # dents serrées
+        else:
+            P(f.m_ell(R(0, 9.4), 3.8 if female else 4.2, 1.7, tilt), 0)                        # dents serrées
+            P(f.m_ell(R(0, 9.4), 3.1 if female else 3.5, 0.8, tilt), 6 if f.k >= 2 else 1)
     elif face == 'joy':
         for sx in (-1, 1):
             P(f.m_arc(R(sx * 4.4, 0.9), 2.4, 1.7, 195, 345, 1.0), 5 if female else 0)      # yeux plissés de joie
             brow(sx, -4.0, -4.2, -0.6)
         nose()
+        if mid:
+            if tiny:
+                P(f.m_ell(R(0, 7.0), 2.6 if female else 3.0, 1.3, tilt), mc)               # bouche ouverte
+                return
+            P(f.m_ell(R(0, 8.2), 3.2 if female else 3.6, 1.9, tilt), mc)                   # bouche ouverte
+            if not small:
+                P(f.m_ell(R(0, 7.1), 2.4 if female else 2.8, 0.6, tilt), 6)                # dents
+            return
         P(f.m_ell(R(0, 8.9), 3.6 if female else 4.0, 2.3, tilt), 0)                        # bouche ouverte
         P(f.m_ell(R(0, 7.3), 3.0 if female else 3.3, 0.8, tilt), 6)                        # dents
         P(f.m_ell(R(0, 10.0), 1.7, 0.7, tilt), 2)                                          # langue
@@ -678,7 +698,7 @@ def face_features(f, x, y, face, hid, tilt=0.0, female=False, hs=1.0):
             P(f.m_arc(R(sx * 4.4, -0.6), 2.4, 1.4, 20, 160, 1.0), 0)                       # yeux baissés
             P(line([R(sx * 7.0, -3.0), R(sx * 2.0, -5.0)], bw), 5)                           # sourcils en accent circonflexe
         nose()
-        P(f.m_arc(R(0, 11.2), 3.4, 1.8, 200, 340, 0.9), 0)                                  # bouche tombante
+        P(f.m_arc(R(0, 8.8 if tiny else 9.6 if mid else 11.2), 3.4, 1.8, 200, 340, 1.1 if mid else 0.9), 0)   # bouche tombante
     elif face == 'angry':
         for sx in (-1, 1):
             eye(sx, look=0.0, lid=0.6)
@@ -687,6 +707,15 @@ def face_features(f, x, y, face, hid, tilt=0.0, female=False, hs=1.0):
         P(line([R(0.8, -3.2), R(0.8, -1.7)], 0.5), 2)
         nose()
         w0 = 3.6 if female else 4.2
+        if tiny:
+            P(f.m_poly([R(-w0 + 0.6, 6.2), R(w0 - 0.6, 6.2), R(w0 - 1.4, 8.8), R(-w0 + 1.4, 8.8)]), 0)   # cri
+            return
+        if mid:
+            P(f.m_poly([R(-w0, 6.9), R(w0, 6.9), R(w0 - 1.2, 10.2), R(-w0 + 1.2, 10.2)]), 0)   # cri
+            P(f.m_poly([R(-w0 + 0.6, 7.0), R(w0 - 0.6, 7.0), R(w0 - 0.9, 7.9), R(-w0 + 0.9, 7.9)]), 6)
+            P(line([R(-6.2, 5), R(-5.2, 8.4)], 0.5), 2)                                     # plis
+            P(line([R(6.2, 5), R(5.2, 8.4)], 0.5), 2)
+            return
         P(f.m_poly([R(-w0, 7.9), R(w0, 7.9), R(w0 - 1.2, 11.2), R(-w0 + 1.2, 11.2)]), 0)  # cri
         P(f.m_poly([R(-w0 + 0.6, 8.0), R(w0 - 0.6, 8.0), R(w0 - 0.9, 8.9), R(-w0 + 0.9, 8.9)]), 6)
         if f.k * hs >= 1.5 and FACE[0]:
@@ -1313,7 +1342,7 @@ NZ_BANKS = [(2, 4390), (6, 4320), (7, 4830), (9, 4670), (11, 4720), (16, 4840), 
 # image plus lourde les faisait déborder ensemble. Marge 16 octets ; les
 # bustes sans vêtements de l'affiche (NZ_VS, environ 830 octets) en plus.
 CAP = {2: 6575, 4: 8370, 6: 4656, 7: 5919, 9: 13065, 10: 3580, 11: 3769, 12: 8493, 16: 12543, 17: 15453, 18: 13568,
-       19: 4310, 20: 4060, 21: 15320, 23: 3590, 24: 1652, 25: 1545, 26: 369, 27: 2796, 28: 15390}   # (23 et 27 : balle tenue de la caméra x 2, 3.49b)
+       19: 4190, 20: 4060, 21: 15320, 23: 3590, 24: 1652, 25: 1545, 26: 369, 27: 2796, 28: 15390}   # (23 et 27 : balle tenue de la caméra x 2, 3.49b ; 19 : remesurée en 3.63)
 CAPL = {}
 PLACE = {}
 NZ_VS = {(0, 0): 2, (0, 1): 6, (1, 0): 27, (1, 1): 10}     # bustes sans vêtements de l'affiche (banques avec ~1,4 Ko libres après les images HD)

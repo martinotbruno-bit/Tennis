@@ -590,3 +590,6 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 - **Podium vu de loin** : les trois marches forment un seul bloc (la marche 3 n'est plus séparée des marches 1 et 2 par une fente).
 - **Podium agrandi** : texte net (plus d'ombre claire qui brouillait les lettres) ; les joueurs agrandis sourient.
 
+**Version 3.63b** :
+- **Images HD** : toutes les images ont une bouche visible (impact, glissade, victoire, défaite, colère, smash, revers, trophée…). Avant, sur les images en pied, la bouche se confondait avec le menton.
+
