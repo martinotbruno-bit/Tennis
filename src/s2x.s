@@ -475,6 +475,7 @@ nf_flip:
 ; rangées de tuiles 2 à 5 (y 16-47) à droite = celles de gauche en miroir.
 ; Plus de raquette, la main et le contour de la jambe droite retrouvés.
 _idle_fix:
+        jsr font_flat           ; (3.63) texte net
         jsr _hand_f
         lda #$1F                ; (3.62) tuiles $FD larme, $FE coeur (joy.c)
         sta PPUADDR
@@ -852,8 +853,108 @@ _outline_f:
         cmp ptr3+1
         beq :+
         jmp @band
-:       lda #0
+:       lda tmp1                ; (3.63) personnage entier (contour sombre,
+        cmp #3                  ; 4 colonnes, 48 rangées) : le sourire
+        bne ff_x
+        lda tmp2
+        cmp #4
+        bne ff_x
+        lda H8
+        cmp #24
+        bne ff_x
+        ; (3.63) visage : yeux (couleur 3, rangée 7) et peau sous les yeux
+        ; vérifiés, puis un sourire de 4 pixels (rangées 9-10, x 15-18)
+        ldy #0
+@fc:    jsr ff_rd
+        lda ptr4
+        and ff_t+2,y
+        cmp ff_t+2,y
+        bne ff_x
+        lda ptr4+1
+        and ff_t+2,y
+        cmp ff_t+3,y
+        bne ff_x
+        iny
+        iny
+        iny
+        iny
+        cpy #20
+        bne @fc
+        ldy #8                  ; (les 3 dernières entrées : peau -> couleur 3)
+@fw:    jsr ff_rd
+        lda ptr4
+        ora ff_t+2,y
+        sta ptr4
+        lda ff_t+1,y
+        jsr af_adr
+        lda ptr4
+        sta PPUDATA
+        jsr af_pl1
+        lda ptr4+1
+        ora ff_t+2,y
+        sta PPUDATA
+        iny
+        iny
+        iny
+        iny
+        cpy #20
+        bne @fw
+ff_x:   lda #0
         tax
+        rts
+; rangée ff_t,y, colonne de tuile ff_t+1,y : plans 0 et 1 dans ptr4, ptr4+1
+ff_rd:  lda ff_t,y
+        sta YY
+        lda ff_t+1,y
+        jsr af_adr
+        lda PPUDATA
+        lda PPUDATA
+        sta ptr4
+        jsr af_pl1
+        lda PPUDATA
+        lda PPUDATA
+        sta ptr4+1
+        rts
+; rangée, colonne de tuile, masque, plan 1 attendu (masque : couleur 3, 0 : peau)
+ff_t:   .byte 7, 1, $03, $03,   7, 2, $30, $30
+        .byte 9, 1, $01, $00,   9, 2, $20, $00,   10, 2, $C0, $00
+
+; (3.63) void font_flat(void) : la police sans son ombre claire (tuiles $21
+; à $5A : plan 0 = plan 1, lettres en couleur 3 seule), texte net au podium.
+; Écran coupé ; chr_reload la rétablit à la scène suivante.
+font_flat:
+        lda #$21
+        sta tmp1
+@t:     lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta tmp3
+        lda tmp1
+        asl a
+        asl a
+        asl a
+        asl a
+        sta tmp4
+        jsr af_pl1
+        lda PPUDATA
+        ldx #0
+:       lda PPUDATA
+        sta RB,x
+        inx
+        cpx #8
+        bne :-
+        jsr af_set
+        ldx #0
+:       lda RB,x
+        sta PPUDATA
+        inx
+        cpx #8
+        bne :-
+        inc tmp1
+        lda tmp1
+        cmp #$5B
+        bne @t
         rts
 
 ; ---------------------------------------------------------------------------

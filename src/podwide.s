@@ -421,14 +421,9 @@ _podw_tick:
         adc st_x,y
         adc #4
         sta tmp1
-        lda PW_R
-        asl a
-        asl a
-        asl a
-        eor #$FF
-        sec
-        adc #PW_Y - 4
-        tax
+        ; (3.63) seul le pied est projeté : les rangées s'empilent de 8 en 8
+        ; à l'écran, sans fente entre les rangées
+        ldx #PW_Y - 4
         lda _persp
         beq :+
         lda tmp1
@@ -436,9 +431,16 @@ _podw_tick:
         lda _proj_x
         sta tmp1
         ldx _proj_y
-:       txa
+:       lda PW_R
+        asl a
+        asl a
+        asl a
+        clc
+        adc #5
+        sta tmp3
+        txa
         sec
-        sbc #5
+        sbc tmp3
         tax
         lda tmp1
         sec

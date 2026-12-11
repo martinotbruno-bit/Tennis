@@ -1080,3 +1080,9 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
 - Fluidité du double : un saut de banque à chaque image coûtait environ 25 images rattrapées sur 32 000 (double en perspective, terre) ; match_draw n'appelle ump_bubble que pendant la fin du point ou tant que ub_st n'est pas nul (place prise en banque 22 en déplaçant l'article du bas du journal, n_art et news_art_f, dans gmnews3.c). joy_f ne touche pas aux sprites 44-46 en double (3e agrandi).
 - Tests : section 3.62 (7 vérifications) ; section 3.16 : défis cumulés avec « sans céder un set », page 11/16.
 
+**Version 3.63** :
+- gmtour.c : couloirs écartés des tribunes (LANE_B 204, LANE_T 134, LANE_L 88, LANE_R 424) ; path() et les arrêts de salut calculés depuis H1, VV, H2 (coins à s = 168, 238, 574, 644 ; LEN 812).
+- podwide.s : seul le pied de chaque marche est projeté (perspective) ; les rangées s'empilent ensuite de 8 en 8 à l'écran (avant : chaque rangée projetée, une fente de 1 à 2 px entre la rangée du bas et celles du dessus).
+- s2x.s : font_flat (appelé par idle_fix) recopie le plan 1 dans le plan 0 des tuiles $21 à $5A : lettres sans leur ombre claire (couleur 1, beige sur la terre battue) ; chr_reload les rétablit à la scène suivante. outline_f (personnage entier : couleur 3, 4 colonnes, 48 rangées) ajoute un sourire de 4 px (rangées 9-10, x 15-18) si les yeux (rangée 7) et la peau dessous sont bien là (table ff_t).
+- Tests : section 3.63 (3 vérifications) ; section 3.62 : coins du tour à 168, 238, 574, 644.
+

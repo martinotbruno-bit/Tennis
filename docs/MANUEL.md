@@ -585,3 +585,8 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 - **Tour d'honneur** : à chacun des quatre coins du court, le champion s'arrête, saute la coupe brandie et salue le virage ; le public répond par une clameur et toute la tribune ondule.
 - **Défis** : quatre nouveaux défis (16 en tout) : 10 aces dans un match, gagner sans céder un set (match en 3 ou 5 sets), remonter un set perdu, série de 10 points. Au palmarès, page DEFIS, une médaille d'or, d'argent ou de bronze (selon la difficulté) devant chaque défi réussi. À la fin d'un match, « NOUVEAU DEFI REUSSI ! » s'affiche en or sur l'écran des résultats.
 
+**Version 3.63** :
+- **Tour d'honneur** : le champion court plus loin des tribunes, surtout en haut de l'écran : la coupe brandie ne touche plus la barrière.
+- **Podium vu de loin** : les trois marches forment un seul bloc (la marche 3 n'est plus séparée des marches 1 et 2 par une fente).
+- **Podium agrandi** : texte net (plus d'ombre claire qui brouillait les lettres) ; les joueurs agrandis sourient.
+

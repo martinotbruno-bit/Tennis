@@ -42,12 +42,15 @@ void news_build(void);
 #define S_FLASH 0x39            /* (tuile des médailles, inutilisée ici) */
 
 /* le parcours : 5 côtés ; départ et arrivée au milieu du bas */
-#define LANE_B  214             /* pieds, le long du bas */
-#define LANE_T  94              /* le long du haut */
-#define LANE_L  80
-#define LANE_R  432
+#define LANE_B  204             /* pieds, le long du bas */
+#define LANE_T  134             /* le long du haut */
+#define LANE_L  88
+#define LANE_R  424
 #define X0      256
-#define LEN     944             /* 176 + 120 + 352 + 120 + 176 */
+#define H1      (LANE_R - X0)   /* (3.63) couloirs écartés des tribunes */
+#define VV      (LANE_B - LANE_T)
+#define H2      (LANE_R - LANE_L)
+#define LEN     (2 * H1 + 2 * VV + H2)   /* 168 + 70 + 336 + 70 + 168 = 812 */
 #define T_RUN   30
 #define SAL     48              /* (3.62) arrêt à chaque coin : salut au public */
 #define T_ARR   (T_RUN + LEN / 2 + 4 * SAL)   /* arrivée au milieu */
@@ -86,15 +89,15 @@ static void fin_reset(void)
 /* position sur le chemin s */
 static void path(u16 s, u16 *x, u8 *y, u8 *d)
 {
-    if (s < 176) { *x = X0 + s; *y = LANE_B; *d = 0; return; }
-    s -= 176;
-    if (s < 120) { *x = LANE_R; *y = (u8)(LANE_B - s); *d = 1; return; }
-    s -= 120;
-    if (s < 352) { *x = LANE_R - s; *y = LANE_T; *d = 2; return; }
-    s -= 352;
-    if (s < 120) { *x = LANE_L; *y = (u8)(LANE_T + s); *d = 3; return; }
-    s -= 120;
-    if (s > 176) s = 176;
+    if (s < H1) { *x = X0 + s; *y = LANE_B; *d = 0; return; }
+    s -= H1;
+    if (s < VV) { *x = LANE_R; *y = (u8)(LANE_B - s); *d = 1; return; }
+    s -= VV;
+    if (s < H2) { *x = LANE_R - s; *y = LANE_T; *d = 2; return; }
+    s -= H2;
+    if (s < VV) { *x = LANE_L; *y = (u8)(LANE_T + s); *d = 3; return; }
+    s -= VV;
+    if (s > H1) s = H1;
     *x = LANE_L + s; *y = LANE_B; *d = 0;
 }
 
@@ -198,7 +201,7 @@ void tour_tick(void)
         if (G->hold) --G->hold;
         else {
             G->s += 2;
-            if (G->s == 176 || G->s == 296 || G->s == 648 || G->s == 768) { G->hold = SAL; sfx_crowd(7); }
+            if (G->s == H1 || G->s == H1 + VV || G->s == H1 + VV + H2 || G->s == H1 + 2 * VV + H2) { G->hold = SAL; sfx_crowd(7); }
             if (G->s >= LEN) { G->s = LEN; sfx_crowd(7); }
         }
     }

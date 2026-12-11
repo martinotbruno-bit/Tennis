@@ -5679,10 +5679,10 @@ console.log('Version 3.62 : arbitre qui parle, public qui sursaute, larmes et ba
     e.run(1); const s = e.peek('zb_nt', 0) | (e.peek('zb_nt', 1) << 8), h = e.peek('zb_nt', 9);
     if (h && s === prev) stops[s] = (stops[s] || 0) + 1;
     prev = s;
-    if (s === 176 && h > 0 && h < 30) pat.add(vm[0x2400 + 20 * 32 + 26] + '/' + vm[0x2400 + 20 * 32 + 27]);
+    if (s === 168 && h > 0 && h < 30) pat.add(vm[0x2400 + 20 * 32 + 26] + '/' + vm[0x2400 + 20 * 32 + 27]);
   }
   const ks = Object.keys(stops).map(Number);
-  check(ks.length === 4 && [176, 296, 648, 768].every(k => stops[k] >= 46) && pat.size >= 2, `tour d'honneur : salut aux 4 coins (${ks.map(k => k + ':' + stops[k]).join(' ')}), le virage ondule (${[...pat].join(' ')})`);
+  check(ks.length === 4 && [168, 238, 574, 644].every(k => stops[k] >= 46) && pat.size >= 2, `tour d'honneur : salut aux 4 coins (${ks.map(k => k + ':' + stops[k]).join(' ')}), le virage ondule (${[...pat].join(' ')})`);
 }
 {
   // défis (3.62) : 16 défis ; 10 aces, sans céder un set, set perdu remonté,
@@ -5712,6 +5712,42 @@ console.log('Version 3.62 : arbitre qui parle, public qui sursaute, larmes et ba
   let t = ''; for (let y = 5; y < 23; y++) t += e.text(0, y, 32) + '|';
   const med = []; for (let i = 0; i < 64; i++) { const y = e.peek('oam_buf', i * 4); if (y < 0xEF && e.peek('oam_buf', i * 4 + 3) === 9) med.push(((y + 2) >> 3) - 7 + ':' + (e.peek('oam_buf', i * 4 + 2) & 3)); }
   check(t.includes('6/16') && t.includes('SERIE DE 10 POINTS') && t.includes('REMONTER UN SET PERDU') && med.join(' ') === '0:2 3:2 12:0 13:1 14:0 15:1', `palmarès : page DEFIS, 6 sur 16, médailles or, argent, bronze (${med.join(' ')})`);
+}
+}
+if (sec('Version 3.63 : tour d\'honneur loin des tribunes, marches du podium soudées, texte net et sourires')) {
+console.log('Version 3.63 : tour d\'honneur loin des tribunes, marches du podium soudées, texte net et sourires');
+{
+  // tour d'honneur : la coupe (sprites 6-9) reste sous la barrière des
+  // tribunes du haut (y 88) et les pieds au-dessus de celles du bas (y 216)
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); for (let d = 0; d < 6; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  runUntil(e, () => e.peek('gm_st') === 4, 3000);
+  let top = 255, bot = 0, n = 0;
+  for (let f = 0; f < 1400 && e.peek('gm_st') === 4; f++) {
+    e.run(1); const s = e.peek('zb_nt', 0) | (e.peek('zb_nt', 1) << 8);
+    if (s >= 812) break;
+    for (let i = 0; i < 10; i++) { const y = e.peek('oam_buf', i * 4); if (y >= 0xEF) continue; top = Math.min(top, y + 1); bot = Math.max(bot, y + 9); }
+    n++;
+  }
+  check(n > 400 && top >= 89 && bot <= 214, `tour d'honneur : coupe sous la barrière du haut (y ${top} ≥ 89), pieds au-dessus du bas (y ${bot} ≤ 214) sur ${n} images`);
+}
+{
+  // podium vu de loin : chaque colonne de marche, sans fente (rangées de 8 en 8)
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A');
+  e.run(260);
+  const col = {}; for (let i = 0; i < 64; i++) { const y = e.peek('oam_buf', i * 4), a = e.peek('oam_buf', i * 4 + 2); if (y < 0xEF && (a & 3) === 3) (col[e.peek('oam_buf', i * 4 + 3)] ||= []).push(y); }
+  const xs = Object.keys(col); let gaps = 0, rows = 0;
+  for (const x of xs) { const ys = col[x].sort((a, b) => a - b); rows += ys.length; for (let k = 1; k < ys.length; k++) if (ys[k] - ys[k - 1] !== 8) gaps++; }
+  // podium gros plan : police sans ombre (tuile 'A' : plan 0 = plan 1), sourire du 2e
+  runUntil(e, () => e.peek('pod_t') >= 600 || false, 900);
+  const vm = e.nes.ppu.vramMem; let flat = true;
+  for (let y = 0; y < 8; y++) if (vm[0x41 * 16 + y] !== vm[0x41 * 16 + 8 + y]) flat = false;
+  const smile = [0x78, 0x90].filter(d => { const a = (d + 4 + 2) * 16 + 2; return (vm[a] & 0xC0) === 0xC0 && (vm[a + 8] & 0xC0) === 0xC0; }).length;
+  check(xs.length >= 6 && rows >= 12 && gaps === 0, `podium vu de loin : marches d'un seul tenant (${xs.length} colonnes, ${rows} tuiles, ${gaps} fente)`);
+  check(flat && smile === 2, `podium agrandi : texte net (lettres sans ombre claire : ${flat}), sourire sur les visages (${smile}/2)`);
 }
 }
 secEnd();
