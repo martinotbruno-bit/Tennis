@@ -11,7 +11,7 @@
 ; l'image : transparent. Écran coupé. Paramètres et travail : fin de zb_nt.
 ; Source : tuiles TL[] de la table $1000, ou (BH bit 7) tuiles copiées en
 ; RAM à SRC (vainqueur bras levés vers la coupe, données de la banque 12).
-.export _s2x_go, _news_fix, _outline_f, _sleeve_f, _idle_fix
+.export _s2x_go, _news_fix, _outline_f, _sleeve_f, _idle_fix, _armtop_f
 .import _zb_nt, _c_dbl
 .importzp tmp1, tmp2, tmp3, tmp4, ptr1, ptr2, ptr3, ptr4, sreg
 
@@ -475,6 +475,16 @@ nf_flip:
 ; rangées de tuiles 2 à 5 (y 16-47) à droite = celles de gauche en miroir.
 ; Plus de raquette, la main et le contour de la jambe droite retrouvés.
 _idle_fix:
+        lda #$13                ; (3.61) tuile de sprites $3C : poing qui tient
+        sta PPUADDR             ; le socle de la coupe (podium.c, S_HAND)
+        lda #$C0
+        sta PPUADDR
+        ldx #0
+:       lda idf_hand,x
+        sta PPUDATA
+        inx
+        cpx #16
+        bne :-
         lda #$60                ; T_PLAYER (en double : puis T_PLAYER + 24)
         jsr idf1
         lda _c_dbl
@@ -502,7 +512,34 @@ idf1:   sta YY
         cpy #8
         bne @l
         rts
+idf_hand: .byte $3C, $7E, $FF, $FF, $FF, $7E, $7E, $7E, $3C, $42, $81, $81, $81, $42, $42, $42
 idf_s:  .byte 8, 9, 10, 11, 16, 17, 18, 19
+
+; ---------------------------------------------------------------------------
+; (3.61) void __fastcall__ armtop_f(u8 t) : le vainqueur bras levés du podium
+; (tuile t, table $0000) : le haut des avant-bras (rangées 0-3, x 1-6 et
+; 25-30) droit, sans la main arrondie : il rejoint les poings (sprites
+; S_HAND) qui tiennent le socle de la coupe au-dessus de la tête.
+_armtop_f:
+        sta YY
+        lda #0
+        sta NFT
+        lda YY
+        jsr at1
+        lda YY
+        clc
+        adc #5
+at1:    sta DS
+        jsr nf_rd
+        ldx #3
+:       lda #$7E
+        sta RB,x
+        lda #$42
+        sta RB+8,x
+        dex
+        bpl :-
+        lda DS
+        jmp nf_wr
 idf_d:  .byte 13, 12, 15, 14, 21, 20, 23, 22
 
 ; ---------------------------------------------------------------------------

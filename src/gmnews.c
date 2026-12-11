@@ -80,7 +80,7 @@ static u8 slen(const char *s)
    police (rendu coupé) */
 static u8 big_ch(u8 ch)
 {
-    u8 i, j;
+    u8 i, j, k;
     u16 a;
     for (i = 0; i < G->nl; ++i) if (G->lc[i] == ch) return (u8)(N_LET + i * 2);
     if (G->nl >= 40) return 0;
@@ -92,10 +92,10 @@ static u8 big_ch(u8 ch)
     for (j = 0; j < 16; ++j) G->d[j] = PPUDATA;
     a = (u16)(N_LET + i * 2) << 4;
     vram_adr(a);
-    for (j = 0; j < 8; ++j) vram_put(G->d[j >> 1]);          /* haut : rangées 0-3 doublées */
-    for (j = 0; j < 8; ++j) vram_put(G->d[8 + (j >> 1)]);
-    for (j = 0; j < 8; ++j) vram_put(G->d[4 + (j >> 1)]);    /* bas : rangées 4-7 */
-    for (j = 0; j < 8; ++j) vram_put(G->d[12 + (j >> 1)]);
+    /* (3.61) la lettre seule (sans son ombre, qui faisait des rangées
+       grises), épaissie d'un pixel, en noir sur les deux plans : nette */
+    for (j = 0; j < 8; ++j) { k = G->d[j] & G->d[8 + j]; G->d[j] = k | (u8)(k >> 1); }
+    for (j = 0; j < 32; ++j) vram_put(G->d[((j >> 2) & 4) | ((j & 7) >> 1)]);   /* haut : rangées 0-3 doublées, puis bas : 4-7 */
     return (u8)(N_LET + i * 2);
 }
 static void big_txt(u8 r, const char *s)

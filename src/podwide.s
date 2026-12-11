@@ -228,6 +228,8 @@ _podw_build:
 ; u16 __fastcall__ podw_tick(u16 pad) : 1 quand le plan est fini
 _podw_tick:
         sta tmp3                        ; (manette)
+        ldx #0                          ; (3.61) pas de glissement au fondu des menus : le
+        stx _scroll_y                   ; court resterait à glisser sous les marches (sprites)
         lda PW_T
         cmp #PW_END
         bcc :+

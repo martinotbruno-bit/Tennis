@@ -31,6 +31,7 @@ u16 __fastcall__ pod_extra_tick(u16 t);
 u16 __fastcall__ clap_build_f(u16 u);   /* (3.18c, clap.s) */
 u16 __fastcall__ troph_ram_f(u16 w);    /* (3.59, clap.s) */
 u16 __fastcall__ idle_fix(u16 t);       /* (3.61, s2x.s) */
+u16 __fastcall__ armtop_f(u16 t);
 u16 __fastcall__ clap_tick_f(u16 clap);
 void pod_fx(void);              /* (3.52) podfx.s, même banque */
 /* (3.53) gment.s, gmz.s ; (3.54) en banque 27 */
@@ -59,9 +60,10 @@ void gm_beams(void);
 
 /* remise des médailles (compétitions classiques) : RAM de
    cartouche libre (bloc SAVEDATA, non sauvegardé) */
+#define S_HAND   0x3C          /* (3.61) poing du vainqueur qui tient le socle (s2x.s, idle_fix) */
 #define S_MED    0x38          /* ruban, médailles or, argent, bronze : 4 tuiles de sprites */
 #ifndef CUP_R
-#define CUP_R    81            /* (3.61) coupe dans les mains (avant : 65, loin au-dessus de la tête) */
+#define CUP_R    66            /* (3.61) coupe tenue par le socle, posé sur le haut de la tête (avant : 65) */
 #endif
 #define MED_T0   210           /* trames de la remise, avant la coupe */
 #pragma bss-name(push, "SAVEDATA")
@@ -379,7 +381,7 @@ void podium_build(void)
     /* (3.59) le vainqueur bras levés vers la coupe, adouci (s2x en mode RAM) */
     for (i = 0; i < (u8)(c_dbl ? 2 : 1); ++i) {
         sc = (u8)far_call(BANK_CLAP, (void *)troph_ram_f, i);
-        if (sc) { s2x(3, 0x8000, sc); far_call(BANK_FIX, (void *)sleeve_f, sc); far_call(BANK_FIX, (void *)outline_f, sc); }   /* (3.60 : contour sombre) */
+        if (sc) { s2x(3, 0x8000, sc); far_call(BANK_FIX, (void *)sleeve_f, sc); far_call(BANK_FIX, (void *)outline_f, sc); if (!c_dbl) far_call(BANK_FIX, (void *)armtop_f, sc); }   /* (3.60 : contour sombre ; 3.61 : avant-bras droits jusqu'aux poings) */
     }
     /* coupe agrandie (sprites) */
     s2x_cup(0x1000, S_CUP);   /* (3.59 : adoucie) */
@@ -516,6 +518,7 @@ void podium_sprites(void)
 {
     u8 i, o, cy, y;
     if (gm_st && gm_st != 3) { gm_tick(); return; }
+    scroll_y = 0;                    /* (3.61) pas de glissement au fondu : le décor sous les sprites */
     /* (3.53) gros plan du Grand Martinot : A amène la coupe, puis (3.55) le tour d'honneur */
     if (gm_st == 3 && (pad1_new & (PAD_A | PAD_START)) && pod_t > 60) {
         if (pod_t < MED_T0) pod_t = MED_T0;
@@ -565,14 +568,14 @@ void podium_sprites(void)
         if (y == 0) sfx_crowd(4);
         cy = (u8)((c_dbl ? 65 : CUP_R) + (((frame_cnt >> 3) & 1) ? 1 : 0));   /* (3.61) sans quitter les mains */
     }
-    /* (3.61) la coupe tenue à deux mains par le vase, juste au-dessus de la
-       tête : le pied passe derrière la tête (sprites derrière le décor), le
-       socle est caché */
-    y = (u8)(cup_t >= 24 && !c_dbl);
-    for (i = 0; i < 16; ++i) {
-        o = (u8)(i * 4);
-        oam_buf[o] = (u8)(cy + (i >> 2) * 8 - 1);
-        if (i >= 8) { oam_buf[o + 2] = (u8)(y ? 0x22 : 2); if (y && i >= 12) oam_buf[o] = 0xFF; }
+    for (i = 0; i < 16; ++i) oam_buf[i * 4] = (u8)(cy + (i >> 2) * 8 - 1);
+    if (cup_t >= 24 && !c_dbl) {
+        /* (3.61) les poings (tuile S_HAND, palette du vainqueur) prolongent
+           les avant-bras de 8 px et tiennent le socle, au-dessus de la tête */
+        oam_buf[120] = oam_buf[124] = (u8)(cy + 24);
+        oam_buf[121] = oam_buf[125] = S_HAND;
+        oam_buf[122] = 0; oam_buf[126] = 0x40;
+        oam_buf[123] = 112; oam_buf[127] = 136;
     }
     /* feux d'artifice pendant que la coupe est brandie (5 fusées, ~4 s) */
     oam_buf[64] = oam_buf[68] = oam_buf[72] = oam_buf[76] = 0xFF;
