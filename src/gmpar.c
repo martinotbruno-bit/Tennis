@@ -54,6 +54,7 @@ typedef struct {
     u8 at[64];
 } PS;
 #define G ((PS *)zb_nt)
+#define PPU_DATA (*(volatile u8 *)0x2007)
 /* (3.59) coiffure de chaque groupe de têtes : les colonnes voisines sont
    aux groupes g et g + 5 (mod 8), de coiffures toujours différentes */
 static const u8 p_hair[8] = { 0, 2, 2, 1, 1, 1, 0, 0 };
@@ -160,7 +161,21 @@ void par_build(void)
     /* le nom sur le flanc du bus */
     s = c_type == CT_GRAND ? "LE GRAND MARTINOT" : "MARTINWORLD TOUR";
     for (n = 0; s[n]; ++n) ;
-    txt_at((u8)(BUS_C + ((20 - n) >> 1)), BUS_R + 2, s);   /* (bandeau lumineux, à la place des vitres du bas) */
+    /* (3.61) banderole blanche à lettres rouges (avant : lettres blanches
+       sur le fond, de la couleur du ciel) : chaque lettre de la police
+       relue dans la VRAM, recopiée en tuile $E0 + i (fond 3, lettre 1, ombre retirée) */
+    q = (u8)(17 - n);
+    for (r = 0; r < 17; ++r) {
+        c = (u8)(r < q ? ' ' : s[(u8)(r - q)]);
+        vram_adr((u16)c << 4);
+        c = PPU_DATA;                       /* (lecture retardée) */
+        for (c = 0; c < 16; ++c) zb_nt[(u8)(200 + c)] = PPU_DATA;
+        vram_adr((u16)(0xE00 + ((u16)r << 4)));
+        for (c = 0; c < 8; ++c) vram_put(0xFF);
+        for (c = 0; c < 8; ++c) vram_put((u8)~(zb_nt[(u8)(200 + c)] & zb_nt[(u8)(208 + c)]));   /* (lettre seule, sans son ombre) */
+    }
+    vram_adr(0x2000 + (BUS_R + 2) * 32 + BUS_C + 1);   /* (à la place des vitres du bas) */
+    for (r = 0; r < 17; ++r) vram_put((u8)(0xE0 + r));
     for (n = 0; n < 32; ++n) pal_buf[n] = p_pal[n];
     pal_set_player(0, c_pl[0]);
     if (c_dbl) pal_set_player(1, c_pl2[0]);

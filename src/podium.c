@@ -59,6 +59,9 @@ void gm_beams(void);
 /* remise des médailles (compétitions classiques) : RAM de
    cartouche libre (bloc SAVEDATA, non sauvegardé) */
 #define S_MED    0x38          /* ruban, médailles or, argent, bronze : 4 tuiles de sprites */
+#ifndef CUP_R
+#define CUP_R    81            /* (3.61) coupe dans les mains (avant : 65, loin au-dessus de la tête) */
+#endif
 #define MED_T0   210           /* trames de la remise, avant la coupe */
 #pragma bss-name(push, "SAVEDATA")
 u8 pod_busy;                   /* 1 : la cérémonie retient A (screens.c) */
@@ -351,7 +354,6 @@ void podium_build(void)
            la médaille d'or arrive, les bras levés avec la coupe (poses de
            rechange en T_ALT, échangées dans le plan pendant le VBlank) */
         big_person(c_pl[0], POSE_IDLE, 0x0000, T_PLAYER);
-        big_person(c_pl[0], POSE_FIST, 0x0000, T_ALT);
         if (c_pl[0] == 16) big_person(c_pl[0], POSE_JOY, 0x0000, T_ALT + 24);   /* (3.60 : sinon remplacée par les bras levés) */
         big_person(c_pl[c_pod[1]], POSE_IDLE, 0x0000, T_PLAYER + 24);
         put_big((u8)(x1 + 1), 12, T_PLAYER, 1);
@@ -490,8 +492,8 @@ static void medal_tick(void)
         if (pod_t >= k && med_y[i] < med_ty[i]) { med_y[i] += 3; if (med_y[i] > med_ty[i]) med_y[i] = med_ty[i]; }
         o = (u8)(216 + i * 8);
         if (pod_t < k) { oam_buf[o] = oam_buf[o + 4] = 0xFF; continue; }
-        oam_buf[o] = (u8)(med_y[i] - 9); oam_buf[o + 1] = S_MED; oam_buf[o + 2] = 3; oam_buf[o + 3] = med_x[i];
-        oam_buf[o + 4] = (u8)(med_y[i] - 1); oam_buf[o + 5] = (u8)(S_MED + med_c[i]); oam_buf[o + 6] = 3; oam_buf[o + 7] = med_x[i];
+        oam_buf[o] = (u8)(med_y[i] - 9); oam_buf[o + 1] = S_MED; oam_buf[o + 2] = 0x23; oam_buf[o + 3] = med_x[i];   /* (3.61) ruban derrière la tête */
+        oam_buf[o + 4] = (u8)(med_y[i] - 1); oam_buf[o + 5] = (u8)(S_MED + med_c[i]); oam_buf[o + 6] = (u8)(med_y[i] < med_ty[i] ? 0x23 : 3);   /* (la médaille aussi, tant qu'elle descend) */ oam_buf[o + 7] = med_x[i];
     }
 }
 
@@ -528,8 +530,8 @@ void podium_sprites(void)
         }
         medal_tick();
         if (gm_st == 3 && pod_t < MED_T0) big_spr(0, 160, 128, S_CUP, 4, 2);   /* la coupe sur son socle */
-        /* (3.17) médaille d'or au cou : le vainqueur serre le poing (simple) */
-        if (!c_dbl && pod_t >= 185 && pod_t < MED_T0) far_call(BANK_GM, win_pose, 1);
+        /* (3.61) plus de poing serré à la médaille d'or : la main de la raquette
+           sortait de l'image agrandie, coupée */
         if (pod_t < MED_T0) return;
     }
     /* (3.17) la coupe dans les mains : bras levés */
@@ -553,15 +555,23 @@ void podium_sprites(void)
         cy = (u8)(80 + y);
         for (i = 0; i < 16; ++i) oam_buf[i * 4 + 3] = (u8)(112 + y + (i & 3) * 8);
     }
-    else if (cup_t < 54) cy = (u8)(80 - ((cup_t - 24) >> 1));
+    else if (cup_t < 54) cy = (u8)(c_dbl ? 80 - ((cup_t - 24) >> 1) : CUP_R);   /* (double : au-dessus des deux têtes) */
     else {
         /* (3.17) la coupe est brandie à nouveau toutes les 2 secondes :
            elle monte de 6 px et redescend en 24 trames, le public répond */
         y = (u8)(pod_t & 127);
-        if (y < 24) { cy = (u8)(65 - (y < 12 ? y : 24 - y) / 2); if (y == 0) sfx_crowd(4); }
-        else cy = (u8)(65 + (((frame_cnt >> 3) & 1) ? 1 : 0));
+        if (y == 0) sfx_crowd(4);
+        cy = (u8)((c_dbl ? 65 : CUP_R) + (((frame_cnt >> 3) & 1) ? 1 : 0));   /* (3.61) sans quitter les mains */
     }
-    for (i = 0; i < 16; ++i) oam_buf[i * 4] = (u8)(cy + (i >> 2) * 8 - 1);
+    /* (3.61) la coupe tenue à deux mains par le vase, juste au-dessus de la
+       tête : le pied passe derrière la tête (sprites derrière le décor), le
+       socle est caché */
+    y = (u8)(cup_t >= 24 && !c_dbl);
+    for (i = 0; i < 16; ++i) {
+        o = (u8)(i * 4);
+        oam_buf[o] = (u8)(cy + (i >> 2) * 8 - 1);
+        if (i >= 8) { oam_buf[o + 2] = (u8)(y ? 0x22 : 2); if (y && i >= 12) oam_buf[o] = 0xFF; }
+    }
     /* feux d'artifice pendant que la coupe est brandie (5 fusées, ~4 s) */
     oam_buf[64] = oam_buf[68] = oam_buf[72] = oam_buf[76] = 0xFF;
     oam_buf[240] = oam_buf[244] = 0xFF;   /* (étincelles jaunes ; 62-63 : la plaque du finaliste) */

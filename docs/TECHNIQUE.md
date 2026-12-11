@@ -1064,3 +1064,8 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
 - sleeve_f (s2x.s) : manches de polo du vainqueur bras levés (rangées 14-19, x 0-9 et 22-31 : couleur 1 -> 2), avant le contour. Le journal (big_troph) prend la même pose ; la coupe en PH_Y - 81.
 - Tests : section 3.60 (1 vérification) ; section 3.59 adaptée (contour, pose du podium).
 
+**Version 3.61** :
+- podium.c : coupe au repos en CUP_R = 81 (simple ; double : 65 comme avant), sans levée de 6 px (seul le public répond toutes les 128 trames). Une fois tenue (cup_t >= 24, simple) : rangée 2 (pied) derrière le décor (attribut $22), rangée 3 (socle) masquée. Pose POSE_FIST retirée (T_ALT inutilisé en simple). Médailles : ruban toujours derrière le décor ($23), disque derrière tant qu'il descend.
+- gmpar.c : banderole du bus en 17 tuiles $E0-$F0, faites à la construction à partir de la police relue dans la VRAM (plan 0 = $FF, plan 1 = non (lettre) : fond 3 blanc, lettre 1 rouge, ombre retirée), rangée 20, colonnes 7 à 23 (nom centré, blanc devant s'il a 16 lettres).
+- Tests : section 3.61 (2 vérifications) ; tests adaptés : poses du podium (0 puis 2), coupe du Grand Martinot en 80 à 82, attributs des médailles (& 3), nom du bus en tuiles $E0.
+

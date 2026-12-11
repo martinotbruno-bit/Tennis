@@ -2955,7 +2955,7 @@ console.log('Cérémonies de fin de compétition');
   runUntil(e, () => e.peek16('pod_t') >= 205, 400);
   const shown = e.peek('pal_buf', 5) !== e.peek('pal_buf', 0) && e.peek('pal_buf', 9) !== e.peek('pal_buf', 0) && e.peek('pal_buf', 13) !== e.peek('pal_buf', 0);
   const o = e.addr('oam_buf'); const tiles = new Set();
-  for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[o + i * 4] < 240 && e.nes.cpu.mem[o + i * 4 + 2] === 3) tiles.add(e.nes.cpu.mem[o + i * 4 + 1]);
+  for (let i = 0; i < 64; i++) if (e.nes.cpu.mem[o + i * 4] < 240 && (e.nes.cpu.mem[o + i * 4 + 2] & 3) === 3) tiles.add(e.nes.cpu.mem[o + i * 4 + 1]);
   check(t0 < 100 && hidden && shown && [0x39, 0x3A, 0x3B].every(t => tiles.has(t)) && e.peek('music_cur') === 18,
     `remise des médailles : joueurs qui apparaissent un à un, médailles or, argent, bronze, hymne (${e.peek('music_cur')})`);
   runUntil(e, () => e.peek('cup_t') > 60, 200);
@@ -3005,7 +3005,7 @@ for (const type of [5, 6]) {
   runUntil(e, () => e.peek16('pod_t') > 70, 100);
   e.tap('A'); runUntil(e, () => e.peek('cup_t') > 40, 100);
   const cx = e.peek('oam_buf', 3), cy = e.peek('oam_buf', 0);
-  check(e.peek('gm_st') === 3 && cx === 112 && cy < 80, `${name} : A amène la coupe, du socle aux mains du vainqueur (${cx}, ${cy})`);
+  check(e.peek('gm_st') === 3 && cx === 112 && cy >= 80 && cy <= 82, `${name} : A amène la coupe, du socle aux mains du vainqueur (${cx}, ${cy} ; 3.61 : tenue par le vase)`);
   // (3.55) tour d'honneur : le stade du survol, le champion court autour du
   // court (jeu de poses F), la caméra le suit, le public se lève
   e.tap('A'); runUntil(e, () => e.peek('gm_st') === 4 && e.peek16('pod_t') > 5, 120);
@@ -3018,11 +3018,12 @@ for (const type of [5, 6]) {
   const nT = sprN();
   check(camB > camA && up >= 20 && nT >= 8, `${name} : le champion court, coupe brandie, la caméra le suit (${camA} -> ${camB}), le public se lève (${up} tuiles debout, ${nT} sprites)`);
   // parade : trois bandes (immeubles, bus fixe, rue), nom sur le bus
+  // (3.61 : en tuiles de banderole $E0-$F0, lettres rouges sur fond blanc)
   e.tap('A'); runUntil(e, () => e.peek('gm_st') === 5 && e.peek16('pod_t') > 40, 160);
-  const bus = e.text(0, 20, 32).trim(), sx1 = e.peek('scroll_x'), rx1 = e.peek('fly_x', 1);
+  const bus = Array.from({ length: 17 }, (_, i) => vm[0x2000 + 20 * 32 + 7 + i] === 0xE0 + i).every(Boolean), sx1 = e.peek('scroll_x'), rx1 = e.peek('fly_x', 1);
   e.run(30);
   const sx2 = e.peek('scroll_x'), rx2 = e.peek('fly_x', 1);
-  check(e.peek('split_on') === 4 && e.peek('fly_x', 0) === 0 && bus.includes(type === 5 ? 'LE GRAND MARTINOT' : 'MARTINWORLD TOUR') && ((sx2 - sx1) & 255) === 30 && ((rx2 - rx1) & 255) === 60 && sprN() >= 12,
+  check(e.peek('split_on') === 4 && e.peek('fly_x', 0) === 0 && bus && ((sx2 - sx1) & 255) === 30 && ((rx2 - rx1) & 255) === 60 && sprN() >= 12,
     `${name} : parade en ville, bus fixe, immeubles à 1 px, rue à 2 px par trame (${(sx2 - sx1) & 255}, ${(rx2 - rx1) & 255}, coupure ${e.peek('split_on')}, ${sprN()} sprites)`);
   // une du journal : arrivée en tournoyant, puis la page
   e.tap('A'); runUntil(e, () => e.peek('gm_st') === 6 && e.peek16('pod_t') > 20, 160);
@@ -4201,13 +4202,13 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
 }
 {
   // podium : le vainqueur agrandi change de pose (tuiles du plan) : repos,
-  // poing serré à la médaille d'or, bras levés avec la coupe
+  // puis bras levés avec la coupe (3.61 : plus de poing serré, main coupée)
   const { e } = playComp(0, {}, () => true);
   const wx = e.peek('win_x'), nt = () => e.nes.ppu.vramMem[0x2000 + 12 * 32 + wx];
   const seen = new Set();
   for (let f = 0; f < 600; f++) { e.run(1); seen.add(e.peek('win_p') * 1000 + nt()); }
   const poses = new Set([...seen].map(v => Math.floor(v / 1000)));
-  check(poses.has(0) && poses.has(1) && poses.has(2) && e.peek('win_p') === 2 && nt() >= 0xB3, `podium : vainqueur au repos, poing serré, puis bras levés avec la coupe (poses ${[...poses].join(', ')}, tuile ${nt().toString(16)})`);
+  check(poses.has(0) && !poses.has(1) && poses.has(2) && e.peek('win_p') === 2 && nt() >= 0xB3, `podium : vainqueur au repos, puis bras levés avec la coupe (3.61 : plus de poing serré) (poses ${[...poses].join(', ')}, tuile ${nt().toString(16)})`);
   // (3.18c) finalistes qui applaudissent (2e : colonne 8, rangée 16 du
   // plan, tuiles $E3.. agrandies « mains jointes »), vainqueur bras levés
   // (tuiles agrandies à part en $CB) ; (3.50) plus de guirlande : le filet
@@ -5570,6 +5571,36 @@ console.log('Version 3.60 : contours, manches de polo, coupe');
   const w = img(0x0000, 0xCB, 32, 48), polo = [5, 6, 7, 8, 9].every(x => w[16][x] === 2) && [22, 23, 24, 25, 26].every(x => w[16][x] === 2);
   check(b1 === 0 && b2 === 0 && b3 === 0 && cb === 0 && c2 > 40 && polo,
     `contours : applaudissements (buste ${b1}, jambe ${b2}, 3e ${b3} pixels sans contour), coupe brune (${c2} pixels de bord, ${cb} autres), manches de polo ${polo}`);
+}
+}
+if (sec('Version 3.61 : coupe dans les mains, médaille, banderole du bus')) {
+console.log('Version 3.61 : coupe dans les mains, médaille, banderole du bus');
+{
+  // podium (SEQUENCES) : ruban et médaille qui descend derrière la tête,
+  // pas de poing serré, coupe tenue par le vase (bas derrière la tête, socle caché)
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A');
+  const m = e.nes.cpu.mem, rib = new Set(), wp = new Set(); let held = 0, hid = 0, back = 0, ys = new Set();
+  for (let f = 0; f < 700; f++) {
+    e.run(1); wp.add(e.peek('win_p'));
+    for (let i = 0; i < 3; i++) if (m[0x200 + 216 + i * 8] < 0xEF) rib.add(m[0x202 + 216 + i * 8]);
+    if (e.peek('cup_t') > 60) { held++; ys.add(m[0x200]); if (m[0x200 + 48] === 0xFF) hid++; if (m[0x202 + 32] === 0x22) back++; }
+  }
+  const okY = [...ys].every(y => y >= 80 && y <= 81);
+  check(!wp.has(1) && rib.size === 1 && rib.has(0x23) && held > 50 && hid === held && back === held && okY,
+    `podium : ruban derrière la tête (${[...rib].map(v => v.toString(16))}), pas de poing serré (poses ${[...wp].join(', ')}), coupe tenue par le vase (y ${[...ys].join('/')}, pied derrière ${back}/${held}, socle caché ${hid}/${held})`);
+}
+{
+  // parade : banderole blanche à lettres rouges sur le flanc du bus
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
+  const vm = e.nes.ppu.vramMem; let seq = true, white = 0, red = 0;
+  for (let i = 0; i < 17; i++) if (vm[0x2000 + 20 * 32 + 7 + i] !== 0xE0 + i) seq = false;
+  for (let a = 0xE00; a < 0xF10; a += 16) for (let y = 0; y < 8; y++) for (let b = 0; b < 8; b++) {
+    const v = ((vm[a + y] >> b) & 1) | (((vm[a + 8 + y] >> b) & 1) << 1); if (v === 3) white++; else if (v === 1) red++; }
+  check(seq && red > 150 && white > red * 2 && red + white === 17 * 64, `parade : banderole du bus en tuiles $E0-$F0 (${seq}), fond blanc ${white} pixels, lettres rouges ${red}`);
 }
 }
 secEnd();

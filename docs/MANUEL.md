@@ -570,3 +570,7 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 - **Vainqueur bras levés vers la coupe** : bras d'origine adoucis, avec des manches de polo.
 - **Une du journal** : le champion prend la pose du podium, la coupe tenue au-dessus de la tête (plus rien ne dépasse autour du visage).
 
+**Version 3.61** :
+- **Podium** : le vainqueur tient la coupe à deux mains par le vase, juste au-dessus de la tête (avant, elle flottait au-dessus et son pied brun recouvrait la tête). Il n'y a plus de poing serré à la médaille d'or (la main de la raquette sortait de l'image, coupée). Le ruban et la médaille passent derrière la tête en descendant, sans effacer les cheveux ni le visage. Même chose au gros plan du Grand Martinot.
+- **Parade** : la banderole du bus est blanche, avec le nom de la compétition en lettres rouges (avant, son fond avait la couleur de la rue).
+
