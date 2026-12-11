@@ -5623,6 +5623,17 @@ console.log('Version 3.61 : coupe dans les mains, médaille, banderole du bus');
     for (let y = 0; y < 8; y++) { const a = vm[t * 16 + y], b = vm[t * 16 + 8 + y]; if (t) { grey += pc(a ^ b); black += pc(a & b); } } }
   check(grey === 0 && black > 200, `gazette : titres nets (${grey} pixels gris, ${black} noirs)`);
 }
+{
+  // survol du stade : arbitre, bancs, ramasseurs, caméras, nom peint derrière les lignes de fond
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); e.tap('A'); e.run(60);
+  const vm = e.nes.ppu.vramMem, n = (a) => vm[a];
+  const deco = n(0x2741) === 0xD1 && n(0x235C) === 0xD2 && n(0x2744) === 0xD2 && n(0x217F) === 0xD3 && n(0x274E) === 0xD3 && n(0x216A) === 0xD4 && n(0x2755) === 0xD4;
+  let name = true; for (let i = 0; i < 5; i++) if (n(0x2249 + i) !== 0xD8 + i) name = false; for (let i = 0; i < 8; i++) if (n(0x2650 + i) !== 0xDD + i) name = false;
+  let white = 0; for (let a = 0xD80; a < 0xE50; a += 16) for (let y = 0; y < 8; y++) { let v = vm[a + 8 + y] & ~vm[a + y]; for (; v; v >>= 1) white += v & 1; }
+  check(deco && name && white > 100, `survol : arbitre, bancs, ramasseurs, caméras (${deco}), ROYAL et MARTINOT peints (${name}, ${white} pixels blancs)`);
+}
 }
 secEnd();
 if (LIST) process.exit(0);

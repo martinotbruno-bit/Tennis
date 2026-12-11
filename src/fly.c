@@ -76,6 +76,7 @@ static u8 surf_col(void)
    de service colonnes 24 et 40 (64 px du filet sur 112), médiane au milieu
    de la rangée 18, filet colonne 32 (rangées 11 à 25) */
 void fly_draw(void);
+u16 __fastcall__ fly_deco(u16 u);
 static u8 fan(u8 c, u8 y)
 {
     return (u8)((y >= 6 && y < 10) || y >= 28 || c < 6 || c >= 58);
@@ -102,6 +103,7 @@ void fly_build(void)
     for (p = fly_chr; p < fly_chr + sizeof fly_chr; ++p) vram_put(*p);
     vram_adr(0x2000); vram_fill(0, 32 * 4);              /* bandeau : fond */
     fly_draw();                                          /* le stade (flya.s) */
+    far_call(26, (void *)fly_deco, 0);                   /* (3.61) arbitre, bancs, ramasseurs, caméras, nom peint (s2x.s) */
     /* attributs : un octet = 2 x 2 carrés */
     for (c = 0; c < 16; ++c) {
         qc = (u8)(c * 2);

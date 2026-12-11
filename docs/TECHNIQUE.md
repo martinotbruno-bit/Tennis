@@ -1069,5 +1069,6 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
 - gmpar.c : banderole du bus en 17 tuiles $E0-$F0, faites à la construction à partir de la police relue dans la VRAM (plan 0 = $FF, plan 1 = non (lettre) : fond 3 blanc, lettre 1 rouge, ombre retirée), rangée 20, colonnes 7 à 23 (nom centré, blanc devant s'il a 16 lettres).
 - idle_fix (s2x.s, banque 26, appelé par podium_build) : vainqueur(s) au repos (T_PLAYER, en double aussi T_PLAYER + 24), rangées de tuiles 2 à 5 de droite = celles de gauche en miroir (nf_flip ; nf_adr lit la table dans NFT). La raquette disparaît avec : pod_noracket (podfx.s) ne fait plus que la copie des sauts (jcopy).
 - gmnews.c (big_ch) : lettres de double hauteur = lettre seule (plan 0 et plan 1), épaissie d'un pixel (| >> 1), sur les deux plans : plus d'ombre en gris.
-- Tests : section 3.61 (5 vérifications) ; tests adaptés : poses du podium (0 puis 2), coupe du Grand Martinot en 80 à 82, attributs des médailles (& 3), nom du bus en tuiles $E0.
+- fly_deco (s2x.s, banque 26, far_call depuis fly_build) : tuiles $D1-$D4 (arbitre, banc, ramasseur, caméra ; palette du court) posées par une liste (adresse, tuile) ; lettres « ROYALMARTINOT » de la police relues (nf_rd, NFT = 0), recopiées en blanc sur la surface ($D8-$E4 : plan 1 = lettre, plan 0 = le reste), rangée 18, colonnes 9-13 et 48-55.
+- Tests : section 3.61 (6 vérifications) ; tests adaptés : poses du podium (0 puis 2), coupe du Grand Martinot en 80 à 82, attributs des médailles (& 3), nom du bus en tuiles $E0.
 

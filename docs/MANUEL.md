@@ -574,6 +574,7 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 - **Podium** : le vainqueur tient la coupe à deux mains par le socle, posé sur le haut de la tête, poings serrés de chaque côté (avant, elle flottait au-dessus des mains et son pied brun recouvrait la tête). Il n'y a plus de poing serré à la médaille d'or (la main de la raquette sortait de l'image, coupée). Le ruban et la médaille passent derrière la tête en descendant, sans effacer les cheveux ni le visage. Même chose au gros plan du Grand Martinot.
 - **Vainqueur au repos** : la main qui tenait la raquette n'est plus coupée ; bras, main et jambe droits sont le reflet des gauches.
 - **Plan large** : le court ne glisse plus derrière le podium pendant le fondu d'ouverture.
+- **Survol du stade avant la finale** : chaise d'arbitre au filet, bancs des joueurs, ramasseurs de balles, caméras de télévision, et le nom ROYAL MARTINOT peint en blanc derrière les lignes de fond.
 - **Gazette** : les gros titres sont nets (lettres noires épaissies, plus de rangées grises).
 - **Parade** : la banderole du bus est blanche, avec le nom de la compétition en lettres rouges (avant, son fond avait la couleur de la rue).
 
