@@ -4236,8 +4236,14 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
 {
   // (3.18) zoom x 2 / x 4 : distance à la ligne, seconde ligne du titre
   // (« DE 23 CM » ; « LIGNE » seul (3.19) ; « DE 12 CM » sous « DEDANS »)
-  const e = boot(); startWith(e, { FMT: 2, REPLAY: 2 }); allCpu(e);
   let z = 0, ok = 0, outs = 0, ins = 0, last = -1, x2n = 0, x2txt = 0, lastTk = 0; const info = [];
+  // (3.63b) un match fini sans balle bonne (selon le déroulé, que la place
+  // du code change) : un autre match, autre graine, jusqu'à 3
+  let e, z0 = 0;
+  for (let att = 0; att < 3 && !(ins && z >= 4); att++) {
+  e = boot(); startWith(e, { FMT: 2, REPLAY: 2 }); allCpu(e); z0 = z;
+  if (att) { e.poke('rand_seed', 0x31 * att + 7, 0); e.poke('rand_seed', 0x5B + att, 1); }
+  last = -1; lastTk = 0;
   for (let f = 0; f < 60 * 60 * 12 && app(e) === AS.MATCH && z < 16 && (z < 8 || !ins); f++) {   /* (3.47 : jusqu'à une balle bonne) */
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
     e.run(1);
@@ -4259,12 +4265,13 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
     }
     last = c;
   }
+  }
   check(z >= 4 && ok === z && outs > 0 && ins > 0, `zoom : distance à la ligne sous le titre (${ok}/${z} : ${info.join(', ')})`);
   check(x2n >= 4 && x2txt === 0, `zoom rapide : texte seulement sur l'image x 4 (${x2txt} image(s) x 2 avec texte sur ${x2n})`);
   // (3.18c) statistiques : chaque zoom rapide compte une balle limite pour le
   // frappeur ; la balle dehors la plus serrée est retenue (la plus petite)
   const lim = e.peek('st_lim', 0) + e.peek('st_lim', 1), sc = e.peek('st_close');
-  check(lim >= z && sc !== 0 && (sc & 0x7F) >= 2 && (sc & 0x7F) <= 40, `balles limites comptées (${e.peek('st_lim', 0)} + ${e.peek('st_lim', 1)} pour ${z} zooms), la plus serrée retenue (code ${sc & 0x7F}, équipe ${sc >> 7})`);
+  check(lim >= z - z0 && sc !== 0 && (sc & 0x7F) >= 2 && (sc & 0x7F) <= 40, `balles limites comptées (${e.peek('st_lim', 0)} + ${e.peek('st_lim', 1)} pour ${z - z0} zooms), la plus serrée retenue (code ${sc & 0x7F}, équipe ${sc >> 7})`);
 }
 {
   // (3.18c) écran des résultats : le bloc doré alterne l'échange le plus long

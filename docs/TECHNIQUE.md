@@ -1088,4 +1088,5 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
 
 **Version 3.63b** :
 - gen_teaser.py, face_features : hors gros plan (f.k × hs < 1,5), bouche sombre remontée de 1 à 2 unités et sans langue ni lèvre (avant : posée sur l'ombre et le contour du menton, ses dents blanches, absentes de la palette du bloc 16 x 16, devenaient couleur peau : plus de bouche sur victoire femme, colère homme, impact, défaite, smash, trophée) ; tête d'une douzaine de pixels (f.k × hs < 1) : bouche plus petite et plus haute, sans dents. Gros plans inchangés. Images et affiche VS régénérées ; CAP[19] remesurée (4190 : le code de la banque 19 a grandi).
+- Tests : section 3.18 (zoom, distance à la ligne) : si le match se termine sans balle bonne (le déroulé dépend de la place du code), un autre match avec une autre graine, jusqu'à 3 ; balles limites comptées sur le dernier match.
 
