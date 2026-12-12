@@ -439,7 +439,7 @@ def sky(f, first):
     # (gmskyb<banque>.c) ; deux plages : $C6-$FF (les lettres $E0-$F0, à
     # zéro, sont écrites ensuite) et la police à partir de $01
     last = slots[len(chrs) - 1] + 1 if len(chrs) > 41 else 0x01
-    pool = [(20, 156), (29, 179), (30, 123), (5, 100), (4, 79), (12, 76), (2, 69), (0, 57), (14, 50)]
+    pool = [(23, 3000), (24, 1200)]   # (3.64 : place rendue en banques 23 et 24 par gen_sun.py, images partagées)
     chunks = []
     for lo, hi in ((first, 0x100), (0x01, last)):
         while lo < hi:

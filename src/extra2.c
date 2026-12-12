@@ -403,6 +403,10 @@ u16 __fastcall__ hit_snd_f(u16 w)
         APU(0x400A) = (u8)(n == 3 ? 0x40 : 0x80);
         APU(0x400B) = 0x09;
     }
+    if (k == 7) {                       /* (3.65) smash : déflagration plus forte et plus longue */
+        APU(0x4000) = 0xBF; APU(0x4002) = 0x30; APU(0x4003) = 0x18;
+        APU(0x400C) = 0x1F; APU(0x400E) = 0x04; APU(0x400F) = 0x18;
+    }
     return 0;
 }
 

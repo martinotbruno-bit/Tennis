@@ -469,8 +469,9 @@ def unrle(r):
 
 def main():
     files, csize = {}, {}
-    idx = []                                    # (banque, nom, tuiles, palette)
+    idx = []                                    # (banque, numéro des données, tuiles, palette)
     prev = []
+    same = {}                                   # (3.64) images identiques : données partagées
     for sf in range(NSF):
         for k, ph in enumerate(PHASES):
             n = sf * 3 + k
@@ -483,6 +484,13 @@ def main():
             nm = 'sun_c%d' % n
             rc, rn = rle(data), rle(list(nt))             # (3.54) compressées (vram_unrle)
             assert unrle(rc) == data and unrle(rn) == list(nt)
+            key = (tuple(rc), tuple(rn))
+            if key in same:                             # (3.64) déjà écrite (même image, autre surface) : partagée
+                b0, n0 = same[key]
+                idx.append((b0, n0, len(tiles), palette(ph, k, sf)))
+                prev.append(([[tiles[nt[(y >> 3) * 32 + (x >> 3)]][y & 7][x & 7] for x in range(W)] for y in range(H)], palette(ph, k, sf)))
+                print('soleil %-12s phase %d : comme l\'image %d (banque %d)' % (SURF_NM[sf], k, n0, b0))
+                continue
             bank = BANKS[0]                             # (3.54) premier qui a la place
             for b in BANKS:
                 if csize.get(b, 0) + len(rc) + len(rn) <= CAP[b]:
@@ -494,23 +502,27 @@ def main():
             files[bank].append('const u8 sun_n%d[%d] = {%s};' % (n, len(rn), ','.join(str(v) for v in rn)))
             csize[bank] = csize.get(bank, 0) + len(rc) + len(rn)
             idx.append((bank, n, len(tiles), palette(ph, k, sf)))
+            same[key] = (bank, n)
             prev.append(([[tiles[nt[(y >> 3) * 32 + (x >> 3)]][y & 7][x & 7] for x in range(W)] for y in range(H)], palette(ph, k, sf)))
             print('soleil %-12s phase %d : %d tuiles (banque %d)' % (SURF_NM[sf], k, len(tiles), bank))
     print('taille compressée par banque :', csize)
     hdr = ['/* généré par tools/gen_sun.py : ne pas modifier */', '#define u8 unsigned char', '']
+    for b in BANKS:
+        files.setdefault(b, ['/* (3.64) rien dans cette banque (images partagées) */'])
     for bank, lines in files.items():
         fn = 'assets_sun.c' if bank == BANK0 else 'assets_sun%d.c' % bank
         out = list(hdr) + lines
         if bank == BANK0:
             n = len(idx)
-            out += ['extern const u8 %s[];' % ('sun_c%d' % i) for i in range(n) if idx[i][0] != BANK0]
-            out += ['extern const u8 %s[];' % ('sun_n%d' % i) for i in range(n) if idx[i][0] != BANK0]
+            own = sorted(set(e[1] for e in idx if e[0] != BANK0))
+            out += ['extern const u8 %s[];' % ('sun_c%d' % i) for i in own]
+            out += ['extern const u8 %s[];' % ('sun_n%d' % i) for i in own]
             out.append('const u8 sun_at[64] = {%s};' % ','.join(str(b) for b in attrs()))
             out.append('const u8 sun_pal[%d][16] = {%s};' % (n, ','.join('{' + ','.join('0x%02X' % c for c in e[3]) + '}' for e in idx)))
             out.append('const u8 sun_ntl[%d] = {%s};' % (n, ','.join(str(e[2]) for e in idx)))
             out.append('const u8 sun_bk[%d] = {%s};' % (n, ','.join(str(e[0]) for e in idx)))
-            out.append('const u8 * const sun_chr[%d] = {%s};' % (n, ','.join('sun_c%d' % i for i in range(n))))
-            out.append('const u8 * const sun_nt[%d] = {%s};' % (n, ','.join('sun_n%d' % i for i in range(n))))
+            out.append('const u8 * const sun_chr[%d] = {%s};' % (n, ','.join('sun_c%d' % e[1] for e in idx)))
+            out.append('const u8 * const sun_nt[%d] = {%s};' % (n, ','.join('sun_n%d' % e[1] for e in idx)))
         with open(os.path.join(ROOT, 'src', fn), 'w') as f:
             f.write('\n'.join(out) + '\n')
     try:

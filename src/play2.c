@@ -55,6 +55,7 @@ extern const u8 sty_lob[9], sty_drop[9], sty_slice[9];
 extern const s8 sty_pow[9];
 u16 __fastcall__ weak_pad(u16 a);   /* (3.47) aiweak.c, banque 22 (3.64 : 27) */
 s16 iabs(s16 v);
+u16 __fastcall__ ai_sig_f(u16 a);
 u16 __fastcall__ ai_choose_f(u16 a)
 {
     u8 p = (u8)a, lobp = (u8)(a >> 8), t = (u8)(p & 1), o = (u8)(t ^ 1);
@@ -85,6 +86,8 @@ u16 __fastcall__ ai_choose_f(u16 a)
         else if (lv && r < 180) pad |= PAD_UP;      /* volée à plat */
         return (u16)(pad | (btn << 8));
     }
+    /* (3.65) coup signature de l'adversaire (aisig.c, banque 23) */
+    if (lv) { u16 c = far_call(23, (void *)ai_sig_f, (u16)(p | ((od > 40) << 2) | ((od > 90) << 3) | ((u16)pad << 8))); if (c != 0xFFFF) return c; }
     if (lv && od < 50 && r < lobp) {
         btn = PAD_B; pad |= PAD_UP;                 /* lob sur le volleyeur */
     } else if (lv && od > 90 && md < 70 && rand8() < (u8)(sty_drop[sty] >> (lv >= 2 ? 0 : 2 - lv))) {

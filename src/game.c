@@ -78,6 +78,7 @@ s16 mulfrac(s16 v, u8 k);
 s16 iabs(s16 v);
 s8 rnd_spread(u8 spread);
 void set_msg(const char *a, const char *b, u8 t);
+u16 __fastcall__ pt_msg_f(u16 unused);   /* ptmsg.c, banque 23 */
 void launch(s16 tx, s16 ty, u8 T, u8 grav);
 u16 __fastcall__ dead_hit(u16 p);   /* extra2.c */
 void win_msg(void);
@@ -92,6 +93,7 @@ s16 pcache_x[4], pcache_y[4];   /* prédictions IA en cache (3.32 : lues par pre
 s8 ai_err[4];                          /* erreur d'anticipation tirée à chaque frappe */
 static s16 ai_gx[4], ai_gy[4];         /* destination courante de l'IA (FP) */
 u8 ai_x2;   /* (3.47 : lu par home_a, aifast.s) */                       /* 1 : pas de déplacement doublé */
+u8 hit_stop;                           /* (3.65) gel de quelques trames après une frappe parfaite */
 u8 hit_now;                            /* une frappe a eu lieu dans cette trame (lu par mdraw.c) */
 u8 pl_jump[4];                         /* smash sauté : trames de saut restantes */
 static u8 win_party(void);
@@ -492,7 +494,7 @@ static void do_hit(u8 p, u8 pad, u8 btn, u8 power, u8 spread)
     pl_hit[p] = 1;
     pl_flip[p] = (u8)(dx < 0);
     launch(tx, ty, T, grav);
-    if (hit_perf) sfx_perfect(); else far_call(BANK_X2, (void *)hit_snd_f, (u16)((power >> 3) | ((u16)last_shot << 8)));   /* impact selon le coup et sa puissance (extra2.c) */
+    if (hit_perf) { sfx_perfect(); hit_stop = 3; } else far_call(BANK_X2, (void *)hit_snd_f, (u16)((power >> 3) | ((u16)last_shot << 8)));   /* impact selon le coup et sa puissance (extra2.c) */
     /* IA adaptative : on note les habitudes des joueurs humains */
     if (cfg.ctrl[p] != CTRL_CPU && ad_n[t] < 250) {
         ++ad_n[t];
@@ -1115,13 +1117,7 @@ static void after_point(void)
         else if (ev & EV_TIEBREAK) { set_msg("6 PARTOUT", "JEU DECISIF", 90); music_play(MUS_GAME); }   /* (plus de rappel des jeux en haut : le bandeau les donne) */
         else if (ev & EV_GAME) { set_msg(blank ? "JEU BLANC" : "JEU", nm, 70); music_play(MUS_GAME); if (blank) sfx_crowd(7); }
         else {
-            if (rules_is_match_point(0) || rules_is_match_point(1)) set_msg("BALLE DE MATCH", "", 70);
-            else if (rules_is_set_point(0) || rules_is_set_point(1)) set_msg("BALLE DE SET", "", 70);
-            else if (!sc_tiebreak && sc_points[0] >= 3 && sc_points[0] == sc_points[1]) set_msg("EGALITE", "", 60);
-            else if (!sc_tiebreak && sc_points[0] >= 3 && sc_points[1] >= 3) {
-                team_name((u8)(sc_points[0] > sc_points[1] ? 0 : 1), nm);
-                set_msg("AVANTAGE", nm, 60);
-            }
+            far_call(23, (void *)pt_msg_f, 0);   /* (3.64) balle de match, de set, de break, égalité, avantage (ptmsg.c, banque 23) */
             /* plus de jingle bi-ton après chaque point (avant le 1er service) */
         }
     }
@@ -1194,6 +1190,7 @@ u8 match_tick(void)
         return 0;
     }
 
+    if (hit_stop) { --hit_stop; return 0; }   /* (3.65) arrêt sur image : la frappe parfaite « claque » */
     hit_now = 0;
     ++ai_tick;
     /* fatigue (option) : au-delà de 10 frappes dans l'échange, tous les

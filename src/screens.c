@@ -665,6 +665,7 @@ void present_screen(void)
         txt_at(3, 3, comp_l2);
     } else txt_at(3, 1, cfg.doubles ? "MATCH DE DOUBLE" : "MATCH AMICAL");
     fin = (u8)(last_mode == MODE_COMP && is_final());   /* (avant vs_texts : la fiche écrit dans comp_l1) */
+    if (fin && c_type < CT_GRAND && cfg.cond == COND_DAY) cfg.cond = COND_NIGHT;   /* (3.65) la finale se joue en nocturne, sous les projecteurs */
     bank_call(BANK_CAR, vs_texts);   /* noms, manette ou niveau, style, conditions ; fiche des joueurs (career.c) */
     brk_t = 0; far_call(BANK_PODIUM, (void *)vs_anim, 0);   /* (« CONTRE » : écrit par l'entrée animée) */
     txt_at(4, 27, "A : JOUER   B : RETOUR");
