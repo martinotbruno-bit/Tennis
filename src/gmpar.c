@@ -71,7 +71,9 @@ extern const u8 par_pal[32];
    avec le ciel, qu'ils cachent en partie) */
 extern u8 fw_o2;
 u16 __fastcall__ eye_draw(u16 t);
-u16 __fastcall__ par_x_f(u16 a);   /* (3.65) ballons, drapeaux, balancement du bus (parx.c, banque 23) */
+u16 __fastcall__ par_x_f(u16 a);   /* (3.65) tuiles du ballon et du drapeau (parx.c, banque 23) */
+u16 __fastcall__ par_sway(u16 t);   /* (3.65) balancement du bus ; confettis, drapeaux, ballons (parxs.s, banque 9) */
+u16 __fastcall__ par_spr(u16 t);
 
 static void fin_reset(void)
 {
@@ -265,8 +267,8 @@ void par_tick(void)
     if (((u8)t & 63) == 0 && t) sfx_crowd(5);
 
     spr_begin();
-    /* (3.65) ballons, drapeaux, confettis ; i : balancement du bus, suivi par le champion */
-    i = (u8)far_call(23, (void *)par_x_f, t);
+    /* (3.65) i : balancement du bus, suivi par le champion */
+    i = (u8)far_call(9, (void *)par_sway, t);
     /* le champion sur l'impériale, la coupe brandie (comme au tour d'honneur) */
     k = (u8)(POSE_VRUN1 + (((u8)t >> 4) & 1));
     a = (u8)(((u8)t >> 3) & 1);
@@ -281,8 +283,9 @@ void par_tick(void)
     spr1(k, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1((u8)(k + 8), (u8)(y + 8), (u8)(trophy_tile + 3), 2);
     /* (3.64) les nacelles de la London Eye tournent (gmeye.s) */
     eye_draw(t);
-    /* (confettis tombés des fenêtres : parx.c, 3.65) */
     /* (3.64) feux d'artifice dans le ciel : trois gerbes toutes les 128 trames */
     far_call(20, fw_draw, (u8)(127 - ((u8)t & 127)));
+    /* (3.65) confettis tombés des fenêtres, drapeaux, ballons : en dernier (parxs.s) */
+    far_call(9, (void *)par_spr, t);
     spr_end();
 }

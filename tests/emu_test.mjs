@@ -3023,7 +3023,7 @@ for (const type of [5, 6]) {
   const bus = Array.from({ length: 17 }, (_, i) => vm[0x2000 + 19 * 32 + 7 + i] === 0xE0 + i).every(Boolean), sx1 = e.peek('scroll_x'), rx1 = e.peek('fly_x', 1);
   e.run(30);
   const sx2 = e.peek('scroll_x'), rx2 = e.peek('fly_x', 1);
-  check(e.peek('split_on') === 4 && e.peek('fly_x', 0) === 0 && bus && ((sx2 - sx1) & 255) === 30 && ((rx2 - rx1) & 255) === 60 && sprN() >= 12,
+  check(e.peek('split_on') === 4 && e.peek('fly_x', 0) <= 1 && bus &&   /* (3.65 : le bus se balance d'un pixel) */ ((sx2 - sx1) & 255) === 30 && ((rx2 - rx1) & 255) === 60 && sprN() >= 12,
     `${name} : parade en ville, bus fixe, immeubles à 1 px, rue à 2 px par trame (${(sx2 - sx1) & 255}, ${(rx2 - rx1) & 255}, coupure ${e.peek('split_on')}, ${sprN()} sprites)`);
   // une du journal : arrivée en tournoyant, puis la page
   e.tap('A'); runUntil(e, () => e.peek('gm_st') === 6 && e.peek16('pod_t') > 20, 160);

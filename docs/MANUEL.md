@@ -603,7 +603,7 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.65** :
 - **Ressenti des coups** : une frappe parfaite fige l'image un très court instant (l'impact « claque ») ; le smash sonne plus fort et plus longtemps.
 - **Annonces** : « BALLE DE BREAK » s'affiche quand le receveur peut prendre le service adverse (en plus de balle de set, balle de match, égalité, avantage, jeu blanc).
-- **Adversaires** : chaque personnage a son coup signature, qu'il joue souvent du fond du court (croisé court, frappe à plat, coupé, lob, amortie, ou balle dans le corps), même entre deux joueurs du même style (sauf en Facile).
+- **Adversaires** : en simple, chaque personnage a son coup signature, qu'il joue souvent du fond du court (croisé court, frappe à plat, coupé, lob, amortie, ou balle dans le corps), même entre deux joueurs du même style (sauf en Facile).
 - **Finale en nocturne** : la finale d'une compétition classique (tournoi, poules, championnat, saison, tournoi personnalisé) prévue de jour se joue le soir, sous les projecteurs.
 - **Public** : sur une balle qui tombe tout près d'une ligne, le public lâche un « ooh ! » ; après un point disputé sur une balle de set ou de match, la clameur est plus forte et dure plus longtemps.
 - **Musique du lieu** : à la présentation du match, chaque lieu a son thème (polka au stade, marche au club, air « moquette » en salle, air de plage au club nudiste, valse au court Margaux, hymne au château, valse au parc) ; avant une finale, le thème de la finale.

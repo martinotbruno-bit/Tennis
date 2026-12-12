@@ -1,5 +1,5 @@
 /* Royal Martinot (3.65) : coup signature de chaque adversaire (banque 23).
-   Une frappe de fond sur 4 (hors Facile), l'ordinateur joue « son » coup :
+   Une frappe de fond sur 4 (hors Facile ; tirage dans ai_choose_f), l'ordinateur joue « son » coup :
    1 croisé court, 2 à plat, 3 coupé, 4 lob, 5 amortie, 6 dans le corps.
    Appelé par ai_choose_f (play2.c) : a = joueur | adversaire à plus de 40 px
    du filet (bit 2) | à plus de 90 px (bit 3) | croix proposée (octet haut).
@@ -14,7 +14,6 @@ static const u8 char_sig[NCHARS] = { 2, 3, 2, 0, 4, 1, 5, 6, 1, 3, 4, 2, 6, 1, 5
 u16 __fastcall__ ai_sig_f(u16 a)
 {
     u8 pad = (u8)(a >> 8);
-    if (rand8() >= 64) return 0xFFFF;
     switch (char_sig[cfg.chr[a & 3]]) {
     case 1: return (u16)(pad | PAD_DOWN | (PAD_A << 8));
     case 2: return (u16)(pad | PAD_UP | (PAD_A << 8));

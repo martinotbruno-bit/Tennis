@@ -86,8 +86,8 @@ u16 __fastcall__ ai_choose_f(u16 a)
         else if (lv && r < 180) pad |= PAD_UP;      /* volée à plat */
         return (u16)(pad | (btn << 8));
     }
-    /* (3.65) coup signature de l'adversaire (aisig.c, banque 23) */
-    if (lv) { u16 c = far_call(23, (void *)ai_sig_f, (u16)(p | ((od > 40) << 2) | ((od > 90) << 3) | ((u16)pad << 8))); if (c != 0xFFFF) return c; }
+    /* (3.65) coup signature de l'adversaire, en simple, une frappe sur 4 (aisig.c, banque 23 ; le tirage ici : pas d'appel les autres fois ; en double, la trame la plus chargée, il faisait rattraper des images) */
+    if (lv && npl == 2 && rand8() < 64) { u16 c = far_call(23, (void *)ai_sig_f, (u16)(p | ((od > 40) << 2) | ((od > 90) << 3) | ((u16)pad << 8))); if (c != 0xFFFF) return c; }
     if (lv && od < 50 && r < lobp) {
         btn = PAD_B; pad |= PAD_UP;                 /* lob sur le volleyeur */
     } else if (lv && od > 90 && md < 70 && rand8() < (u8)(sty_drop[sty] >> (lv >= 2 ? 0 : 2 - lv))) {
