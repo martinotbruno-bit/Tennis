@@ -1085,9 +1085,11 @@ void screens_enter(u8 scr)
 
 static void go_match(void) { far_call(BANK_CAR, (void *)msave_mode, last_mode); go_req = GO_MATCH; }   /* (mode du menu : rangé avec la sauvegarde du match) */
 
+void sar_dyn(void);   /* (3.67) banque 23, sardyn.c */
 void screens_tick(void)
 {
     u8 o, v, i;
+    bank_call(23, sar_dyn);   /* (3.67) fin des notes de la Sarabande */
     switch (scr_state) {
     case SS_TITLE:
         if (pad1_new & PAD_UP)   { title_cur = (u8)((title_cur + 3) & 3); sfx_menu_move(); idle = 0; }
