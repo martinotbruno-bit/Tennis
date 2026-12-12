@@ -34,7 +34,20 @@ extern u8 st_points[2], st_errors[2];
 extern u16 hl_bd;
 void set_msg(const char *a, const char *b, u8 t);
 u16 __fastcall__ chal_fix_f(u16 t);   /* (3.47b) chalj.c, banque 23 */
-void who_name(u8 t, char *out);
+void team_name(u8 t, char *out);
+const char * __fastcall__ chr_nm(u8 c);
+/* (3.45) nom de l'équipe en entier : le joueur en simple (8 lettres au
+   plus, nom personnalisé compris), « AL/MA » en double (contestation) */
+static void who_name(u8 t, char *out)
+{
+    const char *p;
+    u8 k;
+    if (cfg.doubles) { team_name(t, out); return; }
+    p = chr_nm(cfg.chr[t]);
+    for (k = 0; k < 8 && p[k] > ' '; ++k) out[k] = p[k];
+    out[k] = 0;
+}
+
 u8 rand8(void);
 #pragma bss-name(push, "RAINBUF")   /* (variables locales statiques : code plus court ; zone de la pluie, libre pendant le point mort) */
 #pragma static-locals(on)

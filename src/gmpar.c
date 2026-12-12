@@ -218,7 +218,7 @@ void par_build(void)
     sfx_crowd(7);
     ppu_on();
     /* bandes : bus à partir de la ligne 136, rue à partir de la ligne 184 */
-    split_l = 135; split_l2 = 47; split_on = 4;
+    split_l = 135; split_l2 = 47; split_on = 7;   /* (3.65 : mode 7, la caisse du bus rebondit ; avant, mode 4) */
     __asm__("cli");
 }
 
@@ -267,20 +267,19 @@ void par_tick(void)
     if (((u8)t & 63) == 0 && t) sfx_crowd(5);
 
     spr_begin();
-    /* (3.65) i : balancement du bus, suivi par le champion */
+    /* (3.65) i : rebond de la caisse du bus, suivi par le champion et la coupe */
     i = (u8)far_call(9, (void *)par_sway, t);
+    a = (u8)((((u8)t >> 3) & 1) + i);
     /* le champion sur l'impériale, la coupe brandie (comme au tour d'honneur) */
     k = (u8)(POSE_VRUN1 + (((u8)t >> 4) & 1));
-    a = (u8)(((u8)t >> 3) & 1);
     x = oam_i;
-    if (c_dbl) spr_person((u8)(124 - i), FEET - a, c_pl2[0], 1, k, 1, 1);
-    spr_person((u8)(100 - i), FEET - a, c_pl[0], 1, k, 0, 0);
+    if (c_dbl) spr_person(124, FEET - a, c_pl2[0], 1, k, 1, 1);
+    spr_person(100, FEET - a, c_pl[0], 1, k, 0, 0);
     /* le bas du corps derrière le panneau de l'impériale (priorité du décor) */
-    for (; x != oam_i; x += 4) if (oam_buf[x] >= FEET - 18) oam_buf[(u8)(x + 2)] |= 0x20;   /* (3.64 : rangées du buste et des jambes, derrière la rambarde et la caisse) */
+    for (; x != oam_i; x += 4) if (oam_buf[x] >= FEET - 18 - i) oam_buf[(u8)(x + 2)] |= 0x20;   /* (3.64 : rangées du buste et des jambes, derrière la rambarde et la caisse) */
     y = (u8)(FEET - a - 38);
-    k = (u8)(92 - i);
-    spr1(k, y, trophy_tile, 2); spr1((u8)(k + 8), y, (u8)(trophy_tile + 1), 2);
-    spr1(k, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1((u8)(k + 8), (u8)(y + 8), (u8)(trophy_tile + 3), 2);
+    spr1(92, y, trophy_tile, 2); spr1(100, y, (u8)(trophy_tile + 1), 2);
+    spr1(92, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1(100, (u8)(y + 8), (u8)(trophy_tile + 3), 2);
     /* (3.64) les nacelles de la London Eye tournent (gmeye.s) */
     eye_draw(t);
     /* (3.64) feux d'artifice dans le ciel : trois gerbes toutes les 128 trames */

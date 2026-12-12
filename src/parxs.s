@@ -1,8 +1,9 @@
 ; Royal Martinot — (3.65) parade (gmpar.c ; ce code en banque 9, par far_call) :
 ; balancement du bus, confettis, drapeaux et ballons, en assembleur (en C,
 ; parx.c, la parade ne tenait plus dans une trame).
-;  - par_sway(t) : fly_x[0] = 0 ou 1 (la bande du bus se balance d'un
-;    pixel), rendu pour décaler le champion et la coupe ;
+;  - par_sway(t) : bus_dy = 0 à 3 et split_l = 135 - bus_dy (le bus rebondit
+;    sur les pavés : bandes du mode 7, crt0.s), rendu pour que le champion
+;    et la coupe suivent le bus ;
 ;  - par_spr(t), appelé en dernier (si l'OAM est pleine, ce sont ces
 ;    sprites-là qui manquent, pas les nacelles de la London Eye) :
 ;    12 confettis tombés des fenêtres (ils suivent les immeubles), 4
@@ -10,21 +11,27 @@
 ;    trame comme la rue), 5 ballons qui montent en ondulant (tuile $FD).
 ; Tuiles $FD et $FE : écrites par par_x_f (parx.c, banque 23).
 .export _par_sway, _par_spr
-.import _oam_buf, _confetti_tile
-.importzp _oam_i, _fly_x, tmp1, tmp2, tmp3, tmp4, ptr1, ptr2
+.import _oam_buf, _confetti_tile, _split_l
+.importzp _oam_i, _fly_x, _bus_dy, tmp1, tmp2, tmp3, tmp4, ptr1, ptr2
 
 .segment "BANK9"
-sway_t: .byte 0, 0, 1, 1, 1, 1, 0, 0
+sway_t: .byte 0, 1, 2, 1, 0, 0, 1, 0, 0, 2, 3, 2, 1, 0, 0, 0   ; (cahots : 4 trames par valeur)
 
 ; u8 __fastcall__ par_sway(u16 t)
 _par_sway:
     lsr a
     lsr a
-    lsr a
-    and #7
+    and #15
     tay
-    lda sway_t,y
+    lda #0
     sta _fly_x
+    lda sway_t,y
+    sta _bus_dy
+    eor #$FF
+    sec
+    adc #135
+    sta _split_l
+    lda _bus_dy
     ldx #0
     rts
 

@@ -3023,7 +3023,7 @@ for (const type of [5, 6]) {
   const bus = Array.from({ length: 17 }, (_, i) => vm[0x2000 + 19 * 32 + 7 + i] === 0xE0 + i).every(Boolean), sx1 = e.peek('scroll_x'), rx1 = e.peek('fly_x', 1);
   e.run(30);
   const sx2 = e.peek('scroll_x'), rx2 = e.peek('fly_x', 1);
-  check(e.peek('split_on') === 4 && e.peek('fly_x', 0) <= 1 && bus &&   /* (3.65 : le bus se balance d'un pixel) */ ((sx2 - sx1) & 255) === 30 && ((rx2 - rx1) & 255) === 60 && sprN() >= 12,
+  check(e.peek('split_on') === 7 && e.peek('fly_x', 0) === 0 && e.peek('bus_dy') <= 3 && bus &&   /* (3.65 : bandes du mode 7, le bus rebondit de 0 à 3 px) */ ((sx2 - sx1) & 255) === 30 && ((rx2 - rx1) & 255) === 60 && sprN() >= 12,
     `${name} : parade en ville, bus fixe, immeubles à 1 px, rue à 2 px par trame (${(sx2 - sx1) & 255}, ${(rx2 - rx1) & 255}, coupure ${e.peek('split_on')}, ${sprN()} sprites)`);
   // une du journal : arrivée en tournoyant, puis la page
   e.tap('A'); runUntil(e, () => e.peek('gm_st') === 6 && e.peek16('pod_t') > 20, 160);
@@ -5866,10 +5866,10 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
   for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
   e.tap('A'); e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
   runUntil(e, () => e.peek('gm_st') === 5, 600); e.run(30);
-  let bal = 0, flg = 0; const sw = new Set();
-  for (let f = 0; f < 300; f++) { e.run(1); const t = oamTiles(e); if (t.has(0xFD)) bal++; if (t.has(0xFE)) flg++; sw.add(e.peek('fly_x', 0)); }
+  let bal = 0, flg = 0; const sw = new Set(); let lineOk = true;
+  for (let f = 0; f < 300; f++) { e.run(1); const t = oamTiles(e); if (t.has(0xFD)) bal++; if (t.has(0xFE)) flg++; const d = e.peek('bus_dy'); sw.add(d); if (e.peek('split_l') !== 135 - d || e.peek('split_on') !== 7) lineOk = false; }
   const chr = Array.from(e.nes.ppu.vramMem.slice(0x1FD0, 0x1FE0));
-  check(bal >= 250 && flg >= 250 && sw.has(0) && sw.has(1) && chr[0] === 0x3C, `parade : ballons (${bal} trames), drapeaux (${flg} trames), bus qui se balance (${[...sw].join('/')})`);
+  check(bal >= 250 && flg >= 250 && sw.has(0) && sw.has(3) && lineOk && chr[0] === 0x3C, `parade : ballons (${bal} trames), drapeaux (${flg} trames), bus qui rebondit (${[...sw].sort().join('/')} px, bande avancée d'autant ${lineOk})`);
 }
 {
   // journal : première ligne de l'article selon le score de la finale, date à la fin

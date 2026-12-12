@@ -86,15 +86,17 @@ static u8 big_ch(u8 ch)
     if (G->nl >= 40) return 0;
     G->lc[i] = ch; ++G->nl;
     a = (u16)ch << 4;
-    (void)PPUSTATUS;
+    __asm__("bit $2002");   /* (3.65 : « (void)PPUSTATUS » et « (void)PPUDATA » étaient supprimés par cc65 : sans la lecture à vide, la première lettre du titre recevait un octet périmé du tampon du PPU, un trait noir sur une console ou un émulateur fidèle) */
     PPUADDR = (u8)(a >> 8); PPUADDR = (u8)a;
-    (void)PPUDATA;
+    G->d[0] = PPUDATA;   /* lecture à vide : tampon du PPU (stockée, sinon cc65 la supprime) */
     for (j = 0; j < 16; ++j) G->d[j] = PPUDATA;
     a = (u16)(N_LET + i * 2) << 4;
     vram_adr(a);
     /* (3.61) la lettre seule (sans son ombre, qui faisait des rangées
        grises), épaissie d'un pixel, en noir sur les deux plans : nette */
-    for (j = 0; j < 8; ++j) { k = G->d[j] & G->d[8 + j]; G->d[j] = k | (u8)(k >> 1); }
+    /* (3.65) une rangée vide en haut, puis les rangées 0 à 6 de la police : la marge du titre sous le bord de l'image (la rangée 7 n'a que l'ombre) */
+    for (j = 7; j; --j) { k = G->d[j - 1] & G->d[7 + j]; G->d[j] = k | (u8)(k >> 1); }
+    G->d[0] = 0;
     for (j = 0; j < 32; ++j) vram_put(G->d[((j >> 2) & 4) | ((j & 7) >> 1)]);   /* haut : rangées 0-3 doublées, puis bas : 4-7 */
     return (u8)(N_LET + i * 2);
 }

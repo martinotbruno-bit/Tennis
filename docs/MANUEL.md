@@ -607,6 +607,7 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 - **Finale en nocturne** : la finale d'une compétition classique (tournoi, poules, championnat, saison, tournoi personnalisé) prévue de jour se joue le soir, sous les projecteurs.
 - **Public** : sur une balle qui tombe tout près d'une ligne, le public lâche un « ooh ! » ; après un point disputé sur une balle de set ou de match, la clameur est plus forte et dure plus longtemps.
 - **Musique du lieu** : à la présentation du match, chaque lieu a son thème (polka au stade, marche au club, air « moquette » en salle, air de plage au club nudiste, valse au court Margaux, hymne au château, valse au parc) ; avant une finale, le thème de la finale.
-- **Parade** : le bus se balance doucement, des ballons montent du public et des supporters agitent des drapeaux.
+- **Parade** : le bus rebondit sur les pavés (jusqu'à 3 pixels, le champion avec lui), des ballons montent du public et des supporters agitent des drapeaux.
 - **Journal** : la première phrase de l'article dépend du score réel de la finale (« UNE DEMONSTRATION ! », « SANS PERDRE UN SET ! », « AU BOUT DU SUSPENSE ! », « AU BOUT DU JEU DECISIF ! » ou « LA FOULE EN DELIRE ! ») et l'article se termine par la date.
 - **Générique de fin** : après le titre du champion, les meilleurs moments de la compétition (matchs gagnés, aces, coups gagnants, plus long échange, sets perdus).
+- **Correction** : plus de trait noir au-dessus du titre du journal, entre le L et le A de « LA GAZETTE » (visible sur console et sur les émulateurs fidèles).

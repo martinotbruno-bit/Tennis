@@ -13,7 +13,7 @@
 .export _swap_put, _vram_fill, _vram_unrle, _rand8, _rand_seed
 .export _scroll_y, _scroll_nt, _mirror_h, _scroll_x, _tz_bank, _tz_n, _tz_unpack, _tz_copy, _tz_src
 .export _chr_data, _split_start, _split_stop, _split_on = split_on, _split_l = split_l, _split_l2 = split_l2, _split_o, _ctrl_swap, _rp_seq, _band_on, _fly_on, _cband_on
-.exportzp _fly_x, _fly_n, _band_hold, _crowd_big, _hl_flags, _mp_t, _fc_last, _ck1, _ck2
+.exportzp _fly_x, _fly_n, _bus_dy, _band_hold, _crowd_big, _hl_flags, _mp_t, _fc_last, _ck1, _ck2
 .export _spr1, _spr_meta, _spr_end, _oam_i, _spr_rot, _set_bank, _cur_bank, _bank_call, _far_call, _rp_record
 .import _bx, _by, _bz, _b_vis, _plx, _ply, _pose_cache, _flip_cache
 .import _rp_buf, _rp_head, _rp_count, _swp_dst
@@ -72,6 +72,7 @@ split_l2: .res 1        ; bandes du ralenti (split_on 3) : seconde interruption 
 split_ph: .res 1        ; bandes du ralenti : 0 avant la bande du haut finie, 1 ensuite
 _fly_x:   .res 2        ; survol du stade (split_on 4) : défilement des bandes 2 et 3 (tribunes, court)
 _fly_n:   .res 2        ; ... et leur écran (0 ou 1)
+_bus_dy:  .res 1        ; (3.65) parade (split_on 7) : le bus remonté de bus_dy pixels (0 à 3)
 _hl_flags: .res 1       ; bit 0 bandeau de pause affiché, bit 1 balle de match annoncée (highlight.c)
 _fc_last:  .res 1       ; trame de la dernière boucle (main.c, rattrapage)
 _ck1:      .res 1
@@ -452,6 +453,41 @@ irq:
     sta PPUADDR
     jmp @out
 @novs:
+    cmp #7
+    bne @nopar
+    ; (3.65) parade : le bus rebondit (cahots). L'interruption de la bande du
+    ; bus tombe bus_dy lignes plus tôt (split_l = 135 - bus_dy, par_sway) et
+    ; la bande montre la rangée 17 dès sa première ligne (adresse du PPU
+    ; posée directement : écran 0, Y = 136, X = 0) : tout le bus monte de
+    ; bus_dy pixels, rien n'est coupé ; la rue à la ligne 184, comme le mode 4
+    ldx split_ph
+    bne @par2
+    bit PPUSTATUS
+    stx PPUADDR         ; (X = 0 : écran 0)
+    lda #136
+    sta PPUSCROLL
+    stx PPUSCROLL
+    lda #$20            ; ((136 & $F8) << 2) & $FF
+    sta PPUADDR
+    inc split_ph
+    lda _bus_dy
+    clc
+    adc #47             ; (rue : ligne 184)
+    sta MMC3_IRQL
+    sta MMC3_IRQR
+    sta MMC3_IRQE
+    jmp @out
+@par2:
+    bit PPUSTATUS
+    lda _fly_x+1
+    sta PPUSCROLL
+    lda #0
+    sta PPUSCROLL
+    lda #CTRL_VAL
+    ora _fly_n+1
+    sta PPUCTRL
+    jmp @out
+@nopar:
     cmp #4
     bne @nofly
     ; survol du stade : défilement horizontal propre à chaque bande
