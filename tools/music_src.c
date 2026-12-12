@@ -117,7 +117,9 @@ static const u8 mus_def_mel[]   = { G4,10, F4,10, E4,10, D4,10, C4,30, END,0 };
  * 16 premières mesures (le thème et sa réponse jusqu'à la cadence), d'après
  * une réduction pour piano (dépôt StephaneKergall/KergallScore) : note
  * supérieure de la main droite (carré 2), note du dessous (carré 1), main
- * gauche (triangle) ; silences après les accords tenus (« da daaa-da »).
+ * gauche (triangle, une octave plus haut : dans le grave il était trop
+ * faible, et sa descente doit se détacher de la mélodie) ; silences après
+ * les accords tenus (« da daaa-da ») ; sans percussions.
  * Noire = 32 trames : mesure de 192 trames, 3072 trames (51 s) en boucle.
  * Légère décroissance à la fin des notes : sardyn.c. */
 static const u8 mus_final_mel[] = {
@@ -137,13 +139,13 @@ static const u8 mus_final_harm[] = {
  33,64, 33,128,
  END,0 };
 static const u8 mus_final_bass[] = {
- 14,64, 2,128, 9,96, 10,32, 9,32, 7,32, 5,64, 5,128,
- 12,96, 12,32, 10,32, 9,32, 7,64, 19,64, 7,64, 14,64,
- 14,96, 12,32, 10,64, 22,128, 21,64, 9,64, 17,32, 16,32,
- 14,64, 2,128, 9,96, 10,32, 9,32, 7,32, 5,64, 5,128,
- 12,96, 12,32, 10,32, 9,32, 7,32, 19,32, 16,32, 19,32,
- 12,32, 16,32, 17,96, 14,32, 10,64, 7,64, 9,64, 9,64,
- 14,64, 2,128,
+ 26,64, 14,128, 21,96, 22,32, 21,32, 19,32, 17,64, 17,128,
+ 24,96, 24,32, 22,32, 21,32, 19,64, 31,64, 19,64, 26,64,
+ 26,96, 24,32, 22,64, 34,128, 33,64, 21,64, 29,32, 28,32,
+ 26,64, 14,128, 21,96, 22,32, 21,32, 19,32, 17,64, 17,128,
+ 24,96, 24,32, 22,32, 21,32, 19,32, 31,32, 28,32, 31,32,
+ 24,32, 28,32, 29,96, 26,32, 22,64, 19,64, 21,64, 21,64,
+ 26,64, 14,128,
  END,0 };
 /* Thème du court Margaux : petite valse façon boîte à musique, 16 mesures de 36 trames */
 static const u8 mus_margaux_mel[] = {

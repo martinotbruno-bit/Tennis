@@ -156,12 +156,11 @@ song(4, 'vict', m, b,
      mduty=0xB8, hduty=0x74)
 song(5, 'def', arr('mus_def_mel'))
 # --- (3.67) avant la finale : Sarabande de Haendel ; 2e voix écrite (pas
-# d'harmonie calculée) ; timbales (grosse caisse) sur les deux premiers temps
-# de la mesure à 3/2 (192 trames, comme dans Barry Lyndon)
+# d'harmonie calculée) ; sans percussions ; violons doux (volume 6 et 3) pour
+# que la basse (triangle, sans volume) ressorte
 m, b = arr('mus_final_mel'), arr('mus_final_bass')
-song(6, 'final', m, b, arr('mus_final_harm'),
-     drums(length(m), 192, [(0, KICK), (64, KICK)]),
-     loop=1, mduty=0xB7, hduty=0xB4)
+song(6, 'final', m, b, arr('mus_final_harm'), None,
+     loop=1, mduty=0xB6, hduty=0xB3)
 # --- valse du court Margaux : 3 temps de 12 trames ; « oum-pa-pa » en boîte à
 # musique (tierce et quinte sur les temps 2 et 3), charleston léger
 m, b = arr('mus_margaux_mel'), arr('mus_margaux_bass')
