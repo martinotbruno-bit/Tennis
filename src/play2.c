@@ -53,7 +53,7 @@ u16 __fastcall__ serve_fb(u16 a)
 /* ---------------------------------------------------------------------- */
 extern const u8 sty_lob[9], sty_drop[9], sty_slice[9];
 extern const s8 sty_pow[9];
-u16 __fastcall__ weak_pad(u16 a);   /* (3.47) aiweak.c, banque 27 */
+u16 __fastcall__ weak_pad(u16 a);   /* (3.47) aiweak.c, banque 22 (3.64 : 27) */
 s16 iabs(s16 v);
 u16 __fastcall__ ai_choose_f(u16 a)
 {
@@ -70,7 +70,7 @@ u16 __fastcall__ ai_choose_f(u16 a)
     if (ox > CENTER_X + 10) pad = PAD_LEFT;
     else if (ox < CENTER_X - 10) pad = PAD_RIGHT;
     else pad = (u8)(rand8() & 1 ? PAD_LEFT : PAD_RIGHT);
-    if (lv && npl == 2) { r = (u8)far_call(27, (void *)weak_pad, (u16)(o | ((u16)lv << 8))); if (r) pad = r; }   /* (3.47) point faible (aiweak.c) */
+    if (lv && npl == 2) { r = (u8)far_call(22, (void *)weak_pad, (u16)(o | ((u16)lv << 8))); if (r) pad = r; }   /* (3.47) point faible (aiweak.c) */
     if (lv && rand8() < 32) pad = 0;                /* au centre, dans le corps : une fois sur huit */
     r = rand8();
     if (!bounces && bz > 24 * FP) {                 /* smash */

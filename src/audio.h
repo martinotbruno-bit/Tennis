@@ -43,6 +43,8 @@ void sfx_fw_pop(void);              /* feu d'artifice : « pop » */
 #define MUS_CREDITS 10  /* générique de fin : hymne solennel au kazoo */
 #define MUS_MEDAL   18  /* remise des médailles (compétitions classiques) */
 #define MUS_ROCK    19  /* bande-annonce du Grand Martinot et du Martinworld Tour */
+#define MUS_GLORY   20  /* (3.64) marche triomphale de l'entrée du Grand Martinot (tapis rouge) */
+#define MUS_ANTHEM  21  /* (3.64) hymne de la parade (bus londonien) */
 #define MUS_GM1     11  /* le Grand Martinot : fanfare de l'Open d'Augustralie (12 à 14 : les 3 autres tournois ; 15 à 17 : glace, plage, moquette du Martinworld Tour) */
 extern u8 music_cur;
 extern u8 snd_mode;

@@ -1,15 +1,19 @@
 /* Royal Martinot — (3.55) parade en ville du Grand Martinot et du
    Martinworld Tour, après le tour d'honneur (gmtour.c, gm_st = 5). Banque 27.
 
-   De nuit : le bus rouge à impériale ouverte, le nom de la compétition sur
-   son flanc, traverse la ville ; le champion (en double : les deux), debout
+   De nuit : le bus rouge à impériale ouverte (3.64 : bus londonien à deux
+   ponts, le nom de la compétition sur le panneau entre les ponts, au son
+   de l'hymne, MUS_ANTHEM), traverse la ville ; le champion (en double : les deux), debout
    sur l'impériale, brandit la coupe ; confettis tombés des fenêtres.
    L'écran est fait de trois bandes (miroir vertical : deux écrans de large ;
    crt0.s, split_on 4, deux interruptions de ligne) :
     - rangées 0-16 : le ciel et les immeubles (fenêtres allumées, gens qui
       saluent, auvents, boutiques, public du fond), défilés à 1 px par trame
-      (NMI : scroll_x) ;
-    - rangées 17-22 : le bus, fixe (écran 0, défilement 0) ; de chaque côté,
+      (NMI : scroll_x) ; (3.64) le ciel de Londres derrière les toits : Big
+      Ben, le dôme de St Paul, Tower Bridge, la lune, des étoiles qui
+      scintillent (gen_gmfin.py : sky_*), feux d'artifice ;
+    - rangées 17-22 : le bus, fixe (écran 0, défilement 0 ; rangée 17 : sa
+      rambarde, en palette 3 comme le public) ; de chaque côté,
       la rangée du public (17) a un motif de 8 px : sa tuile est redessinée à
       chaque trame, décalée comme les immeubles (elle semble défiler avec
       eux) ; roues qui tournent (2 dessins) ;
@@ -40,9 +44,9 @@ void split_stop(void);
 void news_build(void);
 
 #define BANK_NEWS 8
-#define T_END   540
-#define BUS_C   6               /* bus : colonnes 6 à 25, rangées 18 à 22 */
-#define BUS_R   18
+#define T_END   940     /* (3.64 : 540 ; l'hymne entier, 924 trames) */
+#define BUS_C   6               /* bus : colonnes 6 à 25, rangées 17 à 22 (3.64 : 18 à 22) */
+#define BUS_R   17
 #define FEET    158             /* dans l'impériale : jambes derrière le panneau rouge */
 
 typedef struct {
@@ -67,10 +71,9 @@ static const u8 p_pal[32] = {
     0x01, 0x16, 0x00, 0x30, 0x01, 0x25, 0x0F, 0x37, 0x01, 0x2C, 0x0F, 0x37, 0x01, 0x28, 0x0F, 0x37,
     0x01, 0x0F, 0x0F, 0x0F, 0x01, 0x0F, 0x0F, 0x0F, 0x01, 0x28, 0x17, 0x38, 0x01, 0x30, 0x2A, 0x25,
 };
-/* immeubles : 8 sur 64 colonnes (colonne de départ, largeur, toit, palette) */
-static const u8 b_x[9] = { 0, 8, 14, 22, 32, 38, 46, 54, 64 };
-static const u8 b_top[8] = { 4, 8, 2, 6, 4, 6, 2, 8 };
-static const u8 b_pal[8] = { 1, 2, 3, 1, 2, 3, 1, 2 };
+/* immeubles : 8 sur 64 colonnes (b_x, b_top, b_pal : gmpar_chr.h, généré
+   avec le ciel, qu'ils cachent en partie) */
+extern u8 fw_o2;
 
 static void fin_reset(void)
 {
@@ -106,7 +109,7 @@ static u8 city(u8 c, u8 r)
     i = bld(c);
     x = (u8)(c - b_x[i]);
     h = (u8)((c * 7 + r * 13) & 15);
-    if (r < b_top[i]) return (u8)(r == 1 ? P_FLAG : h == 3 && r < 6 ? P_STAR : 0);   /* (3.57 : guirlande de fanions) */
+    if (r < b_top[i]) return 0xFF;      /* (3.64) le ciel, déjà écrit (sky_nt0/1) */
     if (r == b_top[i]) return P_B_TOP;
     if (r == 14) return P_B_AWN;
     if (r == 15) return (u8)(x == 2 ? P_B_DOOR : P_B_SHOP);
@@ -119,7 +122,8 @@ static u8 pal_of(u8 c, u8 r)
     if (r >= 26) return (u8)(1 + (u8)((c >> 1) + (r >> 1)) % 3);   /* (3.57) maillots de trois couleurs, par bloc de 16 px */
     if (r == 16 || r == 17) return 3;
     if (r >= 17) return 0;
-    return b_pal[bld(c)];
+    c = bld(c);
+    return (u8)(r < b_top[c] ? 3 : b_pal[c]);   /* (3.64) ciel et monuments : palette 3 (or, noir, lumière) */
 }
 
 void par_build(void)
@@ -128,8 +132,16 @@ void par_build(void)
     const u8 *p;
     const char *s;
     fin_reset();
+    /* (3.64) tuiles compressées : le décor, puis le ciel (monuments, lune,
+       étoiles ; la fin après les lettres de la banderole, en banque 20) */
     vram_adr((u16)P_B_TOP << 4);
-    for (p = p_chr; p != p_chr + sizeof p_chr; ++p) vram_put(*p);
+    vram_unrle(p_chr);
+    vram_unrle(sky_chra);
+    vram_adr(0xF10); bank_unrle(20, sky_chrb);
+    /* le ciel des deux écrans, rangées 0 à 9 (banques 26 et 29) ; les
+       immeubles y sont écrits ensuite, par-dessus */
+    vram_adr(0x2000); bank_unrle(26, sky_nt0);
+    vram_adr(0x2400); bank_unrle(29, sky_nt1);
     /* poses du jeu F (poings levés), comme au tour d'honneur */
     chr_copy(BANK_SWAP, swap_nude ? swap_nudeF : swap_chrF, 0x1000 + ((u16)SWAP_BASE << 4), 29 << 4);
     /* les deux écrans : immeubles et rue ; l'écran 0 porte aussi le bus */
@@ -138,16 +150,19 @@ void par_build(void)
             vram_adr((u16)(0x2000 + (u16)r * 32));
             for (c = 0; c < 32; ++c) {
                 n = 0;
-                if (r == 17) n = P_C_FRONT;
-                else if (c >= BUS_C && c < BUS_C + 20) n = p_bus[(u8)((r - BUS_R) * 20 + c - BUS_C)];
+                if (c >= BUS_C && c < BUS_C + 20) n = p_bus[(u8)((r - BUS_R) * 20 + c - BUS_C)];
+                if (r == 17 && !n) n = P_C_FRONT;
                 vram_put(n);
             }
             continue;
         }
         vram_adr((u16)(0x2000 + (u16)r * 32));
-        for (c = 0; c < 32; ++c) vram_put(city(c, r));
-        vram_adr((u16)(0x2400 + (u16)r * 32));
-        for (c = 32; c < 64; ++c) vram_put(city(c, r));
+        for (c = 0; c < 64; ++c) {
+            if (c == 32) vram_adr((u16)(0x2400 + (u16)r * 32));
+            n = city(c, r);
+            if (n == 0xFF) n = PPU_DATA;    /* (ciel : case sautée, la lecture avance l'adresse) */
+            else vram_put(n);
+        }
     }
     /* attributs des deux écrans */
     for (q = 0; q < 2; ++q) {
@@ -174,7 +189,7 @@ void par_build(void)
         for (c = 0; c < 8; ++c) vram_put(0xFF);
         for (c = 0; c < 8; ++c) vram_put((u8)~(zb_nt[(u8)(200 + c)] & zb_nt[(u8)(208 + c)]));   /* (lettre seule, sans son ombre) */
     }
-    vram_adr(0x2000 + (BUS_R + 2) * 32 + BUS_C + 1);   /* (à la place des vitres du bas) */
+    vram_adr(0x2000 + (BUS_R + 2) * 32 + BUS_C + 1);   /* (3.64 : le panneau entre les deux ponts) */
     for (r = 0; r < 17; ++r) vram_put((u8)(0xE0 + r));
     for (n = 0; n < 32; ++n) pal_buf[n] = p_pal[n];
     pal_set_player(0, c_pl[0]);
@@ -187,7 +202,8 @@ void par_build(void)
     gm_st = 5; pod_t = 0;
     scroll_x = 0; scroll_nt = 0;
     fly_x[0] = 0; fly_n[0] = 0; fly_x[1] = 0; fly_n[1] = 0;
-    music_play(MUS_VICTORY);
+    fw_o2 = 0;
+    music_play(MUS_ANTHEM);   /* (3.64 : avant, MUS_VICTORY) */
     sfx_crowd(7);
     ppu_on();
     /* bandes : bus à partir de la ligne 136, rue à partir de la ligne 184 */
@@ -222,6 +238,8 @@ void par_tick(void)
        baissés 10 à 41) ; deux tuiles par trame au plus (une les trames des
        roues : place du tampon vidéo), les autres attendent la suivante */
     a = (u8)(((u8)t & 3) == 1 ? 1 : 2);
+    /* (3.64) une étoile sur trois scintille : éclat, puis simple point */
+    if (((u8)t & 7) == 4) { vbuf_raw((u16)P_TWINKLE << 4, p_twk + ((u8)t & 8) * 2, 16); a = 1; }
     for (i = 0; i < 8; ++i) {
         if (G->cnt[i]) { --G->cnt[i]; continue; }
         if (!a) continue;
@@ -252,5 +270,7 @@ void par_tick(void)
         x = (u8)(i * 37 + 16 - (u8)t + (((t >> 3) + i) & 3));
         spr1(x, (u8)(y + 24), confetti_tile, (u8)((i & 1 ? 3 : 2) | ((i & 6) << 5)));
     }
+    /* (3.64) feux d'artifice dans le ciel : trois gerbes toutes les 128 trames */
+    far_call(20, fw_draw, (u8)(127 - ((u8)t & 127)));
     spr_end();
 }

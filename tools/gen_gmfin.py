@@ -69,57 +69,331 @@ N_H3 = ["00111100", "01111111", "02333320", "03233230", "00333300", "00033000", 
 N_H3U = ["30111103", "31111111", "32333323", "33233233", "03333330", "00033000", "00111100", "01111110"]
 N_BODY = ["11111111", "11111111", "11111111", "11111111", "01111110", "01111110", "02200220", "02200220"]
 
+# --- (3.64) ciel de Londres de la parade (rangées 0 à 9 des deux écrans) :
+# dégradé (noir tramé au zénith), étoiles, lune, et trois monuments éclairés
+# (palette 3 du décor : 1 or, 2 noir, 3 lumière) : Big Ben, le dôme de
+# St Paul, Tower Bridge. Les parties cachées par les immeubles (rangées à
+# partir du toit, b_top) ne sont pas gardées. ---
+import math
+SW, SH = 512, 80
+BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+def sky_img():
+    g = [[0] * SW for _ in range(SH)]
+    # dégradé : zénith plus sombre (noir tramé sur le bleu nuit), rangées 0-1
+    for y in range(16):
+        th = 8.0 * (16 - y) / 16
+        for x in range(SW):
+            if BAYER[y & 3][x & 3] < th:
+                g[y][x] = 2
+    def rect(x0, y0, x1, y1, v):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                g[y][x] = v
+    # --- Big Ben : colonnes 6-7 (x 48-63), rangées 2 à 9 ---
+    for y in range(16, 24):                      # flèche
+        w = 1 + (y - 16) * 6 // 7
+        for x in range(56 - w, 56 + w):
+            g[y][x] = 1
+        g[y][55] = 2 if y > 18 else 1
+    for x in (49, 62):
+        for y in range(19, 24):
+            g[y][x] = 1
+    rect(49, 24, 62, 31, 1)                      # beffroi : trois arcades éclairées
+    for ax in (51, 55, 59):
+        rect(ax, 26, ax + 1, 30, 3)
+    rect(48, 24, 63, 24, 2)
+    rect(48, 32, 63, 47, 1)                      # horloge
+    for y in range(32, 48):
+        for x in range(48, 64):
+            d = math.hypot(x - 55.5, y - 39.5)
+            if d <= 6.9:
+                g[y][x] = 2 if d > 5.7 else 3
+    for y in range(35, 40):
+        g[y][55] = 2
+    for x in range(56, 59):
+        g[39][x] = 2
+    g[32][48] = g[32][63] = 2
+    rect(48, 47, 63, 47, 2)
+    for y in range(48, 80):                      # fût : fenêtres étroites
+        for x in range(49, 63):
+            g[y][x] = 3 if 2 <= (y & 7) <= 5 and x in (52, 53, 58, 59) else 2 if (y & 7) == 7 else 1
+    # --- dôme de St Paul : colonnes 17-19 (x 136-159), axe x 148 ---
+    cx = 148
+    rect(cx - 1, 17, cx, 23, 1)                  # croix et lanterne
+    rect(cx - 3, 19, cx + 2, 20, 1)
+    rect(cx - 3, 26, cx + 2, 31, 1)
+    rect(cx - 2, 25, cx + 1, 25, 1)
+    rect(cx - 1, 24, cx, 24, 1)
+    rect(cx - 1, 27, cx, 30, 3)
+    for y in range(32, 48):                      # dôme côtelé
+        for x in range(136, 160):
+            d = math.hypot(x - cx + 0.5, (y - 47.5) * 1.05)
+            if d <= 12.3:
+                g[y][x] = 1
+                if abs(x - cx + 0.5) in (4.5,) and y > 35:
+                    g[y][x] = 2
+    rect(136, 47, 159, 47, 2)
+    for y in range(48, 56):                      # tambour à colonnade
+        for x in range(136, 160):
+            g[y][x] = 3 if 1 <= (y & 7) <= 6 and (x & 7) in (2, 3, 5) else 2 if (y & 7) == 7 else 1
+    for y in range(56, 64):                      # façade
+        for x in range(128, 168):
+            g[y][x] = 2 if (y & 7) == 0 else 3 if (y & 7) in (3, 4, 5) and (x & 7) in (3, 4) else 1
+    # --- Tower Bridge : tours aux colonnes 40-41 et 48-49 ---
+    def tower(x0):
+        for tx in (x0, x0 + 12):                 # tourelles d'angle à flèche
+            for y in range(16, 24):
+                w = (y - 16) // 2
+                for x in range(tx + 2 - w, tx + 2 + w):
+                    g[y][x] = 1
+        for y in range(18, 24):                  # toit central
+            w = (y - 18) // 2 + 1
+            for x in range(x0 + 8 - w, x0 + 8 + w):
+                g[y][x] = 1
+        rect(x0, 24, x0 + 15, 24, 2)
+        rect(x0 + 1, 25, x0 + 14, 79, 1)
+        for y in range(25, 80):
+            for x in range(x0 + 1, x0 + 15):
+                if (y & 7) in range(2, 7) and (x - x0) in (3, 4, 11, 12):
+                    g[y][x] = 3
+    tower(320)
+    tower(384)
+    for y in range(26, 32):                      # passerelles hautes
+        for x in range(336, 384):
+            if y in (26, 31) or (x + y) % 8 == 0 or (x - y) % 8 == 0:
+                g[y][x] = 1
+    def diag(cx0, cy0, n, up):                   # chaînes : diagonales calées sur les tuiles
+        for k in range(n):
+            for i in range(8):
+                x = (cx0 + k) * 8 + i
+                y = (cy0 - k if up else cy0 + k) * 8 + (7 - i if up else i)
+                g[y][x] = 1
+                if (up and i < 7) or (not up and i > 0):
+                    g[y][x - 1 if not up else x + 1] = 1
+    diag(42, 5, 3, False)
+    diag(45, 7, 3, True)
+    diag(37, 7, 3, True)
+    diag(50, 5, 3, False)
+    for x in range(296, 424):                    # tablier
+        if not (320 <= x < 336 or 384 <= x < 400):
+            g[74][x] = 1; g[75][x] = 1; g[76][x] = 2
+    # --- lune : colonnes 27-28, rangées 3-4 ---
+    for y in range(24, 40):
+        for x in range(216, 232):
+            d = math.hypot(x - 223.5, y - 31.5)
+            if d <= 7.2:
+                g[y][x] = 3
+                if math.hypot(x - 221.0, y - 30.5) > 7.0:
+                    g[y][x] = 1
+    for (x, y) in ((220, 29), (221, 29), (224, 33), (225, 33), (225, 34), (222, 35), (226, 28)):
+        g[y][x] = 1
+    return g
+
+STAR_A = ["00000000", "00000000", "00030000", "00000000", "00000000", "00000000", "00000003", "00000000"]
+STAR_B = ["00000000", "00010000", "00131000", "00010000", "00000000", "00000000", "00000000", "00000000"]
+STAR_C = ["00000000", "00000000", "00000000", "00000000", "00000300", "00000000", "00000000", "00000000"]
+STAR_D = ["00000000", "00000000", "00030000", "00000000", "00000000", "00000000", "00000000", "00000000"]
+
+
 
 def bus_img(wheel):
-    """bus à impériale ouvert, 160 x 40 (20 x 5 tuiles), vers la droite ;
-    0 fond (nuit, bitume), 1 rouge, 2 gris foncé, 3 blanc"""
-    W, H = 160, 40
+    """(3.64) bus londonien à impériale ouverte (bus des parades de
+    trophée), 160 x 48 (20 x 6 tuiles), vers la droite ; 0 fond (nuit,
+    bitume), 1 rouge, 2 gris foncé, 3 blanc crème. La rangée de tuiles du
+    haut (impériale) est en palette 3 du décor (celle du public de la
+    rangée 17 : 1 jaune, 2 noir, 3 chair) : supporters derrière la rambarde
+    dorée (pas à la place du champion, x 40 à 92)."""
+    W, H = 160, 48
     g = [[0] * W for _ in range(H)]
-    for x in range(1, W - 1):
-        g[0][x] = 3                                   # rambarde
-        for y in (1, 2, 3):
-            g[y][x] = 2 if x % 6 == 0 else 0          # montants
-        g[4][x] = 3
-        for y in range(5, 34):
-            g[y][x] = 1                               # caisse
-        g[28][x] = 3                                  # liseré blanc
-    for y in range(5, 34):
-        g[y][1] = g[y][W - 2] = 2                     # contour
-    # fenêtres du bas (vitres sombres, montants rouges)
-    for x in range(4, W - 18):
-        if x % 16 not in (0, 1, 2):
-            for y in range(18, 24):
-                g[y][x] = 2
-    # pare-brise et phare (avant, à droite)
-    for y in range(14, 25):
-        for x in range(W - 15, W - 3):
-            g[y][x] = 3 if (y - 14) * 2 > (x - (W - 15)) - 6 else 1
-    for y in range(29, 32):
-        for x in range(W - 5, W - 2):
+    # impériale : têtes de supporters (cheveux noirs, visage chair)
+    HEAD = [" 2222 ", "222222", "233332", " 3333 ", " 3333 ", " 3333 "]
+    for k, hx in enumerate((8, 24, 104, 120, 136)):   # (calées sur les tuiles : mêmes tuiles répétées)
+        dy = k & 1                                    # (pas tous à la même hauteur)
+        for r, line in enumerate(HEAD):
+            for c, ch in enumerate(line):
+                if ch != ' ' and r + dy < 6:
+                    g[r + dy][hx + c] = int(ch)
+    # rambarde dorée et montants
+    for x in range(2, W - 2):
+        g[6][x] = 1
+        if x % 16 == 2 or x == W - 3:
+            for y in range(3, 8):
+                g[y][x] = 1
+    for x in range(2, W - 2):
+        g[7][x] = 1 if x % 16 == 2 or x == W - 3 else 0
+    # caisse rouge (y 8 à 45), coins du haut arrondis, contour sombre
+    for y in range(8, 46):
+        for x in range(1, W - 1):
+            g[y][x] = 1
+    for y in range(8, 46):
+        g[y][1] = g[y][W - 2] = 2
+    for x in range(3, W - 3):
+        g[8][x] = 3                                   # liseré crème du haut de caisse
+    g[8][1] = g[8][2] = g[8][W - 2] = g[8][W - 3] = 0
+    g[9][1] = g[9][W - 2] = 0
+    # girouette (destination et numéro de ligne) à l'avant de l'impériale
+    for y in range(10, 15):
+        for x in range(W - 17, W - 4):
+            g[y][x] = 2
+    DIG = ["3.3.33", "3.3..3", "3.3.33", "3.3.3.", "3.3.33"]   # « 11 » puis « 2 » : ligne 112 stylisée
+    for r, line in enumerate(DIG):
+        for c, ch in enumerate(line):
+            if ch == '3':
+                g[11 + r - 1 if r < 4 else 14][W - 15 + c] = 3
+    # panneau publicitaire entre les ponts (y 16-23, colonnes de tuiles 1-17 :
+    # le nom de la compétition y est écrit par gmpar.c)
+    for y in range(16, 24):
+        for x in range(8, 144):
             g[y][x] = 3
-    # roues (centres x 32 et 128, y 32) : arche, pneu, enjoliveur
-    for cx in (32, 128):
-        for y in range(22, 40):
-            for x in range(cx - 11, cx + 11):
-                d2 = (x - cx + 0.5) ** 2 + (y - 32 + 0.5) ** 2
-                if d2 <= 10.5 ** 2 and y >= 22:
-                    g[y][x] = 0
-                if d2 <= 8 ** 2:
+    # bandeau crème entre les ponts
+    for x in range(2, W - 2):
+        g[25][x] = 3
+    # pont inférieur : vitres éclairées (crème), coins arrondis, passagers en
+    # silhouette (gris), une vitre sur trois vide
+    PAS = ["0220", "0220", "2222", "2222", "2222"]
+    for wi, wx in enumerate(range(18, W - 22, 16)):
+        x0, x1 = wx + 2, min(wx + 15, W - 22)
+        for y in range(27, 33):
+            for x in range(x0, x1):
+                g[y][x] = 3
+        for (cx, cy) in ((x0, 27), (x1 - 1, 27), (x0, 32), (x1 - 1, 32)):
+            g[cy][cx] = 1
+        if wi % 3 != 2:
+            px = x0 + 5
+            for r, line in enumerate(PAS):
+                for c, ch in enumerate(line):
+                    if ch == '2' and px + c < x1 and 28 + r < 33:
+                        g[28 + r][px + c] = 2
+    # plateforme arrière ouverte (à gauche), barre blanche, marche
+    for y in range(27, 42):
+        for x in range(3, 16):
+            g[y][x] = 2
+        g[y][9] = 3
+    for x in range(3, 16):
+        g[42][x] = 3
+    # pare-brise du chauffeur, phare rond, calandre (avant, à droite)
+    for y in range(27, 35):
+        for x in range(W - 17, W - 3):
+            g[y][x] = 3 if x - (W - 17) > (34 - y) // 2 else 2
+    for (x, y) in ((W - 6, 36), (W - 5, 36), (W - 7, 37), (W - 6, 37), (W - 5, 37), (W - 4, 37), (W - 6, 38), (W - 5, 38)):
+        g[y][x] = 3
+    for y in range(39, 44):
+        for x in range(W - 11, W - 3):
+            g[y][x] = 2 if x % 2 else 3
+    # bas de caisse sombre
+    for x in range(2, W - 2):
+        g[44][x] = g[45][x] = 2
+    # roues (centres x 36 et 124, y 41, sous les vitres) : passage de roue
+    # cerclé, pneu, enjoliveur crème à moyeu rouge
+    for cx in (36, 124):
+        for y in range(28, 48):
+            for x in range(cx - 12, cx + 12):
+                d2 = (x - cx + 0.5) ** 2 + (y - 41 + 0.5) ** 2
+                if d2 <= 9.4 ** 2 and g[y][x] == 1:
                     g[y][x] = 2
-                if d2 <= 4.2 ** 2:
+                if d2 <= 8.4 ** 2:
+                    g[y][x] = 0
+                if d2 <= 6.9 ** 2:
+                    g[y][x] = 2
+                if d2 <= 3.6 ** 2:
                     g[y][x] = 3
-                    dx, dy = x - cx, y - 32
+                    dx, dy = x - cx, y - 41
                     if wheel == 0 and (dx in (-1, 0) or dy in (-1, 0)):
                         g[y][x] = 2
                     if wheel == 1 and (dx == dy or dx == -dy - 1):
                         g[y][x] = 2
+                if d2 <= 1.0 ** 2:
+                    g[y][x] = 1
     # dessous : bitume
-    for y in range(34, 40):
+    for y in range(46, 48):
         for x in range(W):
-            if g[y][x] == 1:
+            if g[y][x] in (1, 2) and not any(((x - cx + 0.5) ** 2 + (y - 41 + 0.5) ** 2) <= 6.9 ** 2 for cx in (36, 124)):
                 g[y][x] = 0
     return g
 
+
+def rle(d):
+    """format de vram_unrle (crt0.s) : marqueur, puis octets ; M,v,n = v
+    répété n fois (n de 1 à 255) ; M,x,0 = fin (comme gen_sun.py)"""
+    cnt = [0] * 256
+    for v in d:
+        cnt[v] += 1
+    m = min(range(256), key=lambda v: cnt[v])
+    out, i = [m], 0
+    while i < len(d):
+        j = i
+        while j < len(d) and d[j] == d[i] and j - i < 255:
+            j += 1
+        if j - i >= 4 or d[i] == m:
+            out += [m, d[i], j - i]
+        else:
+            out += d[i:j]
+        i = j
+    return out + [m, 0, 0]
+
+
+# immeubles de la parade : 8 sur 64 colonnes (colonne de départ, toit,
+# palette) ; (3.64) toits plus bas, pour voir les monuments derrière
+B_X = [0, 8, 14, 22, 32, 38, 46, 54, 64]
+B_TOPS = [10, 6, 8, 6, 8, 10, 10, 6]
+B_PAL = [1, 2, 3, 1, 2, 3, 1, 2]
+LETTERS = range(0xE0, 0xF1)          # banderole du bus (gmpar.c)
+
+
+def sky(f, first):
+    """(3.64) ciel : tuiles (à partir de first, sauf $E0-$F0, les lettres de
+    la banderole) et les deux écrans, rangées 0-9, compressés (vram_unrle) ;
+    écrits dans gmpar_chr.h et src/gmsky1-3.c (autres banques : Makefile)"""
+    g = sky_img()
+    slots = [t for t in range(first, 0x100) if t not in LETTERS]
+    index, chrs, nt = {}, [], []
+    for scr in range(2):
+        for ty in range(10):
+            for tx in range(scr * 32, scr * 32 + 32):
+                i = 0
+                while tx >= B_X[i + 1]:
+                    i += 1
+                if ty >= B_TOPS[i]:
+                    nt.append(0); continue               # (immeuble : écrit par gmpar.c)
+                c = tuple(''.join(str(g[ty * 8 + y][tx * 8 + x]) for x in range(8)) for y in range(8))
+                if c == tuple(['00000000'] * 8):
+                    h = (tx * 7 + ty * 13 + (tx * ty) * 3) % 23
+                    if 3 <= ty <= 7 and h in (0, 5, 11):     # étoiles, de trois sortes
+                        c = tuple(STAR_A if h == 0 else STAR_B if h == 5 else STAR_C)
+                    else:
+                        nt.append(0); continue
+                if c not in index:
+                    assert len(chrs) < len(slots), 'ciel : trop de tuiles'
+                    index[c] = slots[len(chrs)]; chrs.append(c)
+                nt.append(index[c])
+    f.write('#define P_TWINKLE 0x%02X\n' % index[tuple(STAR_B)])
+    f.write('#define P_SKY0 0x%02X\n' % first)
+    def chrdata(lo, hi):
+        d = []
+        for t in range(lo, hi):
+            k = slots.index(t) if t in slots and slots.index(t) < len(chrs) else -1
+            d += tile(list(chrs[k])) if k >= 0 else [0] * 16
+        return d
+    f.write('extern const u8 sky_chrb[], sky_nt0[], sky_nt1[];\n')
+    f.write('static const u8 b_x[9] = { %s };\n' % ', '.join(map(str, B_X)))
+    f.write('static const u8 b_top[8] = { %s };\n' % ', '.join(map(str, B_TOPS)))
+    f.write('static const u8 b_pal[8] = { %s };\n' % ', '.join(map(str, B_PAL)))
+    emit('sky_chra', rle(chrdata(first, 0xE0)), f)     # (banque 27, avec gmpar.c)
+    # étoile qui scintille (gmpar.c : réécrite toutes les 8 trames, éclat puis point)
+    emit('p_twk', tile(STAR_B) + tile(STAR_D), f)
+    # les autres flux, chacun dans une banque où il reste de la place
+    # (Makefile : gmsky1 en banque 20, gmsky2 en 26, gmsky3 en 29)
+    for fn, name, d in (('gmsky1.c', 'sky_chrb', rle(chrdata(0xF1, 0x100))),
+                        ('gmsky2.c', 'sky_nt0', rle(nt[:320])), ('gmsky3.c', 'sky_nt1', rle(nt[320:]))):
+        with open(os.path.join(SRC, fn), 'w') as k:
+            k.write('/* généré par tools/gen_gmfin.py : ne pas modifier */\n'
+                    '/* (3.64) ciel de Londres de la parade (gmpar.c) */\n'
+                    'typedef unsigned char u8;\n')
+            k.write('const u8 %s[%d] = {\n' % (name, len(d)))
+            for i in range(0, len(d), 16):
+                k.write('    ' + ','.join('0x%02X' % v for v in d[i:i + 16]) + ',\n')
+            k.write('};\n')
 
 def cells(g):
     out = []
@@ -137,21 +411,21 @@ def rotr(t, k):
 
 def parade(f):
     named = [('B_TOP', B_TOP), ('B_WALL', B_WALL), ('B_WIN', B_WIN), ('B_WIND', B_WIND), ('B_WAVE', B_WAVE),
-             ('B_AWN', B_AWN), ('B_SHOP', B_SHOP), ('B_DOOR', B_DOOR), ('STAR', STAR), ('C_BACK', C_BACK),
+             ('B_AWN', B_AWN), ('B_SHOP', B_SHOP), ('B_DOOR', B_DOOR), ('C_BACK', C_BACK),
              ('C_FRONT', C_FRONT), ('R_DASH', R_DASH), ('R_KR', R_KR), ('R_KW', R_KW), ('N_H1', N_H1), ('N_H2', N_H2),
              ('N_H3', N_H3), ('N_H4', N_H1), ('N_H5', N_H1), ('N_H6', N_H1), ('N_H7', N_H1), ('N_H8', N_H1),
-             ('N_BODY', N_BODY), ('FLAG', FLAG)]
+             ('N_BODY', N_BODY)]
     # (3.59) huit groupes de têtes (P_N_H1..H8), chacun réécrit par gmpar.c
     # avec sa coiffure (p_nh_hair) et ses bras levés ou baissés
     tiles = [t for _, t in named]
     for i, (n, _) in enumerate(named):
         f.write('#define P_%s 0x%02X\n' % (n, PB + i))
-    # bus : tuiles uniques (cases sans texte ; la rangée 1 porte le nom)
+    # bus : tuiles uniques (cases sans texte ; la rangée 2 porte le nom)
     b0, b1 = cells(bus_img(0)), cells(bus_img(1))
     index = {}
     bus_nt = []
     wheel_alt = {}
-    for ty in range(5):
+    for ty in range(6):
         for tx in range(20):
             c = tuple(b0[ty][tx])
             if c == tuple(['00000000'] * 8):
@@ -166,7 +440,9 @@ def parade(f):
                 wheel_alt[(ty, tx)] = index[c1]
     assert len(tiles) <= 128 - 0, len(tiles)
     f.write('#define P_NT %d\n' % len(tiles))
-    emit('p_chr', sum((tile(t) for t in tiles), []), f)
+    # (3.64) tuiles compressées (vram_unrle), pour la place en banque 27
+    emit('p_chr', rle(sum((tile(t) for t in tiles), [])), f)
+    sky(f, PB + len(tiles))
     emit('p_bus', bus_nt, f)
     # roues : (rangée, colonne, tuile 0, tuile 1) pour les cases qui changent
     wl = []

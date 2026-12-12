@@ -19,6 +19,8 @@
     - au pied de la marche, il saute dessus, se retourne, lève les bras :
       éclair blanc, gerbes d'étincelles, confettis dorés, feu d'artifice,
       clameur et fanfare ;
+    - (3.64) marche triomphale (MUS_GLORY) dès la sortie du tunnel ; sur la
+      marche, 6 s (seconde salve de feu d'artifice) ;
     - fin (ou A après 60 trames) : le gros plan (podium_build, gm_st = 3). */
 #include "app.h"
 #include "gfx.h"
@@ -69,7 +71,7 @@ typedef struct {
 #define T_WALK  280
 #define T_HOP   496
 #define T_TOP   512
-#define T_END   700
+#define T_END   880     /* (3.64 : 700 ; 6 s sur la marche au lieu de 3) */
 #define WY0     470     /* pieds au sortir du tunnel */
 #define WY_FOOT 146     /* au pied de la marche */
 #define WY_TOP  112     /* sur la marche (rangée 14) */
@@ -287,7 +289,7 @@ void gm_enter_tick(void)
 
     /* le vainqueur */
     if (t >= T_WALK) {
-        if (t == T_WALK) sfx_crowd(5);
+        if (t == T_WALK) { sfx_crowd(5); music_play(MUS_GLORY); }   /* (3.64) marche triomphale sur le tapis */
         if (t < T_HOP) {
             w = (u16)(WY0 - (((t - T_WALK) * 3) >> 1));
             if (w < WY_FOOT) w = WY_FOOT;
@@ -388,6 +390,9 @@ void gm_enter_tick(void)
         if (w < 130) {
             fw_sound((u8)(130 - w));
             far_call(20, fw_draw, 130 - w);
+        } else if (w >= 190 && w < 320) {   /* (3.64) seconde salve */
+            fw_sound((u8)(320 - w));
+            far_call(20, fw_draw, 320 - w);
         }
     }
     /* flashs des photographes dans les tribunes */

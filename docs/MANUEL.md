@@ -593,3 +593,8 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 **Version 3.63b** :
 - **Images HD** : toutes les images ont une bouche visible (impact, glissade, victoire, défaite, colère, smash, revers, trophée…). Avant, sur les images en pied, la bouche se confondait avec le menton.
 
+**Version 3.64** :
+- **Entrée du Grand Martinot** : quand le champion sort du tunnel et monte le tapis rouge, une marche triomphale l'accompagne (nouvelle musique). Arrivé sur la marche, il y reste deux fois plus longtemps (environ 6 secondes), avec une seconde salve de feu d'artifice, avant le gros plan du podium.
+- **Parade** : le champion défile sur l'impériale ouverte d'un bus londonien à deux ponts, entouré de supporters (le nom de la compétition sur le panneau entre les ponts, vitres éclairées et passagers, girouette de la ligne 112), au son de l'hymne britannique (air traditionnel). La parade dure le temps de l'hymne (environ 15 secondes ; A pour passer).
+- **Ciel de Londres** : derrière les immeubles (plus bas qu'avant) se dressent les monuments illuminés, Big Ben et son horloge, le dôme de St Paul et Tower Bridge (passerelles hautes et chaînes), sous un ciel de nuit qui s'assombrit vers le haut, avec la lune, des étoiles qui scintillent et des feux d'artifice.
+

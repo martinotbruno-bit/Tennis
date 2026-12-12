@@ -1,4 +1,4 @@
-/* aiweak.c (3.47, banque 27) : l'ordinateur vise le point faible du joueur */
+/* aiweak.c (3.47, banque 27 ; 3.64 : banque 22) : l'ordinateur vise le point faible du joueur */
 #include "app.h"
 #include "gfx.h"
 #include "game.h"

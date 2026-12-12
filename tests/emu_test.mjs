@@ -3020,7 +3020,7 @@ for (const type of [5, 6]) {
   // parade : trois bandes (immeubles, bus fixe, rue), nom sur le bus
   // (3.61 : en tuiles de banderole $E0-$F0, lettres rouges sur fond blanc)
   e.tap('A'); runUntil(e, () => e.peek('gm_st') === 5 && e.peek16('pod_t') > 40, 160);
-  const bus = Array.from({ length: 17 }, (_, i) => vm[0x2000 + 20 * 32 + 7 + i] === 0xE0 + i).every(Boolean), sx1 = e.peek('scroll_x'), rx1 = e.peek('fly_x', 1);
+  const bus = Array.from({ length: 17 }, (_, i) => vm[0x2000 + 19 * 32 + 7 + i] === 0xE0 + i).every(Boolean), sx1 = e.peek('scroll_x'), rx1 = e.peek('fly_x', 1);
   e.run(30);
   const sx2 = e.peek('scroll_x'), rx2 = e.peek('fly_x', 1);
   check(e.peek('split_on') === 4 && e.peek('fly_x', 0) === 0 && bus && ((sx2 - sx1) & 255) === 30 && ((rx2 - rx1) & 255) === 60 && sprN() >= 12,
@@ -5480,14 +5480,14 @@ console.log('Version 3.57 : coupe dorée, ramasseurs, scène du Grand Martinot, 
   // bras chacune à son rythme
   { const e = open(7); runUntil(e, () => e.peek('gm_st') === 5 && e.peek('pod_t') > 10, 2500);
     const vm = e.nes.ppu.vramMem;
-    let flags = 0; for (let c = 0; c < 32; c++) flags += (vm[0x2000 + 32 + c] === 0x97) + (vm[0x2400 + 32 + c] === 0x97);
+    let flags = 0; for (let c = 0; c < 32; c++) flags += (vm[0x2000 + c] >= 0xC6) + (vm[0x2400 + c] >= 0xC6);   // (3.64 : à la place des fanions, le haut du ciel tramé)
     const heads = new Set(); for (let c = 0; c < 32; c++) heads.add(vm[0x2000 + 26 * 32 + c]);
     const pals = new Set(); for (let i = 0; i < 8; i++) { const a = vm[0x23C0 + 6 * 8 + i]; pals.add((a >> 4) & 3); pals.add(a >> 6); }
     const walls = [5, 9, 13].map(i => e.peek('pal_buf', i)), gay = walls.every(v => (v & 0x30) >= 0x20 && (v & 15) >= 1 && (v & 15) <= 12) && new Set(walls).size === 3;
     const zb = e.addr('zb_nt'), M = e.nes.cpu.mem; let diff = 0, tog = [0, 0, 0], last = M[zb + 2];
     for (let f = 0; f < 300; f++) { e.run(1); const h = M[zb + 2]; for (let i = 0; i < 3; i++) tog[i] += ((h ^ last) >> i) & 1; last = h; if ((h & 7) !== 0 && (h & 7) !== 7) diff++; }
     check(flags >= 40 && heads.size >= 3 && pals.size >= 3 && gay && Math.min(...tog) >= 8 && new Set(tog).size >= 2 && diff > 120,
-      `parade : ${flags} fanions, ${heads.size} tuiles de tête, ${pals.size} palettes au premier plan, murs ${walls.map(v => v.toString(16)).join(' ')}, bras levés ${tog.join('/')} fois en 300 trames, désaccordés ${diff} trames`); }
+      `parade : ${flags} tuiles de ciel tramé, ${heads.size} tuiles de tête, ${pals.size} palettes au premier plan, murs ${walls.map(v => v.toString(16)).join(' ')}, bras levés ${tog.join('/')} fois en 300 trames, désaccordés ${diff} trames`); }
 }
 }
 if (sec('Version 3.58 : vue en perspective par défaut')) {
@@ -5616,7 +5616,7 @@ console.log('Version 3.61 : coupe dans les mains, médaille, banderole du bus');
   for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
   e.tap('A'); e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
   const vm = e.nes.ppu.vramMem; let seq = true, white = 0, red = 0;
-  for (let i = 0; i < 17; i++) if (vm[0x2000 + 20 * 32 + 7 + i] !== 0xE0 + i) seq = false;
+  for (let i = 0; i < 17; i++) if (vm[0x2000 + 19 * 32 + 7 + i] !== 0xE0 + i) seq = false;   // (3.64 : rangée 19, le panneau entre les ponts)
   for (let a = 0xE00; a < 0xF10; a += 16) for (let y = 0; y < 8; y++) for (let b = 0; b < 8; b++) {
     const v = ((vm[a + y] >> b) & 1) | (((vm[a + 8 + y] >> b) & 1) << 1); if (v === 3) white++; else if (v === 1) red++; }
   check(seq && red > 150 && white > red * 2 && red + white === 17 * 64, `parade : banderole du bus en tuiles $E0-$F0 (${seq}), fond blanc ${white} pixels, lettres rouges ${red}`);
@@ -5755,6 +5755,50 @@ console.log('Version 3.63 : tour d\'honneur loin des tribunes, marches du podium
   const smile = [0x78, 0x90].filter(d => { const a = (d + 4 + 2) * 16 + 2; return (vm[a] & 0xC0) === 0xC0 && (vm[a + 8] & 0xC0) === 0xC0; }).length;
   check(xs.length >= 6 && rows >= 12 && gaps === 0, `podium vu de loin : marches d'un seul tenant (${xs.length} colonnes, ${rows} tuiles, ${gaps} fente)`);
   check(flat && smile === 2, `podium agrandi : texte net (lettres sans ombre claire : ${flat}), sourire sur les visages (${smile}/2)`);
+}
+}
+if (sec('Version 3.64 : marche triomphale, arrivée prolongée, bus londonien, hymne et ciel de Londres')) {
+console.log('Version 3.64 : marche triomphale, arrivée prolongée, bus londonien, hymne et ciel de Londres');
+{
+  // entrée du Grand Martinot (SEQUENCES, PODIUM GM) : marche triomphale à la
+  // sortie du tunnel, fanfare sur la marche, environ 6 s avant le gros plan
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); for (let d = 0; d < 5; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  runUntil(e, () => e.peek('gm_st') === 1, 300);
+  let glory = -1, vict = -1, end = -1;
+  for (let f = 0; f < 1200; f++) {
+    e.run(1); const t = e.peek16('pod_t'), m = e.peek('music_cur');
+    if (m === 20 && glory < 0) glory = t;
+    if (m === 4 && glory >= 0 && vict < 0) vict = t;
+    if (e.peek('gm_st') === 3) { end = t; break; }
+    end = t;
+  }
+  check(glory >= 278 && glory <= 284 && vict >= 510 && vict <= 516 && e.peek('gm_st') === 3, `entrée : marche triomphale à la sortie du tunnel (trame ${glory}), fanfare sur la marche (${vict}), gros plan ensuite`);
+}
+{
+  // parade : hymne, bus à deux ponts (rambarde rangée 17, nom rangée 19)
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  runUntil(e, () => e.peek('gm_st') === 5, 600); e.run(30);
+  const vm = e.nes.ppu.vramMem, row = (r) => Array.from(vm.slice(0x2000 + r * 32 + 6, 0x2000 + r * 32 + 26));
+  const front = vm[0x2000 + 17 * 32 + 2], rail = row(17).filter(t => t !== front && t >= 0x80).length;
+  const name = row(19).slice(1, 18).every((t, i) => t === 0xE0 + i);
+  // ciel de Londres : monuments (tuiles à partir de $C6, hors lettres), haut
+  // du ciel en palette 3, étoile qui scintille, feux d'artifice (tuile 3)
+  const skyT = new Set(); for (const b of [0x2000, 0x2400]) for (let r = 2; r < 10; r++) for (let c = 0; c < 32; c++) { const t = vm[b + r * 32 + c]; if (t >= 0xC6 && (t < 0xE0 || t > 0xF0)) skyT.add(t); }
+  const skyPal = [0x23C0, 0x27C0].every(a => Array.from(vm.slice(a, a + 8)).every(v => v === 0xFF));
+  const chrA = Array.from(vm.slice(0xC60, 0x1000)).join();
+  let left = 0, twk = 0, fw = 0, chrP = chrA; const oam = e.addr('oam_buf'), M = e.nes.cpu.mem;
+  for (let f = 0; f < 860 && e.peek('gm_st') === 5; f++) {
+    e.run(1); left++;
+    const c = Array.from(vm.slice(0xC60, 0x1000)).join(); if (c !== chrP) { twk++; chrP = c; }
+    for (let i = 0; i < 256; i += 4) if (M[oam + i + 1] === 3 && M[oam + i] < 0xF0) { fw++; break; }
+  }
+  check(skyT.size >= 30 && skyPal && twk >= 40 && fw >= 60, `parade : ciel de Londres (${skyT.size} tuiles de monuments, lune et étoiles ; palette du ciel ${skyPal}), étoiles qui scintillent (${twk} fois), feux d'artifice (${fw} trames)`);
+  check(e.peek('music_cur') === 21 || left >= 860, 'parade : hymne');
+  check(rail >= 18 && name && left >= 860, `parade : bus à deux ponts (rambarde ${rail}/20 tuiles, nom entre les ponts ${name}), le temps de l'hymne (${left + 30} trames et plus)`);
 }
 }
 secEnd();

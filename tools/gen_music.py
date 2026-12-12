@@ -226,6 +226,19 @@ m, b = arr('mus_rock_mel'), arr('mus_rock_bass')
 song(19, 'rock', m, b, harmony(m, b, 16, [(0, 16, 2)]),
      drums(length(m), 64, [(0, KICK), (8, HAT), (16, SNARE), (24, HAT), (32, KICK), (40, KICK), (48, SNARE), (56, HAT)]), mduty=0xB8, hduty=0x74)
 
+# --- (3.64) marche triomphale de l'entrée du Grand Martinot : tierces tenues,
+# grosse caisse sur 1 et 3, roulements de caisse claire
+m, b = arr('mus_glory_mel'), arr('mus_glory_bass')
+song(20, 'glory', m, b, harmony(m, b, 32, [(0, 32, 1)]),
+     drums(length(m), 64, [(0, KICK), (16, SNARE), (32, KICK), (48, SNARE)]),
+     loop=1, mduty=0xB8, hduty=0x74)
+# --- (3.64) hymne de la parade : accords tenus par mesure, grosse caisse et
+# caisse claire de fanfare
+m, b = arr('mus_anthem_mel'), arr('mus_anthem_bass')
+song(21, 'anthem', m, b, harmony(m, b, 66, [(0, 66, 1)]),
+     drums(length(m), 66, [(0, KICK), (22, SNARE)]),
+     mduty=0xB8, hduty=0x74)
+
 def c_bytes(name, tr):
     data = []
     for n, d in tr:
@@ -237,9 +250,9 @@ def c_bytes(name, tr):
     return s + '\n};\n', len(data)
 
 out = ['/* Fichier généré par tools/gen_music.py — ne pas modifier. */',
-       '/* Musiques (banque 10) : copiées en RAM de cartouche par music_play. */',
+       '/* Musiques (banque 10) : copiées en RAM de cartouche par music_play (musbank.s : chaque piste jusqu\'à son $FF). */',
        '#include "audio.h"', '']
-tab = ['const u8 * const song_trk[20][4] = {', '  { 0, 0, 0, 0 },']
+tab = ['const u8 * const song_trk[22][4] = {', '  { 0, 0, 0, 0 },']
 lens = ['  { 0, 0, 0, 0 },']
 flags = ['0']
 duty = ['0, 0']
@@ -267,11 +280,8 @@ for (i, name, mel, bass, harm, drum, loop, md, hd) in songs:
     duty.append('0x%02X, 0x%02X' % (md, hd))
 tab.append('};')
 out += tab
-out.append('const u16 song_len[20][4] = {')
-out += lens
-out.append('};')
-out.append('const u8 song_loop[20] = { %s };' % ', '.join(flags))
-out.append('const u8 song_duty[20][2] = { %s };' % ', '.join('{ %s }' % d for d in duty))
+out.append('const u8 song_loop[22] = { %s };' % ', '.join(flags))
+out.append('const u8 song_duty[22][2] = { %s };' % ', '.join('{ %s }' % d for d in duty))
 out.append('/* plus gros morceau : %d octets (tampon MUS_BUF de audio.c) ; total %d octets */' % (biggest, total))
 open(os.path.join(ROOT, 'src', 'music_data.c'), 'w').write('\n'.join(out) + '\n')
 print('musiques : %d octets, plus gros morceau %d octets' % (total, biggest))

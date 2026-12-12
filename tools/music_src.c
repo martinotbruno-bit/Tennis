@@ -266,3 +266,32 @@ static const u8 mus_rock_bass[] = {
  E2,8, E3,8, E2,8, E3,8, E2,8, E3,8, E2,8, E3,8,
  B2,8, B2,8, E2,48,
  END,0 };
+
+/* (3.64) Marche triomphale de l'entrée du Grand Martinot (le champion sort
+   du tunnel et monte le tapis rouge) : 8 mesures de 64 trames, appel de
+   cuivres en arpège, rythmes pointés, montée vers le si aigu, en boucle */
+static const u8 mus_glory_mel[] = {
+ C5,24, G4,8, C5,16, E5,16,   G5,48, E5,16,
+ F5,24, E5,8, D5,16, C5,16,   D5,48, G4,16,
+ C5,24, G4,8, C5,16, E5,16,   G5,32, A5,16, B5,16,
+ A5,24, G5,8, F5,16, D5,16,   C5,32, G4,16, G4,16,
+ END,0 };
+static const u8 mus_glory_bass[] = {
+ C3,32, C3,16, G2,16,  E3,32, C3,32,  F3,32, A2,32,  G2,32, G3,32,
+ C3,32, C3,16, G2,16,  E3,32, G3,32,  F3,32, G3,32,  C3,32, G2,32,
+ END,0 };
+
+/* (3.64) Hymne de la parade (bus londonien) : air traditionnel anglais du
+   XVIIIe siècle (domaine public), en do majeur, 3 temps de 22 trames,
+   14 mesures (924 trames) */
+static const u8 mus_anthem_mel[] = {
+ C5,22, C5,22, D5,22,   B4,33, C5,11, D5,22,   E5,22, E5,22, F5,22,
+ E5,33, D5,11, C5,22,   D5,22, C5,22, B4,22,   C5,66,
+ G5,22, G5,22, G5,22,   G5,33, F5,11, E5,22,   F5,22, F5,22, F5,22,
+ F5,33, E5,11, D5,22,   E5,22, F5,11, E5,11, D5,11, C5,11,
+ E5,33, F5,11, G5,22,   A5,11, F5,11, E5,22, D5,22,   C5,66,
+ END,0 };
+static const u8 mus_anthem_bass[] = {
+ C3,44, A2,22,  G2,44, B2,22,  C3,44, F3,22,  C3,33, G2,33,  G2,66,  C3,66,
+ E3,66,  C3,44, C3,22,  D3,66,  G2,66,  C3,44, G2,22,  C3,44, E3,22,  F3,44, G2,22,  C3,66,
+ END,0 };
