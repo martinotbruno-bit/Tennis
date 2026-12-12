@@ -158,11 +158,13 @@ static void write_slot(u8 s, u8 i)
  * variation du 1er violon (piano au début, sommet au 10e cycle, puis
  * decrescendo avant de reboucler), attaque douce et note qui se pose, 2e
  * violon (carré 1) un cran en dessous. La basse (triangle) n'a pas de
- * volume. cd_st : 0 cycles de basse, 1 position de la basse, 2 à 4
+ * volume. Sur A à la fin du générique, fondu (cd_fade : un cran toutes les 8
+ * trames) jusqu'au silence des violons (72 trames au plus), puis le titre. cd_st : 0 cycles de basse, 1 position de la basse, 2 à 4
  * octet bas des pointeurs des violons, 5 à 7 âge de leur note. */
 extern u8 *trk_ptr[4], *trk_start[4];
 extern u8 mel_duty, harm_duty;
 #define cd_st (zb_nt + 0)     /* tampon du zoom, libre pendant le générique (hl_line : zb_nt + 200) */
+#define cd_fade zb_nt[8]      /* fondu de fin (trames depuis A, 0 : aucun) */
 static const u8 cd_lv[11] = { 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 5 };
 #pragma static-locals(push, off)
 static u8 cd_vol(u8 l, u8 a)
@@ -170,6 +172,11 @@ static u8 cd_vol(u8 l, u8 a)
     if (a < 1) l -= 2;
     else if (a < 3 || a >= 30) --l;
     return (u8)(0xB0 | ((s8)l < 1 ? 1 : l));
+}
+static u8 cd_fd(u8 d)       /* volume baissé d'un cran toutes les 8 trames du fondu */
+{
+    u8 v = (u8)(d & 15), f = (u8)(cd_fade >> 3);
+    return (u8)((d & 0xF0) | (v > f ? v - f : 0));
 }
 static void canon_dyn(void)
 {
@@ -184,9 +191,9 @@ static void canon_dyn(void)
         if (b != cd_st[2 + i]) { cd_st[2 + i] = b; cd_st[5 + i] = 0; }
         else if (cd_st[5 + i] != 255) ++cd_st[5 + i];
     }
-    mel_duty = cd_vol(l, cd_st[5]);
+    mel_duty = cd_fd(cd_vol(l, cd_st[5]));
     if (trk_ptr[0][-2] != 0xFE) *(volatile u8 *)0x4004 = mel_duty;
-    harm_duty = cd_vol((u8)(l - 1), cd_st[6]);
+    harm_duty = cd_fd(cd_vol((u8)(l - 1), cd_st[6]));
 }
 #pragma static-locals(pop)
 
@@ -205,7 +212,7 @@ void credits_begin(void)
     tpos = 0; halt = 0; wait_t = 0;
     vbuf_reset();
     ppu_on();
-    for (k = 0; k < 8; ++k) cd_st[k] = 0;
+    for (k = 0; k < 9; ++k) cd_st[k] = 0;   /* (et cd_fade) */
     music_play(MUS_CREDITS);
 }
 
@@ -229,7 +236,10 @@ void credits_tick(void)
         /* fin : A pour revenir (3.66 : sans l'applaudissement timide, qui
          * coupait le Canon de Pachelbel) */
         ++wait_t;
-        if (wait_t > 60 && (pad1_new & (PAD_A | PAD_START))) finish();
+        if (cd_fade) {   /* (3.66) fondu : retour au titre dès que les violons se taisent */
+            if (++cd_fade >= 72 || !((mel_duty | harm_duty) & 15)) finish();
+        }
+        else if (wait_t > 60 && (pad1_new & (PAD_A | PAD_START))) cd_fade = 1;
         if (wait_t == 255) wait_t = 254;
         return;
     }
