@@ -246,8 +246,11 @@ static const u8 mus_cred_mel[] = {
  G5,32, B5,32, A5,32, FS5,32, G5,32, D5,32, E5,32, CS5,32,
  D5,64, E5,64, D5,64, CS5,64, B4,64, A4,64, B4,64, CS5,64,
  END,0 };
+/* (3.67) écrite une octave plus haut : le triangle sonne une octave sous la
+   note écrite ; on entend ainsi ré 3, la 2... comme le violoncelle de
+   l'original (avant : ré 1 à 37 Hz, inaudible sur un téléviseur) */
 static const u8 mus_cred_bass[] = {
- D3,64, A2,64, B2,64, FS2,64, G2,64, D2,64, G2,64, A2,64,
+ D4,64, A3,64, B3,64, FS3,64, G3,64, D3,64, G3,64, A3,64,
  END,0 };
 
 /* Interlude de fin de set (2.76) : musique d'ambiance discrète, notes
