@@ -140,12 +140,12 @@ def song(i, name, mel, bass=None, harm=None, drum=None, loop=0, mduty=0x86, hdut
     songs.append((i, name, mel, bass, harm, drum, loop, mduty, hduty))
 
 # --- (3.67) titre et menu : Marche pour la cérémonie des Turcs de Lully ;
-# 2e violon écrit (pas d'harmonie calculée) ; timbales (grosse caisse) sur les
-# deux temps de la mesure à 2/2 (128 trames)
+# 2e violon écrit (pas d'harmonie calculée), sans percussions ; violons
+# détachés : enveloppe décroissante relancée à chaque note ($4004 sans volume
+# constant, période 1 : de 15 à 0 en 32 trames), carré 50 % et 25 %
 m, b = arr('mus_title_mel'), arr('mus_title_bass')
-song(1, 'title', m, b, arr('mus_title_harm'),
-     drums(length(m), 128, [(0, KICK), (64, KICK)]),
-     loop=1, mduty=0xB6, hduty=0x74)
+song(1, 'title', m, b, arr('mus_title_harm'), None,
+     loop=1, mduty=0x81, hduty=0x41)
 song(2, 'point', arr('mus_point_mel'))
 song(3, 'game', arr('mus_game_mel'))
 # --- victoire : tierces tenues, roulement de caisse claire et grosse caisse
