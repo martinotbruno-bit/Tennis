@@ -141,8 +141,8 @@ void news_build(void)
             k = r < 16 ? N_HT : N_FLOOR;
             if (r == 10) k = N_FH;
             else if (r == 21) k = N_FHB;
-            if (i == 0) k = N_FV;
-            else if (i == 12) k = N_FVR;
+            if (i == 0) k = N_FVR;        /* (3.64 : traits contre la photo, raccordés aux lignes du haut et du bas ; */
+            else if (i == 12) k = N_FV;   /*  avant, le trait gauche touchait le bord noir de l'écran) */
             vram_put(k);
         }
     }

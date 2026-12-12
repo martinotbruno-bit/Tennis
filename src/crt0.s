@@ -639,11 +639,13 @@ _ppu_off:
     bcc @step
     sta _fade_lvl
 @cut:
-    jsr _split_stop     ; (glissade de l'affiche VS : interruption coupée)
     lda #0
     sta _ppu_mask
     sta _ppu_emph       ; (crépuscule : pas d'accentuation hors du court)
     jsr _wait_frame
+    jsr _split_stop     ; (glissade de l'affiche VS : interruption coupée ; 3.64 : après
+                        ; l'extinction, sinon une dernière image sans les bandes
+                        ; montrait le décor décalé : image fantôme à la fin du survol)
     lda #0
     sta PPUMASK
     rts

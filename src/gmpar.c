@@ -48,7 +48,7 @@ void news_build(void);
 #define T_END   940     /* (3.64 : 540 ; l'hymne entier, 924 trames) */
 #define BUS_C   6               /* bus : colonnes 6 à 25, rangées 17 à 22 (3.64 : 18 à 22) */
 #define BUS_R   17
-#define FEET    158             /* dans l'impériale : jambes derrière le panneau rouge */
+#define FEET    151             /* (3.64 : 158) sur l'impériale : buste au-dessus de la rambarde, le reste derrière */
 
 typedef struct {
     u8 sh;          /* décalage du motif du public (rangée 17) */
@@ -270,7 +270,7 @@ void par_tick(void)
     if (c_dbl) spr_person(124, FEET - a, c_pl2[0], 1, k, 1, 1);
     spr_person(100, FEET - a, c_pl[0], 1, k, 0, 0);
     /* le bas du corps derrière le panneau de l'impériale (priorité du décor) */
-    for (; x != oam_i; x += 4) if (oam_buf[x] >= 143) oam_buf[(u8)(x + 2)] |= 0x20;
+    for (; x != oam_i; x += 4) if (oam_buf[x] >= FEET - 18) oam_buf[(u8)(x + 2)] |= 0x20;   /* (3.64 : rangées du buste et des jambes, derrière la rambarde et la caisse) */
     y = (u8)(FEET - a - 38);
     spr1(92, y, trophy_tile, 2); spr1(100, y, (u8)(trophy_tile + 1), 2);
     spr1(92, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1(100, (u8)(y + 8), (u8)(trophy_tile + 3), 2);

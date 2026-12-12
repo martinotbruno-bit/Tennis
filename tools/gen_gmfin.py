@@ -180,10 +180,12 @@ def sky_img():
             g[74][x] = 1; g[75][x] = 1; g[76][x] = 2
     # --- London Eye : colonnes 56-60, rangées 4 à 9 (moyeu x 468, y 52) ---
     ex, ey, er = 468, 52, 15
-    for y in range(ey, 80):                      # pied en A, du côté gauche
-        for (x0, x1) in ((ex, ex - 13), (ex, ex - 4)):
-            x = x0 + (x1 - x0) * (y - ey) // (79 - ey)
-            g[y][x] = g[y][x - 1] = 1
+    for y in range(ey, 80):                      # pied en A, symétrique, jusqu'au sol (derrière l'immeuble)
+        for x1 in (ex - 12, ex + 12):
+            x = ex + (x1 - ex) * (y - ey) // (79 - ey)
+            g[y][x] = g[y][x - 1 if x1 < ex else x + 1] = 1
+    for x in range(ex - 6, ex + 7):              # traverse du A
+        g[67][x] = 1
     for k in range(8):                           # rayons fins
         a = k * math.pi / 4 + math.pi / 8
         for i in range(3, er):
@@ -381,7 +383,7 @@ def sky(f, first):
     la banderole) et les deux écrans, rangées 0-9, compressés (vram_unrle) ;
     écrits dans gmpar_chr.h et src/gmsky1-3.c (autres banques : Makefile)"""
     g = sky_img()
-    slots = [t for t in range(first, 0x100) if t not in LETTERS] + list(range(0x01, 0x20))   # (puis la police $01-$1F, inutilisée par la parade)
+    slots = [t for t in range(first, 0x100) if t not in LETTERS] + list(range(0x01, 0x20)) + list(range(0x21, 0x40))   # (puis la police $01-$1F et $21-$3F, inutilisée par la parade : la banderole n'y lit que l'espace $20, vide, et les lettres)
     index, chrs, nt = {}, [], []
     for scr in range(2):
         for ty in range(10):
@@ -408,7 +410,7 @@ def sky(f, first):
     for name, t in (('F_BRICK', F_BRICK), ('F_BAND', F_BAND), ('F_ARCH', F_ARCH), ('F_ARCHD', F_ARCHD), ('F_BALC', F_BALC)):
         c = tuple(t)
         if c not in index:
-            assert len(chrs) < len(slots), 'façades : trop de tuiles'
+            assert len(chrs) < len(slots), ('façades : trop de tuiles', len(chrs), name)
             index[c] = slots[len(chrs)]; chrs.append(c)
         f.write('#define P_%s 0x%02X\n' % (name, index[c]))
     f.write('#define P_SKY0 0x%02X\n' % first)

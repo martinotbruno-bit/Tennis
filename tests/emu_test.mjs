@@ -5802,7 +5802,18 @@ console.log('Version 3.64 : marche triomphale, arrivée prolongée, bus londonie
   check(skyT.size >= 30 && eye >= 15 && skyPal && twk >= 40 && fw >= 60, `parade : ciel de Londres (${skyT.size} tuiles de monuments, lune et étoiles, London Eye ${eye} cases ; palette du ciel ${skyPal}), étoiles qui scintillent (${twk} fois), feux d'artifice (${fw} trames)`);
   check(cab === 2 && caps[0] !== caps[1] && facT.size >= 9, `parade : nacelles de la London Eye qui tournent (${caps.map(c => c.split(',').length).join('/')} sprites, positions changées ${caps[0] !== caps[1]}), façades variées (${facT.size} tuiles différentes)`);
   check(e.peek('music_cur') === 21 || left >= 860, 'parade : hymne');
+  { const o = e.nes.ppu.spriteMem; let top = 255; for (let i = 0; i < 256; i += 4) if (o[i + 3] >= 96 && o[i + 3] < 120 && o[i] > 100 && o[i] < 160 && (o[i + 2] & 3) === 0) top = Math.min(top, o[i]);
+    check(top <= 127, `parade : le champion debout sur l'impériale, le buste au-dessus de la rambarde (haut du corps à la ligne ${top + 1})`); }
   check(rail >= 18 && name && left >= 860, `parade : bus à deux ponts (rambarde ${rail}/20 tuiles, nom entre les ponts ${name}), le temps de l'hymne (${left + 30} trames et plus)`);
+}
+{
+  // journal : cadre de la photo fermé, traits contre la photo (pas contre le bord de l'écran)
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); for (let d = 0; d < 8; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
+  const vm = e.nes.ppu.vramMem, px = (t, y, b) => ((vm[t * 16 + y] >> (7 - b)) & 1) | (((vm[t * 16 + 8 + y] >> (7 - b)) & 1) << 1);
+  const tl = vm[0x2000 + 12 * 32 + 1], tr = vm[0x2000 + 12 * 32 + 13];
+  check(px(tl, 3, 7) !== 0 && px(tl, 3, 0) === 0 && px(tr, 3, 0) !== 0 && px(tr, 3, 7) === 0, `journal : cadre de la photo, traits contre la photo (gauche ${px(tl, 3, 0)}${px(tl, 3, 7)}, droite ${px(tr, 3, 0)}${px(tr, 3, 7)})`);
 }
 }
 secEnd();
