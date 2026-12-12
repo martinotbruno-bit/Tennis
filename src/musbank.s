@@ -11,7 +11,7 @@
 .export _music_play_f
 .import _trk_ptr, _trk_start, _trk_timer, _music_loop, _mel_duty, _harm_duty
 .import _song_trk, _song_loop, _song_duty
-.import _canon3, _cn_hi, _mus_buf, _audio_lock, _music_cur, _snd_mode, _music_stop
+.import _canon3, _cn_hi, _cn_v, _mus_buf, _audio_lock, _music_cur, _snd_mode, _music_stop
 .importzp ptr1, ptr2, tmp1, tmp2
 
 NSONG = 22                      ; morceaux 1 à 21 (MUS_ANTHEM)
@@ -103,8 +103,8 @@ _music_play_f:
         sta ptr1                ; violons : elle commence par trois cycles de
         lda _trk_start+1        ; silence ; 3e violon (voix 6) depuis l'octet 0,
         sta ptr1+1              ; 2e (voix 4, carré 1) depuis l'octet 4, 1er
-        ldx #6                  ; (voix 0, carré 2) depuis l'octet 8 : chacun
-        ldy #0                  ; entre deux mesures après l'autre ; tous
+        ldx #4                  ; (voix 0, carré 2) depuis l'octet 8 : chacun
+        ldy #4                  ; entre deux mesures après l'autre ; tous
 @cv:    tya                     ; rebouclent après les silences (octet 12)
         clc
         adc ptr1
@@ -133,6 +133,8 @@ _music_play_f:
         dex
 :       cpx #$FE
         bne @cv
+        lda #$FE                ; (essai : pas de 3e violon, voix 6 muette)
+        sta _cn_v+2
         lda #1
         sta _canon3
         lda #$FF
