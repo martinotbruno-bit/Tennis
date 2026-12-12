@@ -195,12 +195,7 @@ def sky_img():
             d = math.hypot(x - ex, y - ey)
             if er - 0.6 <= d <= er + 0.6:
                 g[y][x] = 1                          # jante
-    for k in range(12):                          # nacelles éclairées
-        a = k * math.pi / 6
-        x, y = int(round(ex + math.cos(a) * (er + 2))), int(round(ey + math.sin(a) * (er + 2)))
-        for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1)):
-            if 0 <= y + dy < 80:
-                g[y + dy][x + dx - 1] = 3
+    # (les nacelles : des sprites qui tournent, gmeye.s)
     for y in range(ey - 1, ey + 2):              # moyeu
         for x in range(ex - 1, ex + 2):
             g[y][x] = 3
@@ -220,6 +215,17 @@ STAR_A = ["00000000", "00000000", "00030000", "00000000", "00000000", "00000000"
 STAR_B = ["00000000", "00010000", "00131000", "00010000", "00000000", "00000000", "00000000", "00000000"]
 STAR_C = ["00000000", "00000000", "00000000", "00000000", "00000300", "00000000", "00000000", "00000000"]
 STAR_D = ["00000000", "00000000", "00030000", "00000000", "00000000", "00000000", "00000000", "00000000"]
+# toits (dans le ciel, palette 3) : cheminée à deux pots, antenne
+CHIM = ["00000000", "00000000", "01100110", "01100110", "11111111", "02222220", "02222220", "02222220"]
+AERIAL = ["01111100", "00010000", "01111110", "00010000", "00010000", "00010000", "00010000", "00111000"]
+# (3.64) façades variées (couleurs de l'immeuble : 1 mur, 2 sombre, 3 clair) :
+# briques à joints clairs, bandeau d'étage, fenêtres cintrées (allumée,
+# éteinte), fenêtre à balcon
+F_BRICK = ["11113111", "11113111", "11113111", "33333333", "31111111", "31111111", "31111111", "33333333"]
+F_BAND = ["11111111", "33333333", "33333333", "22222222", "11111111", "11111111", "11111111", "11111111"]
+F_ARCH = ["11122111", "11233211", "12333321", "12323321", "12333321", "12323321", "12333321", "13333331"]
+F_ARCHD = ["11122111", "11222211", "12222221", "12222221", "12222221", "12222221", "12222221", "13333331"]
+F_BALC = ["11111111", "12222221", "12333321", "12333321", "12333321", "22222222", "21212121", "22222222"]
 
 
 
@@ -364,6 +370,9 @@ def rle(d):
 B_X = [0, 8, 14, 22, 32, 38, 46, 54, 64]
 B_TOPS = [10, 6, 8, 6, 8, 10, 10, 10]
 B_PAL = [1, 2, 3, 1, 2, 3, 1, 2]
+# styles (gmpar.c, city) : 1 briques, 2 bandeaux d'étage, 4 fenêtres cintrées,
+# 8 balcons (une rangée sur deux), 16 fenêtres serrées (sans trumeaux)
+B_STY = [1 | 4, 2 | 8, 16, 1 | 2, 4 | 2, 8 | 16, 1, 4 | 8]
 LETTERS = range(0xE0, 0xF1)          # banderole du bus (gmpar.c)
 
 
@@ -385,7 +394,9 @@ def sky(f, first):
                 c = tuple(''.join(str(g[ty * 8 + y][tx * 8 + x]) for x in range(8)) for y in range(8))
                 if c == tuple(['00000000'] * 8):
                     h = (tx * 7 + ty * 13 + (tx * ty) * 3) % 23
-                    if 3 <= ty <= 7 and h in (0, 5, 11):     # étoiles, de trois sortes
+                    if ty == B_TOPS[i] - 1 and (tx * 5 + i) % 9 in (1, 5):   # cheminées et antennes sur les toits
+                        c = tuple(CHIM if (tx + i) % 3 else AERIAL)
+                    elif 3 <= ty <= 7 and h in (0, 5, 11):     # étoiles, de trois sortes
                         c = tuple(STAR_A if h == 0 else STAR_B if h == 5 else STAR_C)
                     else:
                         nt.append(0); continue
@@ -394,6 +405,12 @@ def sky(f, first):
                     index[c] = slots[len(chrs)]; chrs.append(c)
                 nt.append(index[c])
     f.write('#define P_TWINKLE 0x%02X\n' % index[tuple(STAR_B)])
+    for name, t in (('F_BRICK', F_BRICK), ('F_BAND', F_BAND), ('F_ARCH', F_ARCH), ('F_ARCHD', F_ARCHD), ('F_BALC', F_BALC)):
+        c = tuple(t)
+        if c not in index:
+            assert len(chrs) < len(slots), 'façades : trop de tuiles'
+            index[c] = slots[len(chrs)]; chrs.append(c)
+        f.write('#define P_%s 0x%02X\n' % (name, index[c]))
     f.write('#define P_SKY0 0x%02X\n' % first)
     def chrdata(lo, hi):
         d = []
@@ -401,25 +418,50 @@ def sky(f, first):
             k = slots.index(t) if t in slots and slots.index(t) < len(chrs) else -1
             d += tile(list(chrs[k])) if k >= 0 else [0] * 16
         return d
-    f.write('extern const u8 sky_chrb[], sky_chrc[], sky_chrd[], sky_nt0[], sky_nt1[];\n')
+    f.write('extern const u8 sky_nt0[], sky_nt1[];\n')
     f.write('static const u8 b_x[9] = { %s };\n' % ', '.join(map(str, B_X)))
     f.write('static const u8 b_top[8] = { %s };\n' % ', '.join(map(str, B_TOPS)))
     f.write('static const u8 b_pal[8] = { %s };\n' % ', '.join(map(str, B_PAL)))
-    emit('sky_chra', rle(chrdata(first, 0xE0)), f)     # (banque 27, avec gmpar.c)
+    f.write('static const u8 b_sty[8] = { %s };\n' % ', '.join(map(str, B_STY)))
     # étoile qui scintille (gmpar.c : réécrite toutes les 8 trames, éclat puis point)
     emit('p_twk', tile(STAR_B) + tile(STAR_D), f)
     # les autres flux, chacun dans une banque où il reste de la place
     # (Makefile : gmsky1 en banque 20, gmsky2 en 26, gmsky3 en 29)
     print('ciel : %d tuiles' % len(chrs))
-    # tuiles de la police remplacées ($01 à la dernière), en deux flux
+    # (3.64) London Eye : nacelles en sprites (gmeye.s), cos de 64 angles, rayon 17
+    with open(os.path.join(SRC, 'gmeye_tab.inc'), 'w') as k:
+        k.write('; généré par tools/gen_gmfin.py : ne pas modifier\n')
+        k.write('eye_cos: .byte %s\n' % ', '.join(str(int(round(17 * math.cos(i * math.pi / 32))) + 17) for i in range(64)))
+    # (3.64) toutes les tuiles du ciel et des façades, en flux compressés,
+    # chacun le plus long possible dans la place restante d'une banque
+    # (gmskyb<banque>.c) ; deux plages : $C6-$FF (les lettres $E0-$F0, à
+    # zéro, sont écrites ensuite) et la police à partir de $01
     last = slots[len(chrs) - 1] + 1 if len(chrs) > 41 else 0x01
-    cut = max(k for k in range(0x01, last + 1) if len(rle(chrdata(0x01, k))) <= 175)
-    f.write('#define SKY_CUT 0x%02X\n' % cut)
-    streams = (('gmsky1.c', 'sky_chrb', rle(chrdata(0xF1, 0x100)), 156),         # banque 20 (place totale)
-               ('gmsky2.c', 'sky_nt0', rle(nt[:320]), 130),                        # banque 26
-               ('gmsky3.c', 'sky_nt1', rle(nt[320:]), 242),                        # banque 23
-               ('gmsky4.c', 'sky_chrc', rle(chrdata(0x01, cut)), 179),            # banque 29
-               ('gmsky5.c', 'sky_chrd', rle(chrdata(cut, last)), 123))            # banque 30
+    pool = [(20, 156), (29, 179), (30, 123), (5, 100), (4, 79), (12, 76), (2, 69), (0, 57), (14, 50)]
+    chunks = []
+    for lo, hi in ((first, 0x100), (0x01, last)):
+        while lo < hi:
+            rest = len(rle(chrdata(lo, hi)))
+            fit = [b for b in pool if b[1] >= rest]                  # (la fin : la plus petite banque où elle tient)
+            bank, room = min(fit, key=lambda b: b[1]) if fit else pool[0]
+            pool.remove((bank, room))
+            k = max(k for k in range(lo, hi + 1) if len(rle(chrdata(lo, k))) <= room)
+            if k == lo:
+                continue
+            chunks.append((bank, lo, rle(chrdata(lo, k))))
+            lo = k
+    f.write('#define SKY_NS %d\n' % len(chunks))
+    for bank, lo, d in chunks:
+        f.write('extern const u8 sky_b%d[];\n' % bank)
+    f.write('static const u8 sky_bk[%d] = { %s };\n' % (len(chunks), ', '.join(str(c[0]) for c in chunks)))
+    f.write('static const u8 sky_t0[%d] = { %s };\n' % (len(chunks), ', '.join('0x%02X' % c[1] for c in chunks)))
+    f.write('static const u8 * const sky_ptr[%d] = { %s };\n' % (len(chunks), ', '.join('sky_b%d' % c[0] for c in chunks)))
+    print('flux :', ', '.join('banque %d (%d octets)' % (c[0], len(c[2])) for c in chunks))
+    for fn in os.listdir(SRC):
+        if fn.startswith('gmskyb') and fn.endswith('.c'):
+            os.remove(os.path.join(SRC, fn))
+    streams = (('gmsky2.c', 'sky_nt0', rle(nt[:320]), 130),                        # banque 26
+               ('gmsky3.c', 'sky_nt1', rle(nt[320:]), 242)) + tuple(('gmskyb%d.c' % c[0], 'sky_b%d' % c[0], c[2], 999) for c in chunks)
     for fn, name, d, room in streams:
         assert len(d) <= room, (name, len(d), room)
         with open(os.path.join(SRC, fn), 'w') as k:
@@ -487,7 +529,7 @@ def parade(f):
         wl += [ty, tx, bus_nt[ty * 20 + tx], t1]
     f.write('#define P_NWH %d\n' % (len(wl) // 4))
     emit('p_wheel', wl, f)
-    emit('p_front', sum((tile(rotr(C_FRONT, k)) for k in range(8)), []), f)
+    emit('p_front', tile(C_FRONT), f)   # (3.64 : décalé de 0 à 7 pixels par gmpar.c, au lieu de 8 versions)
     # (3.57) têtes du premier plan : pour chaque coiffure, bras baissés puis levés
     emit('p_nh', sum((tile(t) for t in (N_H1, N_H1U, N_H2, N_H2U, N_H3, N_H3U)), []), f)
 

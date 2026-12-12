@@ -5791,13 +5791,16 @@ console.log('Version 3.64 : marche triomphale, arrivée prolongée, bus londonie
   let eye = 0; for (let r = 4; r < 10; r++) for (let c = 24; c < 29; c++) { const t = vm[0x2400 + r * 32 + c]; if (t >= 1 && t < 0x20) eye++; }   // (London Eye : tuiles $01-$1F, à la place de la police)
   const skyPal = [0x23C0, 0x27C0].every(a => Array.from(vm.slice(a, a + 8)).every(v => v === 0xFF));
   const chrA = Array.from(vm.slice(0xC60, 0x1000)).join();
-  let left = 0, twk = 0, fw = 0, chrP = chrA; const oam = e.addr('oam_buf'), M = e.nes.cpu.mem;
+  const facT = new Set(); for (const b of [0x2000, 0x2400]) for (let r = 10; r < 14; r++) for (let c = 0; c < 32; c++) facT.add(vm[b + r * 32 + c]);   // (façades variées)
+  let left = 0, twk = 0, fw = 0, chrP = chrA, cab = 0; const caps = []; const oam = e.addr('oam_buf'), M = e.nes.cpu.mem;
   for (let f = 0; f < 860 && e.peek('gm_st') === 5; f++) {
     e.run(1); left++;
     const c = Array.from(vm.slice(0xC60, 0x1000)).join(); if (c !== chrP) { twk++; chrP = c; }
     for (let i = 0; i < 256; i += 4) if (M[oam + i + 1] === 3 && M[oam + i] < 0xF0) { fw++; break; }
+    if (f === 270 || f === 286) { const l = []; for (let i = 0; i < 256; i += 4) if (M[oam + i + 1] === 0x8E && M[oam + i + 2] === 2 && M[oam + i] < 80) l.push(M[oam + i + 3] * 256 + M[oam + i]); caps.push(l.sort().join()); if (l.length >= 6) cab++; }
   }
   check(skyT.size >= 30 && eye >= 15 && skyPal && twk >= 40 && fw >= 60, `parade : ciel de Londres (${skyT.size} tuiles de monuments, lune et étoiles, London Eye ${eye} cases ; palette du ciel ${skyPal}), étoiles qui scintillent (${twk} fois), feux d'artifice (${fw} trames)`);
+  check(cab === 2 && caps[0] !== caps[1] && facT.size >= 9, `parade : nacelles de la London Eye qui tournent (${caps.map(c => c.split(',').length).join('/')} sprites, positions changées ${caps[0] !== caps[1]}), façades variées (${facT.size} tuiles différentes)`);
   check(e.peek('music_cur') === 21 || left >= 860, 'parade : hymne');
   check(rail >= 18 && name && left >= 860, `parade : bus à deux ponts (rambarde ${rail}/20 tuiles, nom entre les ponts ${name}), le temps de l'hymne (${left + 30} trames et plus)`);
 }

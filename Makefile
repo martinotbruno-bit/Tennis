@@ -8,39 +8,39 @@ ROM = $(BUILD)/royal_martinot.nes
 # banque fixe ($C000)
 FIXED = main rules_far gfx assets_data gamefix
 # banques commutables ($8000)
-BANK0 = game
+BANK0 = game gmskyb0
 BANK1 = screens
-BANK5 = comp stats password
+BANK5 = comp stats password gmskyb5
 BANK3 = extras assets_court assets_persp3
-BANK2 = assets_tz2 assets_nz2 outmsg
-BANK4 = manual assets_tz4 album
+BANK2 = assets_tz2 assets_nz2 outmsg gmskyb2
+BANK4 = manual assets_tz4 album gmskyb4
 BANK6 = assets_nude assets_gm2 assets_tz6 assets_nz6 hawk
 BANK7 = intro teaser ump assets_tz7 assets_nz7
 BANK8 = podium menuart assets_menu8 gmnews
 BANK9 = credits assets_tz9 assets_nz9 rain
 BANK10 = music_data assets_tz10 assets_vs assets_nz10
 BANK11 = assets_persp assets_nz11
-BANK12 = assets_courts12 assets_tz12 assets_menu12 assets_nz12 assets_clap
+BANK12 = assets_courts12 assets_tz12 assets_menu12 assets_nz12 assets_clap gmskyb12
 BANK13 = assets_swap shots cer assets_menu
-BANK14 = assets_gm gmintro assets_help
+BANK14 = assets_gm gmintro assets_help gmskyb14
 BANK15 = highlight
 BANK16 = assets_pnet assets_tz16 assets_nz16 mreset
 BANK17 = assets_tz17 assets_nz17 rain3
 BANK18 = rules assets_tz18 assets_nz18 zbox rain2
 BANK19 = career angry assets_nz19
-BANK20 = fly assets_tz20 train gmsky1
+BANK20 = fly assets_tz20 train gmskyb20
 BANK21 = assets_tz21 assets_nz21 records
 BANK22 = sunset mdraw assets_sun gmnews2 aiweak
-BANK23 = assets_sun23 assets_nz23 rain4 chalj gmtour defis2 gmsky3
+BANK23 = assets_sun23 assets_nz23 rain4 chalj gmtour defis2 gmsky3 gmparpal
 BANK24 = assets_sun24 assets_nz24 chal ubub
 BANK25 = assets_sun25 assets_nz25 rain5 assets_redge gmnews3 defis
 BANK26 = assets_sun26 assets_nz26 cds gmspin joy gmsky2
 BANK27 = assets_nz27 gmshow gmpar
 BANK28 = assets_tz28 assets_nz28 ptover
-BANK29 = pick assets_port play2 palbank pmark gmsky4
-BANK30 = extra2 gmsky5
+BANK29 = pick assets_port play2 palbank pmark gmskyb29
+BANK30 = extra2 gmskyb30
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o
 
 all: $(ROM)
 
@@ -143,6 +143,8 @@ $(BUILD)/s2x.o: src/s2x.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/s2x.s
 $(BUILD)/musbank.o: src/musbank.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/musbank.s
+$(BUILD)/gmeye.o: src/gmeye.s src/gmeye_tab.inc | $(BUILD)
+	$(CA65) -t nes -g -I src -o $@ src/gmeye.s
 $(BUILD)/gmz.o: src/gmz.s src/gmfont.inc | $(BUILD)
 	$(CA65) -t nes -g -I src -o $@ src/gmz.s
 src/gmfont.inc: tools/gen_gmfont.py

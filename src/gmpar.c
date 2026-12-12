@@ -10,8 +10,9 @@
     - rangées 0-16 : le ciel et les immeubles (fenêtres allumées, gens qui
       saluent, auvents, boutiques, public du fond), défilés à 1 px par trame
       (NMI : scroll_x) ; (3.64) le ciel de Londres derrière les toits : Big
-      Ben, le dôme de St Paul, Tower Bridge, la London Eye, la lune, des étoiles qui
-      scintillent (gen_gmfin.py : sky_*), feux d'artifice ;
+      Ben, le dôme de St Paul, Tower Bridge, la London Eye (nacelles qui
+      tournent), la lune, des étoiles qui scintillent (gen_gmfin.py : sky_*),
+      feux d'artifice ; façades variées (b_sty), cheminées et antennes ;
     - rangées 17-22 : le bus, fixe (écran 0, défilement 0 ; rangée 17 : sa
       rambarde, en palette 3 comme le public) ; de chaque côté,
       la rangée du public (17) a un motif de 8 px : sa tuile est redessinée à
@@ -56,6 +57,7 @@ typedef struct {
     u8 cnt[8];      /* (3.59) trames avant le prochain geste de chaque groupe */
     u8 buf[4];
     u8 at[64];
+    u8 rot[16];     /* (3.64) tuile du public de la rangée 17, décalée */
 } PS;
 #define G ((PS *)zb_nt)
 #define PPU_DATA (*(volatile u8 *)0x2007)
@@ -63,17 +65,12 @@ typedef struct {
    aux groupes g et g + 5 (mod 8), de coiffures toujours différentes */
 static const u8 p_hair[8] = { 0, 2, 2, 1, 1, 1, 0, 0 };
 
-/* palettes : bus et rue ; (3.57) trois palettes gaies pour les immeubles,
-   le public et les fanions (1 rose, turquoise ou jaune : mur, maillot,
-   fanion ; 2 noir : cadres, cheveux ; 3 pêche : fenêtre allumée, peau) ;
-   sprites : champion, partenaire, coupe dorée, confettis */
-static const u8 p_pal[32] = {
-    0x01, 0x16, 0x00, 0x30, 0x01, 0x25, 0x0F, 0x37, 0x01, 0x2C, 0x0F, 0x37, 0x01, 0x28, 0x0F, 0x37,
-    0x01, 0x0F, 0x0F, 0x0F, 0x01, 0x0F, 0x0F, 0x0F, 0x01, 0x28, 0x17, 0x38, 0x01, 0x30, 0x2A, 0x25,
-};
+/* palettes : gmparpal.c (banque 23, 3.64 : place) */
+extern const u8 par_pal[32];
 /* immeubles : 8 sur 64 colonnes (b_x, b_top, b_pal : gmpar_chr.h, généré
    avec le ciel, qu'ils cachent en partie) */
 extern u8 fw_o2;
+u16 __fastcall__ eye_draw(u16 t);
 
 static void fin_reset(void)
 {
@@ -98,7 +95,7 @@ static u8 bld(u8 c)
 /* tuile du décor défilé, colonne c (0-63), rangée r (0-16, 23-29) */
 static u8 city(u8 c, u8 r)
 {
-    u8 i, x, h;
+    u8 i, x, h, s;
     if (r >= 23) {
         if (r == 24) return (u8)((c & 3) < 2 ? P_R_DASH : 0);
         if (r == 25) return (u8)((c & 2) ? P_R_KW : P_R_KR);
@@ -113,8 +110,15 @@ static u8 city(u8 c, u8 r)
     if (r == b_top[i]) return P_B_TOP;
     if (r == 14) return P_B_AWN;
     if (r == 15) return (u8)(x == 2 ? P_B_DOOR : P_B_SHOP);
-    if (!(x & 1) || x == (u8)(b_x[i + 1] - b_x[i] - 1)) return P_B_WALL;
-    return (u8)(h < 2 ? P_B_WAVE : h < 5 ? P_B_WIND : P_B_WIN);
+    /* (3.64) façades variées, selon le style de l'immeuble (b_sty) */
+    s = b_sty[i];
+    if ((s & 2) && !((u8)(r - b_top[i]) & 3)) return P_F_BAND;                  /* bandeau d'étage */
+    if (!x || x == (u8)(b_x[i + 1] - b_x[i] - 1) || (!(s & 16) && !(x & 1)))    /* trumeaux (sauf fenêtres serrées) */
+        return (u8)(s & 1 ? P_F_BRICK : P_B_WALL);
+    if (h < 2) return P_B_WAVE;
+    if (s & 4) return (u8)(h < 5 ? P_F_ARCHD : P_F_ARCH);                        /* fenêtres cintrées */
+    if (h < 5) return P_B_WIND;
+    return (u8)((s & 8) && (r & 1) ? P_F_BALC : P_B_WIN);                        /* balcons */
 }
 
 static u8 pal_of(u8 c, u8 r)
@@ -133,16 +137,14 @@ void par_build(void)
     const char *s;
     fin_reset();
     /* (3.64) tuiles compressées : le décor, puis le ciel (monuments, lune,
-       étoiles ; la fin après les lettres de la banderole, en banque 20) */
+       étoiles) et les façades variées, en flux répartis dans les banques
+       où il restait de la place (gen_gmfin.py) : de $C6 à $FF (les lettres
+       de la banderole, à zéro, sont écrites plus loin), puis à la place de
+       la police $01-$1F (les lettres de la banderole sont lues de $20 à
+       $5A ; tout est rechargé à la scène suivante, chr_reload) */
     vram_adr((u16)P_B_TOP << 4);
     vram_unrle(p_chr);
-    vram_unrle(sky_chra);
-    vram_adr(0xF10); bank_unrle(20, sky_chrb);
-    /* (3.64, London Eye) la suite à la place de la police $01-$1F (les
-       lettres de la banderole sont prises plus loin, de $20 à $5A ; tout est
-       rechargé à la scène suivante, chr_reload), banques 29 et 30 */
-    vram_adr(0x010); bank_unrle(29, sky_chrc);
-    bank_unrle(30, sky_chrd);
+    for (n = 0; n < SKY_NS; ++n) { vram_adr((u16)sky_t0[n] << 4); bank_unrle(sky_bk[n], sky_ptr[n]); }
     /* le ciel des deux écrans, rangées 0 à 9 (banques 26 et 23) ; les
        immeubles y sont écrits ensuite, par-dessus */
     vram_adr(0x2000); bank_unrle(26, sky_nt0);
@@ -196,7 +198,7 @@ void par_build(void)
     }
     vram_adr(0x2000 + (BUS_R + 2) * 32 + BUS_C + 1);   /* (3.64 : le panneau entre les deux ponts) */
     for (r = 0; r < 17; ++r) vram_put((u8)(0xE0 + r));
-    for (n = 0; n < 32; ++n) pal_buf[n] = p_pal[n];
+    bank_read(23, pal_buf, par_pal, 32);
     pal_set_player(0, c_pl[0]);
     if (c_dbl) pal_set_player(1, c_pl2[0]);
     pal_dirty = 1;
@@ -228,7 +230,11 @@ void par_tick(void)
 
     /* le public de la rangée 17 suit les immeubles */
     k = (u8)(-(u8)t & 7);
-    if (k != G->sh) { G->sh = k; vbuf_raw((u16)P_C_FRONT << 4, p_front + (k << 4), 16); }
+    if (k != G->sh) {
+        G->sh = k;
+        for (i = 0; i < 16; ++i) { a = p_front[i]; G->rot[i] = (u8)((a >> k) | (a << (8 - k))); }   /* (3.64 : calculé, au lieu de 8 versions) */
+        vbuf_raw((u16)P_C_FRONT << 4, G->rot, 16);
+    }
     /* roues */
     if (((u8)t & 3) == 1) {
         G->wh ^= 1;
@@ -268,6 +274,8 @@ void par_tick(void)
     y = (u8)(FEET - a - 38);
     spr1(92, y, trophy_tile, 2); spr1(100, y, (u8)(trophy_tile + 1), 2);
     spr1(92, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1(100, (u8)(y + 8), (u8)(trophy_tile + 3), 2);
+    /* (3.64) les nacelles de la London Eye tournent (gmeye.s) */
+    eye_draw(t);
     /* confettis tombés des fenêtres (ils suivent les immeubles) */
     for (i = 0, a = (u8)t; i < 12; ++i, a += 21) {
         y = (u8)(a + (u8)(t >> (i & 1)) + i * 19);
