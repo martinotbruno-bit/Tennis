@@ -148,7 +148,9 @@ static const u8 mus_intro_bass[] = {
  * fa dièse, sol, ré, sol, la : 480 trames, noire = 60 comme l'original),
  * jouée en boucle seule ; la mélodie enchaîne onze variations sur douze
  * cycles (96 s avant de reboucler) : noires, noires, croches (deux cycles), doubles croches,
- * croches, gammes, octaves, arpèges, croches, sommet, retour.
+ * croches, gammes, « fa dièse ré-mi » de l'original (à la place d'une
+ * variation en octaves, qui sonnait creux à deux violons), arpèges, croches,
+ * sommet, retour.
  * Entrées comme dans l'original : la basse continue seule pendant deux
  * mesures, puis le 1er violon (carré 2), le 2e (carré 1) deux
  * mesures plus tard, sur la même ligne : un vrai canon, sans recopier les
@@ -175,8 +177,10 @@ static const u8 mus_cred_mel[] = {
  B4,15, CS5,15, D5,15, B4,15, A4,15, B4,15, CS5,15, A4,15,
  G4,15, A4,15, B4,15, G4,15, FS4,15, G4,15, A4,15, FS4,15,
  G4,15, A4,15, B4,15, D5,15, E5,15, A4,15, CS5,15, E5,15,
- FS5,30, FS4,30, E5,30, E4,30, D5,30, D4,30, CS5,30, CS4,30,
- B4,30, B3,30, A4,30, A3,30, B4,30, B3,30, CS5,30, CS4,30,
+ FS5,30, D5,15, E5,15, FS5,30, D5,15, E5,15,
+ FS5,15, FS4,15, G4,15, A4,15, B4,15, CS5,15, D5,15, E5,15,
+ D5,30, B4,15, CS5,15, D5,30, FS4,15, G4,15,
+ A4,15, B4,15, A4,15, G4,15, A4,15, FS4,15, G4,15, A4,15,
  D5,15, FS5,15, A5,15, FS5,15, E5,15, A5,15, CS5,15, E5,15,
  D5,15, FS5,15, B5,15, FS5,15, CS5,15, FS5,15, A5,15, FS5,15,
  B4,15, D5,15, G5,15, D5,15, A4,15, D5,15, FS5,15, D5,15,
