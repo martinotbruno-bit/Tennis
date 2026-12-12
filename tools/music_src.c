@@ -145,53 +145,55 @@ static const u8 mus_intro_bass[] = {
 
 /* (3.66) Générique de fin : le Canon en ré majeur de Johann Pachelbel (vers
  * 1680, domaine public). La basse est la ronde de huit noires (ré, la, si,
- * fa dièse, sol, ré, sol, la : 480 trames, noire = 60 comme l'original),
- * jouée en boucle seule ; la mélodie enchaîne onze variations sur douze
- * cycles (96 s avant de reboucler) : noires, noires, croches (deux cycles), doubles croches,
- * croches, gammes, « fa dièse ré-mi » de l'original (à la place d'une
- * variation en octaves, qui sonnait creux à deux violons), arpèges, croches,
- * sommet, retour.
+ * fa dièse, sol, ré, sol, la : 512 trames, noire = 64 trames, lent comme
+ * l'original), jouée en boucle seule ; la mélodie enchaîne onze variations
+ * (94 s avant de reboucler) : noires, noires, croches (deux cycles), doubles
+ * croches, gammes, « fa dièse ré-mi », arpèges, montée, sommet en croches,
+ * retour en noires. Pas de chute de densité avant le retour (passer des
+ * doubles croches aux croches ou aux noires faisait un « vide » à deux
+ * violons).
  * Entrées comme dans l'original : la basse continue seule pendant deux
- * mesures, puis le 1er violon (carré 2), le 2e (carré 1) deux
- * mesures plus tard, sur la même ligne : un vrai canon, sans recopier les
- * notes (musbank.s : la piste commence par trois cycles de silence ; le 1er
- * violon part du troisième, le 2e du deuxième, et tous deux rebouclent après
- * les silences). Le 3e violon de l'original n'a pas de canal libre (partager
- * le carré 1 avec le 2e en arpège faisait vibrer le son). Nuances (volume des
- * violons, crescendo) : canon_dyn, credits.c. */
+ * mesures, puis le 1er violon (carré 2), le 2e (carré 1) deux mesures plus
+ * tard, sur la même ligne : un vrai canon, sans recopier les notes
+ * (musbank.s : la piste commence par trois cycles de silence de trois paires
+ * chacun ; le 1er violon part du troisième, le 2e du deuxième, et tous deux
+ * rebouclent après les silences). Le 3e violon de l'original n'a pas de
+ * canal libre (partager le carré 1 avec le 2e en arpège faisait vibrer le
+ * son). Nuances (volume des violons, crescendo) : canon_dyn, credits.c. */
 static const u8 mus_cred_mel[] = {
- R,240, R,240,   R,240, R,240,   R,240, R,240,
- FS5,60, E5,60, D5,60, CS5,60,  B4,60, A4,60, B4,60, CS5,60,
- D5,60, CS5,60, B4,60, A4,60,   G4,60, FS4,60, G4,60, E4,60,
- D4,30, FS4,30, A4,30, G4,30, FS4,30, D4,30, FS4,30, E4,30,
- D4,30, B3,30, D4,30, A4,30, G4,30, B4,30, A4,30, G4,30,
- FS4,30, D4,30, E4,30, CS5,30, D5,30, FS5,30, A5,30, A4,30,
- B4,30, G4,30, A4,30, FS4,30, D4,30, D5,30, D5,45, CS5,15,
- D5,15, CS5,15, D5,15, D4,15, CS4,15, A4,15, E4,15, FS4,15,
- D4,15, D5,15, CS5,15, B4,15, CS5,15, FS5,15, A5,15, B5,15,
- G5,15, FS5,15, E5,15, G5,15, FS5,15, E5,15, D5,15, CS5,15,
- B4,15, A4,15, G4,15, FS4,15, E4,15, G4,15, FS4,15, E4,15,
- FS5,30, A5,30, E5,30, CS5,30, D5,30, FS5,30, CS5,30, A4,30,
- B4,30, D5,30, A4,30, FS4,30, G4,30, B4,30, A4,30, CS5,30,
- D5,15, E5,15, FS5,15, D5,15, CS5,15, D5,15, E5,15, CS5,15,
- B4,15, CS5,15, D5,15, B4,15, A4,15, B4,15, CS5,15, A4,15,
- G4,15, A4,15, B4,15, G4,15, FS4,15, G4,15, A4,15, FS4,15,
- G4,15, A4,15, B4,15, D5,15, E5,15, A4,15, CS5,15, E5,15,
- FS5,30, D5,15, E5,15, FS5,30, D5,15, E5,15,
- FS5,15, FS4,15, G4,15, A4,15, B4,15, CS5,15, D5,15, E5,15,
- D5,30, B4,15, CS5,15, D5,30, FS4,15, G4,15,
- A4,15, B4,15, A4,15, G4,15, A4,15, FS4,15, G4,15, A4,15,
- D5,15, FS5,15, A5,15, FS5,15, E5,15, A5,15, CS5,15, E5,15,
- D5,15, FS5,15, B5,15, FS5,15, CS5,15, FS5,15, A5,15, FS5,15,
- B4,15, D5,15, G5,15, D5,15, A4,15, D5,15, FS5,15, D5,15,
- B4,15, D5,15, G5,15, B5,15, A5,15, G5,15, FS5,15, E5,15,
- A4,30, D5,30, CS5,30, E5,30, D5,30, B4,30, A4,30, CS5,30,
- B4,30, G4,30, A4,30, FS4,30, G4,30, D5,30, CS5,30, E5,30,
- FS5,60, E5,60, FS5,60, A5,60,  G5,60, FS5,60, G5,60, A5,60,
- D5,60, E5,60, D5,60, CS5,60,  B4,60, A4,60, B4,60, CS5,60,
+ R,255, R,255, R,2,   R,255, R,255, R,2,   R,255, R,255, R,2,
+ FS5,64, E5,64, D5,64, CS5,64, B4,64, A4,64, B4,64, CS5,64,
+ D5,64, CS5,64, B4,64, A4,64, G4,64, FS4,64, G4,64, E4,64,
+ D4,32, FS4,32, A4,32, G4,32, FS4,32, D4,32, FS4,32, E4,32,
+ D4,32, B3,32, D4,32, A4,32, G4,32, B4,32, A4,32, G4,32,
+ FS4,32, D4,32, E4,32, CS5,32, D5,32, FS5,32, A5,32, A4,32,
+ B4,32, G4,32, A4,32, FS4,32, D4,32, D5,32, D5,48, CS5,16,
+ D5,16, CS5,16, D5,16, D4,16, CS4,16, A4,16, E4,16, FS4,16,
+ D4,16, D5,16, CS5,16, B4,16, CS5,16, FS5,16, A5,16, B5,16,
+ G5,16, FS5,16, E5,16, G5,16, FS5,16, E5,16, D5,16, CS5,16,
+ B4,16, A4,16, G4,16, FS4,16, E4,16, G4,16, FS4,16, E4,16,
+ D5,16, E5,16, FS5,16, D5,16, CS5,16, D5,16, E5,16, CS5,16,
+ B4,16, CS5,16, D5,16, B4,16, A4,16, B4,16, CS5,16, A4,16,
+ G4,16, A4,16, B4,16, G4,16, FS4,16, G4,16, A4,16, FS4,16,
+ G4,16, A4,16, B4,16, D5,16, E5,16, A4,16, CS5,16, E5,16,
+ FS5,32, D5,16, E5,16, FS5,32, D5,16, E5,16,
+ FS5,16, FS4,16, G4,16, A4,16, B4,16, CS5,16, D5,16, E5,16,
+ D5,32, B4,16, CS5,16, D5,32, FS4,16, G4,16,
+ A4,16, B4,16, A4,16, G4,16, A4,16, FS4,16, G4,16, A4,16,
+ D5,16, FS5,16, A5,16, FS5,16, E5,16, A5,16, CS5,16, E5,16,
+ D5,16, FS5,16, B5,16, FS5,16, CS5,16, FS5,16, A5,16, FS5,16,
+ B4,16, D5,16, G5,16, D5,16, A4,16, D5,16, FS5,16, D5,16,
+ B4,16, D5,16, G5,16, B5,16, A5,16, G5,16, FS5,16, E5,16,
+ A5,16, FS5,16, G5,16, A5,16, FS5,16, G5,16, A5,16, A4,16,
+ B4,16, CS5,16, D5,16, E5,16, FS5,16, G5,16, FS5,16, D5,16,
+ D5,16, B4,16, CS5,16, D5,16, FS4,16, G4,16, A4,16, B4,16,
+ G4,16, B4,16, A4,16, G4,16, A4,16, CS5,16, E5,16, A5,16,
+ FS5,32, A5,32, A5,32, E5,32, FS5,32, B5,32, A5,32, FS5,32,
+ G5,32, B5,32, A5,32, FS5,32, G5,32, D5,32, E5,32, CS5,32,
+ D5,64, E5,64, D5,64, CS5,64, B4,64, A4,64, B4,64, CS5,64,
  END,0 };
 static const u8 mus_cred_bass[] = {
- D3,60, A2,60, B2,60, FS2,60, G2,60, D2,60, G2,60, A2,60,
+ D3,64, A2,64, B2,64, FS2,64, G2,64, D2,64, G2,64, A2,64,
  END,0 };
 
 /* Interlude de fin de set (2.76) : musique d'ambiance discrète, notes

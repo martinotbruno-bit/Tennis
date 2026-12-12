@@ -100,11 +100,11 @@ _music_play_f:
         cmp #10                 ; MUS_CREDITS
         bne @off
         lda _trk_start          ; la piste de la mélodie, lue par les deux
-        sta ptr1                ; violons, commence par trois cycles de silence :
-        lda _trk_start+1        ; 2e violon (voix 4, carré 1) depuis l'octet 4,
-        sta ptr1+1              ; 1er (voix 0, carré 2) depuis l'octet 8 : l'un
-        ldx #4                  ; entre deux mesures après l'autre ; tous deux
-        ldy #4                  ; rebouclent après les silences (octet 12)
+        sta ptr1                ; violons, commence par trois cycles de silence
+        lda _trk_start+1        ; (3 paires chacun) : 2e violon (voix 4, carré 1)
+        sta ptr1+1              ; depuis l'octet 6, 1er (voix 0, carré 2) depuis
+        ldx #4                  ; l'octet 12 : l'un entre deux mesures après
+        ldy #6                  ; l'autre ; tous deux rebouclent à l'octet 18
 @cv:    tya
         clc
         adc ptr1
@@ -112,7 +112,7 @@ _music_play_f:
         lda ptr1+1
         adc #0
         sta _trk_ptr+1,x
-        lda #12
+        lda #18
         clc
         adc ptr1
         sta _trk_start,x
@@ -121,6 +121,8 @@ _music_play_f:
         sta _trk_start+1,x
         lda #1
         sta _trk_timer,x
+        iny
+        iny
         iny
         iny
         iny
