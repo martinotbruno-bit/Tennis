@@ -599,3 +599,14 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 - **Parade** : le champion, debout, le buste au-dessus de la rambarde, défile sur l'impériale ouverte d'un bus londonien à deux ponts, entouré de supporters (le nom de la compétition sur le panneau entre les ponts, vitres éclairées et passagers, girouette de la ligne 112), au son de l'hymne britannique (air traditionnel). La parade dure le temps de l'hymne (environ 15 secondes ; A pour passer).
 - **Ciel de Londres** : derrière les immeubles (plus bas qu'avant) se dressent les monuments illuminés, Big Ben et son horloge, le dôme de St Paul, Tower Bridge (passerelles hautes et chaînes) et la grande roue London Eye sur son pied en A, dont les nacelles tournent, sous un ciel de nuit qui s'assombrit vers le haut, avec la lune, des étoiles qui scintillent et des feux d'artifice. Les façades ne se ressemblent plus : briques, bandeaux d'étage, fenêtres cintrées, balcons, fenêtres serrées, et des cheminées et antennes sur les toits.
 
+
+**Version 3.65** :
+- **Ressenti des coups** : une frappe parfaite fige l'image un très court instant (l'impact « claque ») ; le smash sonne plus fort et plus longtemps.
+- **Annonces** : « BALLE DE BREAK » s'affiche quand le receveur peut prendre le service adverse (en plus de balle de set, balle de match, égalité, avantage, jeu blanc).
+- **Adversaires** : chaque personnage a son coup signature, qu'il joue souvent du fond du court (croisé court, frappe à plat, coupé, lob, amortie, ou balle dans le corps), même entre deux joueurs du même style (sauf en Facile).
+- **Finale en nocturne** : la finale d'une compétition classique (tournoi, poules, championnat, saison, tournoi personnalisé) prévue de jour se joue le soir, sous les projecteurs.
+- **Public** : sur une balle qui tombe tout près d'une ligne, le public lâche un « ooh ! » ; après un point disputé sur une balle de set ou de match, la clameur est plus forte et dure plus longtemps.
+- **Musique du lieu** : à la présentation du match, chaque lieu a son thème (polka au stade, marche au club, air « moquette » en salle, air de plage au club nudiste, valse au court Margaux, hymne au château, valse au parc) ; avant une finale, le thème de la finale.
+- **Parade** : le bus se balance doucement, des ballons montent du public et des supporters agitent des drapeaux.
+- **Journal** : la première phrase de l'article dépend du score réel de la finale (« UNE DEMONSTRATION ! », « SANS PERDRE UN SET ! », « AU BOUT DU SUSPENSE ! », « AU BOUT DU JEU DECISIF ! » ou « LA FOULE EN DELIRE ! ») et l'article se termine par la date.
+- **Générique de fin** : après le titre du champion, les meilleurs moments de la compétition (matchs gagnés, aces, coups gagnants, plus long échange, sets perdus).

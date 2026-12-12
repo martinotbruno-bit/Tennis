@@ -5817,6 +5817,70 @@ console.log('Version 3.64 : marche triomphale, arrivée prolongée, bus londonie
 }
 }
 secEnd();
+if (sec('Version 3.65 : gel sur frappe parfaite, balle de break, thème du lieu, ballons et drapeaux, journal selon le score')) {
+console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du lieu, ballons et drapeaux, journal selon le score');
+{
+  // frappe parfaite : la balle et le jeu s'arrêtent 3 trames (hit_stop), puis repartent
+  let got = null;
+  for (let k = 0; k <= 8 && !got; k++) {
+    const e = boot(); startWith(e, { FMT: 3, SURF: 1 });
+    runUntil(e, () => e.peek('ms') === 0, 300);
+    const s16 = (n, v, o = 0) => { e.poke(n, v & 255, o); e.poke(n, (v >> 8) & 255, o + 1); };
+    e.poke('ms', 2); e.poke('b_live', 1); e.poke('b_vis', 1); e.poke('b_serve', 0); e.poke('bounces', 1);
+    e.poke('hitter', 1); e.poke('hitter_p', 1); e.poke('rally_hits', 3); e.poke('bgrav', 0);
+    s16('plx', 128 * 64, 0); s16('ply', 200 * 64, 0);
+    s16('bx', 138 * 64); s16('by', 155 * 64); s16('bz', 6 * 64); s16('bvx', 0); s16('bvy', 128); s16('bvz', 0);
+    e.down('A'); e.run(Math.max(1, 15 - k)); e.up('A');
+    for (let i = 0; i < 40 && e.peek('hitter') !== 0; i++) e.run(1);
+    if (!e.peek('hit_perf')) continue;
+    const st = e.peek('hit_stop'), b0 = e.peek16('by'); e.run(1); const b1 = e.peek16('by'); e.run(3); const b2 = e.peek16('by');
+    got = { st, frozen: b0 === b1, moved: b2 !== b1 };
+  }
+  check(got && got.st >= 2 && got.frozen && got.moved, `frappe parfaite : arrêt sur image (${got ? got.st : '-'} trames restantes, balle figée ${got && got.frozen}, puis repart ${got && got.moved})`);
+}
+{
+  // annonce « BALLE DE BREAK » : l'équipe 1 mène 40-0 sur le service adverse
+  const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
+  let seen = false;
+  runUntil(e, () => {
+    if (e.peek('ms') === 0 && !e.peek('cer') && e.peek('sc_points', 0) < 3) { e.poke('sc_points', 3, 0); e.poke('sc_points', 0, 1); }
+    if (msgText(e) === 'BALLE DE BREAK') seen = true;
+    return seen || app(e) !== AS.MATCH;
+  }, 8000);
+  check(seen, 'annonce « BALLE DE BREAK » entre les points');
+}
+{
+  // thème musical du lieu à l'écran de présentation (château : hymne ; salle : « moquette »)
+  const res = [];
+  for (const [env, want] of [[5, 18], [2, 17], [0, 11]]) {
+    const e = boot(); toMenu(e); setOpts(e, { ENV: env }); e.tap('START');
+    for (let n = 0; n < 90 && app(e) === AS.SCREENS && scr(e) === SS.MENU; n++) e.run(1);
+    passCustom(e); runUntil(e, () => scr(e) === SS.PRESENT, 200); e.run(40);
+    res.push([env, e.peek('music_cur'), want]);
+  }
+  check(res.every(([, m, w]) => m === w), `présentation : thème du lieu (${res.map(([v, m]) => v + ' -> ' + m).join(', ')})`);
+}
+{
+  // parade : ballons ($FD) et drapeaux ($FE), bus qui se balance (fly_x[0] 0 et 1)
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  runUntil(e, () => e.peek('gm_st') === 5, 600); e.run(30);
+  let bal = 0, flg = 0; const sw = new Set();
+  for (let f = 0; f < 300; f++) { e.run(1); const t = oamTiles(e); if (t.has(0xFD)) bal++; if (t.has(0xFE)) flg++; sw.add(e.peek('fly_x', 0)); }
+  const chr = Array.from(e.nes.ppu.vramMem.slice(0x1FD0, 0x1FE0));
+  check(bal >= 250 && flg >= 250 && sw.has(0) && sw.has(1) && chr[0] === 0x3C, `parade : ballons (${bal} trames), drapeaux (${flg} trames), bus qui se balance (${[...sw].join('/')})`);
+}
+{
+  // journal : première ligne de l'article selon le score de la finale, date à la fin
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); for (let d = 0; d < 8; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
+  const l0 = e.text(2, 24, 28).trim(), l4 = e.text(2, 28, 28).trim();
+  check(/DEMONSTRATION|SANS PERDRE|SUSPENSE|JEU DECISIF|FOULE EN DELIRE/.test(l0) && /SEPTEMBRE|NOVEMBRE/.test(l4), `journal : « ${l0} » … « ${l4} »`);
+}
+}
+secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {
   const bad = [...globalThis.__AUDIT.v].filter(([k]) => !k.startsWith('>8'));
