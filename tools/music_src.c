@@ -119,7 +119,9 @@ static const u8 mus_def_mel[]   = { G4,10, F4,10, E4,10, D4,10, C4,30, END,0 };
  * supérieure de la main droite (carré 2), note du dessous (carré 1), main
  * gauche (triangle, une octave plus haut : dans le grave il était trop
  * faible, et sa descente doit se détacher de la mélodie) ; silences après
- * les accords tenus (« da daaa-da ») ; sans percussions.
+ * les accords tenus (« da daaa-da ») ; sans percussions ; les descentes de
+ * la basse sous les notes tenues (mesures 2, 4, 8, 10, 12) sont doublées à
+ * l'octave par la 2e voix pour ressortir comme dans l'original.
  * Noire = 32 trames : mesure de 192 trames, 3072 trames (51 s) en boucle.
  * Légère décroissance à la fin des notes : sardyn.c. */
 static const u8 mus_final_mel[] = {
@@ -131,12 +133,13 @@ static const u8 mus_final_mel[] = {
  38,32, 40,32, 41,64, 40,32, 38,32, 38,64, 38,128,
  END,0 };
 static const u8 mus_final_harm[] = {
- 26,64, 26,96, 28,32, 25,64, 25,128, 29,64, 29,96, 31,32,
- 28,64, 28,96, 30,32, 31,64, 31,96, 33,32, 29,64, 29,128,
- 33,64, 31,128, 33,64, 33,128, 26,64, 26,96, 28,32, 25,64,
- 25,128, 29,64, 29,96, 31,32, 28,64, 28,96, 29,32, 31,64,
- 31,96, 33,32, 29,96, 29,32, 33,64, 33,64, 33,64, 37,64,
- 33,64, 33,128,
+ 26,64, 26,96, 28,32, 25,64, 25,32, 22,32, 21,32, 19,32,
+ 29,64, 29,96, 31,32, 28,64, 28,32, 24,32, 22,32, 21,32,
+ 31,64, 31,96, 33,32, 29,64, 29,128, 33,64, 31,128, 33,64,
+ 33,64, 29,32, 28,32, 26,64, 26,96, 28,32, 25,64, 25,32,
+ 22,32, 21,32, 19,32, 29,64, 29,96, 31,32, 28,64, 28,32,
+ 24,32, 22,32, 21,32, 31,64, 31,96, 33,32, 29,96, 29,32,
+ 33,64, 33,64, 33,64, 37,64, 33,64, 33,128,
  END,0 };
 static const u8 mus_final_bass[] = {
  26,64, 14,128, 21,96, 22,32, 21,32, 19,32, 17,64, 17,128,

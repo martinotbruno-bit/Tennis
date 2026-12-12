@@ -160,7 +160,7 @@ song(5, 'def', arr('mus_def_mel'))
 # que la basse (triangle, sans volume) ressorte
 m, b = arr('mus_final_mel'), arr('mus_final_bass')
 song(6, 'final', m, b, arr('mus_final_harm'), None,
-     loop=1, mduty=0xB6, hduty=0xB3)
+     loop=1, mduty=0xB6, hduty=0xB4)
 # --- valse du court Margaux : 3 temps de 12 trames ; « oum-pa-pa » en boîte à
 # musique (tierce et quinte sur les temps 2 et 3), charleston léger
 m, b = arr('mus_margaux_mel'), arr('mus_margaux_bass')
