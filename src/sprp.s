@@ -759,7 +759,7 @@ _win_fx:
 .export _audio_tick
 .export _trk_ptr, _trk_start, _trk_timer
 .export _mel_ptr, _bass_ptr, _mel_start, _bass_start, _mel_timer, _bass_timer
-.export _music_loop, _mel_duty, _harm_duty, _p1_hold, _canon3, _cn_hi, _cn_v, _cn_ph
+.export _music_loop, _mel_duty, _harm_duty, _p1_hold, _canon3, _cn_hi, _cn_v
 .import _noise_hold, _music_cur, _note_period, _audio_lock
 
 .segment "WBSS"
@@ -784,16 +784,14 @@ atrk:       .res 1
 
 .segment "BSS"
 ; (3.66) Canon de Pachelbel du générique de fin : le carré 1 joue le 2e violon
-; (voix 4) à chaque trame, $4003 réécrit seulement s'il change ; prévu aussi
-; pour un 3e violon sur la voix 6 en arpège rapide (une trame chacun), mais
-; cette alternance faisait vibrer le son : musbank.s ne le lance pas
+; (voix 4) à chaque trame, $4003 réécrit seulement s'il change ; un 3e violon
+; en arpège rapide sur le carré 1 (voix 6) a été essayé puis retiré (le son
+; vibrait) : musbank.s ne lance pas la voix 6, dont les notes restent notées
 _canon3:    .res 1          ; 1 : canon à trois violons (musbank.s, music_stop)
 _cn_v:
 cn_v:       .res 3          ; notes du 2e violon (+0) et du 3e (+2)
 _cn_hi:
 cn_hi:      .res 1          ; dernier octet écrit en $4003 ($FF : à réécrire)
-_cn_ph:
-cn_ph:      .res 1          ; trame paire ou impaire
 
 .segment "ZEROPAGE"
 aptr:   .res 2
@@ -813,9 +811,13 @@ _audio_tick:
     beq :+
     dec _p1_hold
 :   lda _audio_lock
-    beq :+
-    rts
-:   ldx #0
+    bne @rts0
+    lda _trk_ptr+1          ; (3.67) aucune voix (en match) : rien à faire
+    ora _trk_ptr+3
+    ora _trk_ptr+5
+    ora _trk_ptr+7
+    beq @rts0
+    ldx #0
 @trk:
     lda _trk_ptr+1,x        ; pointeur nul : voix absente (données hors page 0)
     beq @next
@@ -856,27 +858,16 @@ _audio_tick:
     inx
     cpx #8
     bne @trk
-    lda _canon3             ; (3.66) arpège des 2e et 3e violons sur le carré 1
-    beq @rts0
+    lda _canon3             ; (3.66) 2e violon du canon sur le carré 1, à
+    beq @rts0               ; chaque trame (volume changé par canon_dyn)
     lda _p1_hold
     beq :+
     lda #$FF                ; bruitage : $4003 à réécrire ensuite
     sta cn_hi
 @rts0:
     rts
-:   inc cn_ph
-    lda cn_ph
-    lsr a
-    lda cn_v                ; trame paire : 2e violon (s'il joue)
-    bcc :+
-    ldy cn_v+2              ; trame impaire : 3e violon (s'il joue)
-    cpy #$FE
-    beq :+
-    tya
-:   cmp #$FE
-    bne :+
-    lda cn_v+2
-:   sta anote
+:   lda cn_v
+    sta anote
     jmp @harm2
 @stop:
     lda #0

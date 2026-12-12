@@ -2,8 +2,9 @@
  * Ce fichier n'est pas compilé : gen_music.py le lit, ajoute l'harmonie
  * (carré 1) et les percussions (bruit) de chaque morceau et écrit
  * src/music_data.c (banque 10). Toutes les mélodies sont originales, sauf le générique
- * de fin (3.66 : Canon de Pachelbel) et l'écran titre (3.67 : Marche pour
- * la cérémonie des Turcs de Lully), du domaine public. */
+ * de fin (3.66 : Canon de Pachelbel) l'écran titre (3.67 : Marche pour
+ * la cérémonie des Turcs de Lully) et l'avant-finale (3.67 : Sarabande de
+ * Haendel), du domaine public. */
 /* notes : index 0..47 (Do2..Si5) ; 0xFE = silence ; 0xFF = fin/boucle.
  * Chaque entrée : note, durée en trames. */
 #define R 0xFE
@@ -53,8 +54,7 @@
  * jouées une fois avec leur fin définitive (mesures 1 à 5, 7, 8 à 15, 17) :
  * la boucle fait les reprises (le tampon MUS_BUF ne tient pas les reprises
  * écrites). Noire = 24 trames : 15 mesures, 1440 trames (24 s). Sans
- * percussions ; jeu détaché : violons à enveloppe décroissante (gen_music.py),
- * basse avec 4 trames de silence après chaque note d'au moins une croche.
+ * percussions ; notes tenues à volume constant.
  * Notes en index (0 = do 2), durées en trames ; liaisons fusionnées. */
 static const u8 mus_title_mel[] = {
  38,48, 38,48, 34,36, 33,12, 31,24, 43,24, 38,36, 40,12,
@@ -75,16 +75,11 @@ static const u8 mus_title_harm[] = {
  33,12, 31,24, 31,24, 33,18, 31,6, 30,36, 31,12, 31,96,
  END,0 };
 static const u8 mus_title_bass[] = {
- 19,44, 254,4, 14,44, 254,4, 15,68, 254,4, 15,8, 254,4,
- 17,8, 254,4, 19,20, 254,4, 19,20, 254,4, 14,44, 254,4,
- 21,20, 254,4, 17,20, 254,4, 22,44, 254,4, 15,44, 254,4,
- 17,20, 254,4, 5,20, 254,4, 10,92, 254,4, 22,44, 254,4,
- 21,44, 254,4, 19,68, 254,4, 19,20, 254,4, 18,44, 254,4,
- 19,20, 254,4, 19,8, 254,4, 21,8, 254,4, 22,20, 254,4,
- 19,20, 254,4, 21,20, 254,4, 9,20, 254,4, 14,44, 254,4,
- 15,20, 254,4, 15,20, 254,4, 15,44, 254,4, 12,20, 254,4,
- 14,20, 254,4, 7,32, 254,4, 9,8, 254,4, 10,44, 254,4,
- 12,44, 254,4, 14,20, 254,4, 2,20, 254,4, 7,92, 254,4,
+ 19,48, 14,48, 15,72, 15,12, 17,12, 19,24, 19,24, 14,48,
+ 21,24, 17,24, 22,48, 15,48, 17,24, 5,24, 10,96, 22,48,
+ 21,48, 19,72, 19,24, 18,48, 19,24, 19,12, 21,12, 22,24,
+ 19,24, 21,24, 9,24, 14,48, 15,24, 15,24, 15,48, 12,24,
+ 14,24, 7,36, 9,12, 10,48, 12,48, 14,24, 2,24, 7,96,
  END,0 };
 
 
@@ -100,20 +95,37 @@ static const u8 mus_vict_bass[] = {
  G3,12, B3,12, G3,12, C3,16, END,0 };
 static const u8 mus_def_mel[]   = { G4,10, F4,10, E4,10, D4,10, C4,30, END,0 };
 
-/* Thème de la finale (écrans d'avant-match) : marche solennelle, 8 mesures de 80 trames */
+/* (3.67) Avant la finale : la Sarabande de Georg Friedrich Haendel (suite en
+ * ré mineur HWV 437, 1733, domaine public ; celle de Barry Lyndon), 3/2, les
+ * 16 premières mesures (le thème et sa réponse jusqu'à la cadence), d'après
+ * une réduction pour piano (dépôt StephaneKergall/KergallScore) : note
+ * supérieure de la main droite (carré 2), note du dessous (carré 1), main
+ * gauche (triangle) ; silences après les accords tenus (« da daaa-da »).
+ * Noire = 36 trames : mesure de 216 trames, 3456 trames (58 s) en boucle. */
 static const u8 mus_final_mel[] = {
- G4,9, R,1, G4,4, R,1, G4,5, C5,20, E5,20, G5,20,
- A5,20, G5,10, F5,10, E5,10, D5,10, E5,20,
- G4,9, R,1, G4,4, R,1, G4,5, D5,20, F5,20, A5,20,
- G5,20, F5,10, D5,10, B4,10, D5,10, G4,20,
- E5,19, R,1, E5,10, F5,10, G5,20, E5,20,
- A5,20, F5,20, G5,20, E5,20,
- F5,10, E5,10, D5,10, C5,10, D5,20, B4,20,
- C5,60, R,20,
+ 29,72, 29,108, 31,36, 28,72, 28,144, 33,72, 33,108, 34,36,
+ 31,72, 31,108, 33,36, 34,72, 34,108, 36,36, 33,72, 33,108,
+ 33,36, 38,72, 38,108, 40,36, 37,72, 37,144, 29,72, 29,108,
+ 31,36, 28,72, 28,144, 33,72, 33,108, 34,36, 31,72, 31,108,
+ 33,36, 34,72, 34,108, 36,36, 33,108, 33,36, 38,36, 37,36,
+ 38,36, 40,36, 41,72, 40,36, 38,36, 38,72, 38,144,
+ END,0 };
+static const u8 mus_final_harm[] = {
+ 26,72, 26,108, 28,36, 25,72, 25,144, 29,72, 29,108, 31,36,
+ 28,72, 28,108, 30,36, 31,72, 31,108, 33,36, 29,72, 29,144,
+ 33,72, 31,144, 33,72, 33,144, 26,72, 26,108, 28,36, 25,72,
+ 25,144, 29,72, 29,108, 31,36, 28,72, 28,108, 29,36, 31,72,
+ 31,108, 33,36, 29,108, 29,36, 33,72, 33,72, 33,72, 37,72,
+ 33,72, 33,144,
  END,0 };
 static const u8 mus_final_bass[] = {
- C3,40, G3,40, F3,40, C3,40, G3,40, D3,40, G3,40, B3,40,
- C3,40, E3,40, F3,40, C3,40, G3,40, G3,40, C3,60, R,20,
+ 14,72, 2,144, 9,108, 10,36, 9,36, 7,36, 5,72, 5,144,
+ 12,108, 12,36, 10,36, 9,36, 7,72, 19,72, 7,72, 14,72,
+ 14,108, 12,36, 10,72, 22,144, 21,72, 9,72, 17,36, 16,36,
+ 14,72, 2,144, 9,108, 10,36, 9,36, 7,36, 5,72, 5,144,
+ 12,108, 12,36, 10,36, 9,36, 7,36, 19,36, 16,36, 19,36,
+ 12,36, 16,36, 17,108, 14,36, 10,72, 7,72, 9,72, 9,72,
+ 14,72, 2,144,
  END,0 };
 /* Thème du court Margaux : petite valse façon boîte à musique, 16 mesures de 36 trames */
 static const u8 mus_margaux_mel[] = {

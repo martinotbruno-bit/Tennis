@@ -36,7 +36,7 @@ void sfx_fw_pop(void);              /* feu d'artifice : « pop » */
 #define MUS_GAME    3
 #define MUS_VICTORY 4
 #define MUS_DEFEAT  5
-#define MUS_FINAL   6   /* avant la finale d'une compétition */
+#define MUS_FINAL   6   /* avant la finale d'une compétition : (3.67) Sarabande de Haendel */
 #define MUS_MARGAUX 7   /* court Margaux (menus et présentation) */
 #define MUS_BREAK   8   /* interlude de l'écran de fin de set */
 #define MUS_INTRO   9   /* fanfare du générique de lancement */

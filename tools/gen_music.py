@@ -140,12 +140,12 @@ def song(i, name, mel, bass=None, harm=None, drum=None, loop=0, mduty=0x86, hdut
     songs.append((i, name, mel, bass, harm, drum, loop, mduty, hduty))
 
 # --- (3.67) titre et menu : Marche pour la cérémonie des Turcs de Lully ;
-# 2e violon écrit (pas d'harmonie calculée), sans percussions ; violons
-# détachés : enveloppe décroissante relancée à chaque note ($4004 sans volume
-# constant, période 1 : de 15 à 0 en 32 trames), carré 50 % et 25 %
+# 2e violon écrit (pas d'harmonie calculée), sans percussions, notes tenues à
+# volume constant (un essai en jeu détaché, à enveloppe décroissante, a été
+# écarté)
 m, b = arr('mus_title_mel'), arr('mus_title_bass')
 song(1, 'title', m, b, arr('mus_title_harm'), None,
-     loop=1, mduty=0x81, hduty=0x41)
+     loop=1, mduty=0xB6, hduty=0x74)
 song(2, 'point', arr('mus_point_mel'))
 song(3, 'game', arr('mus_game_mel'))
 # --- victoire : tierces tenues, roulement de caisse claire et grosse caisse
@@ -155,13 +155,13 @@ song(4, 'vict', m, b,
      drums(length(m), 24, [(0, KICK), (6, SNARE), (12, SNARE), (18, SNARE)]),
      mduty=0xB8, hduty=0x74)
 song(5, 'def', arr('mus_def_mel'))
-# --- marche de la finale : 4 temps de 20 trames ; accord tenu par demi-mesure,
-# grosse caisse sur 1 et 3, caisse claire sur 2 et 4, charleston aux croches
+# --- (3.67) avant la finale : Sarabande de Haendel ; 2e voix écrite (pas
+# d'harmonie calculée) ; timbales (grosse caisse) sur les deux premiers temps
+# de la mesure à 3/2 (216 trames, comme dans Barry Lyndon)
 m, b = arr('mus_final_mel'), arr('mus_final_bass')
-song(6, 'final', m, b,
-     harmony(m, b, 40, [(0, 40, 1)]),
-     drums(length(m), 80, [(0, KICK), (10, HAT), (20, SNARE), (30, HAT), (40, KICK), (50, HAT), (60, SNARE), (70, HAT)]),
-     loop=1, mduty=0xB7, hduty=0x74)
+song(6, 'final', m, b, arr('mus_final_harm'),
+     drums(length(m), 216, [(0, KICK), (72, KICK)]),
+     loop=1, mduty=0xB7, hduty=0xB4)
 # --- valse du court Margaux : 3 temps de 12 trames ; « oum-pa-pa » en boîte à
 # musique (tierce et quinte sur les temps 2 et 3), charleston léger
 m, b = arr('mus_margaux_mel'), arr('mus_margaux_bass')
