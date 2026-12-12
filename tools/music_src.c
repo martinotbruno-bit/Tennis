@@ -2,7 +2,8 @@
  * Ce fichier n'est pas compilé : gen_music.py le lit, ajoute l'harmonie
  * (carré 1) et les percussions (bruit) de chaque morceau et écrit
  * src/music_data.c (banque 10). Toutes les mélodies sont originales, sauf le générique
- * de fin (3.66 : Canon de Pachelbel, domaine public). */
+ * de fin (3.66 : Canon de Pachelbel) et l'écran titre (3.67 : Marche pour
+ * la cérémonie des Turcs de Lully), du domaine public. */
 /* notes : index 0..47 (Do2..Si5) ; 0xFE = silence ; 0xFF = fin/boucle.
  * Chaque entrée : note, durée en trames. */
 #define R 0xFE
@@ -43,31 +44,42 @@
 #define CS5 37
 
 
-/* Écran titre et menu : petite polka de cirque, ridicule mais propre et bien
- * carrée. Mélodie sautillante liée, sans aucun silence (carré 12,5 % « kazoo » à
- * volume constant : aucune note ne s'éteint avant la suivante), broderies chromatiques comiques ; « oum-pa » du triangle qui saute
- * du grave à l'octave. 16 mesures à 2 temps de 48 trames (12,8 s) ; la
- * dernière mesure remonte vers le Do du début : la boucle est sans couture. */
+/* (3.67) Écran titre et menu : la Marche pour la cérémonie des Turcs de
+ * Jean-Baptiste Lully (Le Bourgeois gentilhomme, 1670, domaine public), en sol
+ * mineur, 2/2. Notes reprises de la partition à cinq parties (MuseScore,
+ * dépôt vlavasa/lute-music-scores, Marche_Turcs_orig.mscx) par un script :
+ * 1er violon (mélodie, carré 2), 2e violon (harmonie, carré 1), basse
+ * (triangle) ; l'alto et la quinte n'ont pas de canal. Les deux sections sont
+ * jouées une fois avec leur fin définitive (mesures 1 à 5, 7, 8 à 15, 17) :
+ * la boucle fait les reprises (le tampon MUS_BUF ne tient pas les reprises
+ * écrites). Noire = 32 trames : 15 mesures, 1920 trames (32 s). Notes en
+ * index (0 = do 2), durées en trames ; liaisons fusionnées. */
 static const u8 mus_title_mel[] = {
- C5, 12, G4, 12, E5, 12, G4, 12, F5, 12, E5, 12, D5, 24, B4, 12,
- G4, 12, D5, 12, G4, 12, F5, 12, D5, 12, E5, 24, C5, 12, G4, 12,
- E5, 12, G4, 12, A5, 12, G5, 12, F5, 12, E5, 12, D5, 12, F5, 12,
- B4, 12, D5, 12, C5, 24, C4, 24, E5, 12, DS5, 12, E5, 12, G5, 12,
- F5, 12, E5, 12, F5, 12, A5, 12, G5, 12, FS5, 12, G5, 12, E5, 12,
- D5, 24, G4, 24, E5, 12, DS5, 12, E5, 12, G5, 12, F5, 12, E5, 12,
- F5, 12, A5, 12, G5, 12, E5, 12, D5, 12, B4, 12, C5, 12, G3, 12,
- G4, 12, B4, 12,
+ 38,64, 38,64, 34,48, 33,16, 31,32, 43,32, 38,48, 40,16,
+ 41,32, 41,32, 41,64, 38,48, 36,8, 38,8, 39,48, 38,16,
+ 36,48, 34,16, 34,128, 41,64, 42,48, 40,8, 42,8, 43,48,
+ 45,16, 46,32, 45,16, 43,16, 45,64, 38,32, 38,32, 38,48,
+ 43,16, 40,48, 45,16, 42,32, 38,32, 43,32, 43,32, 43,48,
+ 45,16, 45,48, 43,8, 45,8, 46,48, 45,16, 43,16, 41,16,
+ 39,16, 38,16, 36,16, 38,16, 33,16, 34,16, 33,48, 31,16,
+ 31,128,
+ END,0 };
+static const u8 mus_title_harm[] = {
+ 34,64, 33,64, 31,96, 34,32, 34,48, 36,16, 33,32, 33,16,
+ 34,16, 36,32, 33,32, 34,64, 34,64, 33,48, 34,16, 34,128,
+ 38,64, 36,64, 34,48, 36,16, 38,32, 38,32, 38,48, 36,16,
+ 34,32, 34,32, 34,64, 33,48, 33,16, 33,32, 38,16, 36,16,
+ 34,32, 34,32, 34,32, 39,64, 38,32, 38,48, 36,16, 34,16,
+ 33,16, 31,32, 31,32, 33,24, 31,8, 30,48, 31,16, 31,128,
  END,0 };
 static const u8 mus_title_bass[] = {
- C3, 12, C4, 12, G3, 12, C4, 12, G2, 12, G3, 12, D3, 12, G3, 12,
- G2, 12, G3, 12, D3, 12, G3, 12, C3, 12, C4, 12, G3, 12, C4, 12,
- C3, 12, C4, 12, G3, 12, C4, 12, F3, 12, F4, 12, C3, 12, F4, 12,
- G2, 12, G3, 12, D3, 12, G3, 12, C3, 12, C4, 12, G3, 12, C4, 12,
- C3, 12, C4, 12, G3, 12, C4, 12, F3, 12, F4, 12, C3, 12, F4, 12,
- C3, 12, C4, 12, G3, 12, C4, 12, G2, 12, G3, 12, D3, 12, G3, 12,
- C3, 12, C4, 12, G3, 12, C4, 12, F3, 12, F4, 12, C3, 12, F4, 12,
- G2, 12, G3, 12, D3, 12, G3, 12, C3, 12, C4, 12, G3, 12, C4, 12,
+ 19,64, 14,64, 15,96, 15,16, 17,16, 19,32, 19,32, 14,64,
+ 21,32, 17,32, 22,64, 15,64, 17,32, 5,32, 10,128, 22,64,
+ 21,64, 19,96, 19,32, 18,64, 19,32, 19,16, 21,16, 22,32,
+ 19,32, 21,32, 9,32, 14,64, 15,32, 15,32, 15,64, 12,32,
+ 14,32, 7,48, 9,16, 10,64, 12,64, 14,32, 2,32, 7,128,
  END,0 };
+
 
 static const u8 mus_point_mel[] = { G4,5, C5,10, END,0 };
 static const u8 mus_game_mel[]  = { C5,5, E5,5, G5,5, C5,4, G5,14, END,0 };

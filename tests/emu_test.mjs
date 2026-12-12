@@ -1665,12 +1665,13 @@ console.log('Vitesse du jeu, coups gagnants, smash sauté, musiques');
 {
   // musiques hors match : valse Margaux au menu, thème de la finale avant la finale
   const e = boot();
-  check(e.peek('music_cur') === 1, 'écran titre : polka');
+  check(e.peek('music_cur') === 1, 'écran titre : marche de Lully');
   e.run(30);
   toMenu(e);
-  check(e.peek('music_cur') === 1 && e.peek16('mel_ptr') !== e.peek16('mel_start'), 'menu : même polka, qui continue sans repartir du début');
-  e.run(800);
-  check(e.peek('music_cur') === 1, 'menu : la polka reboucle');
+  check(e.peek('music_cur') === 1 && e.peek16('mel_ptr') !== e.peek16('mel_start'), 'menu : même marche, qui continue sans repartir du début');
+  { let back = false, last = e.peek16('mel_ptr');   // (3.67) boucle de 1920 trames
+    for (let f = 0; f < 2000; f++) { e.run(1); const p = e.peek16('mel_ptr'); if (p < last) back = true; last = p; }
+    check(e.peek('music_cur') === 1 && back, 'menu : la marche reboucle'); }
   e.poke('opt_val', 2, O.ENV); toPick(e, 'LIEU'); e.tap('RIGHT'); e.run(30);
   check(e.peek('opt_val', O.ENV) === 4 && e.peek('music_cur') === 7, 'page du lieu : court Margaux choisi, sa musique démarre');
   { const mm = e.nes.mmap, w = mm.write.bind(mm), vol = new Set();
@@ -1678,7 +1679,7 @@ console.log('Vitesse du jeu, coups gagnants, smash sauté, musiques');
     e.run(600); mm.write = w;
     check([...vol].every((v) => v === 0x30 || (v & 0x30) === 0x30), `valse Margaux : notes tenues à volume constant (${[...vol].map((v) => v.toString(16))})`); }
   e.tap('LEFT'); e.run(30);
-  check(e.peek('music_cur') === 1, 'autre lieu : retour à la polka');
+  check(e.peek('music_cur') === 1, 'autre lieu : retour à la marche');
   e.tap('RIGHT'); e.run(30); e.tap('START'); runUntil(e, () => scr(e) === SS.PRESENT, 120); e.run(5);
   check(scr(e) === SS.PRESENT && e.peek('music_cur') === 7, 'présentation au court Margaux : valse');
   e.tap('A'); runUntil(e, () => app(e) === AS.MATCH, 60);

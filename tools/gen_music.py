@@ -139,14 +139,13 @@ def song(i, name, mel, bass=None, harm=None, drum=None, loop=0, mduty=0x86, hdut
         assert length(drum) <= length(mel), (name, 'percussions')
     songs.append((i, name, mel, bass, harm, drum, loop, mduty, hduty))
 
-# --- polka du titre et du menu : 2 temps de 24 trames ; « oum-pa » en
-# contretemps (tierce puis quinte), grosse caisse sur les temps, caisse claire
-# sur les contretemps
+# --- (3.67) titre et menu : Marche pour la cérémonie des Turcs de Lully ;
+# 2e violon écrit (pas d'harmonie calculée) ; timbales (grosse caisse) sur les
+# deux temps de la mesure à 2/2 (128 trames)
 m, b = arr('mus_title_mel'), arr('mus_title_bass')
-song(1, 'title', m, b,
-     harmony(m, b, 48, [(12, 6, 1), (36, 6, 2)]),
-     drums(length(m), 48, [(0, KICK), (12, SNARE), (24, KICK), (36, SNARE)]),
-     loop=1, mduty=0x36, hduty=0x73)
+song(1, 'title', m, b, arr('mus_title_harm'),
+     drums(length(m), 128, [(0, KICK), (64, KICK)]),
+     loop=1, mduty=0xB6, hduty=0x74)
 song(2, 'point', arr('mus_point_mel'))
 song(3, 'game', arr('mus_game_mel'))
 # --- victoire : tierces tenues, roulement de caisse claire et grosse caisse

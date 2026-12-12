@@ -31,7 +31,7 @@ void sfx_swing(void);               /* souffle du geste de raquette */
 void sfx_fw_launch(void);           /* feu d'artifice : la fusée monte */
 void sfx_fw_pop(void);              /* feu d'artifice : « pop » */
 #define MUS_NONE    0
-#define MUS_TITLE   1   /* polka de l'écran titre et du menu */
+#define MUS_TITLE   1   /* (3.67) Marche pour la cérémonie des Turcs (Lully) : écran titre et menu */
 #define MUS_POINT   2
 #define MUS_GAME    3
 #define MUS_VICTORY 4
