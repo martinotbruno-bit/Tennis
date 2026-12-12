@@ -99,13 +99,13 @@ _music_play_f:
         lda _music_cur          ; (3.66) générique de fin : Canon de Pachelbel
         cmp #10                 ; MUS_CREDITS
         bne @off
-        lda _trk_start          ; la piste de la mélodie, lue par les trois
-        sta ptr1                ; violons : elle commence par trois cycles de
-        lda _trk_start+1        ; silence ; 3e violon (voix 6) depuis l'octet 0,
-        sta ptr1+1              ; 2e (voix 4, carré 1) depuis l'octet 4, 1er
-        ldx #4                  ; (voix 0, carré 2) depuis l'octet 8 : chacun
-        ldy #4                  ; entre deux mesures après l'autre ; tous
-@cv:    tya                     ; rebouclent après les silences (octet 12)
+        lda _trk_start          ; la piste de la mélodie, lue par les deux
+        sta ptr1                ; violons, commence par trois cycles de silence :
+        lda _trk_start+1        ; 2e violon (voix 4, carré 1) depuis l'octet 4,
+        sta ptr1+1              ; 1er (voix 0, carré 2) depuis l'octet 8 : l'un
+        ldx #4                  ; entre deux mesures après l'autre ; tous deux
+        ldy #4                  ; rebouclent après les silences (octet 12)
+@cv:    tya
         clc
         adc ptr1
         sta _trk_ptr,x
@@ -133,8 +133,8 @@ _music_play_f:
         dex
 :       cpx #$FE
         bne @cv
-        lda #$FE                ; (essai : pas de 3e violon, voix 6 muette)
-        sta _cn_v+2
+        lda #$FE                ; 3e violon muet (voix 6 non lancée) : le carré 1
+        sta _cn_v+2             ; ne joue que le 2e (l'alternance vibrait)
         lda #1
         sta _canon3
         lda #$FF

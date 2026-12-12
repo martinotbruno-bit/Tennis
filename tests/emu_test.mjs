@@ -5884,27 +5884,27 @@ secEnd();
 if (sec('Version 3.66 : Canon de Pachelbel au générique de fin')) {
 console.log('Version 3.66 : Canon de Pachelbel au générique de fin');
 {
-  // générique de fin : basse seule, puis les trois violons entrent à deux mesures
-  // d'intervalle (384 trames) sur la même piste ; le carré 1 alterne entre le 2e
-  // et le 3e violon (arpège), sans réécrire $4003 quand l'octet ne change pas
+  // générique de fin : basse seule, puis les deux violons entrent à deux mesures
+  // d'intervalle (480 trames) sur la même piste ; le 3e violon n'est pas lancé
+  // (l'alternance sur le carré 1 vibrait) ; $4003 réécrit seulement s'il
+  // change ; crescendo : volume du 1er violon plus fort au 3e cycle qu'au 1er
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
   for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
   e.tap('A'); e.run(30); for (let d = 0; d < 9; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
   runUntil(e, () => e.peek('music_cur') === 10, 600);
   const m = e.nes.cpu.mem, mb = e.addr('mus_buf'), tp = e.addr('trk_ptr'), cv = e.addr('cn_v');
-  const p = e.nes.papu, ow = p.writeReg.bind(p); let w4003 = 0, w4002 = new Set();
-  p.writeReg = (a, v) => { if (a === 0x4003) w4003++; if (a === 0x4002) w4002.add(v); return ow(a, v); };
-  const on = [-1, -1, -1]; let both = 0, f = 0;
-  for (; f < 1400; f++) {
+  const p = e.nes.papu, ow = p.writeReg.bind(p); let w4003 = 0, v1 = 0, v3 = 0;
+  p.writeReg = (a, v) => { if (a === 0x4003) w4003++; if (a === 0x4004 && (v & 15)) { if (frame < 950) v1 = Math.max(v1, v & 15); else if (frame >= 1450) v3 = Math.max(v3, v & 15); } return ow(a, v); };
+  const on = [-1, -1]; let third = 0, frame = 0;
+  for (; frame < 1750; frame++) {
     e.run(1);
-    if (on[0] < 0 && m[tp] !== 0 && ((m[tp] | m[tp + 1] << 8) - mb) > 12) on[0] = f;
-    if (on[1] < 0 && m[cv] !== 0xFE) on[1] = f;
-    if (on[2] < 0 && m[cv + 2] !== 0xFE) on[2] = f;
-    if (f >= 1250 && m[cv] !== 0xFE && m[cv + 2] !== 0xFE && m[cv] !== m[cv + 2]) both++;
+    if (on[0] < 0 && m[tp] !== 0 && ((m[tp] | m[tp + 1] << 8) - mb) > 12) on[0] = frame;
+    if (on[1] < 0 && m[cv] !== 0xFE) on[1] = frame;
+    if (m[cv + 2] !== 0xFE) third++;
   }
   p.writeReg = ow;
-  check(e.peek('canon3') === 1 && on[0] >= 380 && on[0] <= 400 && on[1] >= 760 && on[1] <= 780 && on[2] >= 1140 && on[2] <= 1160 && both >= 100 && w4002.size >= 6 && w4003 < 200,
-    `générique : Canon de Pachelbel, entrées des violons aux trames ${on.join(', ')} (384, 768, 1152 attendues), arpège ${both} trames, ${w4003} écritures de $4003`);
+  check(e.peek('canon3') === 1 && on[0] >= 475 && on[0] <= 495 && on[1] >= 955 && on[1] <= 975 && third === 0 && w4003 < 200 && v1 >= 1 && v3 > v1,
+    `générique : Canon de Pachelbel, entrées des violons aux trames ${on.join(', ')} (480, 960 attendues), 3e violon muet (${third}), ${w4003} écritures de $4003, crescendo (volume ${v1} puis ${v3})`);
 }
 }
 secEnd();

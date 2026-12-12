@@ -582,7 +582,7 @@ Nouvel état `AS_CREDITS` (`GO_CREDITS`). Il s'ouvre sur A depuis le podium d'un
 - **NMI** : le registre de défilement vertical reçoit `scroll_y` (0 à 239), et PPUCTRL reçoit `CTRL_VAL | scroll_nt` (écran du haut ou du bas). Hors générique, les deux valent 0.
 - **Couleurs** : texte blanc (palette 0) pour les postes, or (palette 1, $28) pour les noms. Les attributs sont tenus dans une copie en RAM de chaque écran.
 - **Rythme et fin** : 1 px toutes les 2 trames (2 px par trame avec A ou START maintenu). Arrêt quand la dernière ligne arrive au milieu de l'écran, `sfx_clap` une seconde après, puis A : rendu coupé, défilement remis à 0, miroir vertical rétabli, écran titre.
-- **Musique** : `MUS_CREDITS`, 8 mesures de 96 trames en boucle. Carré 25 % à volume constant (le « kazoo »), notes liées, basse en blanches.
+- **Musique** : `MUS_CREDITS`, (3.66) le Canon de Pachelbel (voir Version 3.66).
 
 ### Podium (`src/podium.c`, banque 8)
 
@@ -1120,4 +1120,13 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
 - Journal (newsart.c) : head() d'après sc_sets et sc_hist : aucun set perdu et au plus 2 jeux concédés par set (démonstration), aucun set perdu, set décisif, un set à 13 jeux (jeu décisif), sinon la foule ; dernière ligne : date (LUNDI 8 SEPTEMBRE, DIMANCHE 23 NOVEMBRE au Martinworld Tour).
 - Meilleurs moments (stats.h, CompHL chl : aces, winners, rally, sets_lost, won) : segment SAVEHL ($7A4B, après SAVEREC : aucune adresse sauvegardée ne bouge), cumulés par sv_after_match quand c_active, remis à zéro par comp_new ; générique : lignes « %0 » à « %4 » composées dans zb_nt + 200 (hl_line).
 - Tests : section 3.65 (5 vérifications : arrêt sur image, BALLE DE BREAK, thème du lieu, ballons, drapeaux et balancement, journal) ; générique de fin : TOURNAMENT HIGHLIGHTS, MATCHES WON, LONGEST RALLY.
+
+**Version 3.66** :
+- Générique de fin : Canon en ré de Pachelbel (tools/music_src.c, mus_cred). Basse : la ronde de huit noires (480 trames, noire = 60 trames), une seule fois dans les données, rebouclée seule (chaque voix reboucle à sa propre paire $FF). Mélodie : 6 paires de silence (trois cycles), puis onze variations sur douze cycles (96 s), 438 octets ; pas de piste d'harmonie.
+- Canon sans recopier les notes (musbank.s) : après la copie, pour MUS_CREDITS, le 1er violon (voix 0, carré 2) part de l'octet 8 de la piste (un cycle de silence), le 2e (voix 4, carré 1) de l'octet 4 (deux cycles), et tous deux rebouclent à l'octet 12 (trk_start) : basse seule pendant deux mesures, puis les entrées à deux mesures d'intervalle, et une boucle sans réintroduction.
+- Lecteur (sprp.s, banque fixe) : avec canon3 (posé par musbank.s, remis à zéro par music_stop), les notes des voix 4 et 6 sont notées (cn_v) et le carré 1 est écrit en fin de trame ; $4003 n'est réécrit que si son octet change (cn_hi), sinon la phase du carré repart (clic). La voix 6 devait porter un 3e violon en arpège rapide (une trame chacun sur le carré 1) : essayé, le son vibrait ; elle n'est plus lancée (cn_v+2 = $FE). Banque fixe : RODATA finit à $F5DF, DPCM à $F600 (5 octets de marge).
+- Nuances (credits.c, canon_dyn, à chaque trame du générique, banque 23) : niveau par variation du 1er violon (3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 5 ; cycles comptés aux retours de la basse), enveloppe de chaque note (attaque à -2 puis -1, note posée à -1 après 30 trames), 2e violon un cran en dessous ; volume écrit dans mel_duty et $4004 (sauf silence), harm_duty pour le carré 1. État : zb_nt + 0 à 7 (la RAM interne est pleine). La basse (triangle) n'a pas de volume.
+- Fin du générique : sans sfx_clap (il coupait la musique).
+- Place : podwide.s (premier plan du podium, 1 046 octets) de la fin de la banque 10 à la banque 23 (appels bank_call et far_call en 23) ; banque 10 : 680 octets libres environ.
+- Tests : section 3.66 (entrées des violons aux trames 480 et 960, 3e violon muet, $4003 peu réécrit, crescendo).
 

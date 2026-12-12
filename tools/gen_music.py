@@ -185,15 +185,14 @@ emb = drums(240, 30, [(0, KICK), (15, SNARE)])
 roll = drums(160, 16, [(0, SNARE), (8, SNARE)])
 intro_dr = merge(maj + emb + roll + [(R, length(m) - 880)])
 song(9, 'intro', m, b, None, intro_dr, mduty=0xB8)
-# --- (3.66) générique de fin : Canon de Pachelbel ; basse d'un cycle (384
+# --- (3.66) générique de fin : Canon de Pachelbel ; basse d'un cycle (480
 # trames) en boucle ; pas de piste d'harmonie : music_play_f (musbank.s) fait
-# lire la même piste aux trois violons (carré 2 ; carré 1 en arpège pour le 2e
-# et le 3e) : la piste commence par trois cycles de silence (12 octets), le
-# 1er violon part de l'octet 8, le 2e de l'octet 4, le 3e de l'octet 0, et
-# tous rebouclent à l'octet 12
+# lire la même piste aux deux violons (carrés 2 et 1) : la piste commence par
+# trois cycles de silence (12 octets), le 1er violon part de l'octet 8, le 2e
+# de l'octet 4, et tous deux rebouclent à l'octet 12
 m, b = arr('mus_cred_mel'), arr('mus_cred_bass')
-assert length(m) % 384 == 0 and length(b) == 384
-assert m[:6] == [(R, 192)] * 6
+assert length(m) % 480 == 0 and length(b) == 480
+assert m[:6] == [(R, 240)] * 6
 song(10, 'cred', m, b, None, None, loop=1, mduty=0xB6, hduty=0xB5)
 
 # --- le Grand Martinot : fanfares des écrans d'annonce des tournois

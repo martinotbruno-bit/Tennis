@@ -300,7 +300,7 @@ Votre meilleur score de chaque exercice est conservé dans le palmarès (depuis 
 
 ## 7 bis. Générique de fin
 
-Quand vous gagnez une **saison**, et seulement elle, l'écran du podium est suivi, sur A, d'un **générique de fin**. Il défile de bas en haut comme au cinéma, sur un hymne solennel joué au kazoo. On y trouve :
+Quand vous gagnez une **saison**, et seulement elle, l'écran du podium est suivi, sur A, d'un **générique de fin**. Il défile de bas en haut comme au cinéma, sur le Canon en ré de Pachelbel (depuis la 3.66 : la basse seule, puis deux violons en canon, avec un crescendo jusqu'au sommet du morceau). On y trouve :
 - le champion de la saison, c'est-à-dire vous (votre équipe en double) ;
 - l'équipe de production : Bruno Martinot, Augustin Martinot (« CHIEF EXECUTIVE SON »), Margaux en invitée d'honneur ;
 - des postes très sérieux : le stagiaire (« toujours désolé pour le N »), le responsable de la physique de la balle, le service traiteur (le frigo familial) ;
@@ -611,3 +611,4 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 - **Journal** : la première phrase de l'article dépend du score réel de la finale (« UNE DEMONSTRATION ! », « SANS PERDRE UN SET ! », « AU BOUT DU SUSPENSE ! », « AU BOUT DU JEU DECISIF ! » ou « LA FOULE EN DELIRE ! ») et l'article se termine par la date.
 - **Générique de fin** : après le titre du champion, les meilleurs moments de la compétition (matchs gagnés, aces, coups gagnants, plus long échange, sets perdus).
 - **Correction** : plus de trait noir au-dessus du titre du journal, entre le L et le A de « LA GAZETTE » (visible sur console et sur les émulateurs fidèles).
+- **Version 3.66** : le générique de fin se joue sur le Canon en ré de Johann Pachelbel, au tempo de l'original : la basse seule pendant deux mesures, puis le 1er violon, puis le 2e deux mesures plus tard sur la même mélodie ; onze variations (1 min 36 avant de reboucler, sans coupure), attaques douces et crescendo jusqu'au sommet. L'applaudissement timide de la fin du générique est supprimé.

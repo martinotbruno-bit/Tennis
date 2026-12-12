@@ -145,48 +145,49 @@ static const u8 mus_intro_bass[] = {
 
 /* (3.66) Générique de fin : le Canon en ré majeur de Johann Pachelbel (vers
  * 1680, domaine public). La basse est la ronde de huit noires (ré, la, si,
- * fa dièse, sol, ré, sol, la : 384 trames), jouée en boucle seule ; la
- * mélodie enchaîne onze variations sur douze cycles (77 s avant de
- * reboucler) : noires, noires, croches (deux cycles), doubles croches,
+ * fa dièse, sol, ré, sol, la : 480 trames, noire = 60 comme l'original),
+ * jouée en boucle seule ; la mélodie enchaîne onze variations sur douze
+ * cycles (96 s avant de reboucler) : noires, noires, croches (deux cycles), doubles croches,
  * croches, gammes, octaves, arpèges, croches, sommet, retour.
  * Entrées comme dans l'original : la basse continue seule pendant deux
- * mesures, puis le 1er violon (carré 2), le 2e deux mesures plus tard, le 3e
- * encore deux mesures plus tard, sur la même ligne : un vrai canon, sans
- * recopier les notes (musbank.s : la piste commence par trois cycles de
- * silence ; le 1er violon part du troisième, le 2e du deuxième, le 3e du
- * premier, et tous rebouclent après les silences). Le 2e et le 3e violon se
- * partagent le carré 1 en arpège rapide (une trame chacun, sprp.s). */
+ * mesures, puis le 1er violon (carré 2), le 2e (carré 1) deux
+ * mesures plus tard, sur la même ligne : un vrai canon, sans recopier les
+ * notes (musbank.s : la piste commence par trois cycles de silence ; le 1er
+ * violon part du troisième, le 2e du deuxième, et tous deux rebouclent après
+ * les silences). Le 3e violon de l'original n'a pas de canal libre (partager
+ * le carré 1 avec le 2e en arpège faisait vibrer le son). Nuances (volume des
+ * violons, crescendo) : canon_dyn, credits.c. */
 static const u8 mus_cred_mel[] = {
- R,192, R,192,   R,192, R,192,   R,192, R,192,
- FS5,48, E5,48, D5,48, CS5,48,  B4,48, A4,48, B4,48, CS5,48,
- D5,48, CS5,48, B4,48, A4,48,   G4,48, FS4,48, G4,48, E4,48,
- D4,24, FS4,24, A4,24, G4,24, FS4,24, D4,24, FS4,24, E4,24,
- D4,24, B3,24, D4,24, A4,24, G4,24, B4,24, A4,24, G4,24,
- FS4,24, D4,24, E4,24, CS5,24, D5,24, FS5,24, A5,24, A4,24,
- B4,24, G4,24, A4,24, FS4,24, D4,24, D5,24, D5,36, CS5,12,
- D5,12, CS5,12, D5,12, D4,12, CS4,12, A4,12, E4,12, FS4,12,
- D4,12, D5,12, CS5,12, B4,12, CS5,12, FS5,12, A5,12, B5,12,
- G5,12, FS5,12, E5,12, G5,12, FS5,12, E5,12, D5,12, CS5,12,
- B4,12, A4,12, G4,12, FS4,12, E4,12, G4,12, FS4,12, E4,12,
- FS5,24, A5,24, E5,24, CS5,24, D5,24, FS5,24, CS5,24, A4,24,
- B4,24, D5,24, A4,24, FS4,24, G4,24, B4,24, A4,24, CS5,24,
- D5,12, E5,12, FS5,12, D5,12, CS5,12, D5,12, E5,12, CS5,12,
- B4,12, CS5,12, D5,12, B4,12, A4,12, B4,12, CS5,12, A4,12,
- G4,12, A4,12, B4,12, G4,12, FS4,12, G4,12, A4,12, FS4,12,
- G4,12, A4,12, B4,12, D5,12, E5,12, A4,12, CS5,12, E5,12,
- FS5,24, FS4,24, E5,24, E4,24, D5,24, D4,24, CS5,24, CS4,24,
- B4,24, B3,24, A4,24, A3,24, B4,24, B3,24, CS5,24, CS4,24,
- D5,12, FS5,12, A5,12, FS5,12, E5,12, A5,12, CS5,12, E5,12,
- D5,12, FS5,12, B5,12, FS5,12, CS5,12, FS5,12, A5,12, FS5,12,
- B4,12, D5,12, G5,12, D5,12, A4,12, D5,12, FS5,12, D5,12,
- B4,12, D5,12, G5,12, B5,12, A5,12, G5,12, FS5,12, E5,12,
- A4,24, D5,24, CS5,24, E5,24, D5,24, B4,24, A4,24, CS5,24,
- B4,24, G4,24, A4,24, FS4,24, G4,24, D5,24, CS5,24, E5,24,
- FS5,48, E5,48, FS5,48, A5,48,  G5,48, FS5,48, G5,48, A5,48,
- D5,48, E5,48, D5,48, CS5,48,  B4,48, A4,48, B4,48, CS5,48,
+ R,240, R,240,   R,240, R,240,   R,240, R,240,
+ FS5,60, E5,60, D5,60, CS5,60,  B4,60, A4,60, B4,60, CS5,60,
+ D5,60, CS5,60, B4,60, A4,60,   G4,60, FS4,60, G4,60, E4,60,
+ D4,30, FS4,30, A4,30, G4,30, FS4,30, D4,30, FS4,30, E4,30,
+ D4,30, B3,30, D4,30, A4,30, G4,30, B4,30, A4,30, G4,30,
+ FS4,30, D4,30, E4,30, CS5,30, D5,30, FS5,30, A5,30, A4,30,
+ B4,30, G4,30, A4,30, FS4,30, D4,30, D5,30, D5,45, CS5,15,
+ D5,15, CS5,15, D5,15, D4,15, CS4,15, A4,15, E4,15, FS4,15,
+ D4,15, D5,15, CS5,15, B4,15, CS5,15, FS5,15, A5,15, B5,15,
+ G5,15, FS5,15, E5,15, G5,15, FS5,15, E5,15, D5,15, CS5,15,
+ B4,15, A4,15, G4,15, FS4,15, E4,15, G4,15, FS4,15, E4,15,
+ FS5,30, A5,30, E5,30, CS5,30, D5,30, FS5,30, CS5,30, A4,30,
+ B4,30, D5,30, A4,30, FS4,30, G4,30, B4,30, A4,30, CS5,30,
+ D5,15, E5,15, FS5,15, D5,15, CS5,15, D5,15, E5,15, CS5,15,
+ B4,15, CS5,15, D5,15, B4,15, A4,15, B4,15, CS5,15, A4,15,
+ G4,15, A4,15, B4,15, G4,15, FS4,15, G4,15, A4,15, FS4,15,
+ G4,15, A4,15, B4,15, D5,15, E5,15, A4,15, CS5,15, E5,15,
+ FS5,30, FS4,30, E5,30, E4,30, D5,30, D4,30, CS5,30, CS4,30,
+ B4,30, B3,30, A4,30, A3,30, B4,30, B3,30, CS5,30, CS4,30,
+ D5,15, FS5,15, A5,15, FS5,15, E5,15, A5,15, CS5,15, E5,15,
+ D5,15, FS5,15, B5,15, FS5,15, CS5,15, FS5,15, A5,15, FS5,15,
+ B4,15, D5,15, G5,15, D5,15, A4,15, D5,15, FS5,15, D5,15,
+ B4,15, D5,15, G5,15, B5,15, A5,15, G5,15, FS5,15, E5,15,
+ A4,30, D5,30, CS5,30, E5,30, D5,30, B4,30, A4,30, CS5,30,
+ B4,30, G4,30, A4,30, FS4,30, G4,30, D5,30, CS5,30, E5,30,
+ FS5,60, E5,60, FS5,60, A5,60,  G5,60, FS5,60, G5,60, A5,60,
+ D5,60, E5,60, D5,60, CS5,60,  B4,60, A4,60, B4,60, CS5,60,
  END,0 };
 static const u8 mus_cred_bass[] = {
- D3,48, A2,48, B2,48, FS2,48, G2,48, D2,48, G2,48, A2,48,
+ D3,60, A2,60, B2,60, FS2,60, G2,60, D2,60, G2,60, A2,60,
  END,0 };
 
 /* Interlude de fin de set (2.76) : musique d'ambiance discrète, notes

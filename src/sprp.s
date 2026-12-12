@@ -783,9 +783,10 @@ anote:      .res 1
 atrk:       .res 1
 
 .segment "BSS"
-; (3.66) Canon de Pachelbel du générique de fin : 3e violon sur la voix des
-; percussions (absente) ; le carré 1 alterne à chaque trame entre les notes du
-; 2e et du 3e violon (arpège rapide)
+; (3.66) Canon de Pachelbel du générique de fin : le carré 1 joue le 2e violon
+; (voix 4) à chaque trame, $4003 réécrit seulement s'il change ; prévu aussi
+; pour un 3e violon sur la voix 6 en arpège rapide (une trame chacun), mais
+; cette alternance faisait vibrer le son : musbank.s ne le lance pas
 _canon3:    .res 1          ; 1 : canon à trois violons (musbank.s, music_stop)
 _cn_v:
 cn_v:       .res 3          ; notes du 2e violon (+0) et du 3e (+2)

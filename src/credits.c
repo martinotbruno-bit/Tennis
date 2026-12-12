@@ -157,12 +157,11 @@ static void write_slot(u8 s, u8 i)
  * les notes ; ici, à chaque trame, le volume des violons : crescendo selon la
  * variation du 1er violon (piano au début, sommet au 11e cycle, puis
  * decrescendo avant de reboucler), attaque douce et note qui se pose, 2e
- * violon un cran en dessous et 3e trois crans (dans l'arpège du carré 1, il
- * ne fait plus qu'un léger miroitement sur le 2e). La basse (triangle) n'a
- * pas de volume. cd_st : 0 cycles de basse, 1 position de la basse, 2 à 4
+ * violon (carré 1) un cran en dessous. La basse (triangle) n'a pas de
+ * volume. cd_st : 0 cycles de basse, 1 position de la basse, 2 à 4
  * octet bas des pointeurs des violons, 5 à 7 âge de leur note. */
 extern u8 *trk_ptr[4], *trk_start[4];
-extern u8 cn_v[3], cn_ph, mel_duty, harm_duty;
+extern u8 mel_duty, harm_duty;
 #define cd_st (zb_nt + 0)     /* tampon du zoom, libre pendant le générique (hl_line : zb_nt + 200) */
 static const u8 cd_lv[12] = { 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 5 };
 #pragma static-locals(push, off)
@@ -174,7 +173,7 @@ static u8 cd_vol(u8 l, u8 a)
 }
 static void canon_dyn(void)
 {
-    u8 i, l, b, v2, v3;
+    u8 i, l, b;
     if (music_cur != MUS_CREDITS) return;
     b = (u8)(trk_ptr[1] - trk_start[1]);
     if (b < cd_st[1]) ++cd_st[0];
@@ -187,10 +186,7 @@ static void canon_dyn(void)
     }
     mel_duty = cd_vol(l, cd_st[5]);
     if (trk_ptr[0][-2] != 0xFE) *(volatile u8 *)0x4004 = mel_duty;
-    v2 = cd_vol((u8)(l - 1), cd_st[6]);
-    v3 = cd_vol((u8)(l - 3), cd_st[7]);
-    /* voix choisie par l'arpège à la prochaine trame (sprp.s) */
-    harm_duty = ((cn_ph + 1) & 1) ? (cn_v[2] != 0xFE ? v3 : v2) : (cn_v[0] != 0xFE ? v2 : v3);
+    harm_duty = cd_vol((u8)(l - 1), cd_st[6]);
 }
 #pragma static-locals(pop)
 
@@ -230,9 +226,9 @@ void credits_tick(void)
     vbuf_reset();
     canon_dyn();
     if (halt) {
-        /* fin : un seul applaudissement timide, puis A pour revenir */
+        /* fin : A pour revenir (3.66 : sans l'applaudissement timide, qui
+         * coupait le Canon de Pachelbel) */
         ++wait_t;
-        if (wait_t == 60) sfx_clap();
         if (wait_t > 60 && (pad1_new & (PAD_A | PAD_START))) finish();
         if (wait_t == 255) wait_t = 254;
         return;

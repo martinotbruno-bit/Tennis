@@ -40,7 +40,7 @@ void sfx_fw_pop(void);              /* feu d'artifice : « pop » */
 #define MUS_MARGAUX 7   /* court Margaux (menus et présentation) */
 #define MUS_BREAK   8   /* interlude de l'écran de fin de set */
 #define MUS_INTRO   9   /* fanfare du générique de lancement */
-#define MUS_CREDITS 10  /* générique de fin : hymne solennel au kazoo */
+#define MUS_CREDITS 10  /* générique de fin : (3.66) Canon de Pachelbel */
 #define MUS_MEDAL   18  /* remise des médailles (compétitions classiques) */
 #define MUS_ROCK    19  /* bande-annonce du Grand Martinot et du Martinworld Tour */
 #define MUS_GLORY   20  /* (3.64) marche triomphale de l'entrée du Grand Martinot (tapis rouge) */
