@@ -140,9 +140,9 @@ def song(i, name, mel, bass=None, harm=None, drum=None, loop=0, mduty=0x86, hdut
     songs.append((i, name, mel, bass, harm, drum, loop, mduty, hduty))
 
 # --- (3.67) titre et menu : Marche pour la cérémonie des Turcs de Lully ;
-# 2e violon écrit (pas d'harmonie calculée), sans percussions, notes tenues à
-# volume constant (un essai en jeu détaché, à enveloppe décroissante, a été
-# écarté)
+# 2e violon écrit (pas d'harmonie calculée), sans percussions, volume
+# constant, notes séparées par de courts silences écrits dans la partition
+# (non legato ; un essai à enveloppe décroissante a été écarté)
 m, b = arr('mus_title_mel'), arr('mus_title_bass')
 song(1, 'title', m, b, arr('mus_title_harm'), None,
      loop=1, mduty=0xB6, hduty=0x74)
