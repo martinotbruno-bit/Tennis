@@ -759,7 +759,7 @@ _win_fx:
 .export _audio_tick
 .export _trk_ptr, _trk_start, _trk_timer
 .export _mel_ptr, _bass_ptr, _mel_start, _bass_start, _mel_timer, _bass_timer
-.export _music_loop, _mel_duty, _harm_duty, _p1_hold, _canon3, _cn_hi
+.export _music_loop, _mel_duty, _harm_duty, _p1_hold, _canon3, _cn_hi, _cn_v, _cn_ph
 .import _noise_hold, _music_cur, _note_period, _audio_lock
 
 .segment "WBSS"
@@ -787,9 +787,11 @@ atrk:       .res 1
 ; percussions (absente) ; le carré 1 alterne à chaque trame entre les notes du
 ; 2e et du 3e violon (arpège rapide)
 _canon3:    .res 1          ; 1 : canon à trois violons (musbank.s, music_stop)
+_cn_v:
 cn_v:       .res 3          ; notes du 2e violon (+0) et du 3e (+2)
 _cn_hi:
 cn_hi:      .res 1          ; dernier octet écrit en $4003 ($FF : à réécrire)
+_cn_ph:
 cn_ph:      .res 1          ; trame paire ou impaire
 
 .segment "ZEROPAGE"

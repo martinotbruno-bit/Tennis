@@ -153,6 +153,47 @@ static void write_slot(u8 s, u8 i)
     vbuf_raw((u16)(base + 0x3C0 + b * 8), &at[nt][b * 8], 8);
 }
 
+/* (3.66) Nuances du Canon de Pachelbel : le lecteur (banque fixe, pleine) joue
+ * les notes ; ici, à chaque trame, le volume des violons : crescendo selon la
+ * variation du 1er violon (piano au début, sommet au 11e cycle, puis
+ * decrescendo avant de reboucler), attaque douce et note qui se pose, 2e
+ * violon un cran en dessous et 3e trois crans (dans l'arpège du carré 1, il
+ * ne fait plus qu'un léger miroitement sur le 2e). La basse (triangle) n'a
+ * pas de volume. cd_st : 0 cycles de basse, 1 position de la basse, 2 à 4
+ * octet bas des pointeurs des violons, 5 à 7 âge de leur note. */
+extern u8 *trk_ptr[4], *trk_start[4];
+extern u8 cn_v[3], cn_ph, mel_duty, harm_duty;
+#define cd_st (zb_nt + 0)     /* tampon du zoom, libre pendant le générique (hl_line : zb_nt + 200) */
+static const u8 cd_lv[12] = { 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 5 };
+#pragma static-locals(push, off)
+static u8 cd_vol(u8 l, u8 a)
+{
+    if (a < 1) l -= 2;
+    else if (a < 3 || a >= 30) --l;
+    return (u8)(0xB0 | ((s8)l < 1 ? 1 : l));
+}
+static void canon_dyn(void)
+{
+    u8 i, l, b, v2, v3;
+    if (music_cur != MUS_CREDITS) return;
+    b = (u8)(trk_ptr[1] - trk_start[1]);
+    if (b < cd_st[1]) ++cd_st[0];
+    cd_st[1] = b;
+    l = cd_st[0] ? cd_lv[(u8)(cd_st[0] - 1) % 12] : 3;
+    for (i = 0; i < 3; ++i) {
+        b = (u8)(u16)trk_ptr[i ? i + 1 : 0];
+        if (b != cd_st[2 + i]) { cd_st[2 + i] = b; cd_st[5 + i] = 0; }
+        else if (cd_st[5 + i] != 255) ++cd_st[5 + i];
+    }
+    mel_duty = cd_vol(l, cd_st[5]);
+    if (trk_ptr[0][-2] != 0xFE) *(volatile u8 *)0x4004 = mel_duty;
+    v2 = cd_vol((u8)(l - 1), cd_st[6]);
+    v3 = cd_vol((u8)(l - 3), cd_st[7]);
+    /* voix choisie par l'arpège à la prochaine trame (sprp.s) */
+    harm_duty = ((cn_ph + 1) & 1) ? (cn_v[2] != 0xFE ? v3 : v2) : (cn_v[0] != 0xFE ? v2 : v3);
+}
+#pragma static-locals(pop)
+
 void credits_begin(void)
 {
     u8 k;
@@ -168,6 +209,7 @@ void credits_begin(void)
     tpos = 0; halt = 0; wait_t = 0;
     vbuf_reset();
     ppu_on();
+    for (k = 0; k < 8; ++k) cd_st[k] = 0;
     music_play(MUS_CREDITS);
 }
 
@@ -186,6 +228,7 @@ void credits_tick(void)
     u8 step, p;
     u16 pp;
     vbuf_reset();
+    canon_dyn();
     if (halt) {
         /* fin : un seul applaudissement timide, puis A pour revenir */
         ++wait_t;
