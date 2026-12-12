@@ -769,7 +769,7 @@ void comp_end_screen(void)
     screen_begin();
     /* (3.50) compétition classique gagnée : d'abord le podium sur le vrai
        court, à la taille du match (podwide.s : court, joueurs, fanfare), puis le gros plan */
-    if (scr_state != SS_PODW && c_rank == 1 && c_type < CT_GRAND) { bank_call(BANK_MUSIC, podw_build); scr_state = SS_PODW; return; }
+    if (scr_state != SS_PODW && c_rank == 1 && c_type < CT_GRAND) { bank_call(23, podw_build); scr_state = SS_PODW; return; }
     was_unlocked = nude_unlocked;
     if (c_rank == 1) {
         nude_unlocked = 1;
@@ -1246,7 +1246,7 @@ void screens_tick(void)
         far_call(19, (void *)seq_tick, pad1_new);
         break;
     case SS_PODW:
-        if (far_call(BANK_MUSIC, (void *)podw_tick, pad1_new)) { ppu_off(); chr_reload(); comp_end_screen(); }   /* (tuiles du court : motifs d'origine) */
+        if (far_call(23, (void *)podw_tick, pad1_new)) { ppu_off(); chr_reload(); comp_end_screen(); }   /* (tuiles du court : motifs d'origine) */
         break;
     case SS_COMP_END:
         if ((pad1_new & (PAD_A | PAD_START)) && !pod_busy) {   /* (cérémonie en cours : A la fait avancer) */

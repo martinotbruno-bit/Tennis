@@ -5881,6 +5881,33 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
 }
 }
 secEnd();
+if (sec('Version 3.66 : Canon de Pachelbel au générique de fin')) {
+console.log('Version 3.66 : Canon de Pachelbel au générique de fin');
+{
+  // générique de fin : basse seule, puis les trois violons entrent à deux mesures
+  // d'intervalle (384 trames) sur la même piste ; le carré 1 alterne entre le 2e
+  // et le 3e violon (arpège), sans réécrire $4003 quand l'octet ne change pas
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); for (let d = 0; d < 9; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  runUntil(e, () => e.peek('music_cur') === 10, 600);
+  const m = e.nes.cpu.mem, mb = e.addr('mus_buf'), tp = e.addr('trk_ptr'), cv = e.addr('cn_v');
+  const p = e.nes.papu, ow = p.writeReg.bind(p); let w4003 = 0, w4002 = new Set();
+  p.writeReg = (a, v) => { if (a === 0x4003) w4003++; if (a === 0x4002) w4002.add(v); return ow(a, v); };
+  const on = [-1, -1, -1]; let both = 0, f = 0;
+  for (; f < 1400; f++) {
+    e.run(1);
+    if (on[0] < 0 && m[tp] !== 0 && ((m[tp] | m[tp + 1] << 8) - mb) > 12) on[0] = f;
+    if (on[1] < 0 && m[cv] !== 0xFE) on[1] = f;
+    if (on[2] < 0 && m[cv + 2] !== 0xFE) on[2] = f;
+    if (f >= 1250 && m[cv] !== 0xFE && m[cv + 2] !== 0xFE && m[cv] !== m[cv + 2]) both++;
+  }
+  p.writeReg = ow;
+  check(e.peek('canon3') === 1 && on[0] >= 380 && on[0] <= 400 && on[1] >= 760 && on[1] <= 780 && on[2] >= 1140 && on[2] <= 1160 && both >= 100 && w4002.size >= 6 && w4003 < 200,
+    `générique : Canon de Pachelbel, entrées des violons aux trames ${on.join(', ')} (384, 768, 1152 attendues), arpège ${both} trames, ${w4003} écritures de $4003`);
+}
+}
+secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {
   const bad = [...globalThis.__AUDIT.v].filter(([k]) => !k.startsWith('>8'));

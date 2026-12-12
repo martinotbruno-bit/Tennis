@@ -759,7 +759,7 @@ _win_fx:
 .export _audio_tick
 .export _trk_ptr, _trk_start, _trk_timer
 .export _mel_ptr, _bass_ptr, _mel_start, _bass_start, _mel_timer, _bass_timer
-.export _music_loop, _mel_duty, _harm_duty, _p1_hold
+.export _music_loop, _mel_duty, _harm_duty, _p1_hold, _canon3, _cn_hi
 .import _noise_hold, _music_cur, _note_period, _audio_lock
 
 .segment "WBSS"
@@ -781,6 +781,16 @@ _harm_duty: .res 1
 _p1_hold:   .res 1          ; carré 1 réservé à un bruitage pendant n trames
 anote:      .res 1
 atrk:       .res 1
+
+.segment "BSS"
+; (3.66) Canon de Pachelbel du générique de fin : 3e violon sur la voix des
+; percussions (absente) ; le carré 1 alterne à chaque trame entre les notes du
+; 2e et du 3e violon (arpège rapide)
+_canon3:    .res 1          ; 1 : canon à trois violons (musbank.s, music_stop)
+cn_v:       .res 3          ; notes du 2e violon (+0) et du 3e (+2)
+_cn_hi:
+cn_hi:      .res 1          ; dernier octet écrit en $4003 ($FF : à réécrire)
+cn_ph:      .res 1          ; trame paire ou impaire
 
 .segment "ZEROPAGE"
 aptr:   .res 2
@@ -843,7 +853,28 @@ _audio_tick:
     inx
     cpx #8
     bne @trk
+    lda _canon3             ; (3.66) arpège des 2e et 3e violons sur le carré 1
+    beq @rts0
+    lda _p1_hold
+    beq :+
+    lda #$FF                ; bruitage : $4003 à réécrire ensuite
+    sta cn_hi
+@rts0:
     rts
+:   inc cn_ph
+    lda cn_ph
+    lsr a
+    lda cn_v                ; trame paire : 2e violon (s'il joue)
+    bcc :+
+    ldy cn_v+2              ; trame impaire : 3e violon (s'il joue)
+    cpy #$FE
+    beq :+
+    tya
+:   cmp #$FE
+    bne :+
+    lda cn_v+2
+:   sta anote
+    jmp @harm2
 @stop:
     lda #0
     sta _trk_ptr,x
@@ -861,6 +892,14 @@ _audio_tick:
 
 ; sortie de la note anote sur le canal de la voix X (0, 2, 4, 6)
 @out:
+    cpx #4                  ; (3.66) canon : 2e et 3e violons notés, joués
+    bcc @out1               ; en fin de trame (arpège)
+    ldy _canon3
+    beq @out1
+    lda anote
+    sta cn_v-4,x
+    rts
+@out1:
     cpx #2
     beq @bass
     bcc @mel
@@ -919,6 +958,9 @@ _audio_tick:
 @harm:
     lda _p1_hold            ; un bruitage occupe le carré 1
     bne @rts
+    lda #$FF                ; $4003 à réécrire (canon)
+    sta cn_hi
+@harm2:
     lda anote
     cmp #$FE
     bne :+
@@ -935,8 +977,13 @@ _audio_tick:
     sta $4002
     lda _note_period+1,y
     ora #$08
+    cmp cn_hi               ; (3.66) inchangé : pas de réécriture (clic)
+    beq :+
     sta $4003
-    rts
+    ldy _canon3
+    beq :+
+    sta cn_hi
+:   rts
 
 ; ---------------------------------------------------------------------------
 ; void __fastcall__ spr_ball(u8 x, s16 sy, u8 shy, u8 zpx) : balle et ombre.

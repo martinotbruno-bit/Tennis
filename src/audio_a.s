@@ -16,7 +16,7 @@
 .export _sfx_step, _snd_set, _sfx_canon, _sfx_perfect, _sfx_clap, _sfx_ooh
 .export _sfx_groan, _sfx_hush, _sfx_out, _sfx_svfault, _sfx_let, _sfx_umpire
 .export _sfx_swing, _sfx_fw_launch, _sfx_fw_pop
-.import _trk_ptr, _p1_hold, _cfg, _dpcm_addr, _dpcm_len, _dpcm_rate
+.import _trk_ptr, _canon3, _p1_hold, _cfg, _dpcm_addr, _dpcm_len, _dpcm_rate
 .import _music_play_f, _far_call1
 .importzp _frame_cnt, _fc_bank, _fc_fn, tmp1, tmp2, tmp3
 
@@ -63,6 +63,7 @@ _music_stop:
     sta _trk_ptr+5
     sta _trk_ptr+6
     sta _trk_ptr+7
+    sta _canon3             ; (3.66) fin du canon du générique
     lda #$30
     sta $4004
     lda #$80

@@ -1,7 +1,8 @@
 /* Royal Martinot — partitions des musiques (source de tools/gen_music.py).
  * Ce fichier n'est pas compilé : gen_music.py le lit, ajoute l'harmonie
  * (carré 1) et les percussions (bruit) de chaque morceau et écrit
- * src/music_data.c (banque 10). Toutes les mélodies sont originales. */
+ * src/music_data.c (banque 10). Toutes les mélodies sont originales, sauf le générique
+ * de fin (3.66 : Canon de Pachelbel, domaine public). */
 /* notes : index 0..47 (Do2..Si5) ; 0xFE = silence ; 0xFF = fin/boucle.
  * Chaque entrée : note, durée en trames. */
 #define R 0xFE
@@ -36,6 +37,10 @@
 #define FS3 18
 #define E2 4
 #define FS4 30
+#define D2 2
+#define FS2 6
+#define CS4 25
+#define CS5 37
 
 
 /* Écran titre et menu : petite polka de cirque, ridicule mais propre et bien
@@ -138,18 +143,50 @@ static const u8 mus_intro_bass[] = {
  R,2,  R,92,  R,24,
  END,0 };
 
-/* Générique de fin : hymne solennel… joué au kazoo (carré 25 % à volume
- * constant, notes liées), sur une basse en blanches. 8 mesures de 96 trames
- * (4 temps de 24), en boucle ; la dernière mesure remonte vers le début. */
+/* (3.66) Générique de fin : le Canon en ré majeur de Johann Pachelbel (vers
+ * 1680, domaine public). La basse est la ronde de huit noires (ré, la, si,
+ * fa dièse, sol, ré, sol, la : 384 trames), jouée en boucle seule ; la
+ * mélodie enchaîne onze variations sur douze cycles (77 s avant de
+ * reboucler) : noires, noires, croches (deux cycles), doubles croches,
+ * croches, gammes, octaves, arpèges, croches, sommet, retour.
+ * Entrées comme dans l'original : la basse continue seule pendant deux
+ * mesures, puis le 1er violon (carré 2), le 2e deux mesures plus tard, le 3e
+ * encore deux mesures plus tard, sur la même ligne : un vrai canon, sans
+ * recopier les notes (musbank.s : la piste commence par trois cycles de
+ * silence ; le 1er violon part du troisième, le 2e du deuxième, le 3e du
+ * premier, et tous rebouclent après les silences). Le 2e et le 3e violon se
+ * partagent le carré 1 en arpège rapide (une trame chacun, sprp.s). */
 static const u8 mus_cred_mel[] = {
- E5,24, D5,24, C5,24, G4,24,   A4,24, C5,24, F5,48,
- E5,24, D5,24, C5,24, A4,24,   G4,48, A4,24, B4,24,
- C5,24, E5,24, G5,48,          A5,36, G5,12, F5,24, E5,24,
- D5,24, F5,24, E5,24, D5,24,   C5,72, G4,24,
+ R,192, R,192,   R,192, R,192,   R,192, R,192,
+ FS5,48, E5,48, D5,48, CS5,48,  B4,48, A4,48, B4,48, CS5,48,
+ D5,48, CS5,48, B4,48, A4,48,   G4,48, FS4,48, G4,48, E4,48,
+ D4,24, FS4,24, A4,24, G4,24, FS4,24, D4,24, FS4,24, E4,24,
+ D4,24, B3,24, D4,24, A4,24, G4,24, B4,24, A4,24, G4,24,
+ FS4,24, D4,24, E4,24, CS5,24, D5,24, FS5,24, A5,24, A4,24,
+ B4,24, G4,24, A4,24, FS4,24, D4,24, D5,24, D5,36, CS5,12,
+ D5,12, CS5,12, D5,12, D4,12, CS4,12, A4,12, E4,12, FS4,12,
+ D4,12, D5,12, CS5,12, B4,12, CS5,12, FS5,12, A5,12, B5,12,
+ G5,12, FS5,12, E5,12, G5,12, FS5,12, E5,12, D5,12, CS5,12,
+ B4,12, A4,12, G4,12, FS4,12, E4,12, G4,12, FS4,12, E4,12,
+ FS5,24, A5,24, E5,24, CS5,24, D5,24, FS5,24, CS5,24, A4,24,
+ B4,24, D5,24, A4,24, FS4,24, G4,24, B4,24, A4,24, CS5,24,
+ D5,12, E5,12, FS5,12, D5,12, CS5,12, D5,12, E5,12, CS5,12,
+ B4,12, CS5,12, D5,12, B4,12, A4,12, B4,12, CS5,12, A4,12,
+ G4,12, A4,12, B4,12, G4,12, FS4,12, G4,12, A4,12, FS4,12,
+ G4,12, A4,12, B4,12, D5,12, E5,12, A4,12, CS5,12, E5,12,
+ FS5,24, FS4,24, E5,24, E4,24, D5,24, D4,24, CS5,24, CS4,24,
+ B4,24, B3,24, A4,24, A3,24, B4,24, B3,24, CS5,24, CS4,24,
+ D5,12, FS5,12, A5,12, FS5,12, E5,12, A5,12, CS5,12, E5,12,
+ D5,12, FS5,12, B5,12, FS5,12, CS5,12, FS5,12, A5,12, FS5,12,
+ B4,12, D5,12, G5,12, D5,12, A4,12, D5,12, FS5,12, D5,12,
+ B4,12, D5,12, G5,12, B5,12, A5,12, G5,12, FS5,12, E5,12,
+ A4,24, D5,24, CS5,24, E5,24, D5,24, B4,24, A4,24, CS5,24,
+ B4,24, G4,24, A4,24, FS4,24, G4,24, D5,24, CS5,24, E5,24,
+ FS5,48, E5,48, FS5,48, A5,48,  G5,48, FS5,48, G5,48, A5,48,
+ D5,48, E5,48, D5,48, CS5,48,  B4,48, A4,48, B4,48, CS5,48,
  END,0 };
 static const u8 mus_cred_bass[] = {
- C3,48, G3,48,  F3,48, C4,48,  A3,48, E3,48,  G3,48, D3,48,
- C3,48, E3,48,  F3,48, C3,48,  G3,48, D3,48,  C3,48, G3,48,
+ D3,48, A2,48, B2,48, FS2,48, G2,48, D2,48, G2,48, A2,48,
  END,0 };
 
 /* Interlude de fin de set (2.76) : musique d'ambiance discrète, notes

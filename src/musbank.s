@@ -11,7 +11,7 @@
 .export _music_play_f
 .import _trk_ptr, _trk_start, _trk_timer, _music_loop, _mel_duty, _harm_duty
 .import _song_trk, _song_loop, _song_duty
-.import _mus_buf, _audio_lock, _music_cur, _snd_mode, _music_stop
+.import _canon3, _cn_hi, _mus_buf, _audio_lock, _music_cur, _snd_mode, _music_stop
 .importzp ptr1, ptr2, tmp1, tmp2
 
 NSONG = 22                      ; morceaux 1 à 21 (MUS_ANTHEM)
@@ -96,6 +96,47 @@ _music_play_f:
         lda tmp2
         cmp #8
         bne @k
+        lda _music_cur          ; (3.66) générique de fin : Canon de Pachelbel
+        cmp #10                 ; MUS_CREDITS
+        bne @off
+        lda _trk_start          ; la piste de la mélodie, lue par les trois
+        sta ptr1                ; violons : elle commence par trois cycles de
+        lda _trk_start+1        ; silence ; 3e violon (voix 6) depuis l'octet 0,
+        sta ptr1+1              ; 2e (voix 4, carré 1) depuis l'octet 4, 1er
+        ldx #6                  ; (voix 0, carré 2) depuis l'octet 8 : chacun
+        ldy #0                  ; entre deux mesures après l'autre ; tous
+@cv:    tya                     ; rebouclent après les silences (octet 12)
+        clc
+        adc ptr1
+        sta _trk_ptr,x
+        lda ptr1+1
+        adc #0
+        sta _trk_ptr+1,x
+        lda #12
+        clc
+        adc ptr1
+        sta _trk_start,x
+        lda ptr1+1
+        adc #0
+        sta _trk_start+1,x
+        lda #1
+        sta _trk_timer,x
+        iny
+        iny
+        iny
+        iny
+        dex
+        dex
+        cpx #2                  ; (la basse garde sa piste)
+        bne :+
+        dex
+        dex
+:       cpx #$FE
+        bne @cv
+        lda #1
+        sta _canon3
+        lda #$FF
+        sta _cn_hi
 @off:   lda #0
         sta _audio_lock
         tax

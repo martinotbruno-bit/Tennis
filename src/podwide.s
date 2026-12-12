@@ -9,8 +9,8 @@
 ; puis lève les bras. Ensuite le gros plan (podium.c, joueurs agrandis) : au
 ; bout de 250 trames, ou sur A / START.
 ;
-; En fin de banque 10 (segment RODATA10, podwide.o lu après tous les autres) :
-; rien ne bouge dans la musique ni dans les images de la banque.
+; Banque 23 (3.66 ; avant : fin de la banque 10, place rendue aux musiques) ;
+; appelé par bank_call et far_call.
 ;
 ; Marches en sprites, palette 3 (rouge foncé, blanc, gris), dans des tuiles de
 ; sprites inutiles pendant ce plan : $0B à $0D (tête de l'arbitre de chaise,
@@ -56,7 +56,7 @@ POSE_RUN1 = 1
 POSE_JOY  = 6
 POSE_FIST = 16
 
-.segment "RODATA10"
+.segment "BANK23"              ; (3.66 : de la banque 10, pleine avec le Canon de Pachelbel)
 
 ; face ($0B), 1 ($0C, $0D), puis 2 et 3 (coupe) : chiffre à cheval sur deux
 ; tuiles ; plan 0 puis plan 1 ; gris = 1, foncé = 2, blanc = 3 (arête du haut)
