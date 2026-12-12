@@ -646,6 +646,7 @@ void comp_cfg(void)
 /* ---------------------------------------------------------------------- */
 /* Présentation avant le match (CDC 7.5)                                   */
 void vs_build(void);
+u16 __fastcall__ venue_mus_f(u16 a);
 void fly_build(void); u16 __fastcall__ fly_tick(u16 pad);   /* fly.c, banque 20 */
 void vs_texts(void); void fiche_tick(void); u16 __fastcall__ car_end_text(u16 y);   /* career.c, banque 19 */
 static u16 brk_t;            /* (aussi : temps de l'entrée de l'affiche VS) */
@@ -665,15 +666,13 @@ void present_screen(void)
         txt_at(3, 3, comp_l2);
     } else txt_at(3, 1, cfg.doubles ? "MATCH DE DOUBLE" : "MATCH AMICAL");
     fin = (u8)(last_mode == MODE_COMP && is_final());   /* (avant vs_texts : la fiche écrit dans comp_l1) */
-    if (fin && c_type < CT_GRAND && cfg.cond == COND_DAY) cfg.cond = COND_NIGHT;   /* (3.65) la finale se joue en nocturne, sous les projecteurs */
+    far_call(23, (void *)venue_mus_f, (u16)(fin | ((last_mode == MODE_COMP) << 1)));   /* (3.65) finale en nocturne ; musique : thème de la finale, ou du lieu (ptmsg.c) */
     bank_call(BANK_CAR, vs_texts);   /* noms, manette ou niveau, style, conditions ; fiche des joueurs (career.c) */
     brk_t = 0; far_call(BANK_PODIUM, (void *)vs_anim, 0);   /* (« CONTRE » : écrit par l'entrée animée) */
     txt_at(4, 27, "A : JOUER   B : RETOUR");
     /* (3.16) rappel des touches quand un joueur humain joue */
     if (cfg.ctrl[0] != CTRL_CPU || cfg.ctrl[1] != CTRL_CPU) txt_at(4, 26, "EN JEU : A LIFTE, B COUPE");
     ppu_on();
-    if (fin) music_play(MUS_FINAL);
-    else if (cfg.env == ENV_MARGAUX && music_cur != MUS_MARGAUX) music_play(MUS_MARGAUX);
     scr_state = SS_PRESENT;
 }
 

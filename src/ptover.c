@@ -21,6 +21,7 @@ void hl_out(void);
 void hl_select(void);
 void set_msg(const char *a, const char *b, u8 t);
 u16 __fastcall__ mk_set_f(u16 a);
+u16 __fastcall__ crowd_rx_f(u16 a);
 u16 __fastcall__ cds_point_f(u16 w);
 u16 __fastcall__ ump_point_f(u16 r);
 u16 __fastcall__ chal_open_f(u16 t);
@@ -68,6 +69,7 @@ u16 __fastcall__ point_tail_f(u16 a)
     if (!cfg.demo) far_call(BANK_CDS, (void *)cds_point_f, winner);   /* (3.34) le coup du set : note du point (cds.c) */
     hl_quick = 0;                   /* (repère du point précédent oublié) */
     bank_call(BANK_PICK, hl_out);     /* balle limite (dehors de peu, bonne sur la ligne) : zoom rapide (highlight.c) */
+    far_call(23, (void *)crowd_rx_f, 0);   /* (3.65) « ooh » sur une balle limite, clameur sur un point décisif (ptmsg.c) */
     far_call(BANK_PICK, (void *)mk_set_f, 0);   /* (3.05) marque au sol d'une balle près d'une ligne (play2.c) */
     /* ralenti SIMPLE : seulement les balles proches de la ligne,
        dedans ou dehors (hl_out les a retenues) */

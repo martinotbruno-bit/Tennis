@@ -22,6 +22,13 @@ typedef struct {
 } SaveData;
 
 extern SaveData sv;
+/* (3.65) meilleurs moments de la compétition en cours (générique de fin,
+   credits.c) : cumulés par sv_after_match, remis à zéro par comp_new */
+typedef struct {
+    u16 aces, winners;
+    u8 rally, sets_lost, won;
+} CompHL;
+extern CompHL chl;
 extern u8 sw_best[4];   /* meilleurs rangs des types 5 et 6 : sw_best[1], sw_best[2] */
 
 /* derniers réglages du menu, dans un bloc à part (le palmarès garde sa

@@ -71,6 +71,7 @@ extern const u8 par_pal[32];
    avec le ciel, qu'ils cachent en partie) */
 extern u8 fw_o2;
 u16 __fastcall__ eye_draw(u16 t);
+u16 __fastcall__ par_x_f(u16 a);   /* (3.65) ballons, drapeaux, balancement du bus (parx.c, banque 23) */
 
 static void fin_reset(void)
 {
@@ -210,6 +211,7 @@ void par_build(void)
     scroll_x = 0; scroll_nt = 0;
     fly_x[0] = 0; fly_n[0] = 0; fly_x[1] = 0; fly_n[1] = 0;
     fw_o2 = 0;
+    far_call(23, (void *)par_x_f, 0xFFFF);   /* (3.65) tuiles du ballon et du drapeau */
     music_play(MUS_ANTHEM);   /* (3.64 : avant, MUS_VICTORY) */
     sfx_crowd(7);
     ppu_on();
@@ -263,26 +265,23 @@ void par_tick(void)
     if (((u8)t & 63) == 0 && t) sfx_crowd(5);
 
     spr_begin();
+    /* (3.65) ballons, drapeaux, confettis ; i : balancement du bus, suivi par le champion */
+    i = (u8)far_call(23, (void *)par_x_f, t);
     /* le champion sur l'impériale, la coupe brandie (comme au tour d'honneur) */
     k = (u8)(POSE_VRUN1 + (((u8)t >> 4) & 1));
     a = (u8)(((u8)t >> 3) & 1);
     x = oam_i;
-    if (c_dbl) spr_person(124, FEET - a, c_pl2[0], 1, k, 1, 1);
-    spr_person(100, FEET - a, c_pl[0], 1, k, 0, 0);
+    if (c_dbl) spr_person((u8)(124 - i), FEET - a, c_pl2[0], 1, k, 1, 1);
+    spr_person((u8)(100 - i), FEET - a, c_pl[0], 1, k, 0, 0);
     /* le bas du corps derrière le panneau de l'impériale (priorité du décor) */
     for (; x != oam_i; x += 4) if (oam_buf[x] >= FEET - 18) oam_buf[(u8)(x + 2)] |= 0x20;   /* (3.64 : rangées du buste et des jambes, derrière la rambarde et la caisse) */
     y = (u8)(FEET - a - 38);
-    spr1(92, y, trophy_tile, 2); spr1(100, y, (u8)(trophy_tile + 1), 2);
-    spr1(92, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1(100, (u8)(y + 8), (u8)(trophy_tile + 3), 2);
+    k = (u8)(92 - i);
+    spr1(k, y, trophy_tile, 2); spr1((u8)(k + 8), y, (u8)(trophy_tile + 1), 2);
+    spr1(k, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1((u8)(k + 8), (u8)(y + 8), (u8)(trophy_tile + 3), 2);
     /* (3.64) les nacelles de la London Eye tournent (gmeye.s) */
     eye_draw(t);
-    /* confettis tombés des fenêtres (ils suivent les immeubles) */
-    for (i = 0, a = (u8)t; i < 12; ++i, a += 21) {
-        y = (u8)(a + (u8)(t >> (i & 1)) + i * 19);
-        if (y >= 176) continue;
-        x = (u8)(i * 37 + 16 - (u8)t + (((t >> 3) + i) & 3));
-        spr1(x, (u8)(y + 24), confetti_tile, (u8)((i & 1 ? 3 : 2) | ((i & 6) << 5)));
-    }
+    /* (confettis tombés des fenêtres : parx.c, 3.65) */
     /* (3.64) feux d'artifice dans le ciel : trois gerbes toutes les 128 trames */
     far_call(20, fw_draw, (u8)(127 - ((u8)t & 127)));
     spr_end();

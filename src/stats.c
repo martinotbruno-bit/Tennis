@@ -6,6 +6,9 @@
 extern u8 inc_off;   /* (3.40, ump.c) */
 extern u8 cam_on, plc_on;    /* (3.47, cer.c) */
 #pragma static-locals(on)
+#pragma bss-name(push, "SAVEHL")
+CompHL chl;
+#pragma bss-name(pop)
 #pragma bss-name(push, "SAVEDATA")
 SaveData sv;
 SaveOpts so;
@@ -229,6 +232,11 @@ u8 __fastcall__ sv_after_match(u8 unused)
     add16(&sv.pts_w, st_points[0]);
     add16(&sv.pts_l, st_points[1]);
     add16(&sv.aces, st_aces[0]);
+    if (c_active) {                     /* (3.65) meilleurs moments de la compétition */
+        add16(&chl.aces, st_aces[0]); add16(&chl.winners, st_winners[0]);
+        if (st_longest > chl.rally) chl.rally = st_longest;
+        chl.sets_lost += sc_sets[1]; if (sc_winner == 0) ++chl.won;
+    }
     add16(&sv.dfaults, st_dfaults[0]);
     add16(&sv.winners, st_winners[0]);
     add16(&sv.errors, st_errors[0]);

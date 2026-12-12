@@ -1,6 +1,7 @@
 /* Royal Martinot — (3.64) annonces entre deux points (game.c, banque 0,
    pleine ; ici banque 23, far_call) : balle de match, de set, de break,
    égalité, avantage. */
+#include "game_int.h"
 #include "app.h"
 #include "rules.h"
 #include "audio.h"
@@ -24,5 +25,52 @@ u16 __fastcall__ pt_msg_f(u16 unused)
         team_name((u8)(sc_points[0] > sc_points[1] ? 0 : 1), nm);
         set_msg("AVANTAGE", nm, 60);
     }
+    return 0;
+}
+
+/* (3.65) Public selon la tension, à la fin du point (point_tail_f, ptover.c) :
+   - balle tout près d'une ligne (hl_quick, retenue par hl_out) : « ooh ! »,
+     rumeur grave qui enfle puis retombe lentement (bruit, enveloppe longue) ;
+   - point disputé sur une balle de set ou de match (sc_crit) : clameur
+     pleine et prolongée. */
+extern u8 hl_quick, sc_crit, crowd_timer;
+u16 __fastcall__ crowd_rx_f(u16 a)
+{
+    (void)a;
+    if (snd_mode == 2) return 0;
+    if (hl_quick) {
+        APU(0x400C) = 0x0E;             /* enveloppe lente (décroissance d'une seconde environ) */
+        APU(0x400E) = 0x0C;             /* bruit grave : la rumeur */
+        APU(0x400F) = 0x08;
+        noise_hold = 50;
+        crowd_timer = 80;
+    } else if (sc_crit) {
+        sfx_crowd(7);
+        crowd_timer = 110;
+    }
+    return 0;
+}
+
+/* (3.65) Écran de présentation du match (screens.c) : a = finale (bit 0),
+   compétition (bit 1).
+   - finale d'une compétition classique, de jour : en nocturne, sous les
+     projecteurs ;
+   - musique : thème de la finale, sinon thème du lieu : polka au stade,
+     marche au club, « moquette » en salle, « plage » au club nudiste, valse
+     au court Margaux, hymne au château, valse « glace » au parc d'automne
+     (rien au Grand Martinot et au Martinworld Tour : leur fanfare joue). */
+extern u8 c_type;
+static const u8 v_mus[7] = { MUS_GM1, MUS_GM1 + 2, MUS_GM1 + 6, MUS_GM1 + 5, MUS_MARGAUX, MUS_MEDAL, MUS_GM1 + 4 };
+u16 __fastcall__ venue_mus_f(u16 a)
+{
+    u8 m;
+    if (a & 1) {
+        if (c_type < 5 && cfg.cond == COND_DAY) cfg.cond = COND_NIGHT;
+        m = MUS_FINAL;
+    } else {
+        if (((a & 2) && c_type >= 5) || cfg.env > 6) return 0;
+        m = v_mus[cfg.env];
+    }
+    if (music_cur != m) music_play(m);
     return 0;
 }

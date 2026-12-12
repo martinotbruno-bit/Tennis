@@ -1,4 +1,4 @@
-/* Royal Martinot — générique de fin (banque BANK_CREDITS), après une saison
+/* Royal Martinot — générique de fin (banque BANK_CREDITS : 23 depuis la 3.65), après une saison
  * gagnée. Il défile de bas en haut, comme au cinéma, et se prend toujours
  * aussi au sérieux : équipe de production, postes absurdes, mentions
  * légales, puis « THE END »… et l'annonce d'une suite très improbable.
@@ -15,6 +15,7 @@
 #include "audio.h"
 #include "game.h"
 #include "comp.h"
+#include "stats.h"
 
 #pragma static-locals(on)
 
@@ -27,6 +28,9 @@ static const Line lines[] = {
     { "", 0 }, { "", 0 },
     { "#", 0 },          /* SEASON CHAMPION, ou le titre du Grand Martinot */
     { "@", 1 },
+    { "", 0 }, { "", 0 },
+    { "TOURNAMENT HIGHLIGHTS", 0 },     /* (3.65) meilleurs moments de la compétition (chl, stats.c) */
+    { "%0", 1 }, { "%1", 1 }, { "%2", 1 }, { "%3", 1 }, { "%4", 1 },
     { "", 0 }, { "", 0 },
     { "EXECUTIVE PRODUCER", 0 },
     { "BRUNO MARTINOT", 1 },
@@ -94,6 +98,28 @@ static char row[33];
 #pragma bss-name(pop)
 
 /* emplacement s (0..29) : rangées 2s et 2s+1 de l'ensemble des 60 rangées */
+/* (3.65) une ligne des meilleurs moments, composée dans zb_nt (libre
+   pendant le générique) : intitulé, nombre, suite */
+extern u8 zb_nt[240];
+static const char * const hl_lab[5] = { "MATCHES WON : ", "ACES : ", "WINNERS : ", "LONGEST RALLY : ", "SETS DROPPED : " };
+#pragma static-locals(push, off)
+static const char *hl_line(u8 k)
+{
+    char *b = (char *)zb_nt + 200;
+    const char *p = hl_lab[k];
+    u16 v = k == 0 ? chl.won : k == 1 ? chl.aces : k == 2 ? chl.winners : k == 3 ? chl.rally : chl.sets_lost;
+    u8 n = 0, d;
+    if (k == 4 && !v) return "NOT A SINGLE SET DROPPED";
+    while (*p) b[n++] = *p++;
+    if (v >= 100) { d = (u8)(v / 100); b[n++] = (char)('0' + d); v -= (u16)d * 100; b[n++] = (char)('0' + v / 10); }
+    else if (v >= 10) b[n++] = (char)('0' + v / 10);
+    b[n++] = (char)('0' + v % 10);
+    if (k == 3) { p = " SHOTS"; while (*p) b[n++] = *p++; }
+    b[n] = 0;
+    return b;
+}
+#pragma static-locals(pop)
+
 static void write_slot(u8 s, u8 i)
 {
     u8 n, k, x, nt = (u8)(s >= 15), ls = (u8)(s % 15), pal = 0, b, v, sh;
@@ -105,6 +131,7 @@ static void write_slot(u8 s, u8 i)
         if (t[0] == '#')
             t = c_type < CT_GRAND ? "SEASON CHAMPION" : c_slam ? "GRAND SLAM CHAMPION" :
                 c_type == CT_GRAND ? "LE GRAND MARTINOT CHAMPION" : "MARTINWORLD TOUR CHAMPION";
+        if (t[0] == '%') t = hl_line((u8)(t[1] - '0'));
         if (t[0] == '@') {
             /* le champion de la saison (ou l'équipe, en double) */
             if (c_dbl) team_label(c_pl[0], c_pl2[0], name);

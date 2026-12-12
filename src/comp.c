@@ -12,6 +12,7 @@
 #include "gfx.h"
 #include "app.h"
 #include "game.h"
+#include "stats.h"
 
 #pragma static-locals(on)
 
@@ -150,6 +151,7 @@ u8 __fastcall__ comp_new(u8 unused)
     c_results = 0;
     c_gres = 0;
     c_slam = 0;
+    chl.aces = chl.winners = 0; chl.rally = chl.sets_lost = chl.won = 0;   /* (3.65) meilleurs moments (générique) */
     /* c_trophies : cumulé sur la session (et transmis par les codes) */
     return comp_build(unused);
 }
