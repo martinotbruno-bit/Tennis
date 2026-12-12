@@ -236,8 +236,8 @@ song(20, 'glory', m, b, harmony(m, b, 32, [(0, 32, 1)]),
 # --- (3.64) hymne de la parade : accords tenus par mesure, grosse caisse et
 # caisse claire de fanfare
 m, b = arr('mus_anthem_mel'), arr('mus_anthem_bass')
-song(21, 'anthem', m, b, harmony(m, b, 66, [(0, 66, 1)]),
-     drums(length(m), 66, [(0, KICK), (22, SNARE)]),
+song(21, 'anthem', m, b, harmony(m, b, 108, [(0, 108, 1)]),
+     drums(length(m), 108, [(0, KICK), (36, SNARE)]),
      mduty=0xB8, hduty=0x74)
 
 def c_bytes(name, tr):

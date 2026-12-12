@@ -45,7 +45,7 @@ void split_stop(void);
 void news_build(void);
 
 #define BANK_NEWS 8
-#define T_END   940     /* (3.64 : 540 ; l'hymne entier, 924 trames) */
+#define T_END   1528    /* (3.64 : 540 ; l'hymne entier, 1512 trames depuis la 3.67, 924 avant) */
 #define BUS_C   6               /* bus : colonnes 6 à 25, rangées 17 à 22 (3.64 : 18 à 22) */
 #define BUS_R   17
 #define FEET    151             /* (3.64 : 158) sur l'impériale : buste au-dessus de la rambarde, le reste derrière */

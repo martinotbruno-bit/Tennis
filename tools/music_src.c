@@ -380,16 +380,16 @@ static const u8 mus_glory_bass[] = {
  END,0 };
 
 /* (3.64) Hymne de la parade (bus londonien) : air traditionnel anglais du
-   XVIIIe siècle (domaine public), en do majeur, 3 temps de 22 trames,
-   14 mesures (924 trames) */
+   XVIIIe siècle (domaine public), en do majeur, 3 temps de 36 trames
+   (3.67 : 22, trop rapide), 14 mesures (1512 trames) */
 static const u8 mus_anthem_mel[] = {
- C5,22, C5,22, D5,22,   B4,33, C5,11, D5,22,   E5,22, E5,22, F5,22,
- E5,33, D5,11, C5,22,   D5,22, C5,22, B4,22,   C5,66,
- G5,22, G5,22, G5,22,   G5,33, F5,11, E5,22,   F5,22, F5,22, F5,22,
- F5,33, E5,11, D5,22,   E5,22, F5,11, E5,11, D5,11, C5,11,
- E5,33, F5,11, G5,22,   A5,11, F5,11, E5,22, D5,22,   C5,66,
+ C5,36, C5,36, D5,36,   B4,54, C5,18, D5,36,   E5,36, E5,36, F5,36,
+ E5,54, D5,18, C5,36,   D5,36, C5,36, B4,36,   C5,108,
+ G5,36, G5,36, G5,36,   G5,54, F5,18, E5,36,   F5,36, F5,36, F5,36,
+ F5,54, E5,18, D5,36,   E5,36, F5,18, E5,18, D5,18, C5,18,
+ E5,54, F5,18, G5,36,   A5,18, F5,18, E5,36, D5,36,   C5,108,
  END,0 };
 static const u8 mus_anthem_bass[] = {
- C3,44, A2,22,  G2,44, B2,22,  C3,44, F3,22,  C3,33, G2,33,  G2,66,  C3,66,
- E3,66,  C3,44, C3,22,  D3,66,  G2,66,  C3,44, G2,22,  C3,44, E3,22,  F3,44, G2,22,  C3,66,
+ C3,72, A2,36,  G2,72, B2,36,  C3,72, F3,36,  C3,54, G2,54,  G2,108,  C3,108,
+ E3,108,  C3,72, C3,36,  D3,108,  G2,108,  C3,72, G2,36,  C3,72, E3,36,  F3,72, G2,36,  C3,108,
  END,0 };

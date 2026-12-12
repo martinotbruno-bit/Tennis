@@ -16,11 +16,14 @@
 .import _chr_reload, _ppu_off
 .importzp _scroll_x, _scroll_nt
 .import _opt_val, _scr_state, _last_mode, _title_cur, _go_req, _c_rank, _c_over
+.import _c_stage, _music_play
 
 SS_SEQ    = 18
 SS_FLY    = 12
 SS_CHAMP  = 14
 NSEQ      = 10
+MUS_FINAL = 6
+MUS_MEDAL = 18
 O_MODE    = 1
 O_COMP    = 11
 MODE_COMP = 3
@@ -228,7 +231,21 @@ b1:     lda #1                  ; banque 1 (screens.c) en argument
 ; comme à sa fin (écran coupé AVANT de réécrire la CHR-RAM, défilement à 0),
 ; puis réglages du match et compétition gagnée
 seq_prep:
-        lda #0
+        ; (3.67) musique de la séquence comme dans le jeu : SURVOL = la finale
+        ; du tournoi (3e tour à 8 joueurs), sur la Sarabande qui joue depuis
+        ; l'écran d'étape ; CHAMPION = la musique de la remise des médailles
+        ; (sinon la marche du titre continuait)
+        lda _title_cur
+        bne :+
+        lda #2
+        sta _c_stage
+        lda #MUS_FINAL
+        bne @mus
+:       cmp #3
+        bne :+
+        lda #MUS_MEDAL
+@mus:   jsr _music_play
+:       lda #0
         sta _scroll_x
         sta _scroll_nt
         jsr _ppu_off

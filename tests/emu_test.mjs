@@ -5339,14 +5339,19 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
     e.tap('A'); e.run(30);
     const font = Array.from(e.nes.ppu.vramMem.slice(0x410, 0x5B0));
     if (k >= 0) { for (let d = 0; d < k; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); }
-    const seen = new Set(); for (let f = 0; f < 450; f++) { e.run(1); seen.add(scr(e)); }
-    return { e, seen, font };
+    const seen = new Set(), mus = new Set(); for (let f = 0; f < 450; f++) { e.run(1); seen.add(scr(e)); if (f > 20) mus.add(e.peek('music_cur')); }
+    return { e, seen, font, mus };
   };
   const { e } = open(-1);
   const names = ['SURVOL', 'AFFICHE', 'PODIUM', 'CHAMPION', 'TEASER GM', 'PODIUM GM', 'HONNEUR', 'PARADE', 'JOURNAL', 'GENERIQUE'];
   check(scr(e) === 18 && e.text(8, 5, 9) === 'SEQUENCES' && names.every((n, i) => e.text(8, 7 + 2 * i, n.length) === n), 'titre : SEQUENCES liste les 10 séquences');
   const want = [12, SS.PRESENT, SS.PODW, SS.CHAMP, 11, SS.COMP_END];
-  const got = want.map((w, k) => open(k).seen.has(w));
+  const ops = want.map((w, k) => open(k)), got = ops.map((o, k) => o.seen.has(want[k]));
+  // (3.67) musique de chaque séquence comme dans le jeu : le survol précède la
+  // finale (Sarabande, affiche « FINALE ») ; le champion, la remise des médailles
+  { const sv = ops[0], ch = ops[3];
+    check([...sv.mus].every((m) => m === 6) && sv.e.peek('c_stage') === 2 && [...ch.mus].includes(18) && ops[1].mus.has(11),
+      `séquences : survol puis affiche de la finale sur la Sarabande (${[...sv.mus].join(',')}), champion sur la musique des médailles, puis le titre (${[...ch.mus].join(',')}), affiche sur le thème du lieu (${[...ops[1].mus].join(',')})`); }
   check(got.every(x => x), `chaque séquence ouvre son écran (survol, affiche, podium, champion, bande-annonce, podium GM)${got.every(x => x) ? '' : ' : ' + got.join(',')}`);
   // (3.55) HONNEUR, PARADE, JOURNAL : après le podium du Grand Martinot
   const sq = [6, 7, 8].map(k => { const o = open(k), x = o.e; return { st: x.peek('gm_st'), fontOk: Array.from(x.nes.ppu.vramMem.slice(0x410, 0x5B0)).every((b, i) => b === o.font[i]), t3: x.text(0, 3, 32).trim(), t4: x.text(0, 4, 32) }; });
