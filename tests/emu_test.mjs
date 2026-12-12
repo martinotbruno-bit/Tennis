@@ -306,7 +306,7 @@ console.log('Générique de lancement');
 {
   const e = new Emu(rom); e.run(100);
   const tx = (x, y, n) => e.text(x, y, n).replace(/\0/g, ' ');
-  check(e.peek('app_state') === 3 && e.peek('music_cur') === 9 && tx(9, 11, 14) === 'BRUNO MARTINOT', 'générique : BRUNO MARTINOT PRESENTS, fanfare');
+  check(e.peek('app_state') === 3 && e.peek('music_cur') === 1 && tx(9, 11, 14) === 'BRUNO MARTINOT', 'générique : BRUNO MARTINOT PRESENTS, Marche des Turcs');
   let seen = new Set();
   const ok = runUntil(e, () => {
     if (tx(7, 12, 17) === 'AUGUSTIN MARTINOT') seen.add('augustin');
@@ -331,26 +331,28 @@ console.log('Générique de lancement');
 }
 
 {
-  // fanfare du générique : chaque note commence exactement à sa trame (la
-  // musique avance dans la NMI, même pendant la construction des scènes)
+  // (3.67) la Marche des Turcs démarre dès l'allumage (générique de lancement)
+  // et continue sans reprise jusqu'à l'écran titre : chaque note commence
+  // exactement à sa trame (la musique avance dans la NMI, même pendant la
+  // construction des scènes et le passage au titre)
   const e = new Emu(rom), m = e.nes.cpu.mem, mm = e.nes.mmap, w = mm.write.bind(mm);
   let fr = 0; const on = { 0x4006: [], 0x400b: [] }; const vol = new Set(); let w7 = 0;
   mm.write = (a, v) => { if (a === 0x4006 || a === 0x400b) on[a].push(fr); if (a === 0x4004) vol.add(v); if (a === 0x4007) w7++; return w(a, v); };
-  for (; fr < 1300; fr++) e.run(1);
+  let curI = -1, ti = -1;
+  for (; fr < 2600; fr++) { e.run(1); if (fr === 60) curI = e.peek('music_cur'); if (ti === -1 && e.peek('app_state') === 3) ti = -2; if (ti === -2 && e.peek('app_state') === 0) ti = fr; }
   // partitions : banque 10 (copiées en RAM de cartouche par music_play)
   const b10 = e.nes.rom.rom[10];
   const score = (sym) => { let a = e.addr(sym) - 0x8000, out = [], t = 0; while (b10[a] !== 0xFF) { if (b10[a] !== 0xFE) out.push(t); t += b10[a + 1]; a += 2; } return out; };
   let worst = 0, cnt = 0;
-  for (const [reg, sym] of [[0x4006, 'mus_intro_mel'], [0x400b, 'mus_intro_bass']]) {
-    const got = on[reg], exp = score(sym);
-    cnt += Math.min(got.length, exp.length) === exp.length ? 0 : 1;
+  for (const [reg, sym] of [[0x4006, 'mus_title_mel'], [0x400b, 'mus_title_bass']]) {
+    // la marche reboucle (l'ensemble dure plus qu'un tour) : partition déroulée deux fois
+    const one = score(sym), len = (() => { let a = e.addr(sym) - 0x8000, t = 0; while (b10[a] !== 0xFF) { t += b10[a + 1]; a += 2; } return t; })();
+    const got = on[reg], exp = [...one, ...one.map((t) => t + len)].filter((t) => t < 2600 - 80);
+    cnt += got.length >= exp.length ? 0 : 1;
     for (let i = 0; i < exp.length && i < got.length; i++) worst = Math.max(worst, Math.abs(got[i] - got[0] - exp[i]));
   }
-  // notes tenues : volume constant (rien ne s'éteint avant la note suivante),
-  // et chaque note est relancée de la même façon ($4007 à chaque note)
-  const held = [...vol].every((v) => v === 0x30 || (v & 0x30) === 0x30);
-  check(held && w7 === score('mus_intro_mel').length, `générique : notes tenues sans coupure, chaque note relancée de la même façon (volumes ${[...vol].map((v) => v.toString(16))}, ${w7} relances pour ${score('mus_intro_mel').length} notes)`);
-  check(cnt === 0 && worst === 0, `générique : les ${score('mus_intro_mel').length} notes de la mélodie et ${score('mus_intro_bass').length} de la basse tombent à la trame près (écart max ${worst})`);
+  check(curI === 1 && ti > 0 && ti < 2500, `générique : la marche démarre dès l'allumage (musique ${curI}) et le titre arrive à la trame ${ti}, avant la fin du relevé`);
+  check(cnt === 0 && worst === 0, `générique puis titre : les notes de la marche (mélodie et basse) tombent à la trame près, sans reprise au titre (écart max ${worst})`);
 }
 
 {

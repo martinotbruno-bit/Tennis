@@ -286,7 +286,7 @@ static void stars_anim(void)
 
 static void finish(void)
 {
-    music_play(MUS_NONE);
+    /* (3.67) la marche continue sans coupure jusqu'à l'écran titre */
     ppu_off();
     cup_restore();                   /* tuiles de la coupe, empruntées par la lettre */
     spr_begin(); spr_end();
@@ -309,11 +309,13 @@ void intro_begin(void)
     skip_n = skip_t = 0;
     load_pct = 255; load_cells = 0;
     scene(0);
-    music_play(MUS_INTRO);
+    music_play(MUS_TITLE);           /* (3.67) Marche des Turcs dès l'allumage */
 }
 
+void sar_dyn(void);                  /* banque 23 : légère décroissance des notes */
 void intro_tick(void)
 {
+    bank_call(23, sar_dyn);
     vbuf_reset();
     /* bouton « passer » vexé : confirmation au premier appui */
     if ((pad1_new | pad2_new) & (PAD_A | PAD_B | PAD_START | PAD_SELECT)) {
