@@ -10,7 +10,7 @@
     - rangées 0-16 : le ciel et les immeubles (fenêtres allumées, gens qui
       saluent, auvents, boutiques, public du fond), défilés à 1 px par trame
       (NMI : scroll_x) ; (3.64) le ciel de Londres derrière les toits : Big
-      Ben, le dôme de St Paul, Tower Bridge, la lune, des étoiles qui
+      Ben, le dôme de St Paul, Tower Bridge, la London Eye, la lune, des étoiles qui
       scintillent (gen_gmfin.py : sky_*), feux d'artifice ;
     - rangées 17-22 : le bus, fixe (écran 0, défilement 0 ; rangée 17 : sa
       rambarde, en palette 3 comme le public) ; de chaque côté,
@@ -138,10 +138,15 @@ void par_build(void)
     vram_unrle(p_chr);
     vram_unrle(sky_chra);
     vram_adr(0xF10); bank_unrle(20, sky_chrb);
-    /* le ciel des deux écrans, rangées 0 à 9 (banques 26 et 29) ; les
+    /* (3.64, London Eye) la suite à la place de la police $01-$1F (les
+       lettres de la banderole sont prises plus loin, de $20 à $5A ; tout est
+       rechargé à la scène suivante, chr_reload), banques 29 et 30 */
+    vram_adr(0x010); bank_unrle(29, sky_chrc);
+    bank_unrle(30, sky_chrd);
+    /* le ciel des deux écrans, rangées 0 à 9 (banques 26 et 23) ; les
        immeubles y sont écrits ensuite, par-dessus */
     vram_adr(0x2000); bank_unrle(26, sky_nt0);
-    vram_adr(0x2400); bank_unrle(29, sky_nt1);
+    vram_adr(0x2400); bank_unrle(23, sky_nt1);
     /* poses du jeu F (poings levés), comme au tour d'honneur */
     chr_copy(BANK_SWAP, swap_nude ? swap_nudeF : swap_chrF, 0x1000 + ((u16)SWAP_BASE << 4), 29 << 4);
     /* les deux écrans : immeubles et rue ; l'écran 0 porte aussi le bus */

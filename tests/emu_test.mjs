@@ -5788,6 +5788,7 @@ console.log('Version 3.64 : marche triomphale, arrivée prolongée, bus londonie
   // ciel de Londres : monuments (tuiles à partir de $C6, hors lettres), haut
   // du ciel en palette 3, étoile qui scintille, feux d'artifice (tuile 3)
   const skyT = new Set(); for (const b of [0x2000, 0x2400]) for (let r = 2; r < 10; r++) for (let c = 0; c < 32; c++) { const t = vm[b + r * 32 + c]; if (t >= 0xC6 && (t < 0xE0 || t > 0xF0)) skyT.add(t); }
+  let eye = 0; for (let r = 4; r < 10; r++) for (let c = 24; c < 29; c++) { const t = vm[0x2400 + r * 32 + c]; if (t >= 1 && t < 0x20) eye++; }   // (London Eye : tuiles $01-$1F, à la place de la police)
   const skyPal = [0x23C0, 0x27C0].every(a => Array.from(vm.slice(a, a + 8)).every(v => v === 0xFF));
   const chrA = Array.from(vm.slice(0xC60, 0x1000)).join();
   let left = 0, twk = 0, fw = 0, chrP = chrA; const oam = e.addr('oam_buf'), M = e.nes.cpu.mem;
@@ -5796,7 +5797,7 @@ console.log('Version 3.64 : marche triomphale, arrivée prolongée, bus londonie
     const c = Array.from(vm.slice(0xC60, 0x1000)).join(); if (c !== chrP) { twk++; chrP = c; }
     for (let i = 0; i < 256; i += 4) if (M[oam + i + 1] === 3 && M[oam + i] < 0xF0) { fw++; break; }
   }
-  check(skyT.size >= 30 && skyPal && twk >= 40 && fw >= 60, `parade : ciel de Londres (${skyT.size} tuiles de monuments, lune et étoiles ; palette du ciel ${skyPal}), étoiles qui scintillent (${twk} fois), feux d'artifice (${fw} trames)`);
+  check(skyT.size >= 30 && eye >= 15 && skyPal && twk >= 40 && fw >= 60, `parade : ciel de Londres (${skyT.size} tuiles de monuments, lune et étoiles, London Eye ${eye} cases ; palette du ciel ${skyPal}), étoiles qui scintillent (${twk} fois), feux d'artifice (${fw} trames)`);
   check(e.peek('music_cur') === 21 || left >= 860, 'parade : hymne');
   check(rail >= 18 && name && left >= 860, `parade : bus à deux ponts (rambarde ${rail}/20 tuiles, nom entre les ponts ${name}), le temps de l'hymne (${left + 30} trames et plus)`);
 }

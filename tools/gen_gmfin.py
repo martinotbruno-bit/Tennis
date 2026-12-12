@@ -178,6 +178,32 @@ def sky_img():
     for x in range(296, 424):                    # tablier
         if not (320 <= x < 336 or 384 <= x < 400):
             g[74][x] = 1; g[75][x] = 1; g[76][x] = 2
+    # --- London Eye : colonnes 56-60, rangées 4 à 9 (moyeu x 468, y 52) ---
+    ex, ey, er = 468, 52, 15
+    for y in range(ey, 80):                      # pied en A, du côté gauche
+        for (x0, x1) in ((ex, ex - 13), (ex, ex - 4)):
+            x = x0 + (x1 - x0) * (y - ey) // (79 - ey)
+            g[y][x] = g[y][x - 1] = 1
+    for k in range(8):                           # rayons fins
+        a = k * math.pi / 4 + math.pi / 8
+        for i in range(3, er):
+            x, y = int(round(ex + math.cos(a) * i)), int(round(ey + math.sin(a) * i))
+            if 0 <= y < 80 and g[y][x] == 0:
+                g[y][x] = 1
+    for y in range(ey - er - 3, min(80, ey + er + 4)):
+        for x in range(ex - er - 3, ex + er + 4):
+            d = math.hypot(x - ex, y - ey)
+            if er - 0.6 <= d <= er + 0.6:
+                g[y][x] = 1                          # jante
+    for k in range(12):                          # nacelles éclairées
+        a = k * math.pi / 6
+        x, y = int(round(ex + math.cos(a) * (er + 2))), int(round(ey + math.sin(a) * (er + 2)))
+        for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            if 0 <= y + dy < 80:
+                g[y + dy][x + dx - 1] = 3
+    for y in range(ey - 1, ey + 2):              # moyeu
+        for x in range(ex - 1, ex + 2):
+            g[y][x] = 3
     # --- lune : colonnes 27-28, rangées 3-4 ---
     for y in range(24, 40):
         for x in range(216, 232):
@@ -336,7 +362,7 @@ def rle(d):
 # immeubles de la parade : 8 sur 64 colonnes (colonne de départ, toit,
 # palette) ; (3.64) toits plus bas, pour voir les monuments derrière
 B_X = [0, 8, 14, 22, 32, 38, 46, 54, 64]
-B_TOPS = [10, 6, 8, 6, 8, 10, 10, 6]
+B_TOPS = [10, 6, 8, 6, 8, 10, 10, 10]
 B_PAL = [1, 2, 3, 1, 2, 3, 1, 2]
 LETTERS = range(0xE0, 0xF1)          # banderole du bus (gmpar.c)
 
@@ -346,7 +372,7 @@ def sky(f, first):
     la banderole) et les deux écrans, rangées 0-9, compressés (vram_unrle) ;
     écrits dans gmpar_chr.h et src/gmsky1-3.c (autres banques : Makefile)"""
     g = sky_img()
-    slots = [t for t in range(first, 0x100) if t not in LETTERS]
+    slots = [t for t in range(first, 0x100) if t not in LETTERS] + list(range(0x01, 0x20))   # (puis la police $01-$1F, inutilisée par la parade)
     index, chrs, nt = {}, [], []
     for scr in range(2):
         for ty in range(10):
@@ -375,7 +401,7 @@ def sky(f, first):
             k = slots.index(t) if t in slots and slots.index(t) < len(chrs) else -1
             d += tile(list(chrs[k])) if k >= 0 else [0] * 16
         return d
-    f.write('extern const u8 sky_chrb[], sky_nt0[], sky_nt1[];\n')
+    f.write('extern const u8 sky_chrb[], sky_chrc[], sky_chrd[], sky_nt0[], sky_nt1[];\n')
     f.write('static const u8 b_x[9] = { %s };\n' % ', '.join(map(str, B_X)))
     f.write('static const u8 b_top[8] = { %s };\n' % ', '.join(map(str, B_TOPS)))
     f.write('static const u8 b_pal[8] = { %s };\n' % ', '.join(map(str, B_PAL)))
@@ -384,8 +410,18 @@ def sky(f, first):
     emit('p_twk', tile(STAR_B) + tile(STAR_D), f)
     # les autres flux, chacun dans une banque où il reste de la place
     # (Makefile : gmsky1 en banque 20, gmsky2 en 26, gmsky3 en 29)
-    for fn, name, d in (('gmsky1.c', 'sky_chrb', rle(chrdata(0xF1, 0x100))),
-                        ('gmsky2.c', 'sky_nt0', rle(nt[:320])), ('gmsky3.c', 'sky_nt1', rle(nt[320:]))):
+    print('ciel : %d tuiles' % len(chrs))
+    # tuiles de la police remplacées ($01 à la dernière), en deux flux
+    last = slots[len(chrs) - 1] + 1 if len(chrs) > 41 else 0x01
+    cut = max(k for k in range(0x01, last + 1) if len(rle(chrdata(0x01, k))) <= 175)
+    f.write('#define SKY_CUT 0x%02X\n' % cut)
+    streams = (('gmsky1.c', 'sky_chrb', rle(chrdata(0xF1, 0x100)), 156),         # banque 20 (place totale)
+               ('gmsky2.c', 'sky_nt0', rle(nt[:320]), 130),                        # banque 26
+               ('gmsky3.c', 'sky_nt1', rle(nt[320:]), 242),                        # banque 23
+               ('gmsky4.c', 'sky_chrc', rle(chrdata(0x01, cut)), 179),            # banque 29
+               ('gmsky5.c', 'sky_chrd', rle(chrdata(cut, last)), 123))            # banque 30
+    for fn, name, d, room in streams:
+        assert len(d) <= room, (name, len(d), room)
         with open(os.path.join(SRC, fn), 'w') as k:
             k.write('/* généré par tools/gen_gmfin.py : ne pas modifier */\n'
                     '/* (3.64) ciel de Londres de la parade (gmpar.c) */\n'
@@ -394,6 +430,7 @@ def sky(f, first):
             for i in range(0, len(d), 16):
                 k.write('    ' + ','.join('0x%02X' % v for v in d[i:i + 16]) + ',\n')
             k.write('};\n')
+
 
 def cells(g):
     out = []
