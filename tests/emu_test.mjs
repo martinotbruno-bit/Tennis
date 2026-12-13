@@ -255,6 +255,7 @@ function toMatch(e) {
     const rom2 = e.nes.rom.rom[2];
     for (let i = 0x600; i < 0x1000; i++) if (e.nes.ppu.vramMem[i] !== rom2[i]) ann.tiles++;
     Object.assign(ann, { mus: e.peek('music_cur'), name: row(4), rank: row(23), head: row(2) });
+    e.run(20); ann.pal = [e.nes.ppu.vramMem[0x3F01], e.nes.ppu.vramMem[0x3F03]];   /* (3.68) texte, après le fondu : ombre, lettre */
     e.tap('A'); runUntil(e, () => app(e) === AS.MATCH, 120);
   }
   e.run(30);
@@ -1260,16 +1261,21 @@ console.log('Compétitions');
   }
   // chaque tournoi : annonce (image, fanfare, rang), surface, nom ; une défaite au 1er tour à chaque fois
   const h = boot(); startWith(h, { MODE: MODE.COMP, COMP: 6, FMT: 3 });
-  const seen = [], surfs = [], names = [], ranks = [];
+  const seen = [], surfs = [], names = [], ranks = [], pals = [];
   for (let m = 0; m < 7; m++) {
     const an = toMatch(h);
-    seen.push(an.mus); if (an.mus) { ranks.push(an.rank); names.push(an.name); }
+    seen.push(an.mus); if (an.mus) { ranks.push(an.rank); names.push(an.name); pals.push(an.pal); }
     surfs.push(h.peek('cfg', 14));
     h.poke('sc_winner', 1); h.poke('sc_over', 1); h.poke('ms', 4); h.poke('hl_fin', 1); h.poke('ms_timer', 2);
     runUntil(h, () => app(h) === AS.SCREENS, 60); runUntil(h, () => scr(h) === SS.RESULTS && litScr(h), 120);
     h.tap('A'); runUntil(h, () => scr(h) !== SS.RESULTS && litScr(h), 120);
   }
   check(seen.join(',') === '11,15,12,13,16,14,17', `Martinworld Tour : 7 annonces et 7 fanfares (${seen.join(',')})`);
+  // (3.68) texte des annonces net : lettre claire (couleur 3), ombre sombre
+  // (couleur 1) ; à Rio, brun ombré de vert foncé, et aux Alpes, gris ombré
+  // de blanc, il paraissait flou
+  check(pals.length === 7 && pals.every(([o, l]) => (l >> 4) >= 2 && (o >> 4) === 0 && (o & 15) !== 0 || (l >> 4) >= 2 && o === 0x0F),
+    `Martinworld Tour : texte des 7 annonces lisible (ombre, lettre : ${pals.map(([o, l]) => o.toString(16) + '/' + l.toString(16)).join(' ')})`);
   check(names.join('/') === "OPEN D'AUGUSTRALIE/MARGAUX-LES-NEIGES/DEBOGARROS/MARTINBLEDON/RIO DE BRUNEIRO/US OPAUL/DEBORCY MASTERS",
     `Martinworld Tour : ${names.join(', ')}`);
   check(ranks.join(',') === 'TOURNOI 1/7 : DUR,TOURNOI 2/7 : GLACE,TOURNOI 3/7 : TERRE BATTUE,TOURNOI 4/7 : GAZON,TOURNOI 5/7 : PLAGE,TOURNOI 6/7 : DUR,TOURNOI 7/7 : MOQUETTE',

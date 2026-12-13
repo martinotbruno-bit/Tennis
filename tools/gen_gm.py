@@ -407,7 +407,9 @@ def alps():
     im.rect(0, 125, 223, 126, 0x16)              # ligne de fond (rouge sur la glace)
     im.rect(16, 116, 207, 116, 0x16)             # ligne de service
     im.rect(112, 116, 112, 126, 0x16)            # ligne médiane
-    pals = [[bg, 0x30, 0x10, 0x00], [bg, 0x09, 0x1A, 0x30], [bg, 0x07, 0x17, 0x30], [bg, 0x3C, 0x30, 0x16]]
+    # (3.68 : la palette 0 sert aussi au texte, couleur 3 avec ombre couleur 1 :
+    # le chalet en premier, texte blanc ombré de brun ; avant, gris ombré de blanc, flou)
+    pals = [[bg, 0x07, 0x17, 0x30], [bg, 0x09, 0x1A, 0x30], [bg, 0x30, 0x10, 0x00], [bg, 0x3C, 0x30, 0x16]]
     anim = None                                  # la neige tombe : sprites (gmintro.c)
     return im, pals, anim
 
@@ -473,7 +475,9 @@ def rio():
             im.put(x, y, 0x0F if band else 0x30)
     # (la mer en dernier : à égalité, un bloc prend la première palette ; les
     # nuages ne doivent pas prendre celle de la mer, qui tourne)
-    pals = [[bg, 0x0A, 0x1A, 0x17], [bg, 0x37, 0x27, 0x30], [bg, 0x0F, 0x30, 0x07], [bg, 0x11, 0x2C, 0x30]]
+    # (3.68 : la palette 0 sert aussi au texte, couleur 3 avec ombre couleur 1 :
+    # noir, brun, blanc en premier ; avant, brun ombré de vert foncé, flou)
+    pals = [[bg, 0x0F, 0x07, 0x30], [bg, 0x37, 0x27, 0x30], [bg, 0x0A, 0x1A, 0x17], [bg, 0x11, 0x2C, 0x30]]
     anim = (3, [0x11, 0x2C, 0x30])               # la mer scintille
     return im, pals, anim
 

@@ -10,6 +10,7 @@
  * Chaque entrée : note, durée en trames. */
 #define R 0xFE
 #define END 0xFF
+#define F2 5
 #define G2 7
 #define C3 12
 #define D3 14
@@ -231,75 +232,105 @@ static const u8 mus_break_bass[] = {
  C3,96, A2,96, F3,96, G2,96,  C3,96, A2,96, F3,96, G2,96,
  END,0 };
 
-/* Le Grand Martinot : fanfares originales des écrans d'annonce des tournois
-   (version 2.44), une par tournoi, environ 3 à 4 secondes, sans boucle. */
-/* Open d'Augustralie : air sautillant, comme un kangourou (2 temps de 24) */
+/* Le Grand Martinot et le Martinworld Tour : airs originaux des écrans
+   d'annonce des tournois, un par tournoi, sans boucle. (3.68) Réécrits :
+   chacun dans le style de son lieu, rigolo mais calme (temps de 16 à 18
+   trames au lieu de 12, 8 mesures, 9 à 10 secondes, percussions légères). */
+/* Open d'Augustralie : ballade du bush, nonchalante, basse en bourdon comme
+   un didgeridoo, bâtons frappés sur 2 et 4 ; le kookaburra rit à la fin
+   (4 temps de 18) */
 static const u8 mus_gm1_mel[] = {
- G4,6, R,6, B4,6, R,6, D5,12, B4,12,   C5,6, R,6, E5,6, R,6, G5,24,
- F5,6, E5,6, D5,6, C5,6, B4,12, D5,12, G5,36, R,12,
+ E5,18, G5,18, A5,27, G5,9,      E5,36, C5,36,
+ D5,18, E5,18, F5,27, E5,9,      D5,54, R,18,
+ G5,18, A5,18, G5,18, E5,18,     D5,18, C5,18, A4,36,
+ A5,4, G5,4, A5,4, G5,4, E5,4, G5,4, E5,4, D5,4, C5,6, R,6, G4,14, B4,14,
+ C5,54, R,18,
  END,0 };
 static const u8 mus_gm1_bass[] = {
- G3,24, D3,24,  C3,24, G3,24,  D3,24, D3,24,  G3,48,
+ C3,54, C3,18,  A2,54, A2,18,  F2,54, F2,18,  G2,54, G2,18,
+ C3,54, C3,18,  F2,54, F2,18,  G2,54, G2,18,  C3,72,
  END,0 };
-/* Debogarros : valse musette (3 temps de 12) */
+/* Debogarros : valse musette à l'accordéon, tranquille, petites broderies
+   chromatiques « ooh là là » (3 temps de 16) */
 static const u8 mus_gm2_mel[] = {
- E5,12, D5,6, E5,6, G5,12,   F5,12, E5,6, F5,6, A5,12,   G5,12, F5,6, E5,6, D5,12,
- C5,24, R,12,                E5,6, F5,6, G5,12, E5,12,   D5,12, B4,12, G4,12,
- C5,36,
+ E5,16, DS5,8, E5,8, G5,16,      F5,16, E5,8, F5,8, A5,16,
+ G5,24, F5,8, E5,8, D5,8,        C5,32, R,16,
+ A4,16, C5,8, E5,8, A5,16,       G5,16, E5,8, C5,8, D5,16,
+ E5,8, D5,8, C5,8, B4,8, D5,8, G4,8,   C5,32, R,16,
  END,0 };
 static const u8 mus_gm2_bass[] = {
- C3,12, G3,12, G3,12,  F3,12, C4,12, C4,12,  G2,12, D3,12, D3,12,  C3,12, G3,12, G3,12,
- C3,12, G3,12, G3,12,  G2,12, D3,12, D3,12,  C3,36,
+ C3,16, G3,16, G3,16,  F2,16, C3,16, C3,16,  G2,16, D3,16, D3,16,  C3,16, G3,16, G3,16,
+ A2,16, E3,16, E3,16,  C3,16, G3,16, G3,16,  G2,16, D3,16, D3,16,  C3,48,
  END,0 };
-/* Martinbledon : fanfare de cuivres, solennelle (4 temps de 12) */
+/* Martinbledon : le carillon de Westminster (air traditionnel), puis un
+   petit menuet de l'heure du thé, pompeux ; tic-tac de Big Ben ; deux
+   tintements de tasse avant la fin (4 temps de 18) */
 static const u8 mus_gm3_mel[] = {
- C5,12, C5,6, C5,6, G4,24,   E5,12, E5,6, E5,6, C5,24,
- G5,12, F5,12, E5,12, D5,12, C5,36, R,12,
+ E5,18, C5,18, D5,18, G4,18,     G4,18, D5,18, E5,18, C5,18,
+ C5,9, C5,9, E5,18, G5,18, E5,18,   F5,18, D5,18, B4,36,
+ A5,18, G5,9, F5,9, E5,18, C5,18,   D5,12, E5,12, F5,12, D5,36,
+ G5,6, R,12, E5,6, R,12, C5,36,     G4,18, B4,18, C5,36,
  END,0 };
 static const u8 mus_gm3_bass[] = {
- C3,24, G2,24,  C3,24, E3,24,  G2,24, G3,24,  C3,48,
+ C3,36, G2,36,  G2,36, C3,36,  C3,36, E3,36,  G2,72,
+ F2,36, C3,36,  D3,36, G2,36,  C3,72,         G2,36, C3,36,
  END,0 };
-/* US Opaul : petit swing, notes « bleues » (4 temps de 12) */
+/* US Opaul : blues paresseux, basse qui marche, notes « bleues » ; le
+   trombone glisse « wah-wah-wah-waaah » et « ba-dum » final (4 temps de 18) */
 static const u8 mus_gm4_mel[] = {
- C5,8, DS5,4, E5,12, G5,12, A5,12,   G5,8, E5,4, C5,12, D5,12, DS5,12,
- E5,8, G5,4, A5,12, G5,8, E5,4, C5,12,   D5,12, B4,12, C5,24,
+ C5,12, DS5,6, E5,18, G5,18, R,18,    A5,12, G5,6, E5,18, C5,36,
+ F5,12, A5,6, G5,18, F5,12, DS5,6, D5,18,   C5,12, A4,6, C5,54,
+ G5,12, G5,6, A5,18, G5,12, E5,6, DS5,18,   D5,18, C5,18, A4,36,
+ E5,9, DS5,9, D5,9, CS5,9, C5,36,     C5,36, G4,12, C5,6, R,18,
  END,0 };
 static const u8 mus_gm4_bass[] = {
- C3,12, E3,12, G3,12, A3,12,  F3,12, A3,12, C4,12, A3,12,
- C3,12, E3,12, G3,12, E3,12,  G2,12, B2,12, C3,24,
+ C3,18, E3,18, G3,18, A3,18,  C3,18, E3,18, G3,18, E3,18,
+ F2,18, A2,18, C3,18, A2,18,  C3,18, E3,18, G3,18, E3,18,
+ G2,18, B2,18, D3,18, B2,18,  F2,18, A2,18, C3,18, A2,18,
+ C3,18, B2,18, A2,18, G2,18,  C3,36, G2,12, C3,6, R,18,
  END,0 };
 
-/* Le Martinworld Tour (version 2.47) : fanfares des 3 tournois ajoutés */
-/* Margaux-les-Neiges (glace, les Alpes) : tyrolienne à 3 temps, grelots */
+/* Le Martinworld Tour (version 2.47) : les 3 tournois ajoutés */
+/* Margaux-les-Neiges (glace, les Alpes) : ländler qui yodle (sauts
+   d'octave « yo-dl-yo-dl »), sonnailles des vaches (3 temps de 16) */
 static const u8 mus_gm5_mel[] = {
- G4,12, B4,6, D5,6, G5,12,   FS5,12, E5,6, D5,6, B4,12,   C5,12, E5,6, G5,6, A5,12,
- G5,24, D5,12,               E5,6, FS5,6, G5,12, D5,12,   B4,12, A4,12, FS4,12,
- G5,36, R,12,
+ G4,16, C5,8, E5,8, G5,16,       A5,16, G5,8, E5,8, C5,16,
+ D5,16, G4,8, B4,8, D5,16,       F5,8, E5,8, D5,8, B4,8, G4,16,
+ G4,16, C5,8, E5,8, G5,16,       G5,8, G4,8, G5,8, G4,8, E5,16,
+ F5,16, D5,8, B4,8, G4,16,       C5,32, R,16,
  END,0 };
 static const u8 mus_gm5_bass[] = {
- G2,12, D3,12, D3,12,  D3,12, A3,12, A3,12,  C3,12, G3,12, G3,12,  G2,12, D3,12, D3,12,
- C3,12, G3,12, G3,12,  D3,12, A3,12, FS3,12,  G2,48,
+ C3,16, G3,16, G3,16,  C3,16, G3,16, G3,16,  G2,16, D3,16, D3,16,  G2,16, D3,16, D3,16,
+ C3,16, G3,16, G3,16,  C3,16, G3,16, G3,16,  G2,16, D3,16, D3,16,  C3,48,
  END,0 };
-/* Rio de Bruneiro (plage) : petite samba syncopée (2 temps de 16) */
+/* Rio de Bruneiro (plage) : bossa-nova au bord de l'eau, syncopes douces,
+   basse « fondamentale, quinte », rimshot léger (4 temps de 16) */
 static const u8 mus_gm6_mel[] = {
- C5,6, E5,6, G5,4, A5,8, G5,8,   R,4, A5,4, G5,4, E5,8, C5,4, D5,8,
- F5,6, E5,6, D5,4, F5,8, A5,8,   G5,8, E5,4, C5,4, D5,8, B4,8,
- C5,6, E5,6, G5,4, A5,8, G5,8,   R,4, A5,4, B5,4, A5,8, G5,4, E5,8,
- D5,8, E5,4, G5,4, D5,8, B4,8,   C5,32, R,16,
+ E5,24, D5,8, E5,16, G5,16,      A5,24, G5,8, E5,32,
+ D5,24, C5,8, D5,16, F5,16,      E5,40, R,24,
+ C5,8, E5,16, G5,8, A5,16, G5,16,   F5,24, E5,8, D5,16, C5,16,
+ D5,8, E5,16, D5,8, B4,16, G4,16,   C5,40, R,24,
  END,0 };
 static const u8 mus_gm6_bass[] = {
- C3,12, C3,4, G2,16,  A2,12, A2,4, E3,16,  F3,12, F3,4, C3,16,  G2,12, G2,4, D3,16,
- C3,12, C3,4, G2,16,  A2,12, A2,4, E3,16,  G2,12, G2,4, D3,16,  C3,48,
+ C3,24, G3,8, G3,16, C3,16,  A2,24, E3,8, E3,16, A2,16,
+ D3,24, A3,8, A3,16, D3,16,  G2,24, D3,8, D3,16, G2,16,
+ C3,24, G3,8, G3,16, C3,16,  F2,24, C3,8, C3,16, F2,16,
+ G2,24, D3,8, D3,16, G2,16,  C3,64,
  END,0 };
-/* Deborcy Masters (moquette, en salle) : entrée des champions sous les
-   projecteurs, arpèges qui montent (4 temps de 12) */
+/* Deborcy Masters (moquette, en salle, la nuit) : on avance sur la pointe
+   des pieds sous les projecteurs, staccato et chromatique, petit air de
+   cabaret ; balais sur la caisse claire (4 temps de 16) */
 static const u8 mus_gm7_mel[] = {
- C5,6, G4,6, C5,6, E5,6, G5,12, E5,12,   F5,6, C5,6, F5,6, A5,6, A5,12, F5,12,
- G5,6, D5,6, G5,6, B5,6, B5,12, A5,6, G5,6,   G5,12, F5,6, E5,6, D5,12, B4,12,
- C5,48, R,12,
+ E5,8, R,8, F5,8, R,8, FS5,8, R,8, G5,16,     R,8, C5,8, E5,8, G5,8, A5,16, G5,16,
+ F5,8, R,8, E5,8, R,8, DS5,8, R,8, D5,16,     R,8, G4,8, B4,8, D5,8, F5,32,
+ E5,8, R,8, F5,8, R,8, FS5,8, R,8, G5,16,     A5,16, G5,8, E5,8, C5,16, A4,16,
+ D5,8, R,8, D5,8, E5,8, F5,8, D5,8, B4,16,    C5,8, R,8, G4,8, R,8, C5,16, R,16,
  END,0 };
 static const u8 mus_gm7_bass[] = {
- C3,24, G2,24,  F3,24, C3,24,  G2,24, D3,24,  G2,24, G3,24,  C3,60,
+ C3,8, R,8, G2,8, R,8, C3,8, R,8, G2,8, R,8,  A2,8, R,8, E3,8, R,8, A2,8, R,8, E3,8, R,8,
+ D3,8, R,8, A2,8, R,8, D3,8, R,8, A2,8, R,8,  G2,8, R,8, D3,8, R,8, G2,8, R,8, D3,8, R,8,
+ C3,8, R,8, G2,8, R,8, C3,8, R,8, G2,8, R,8,  F2,8, R,8, C3,8, R,8, F2,8, R,8, C3,8, R,8,
+ G2,8, R,8, D3,8, R,8, G2,8, R,8, D3,8, R,8,  C3,8, R,8, G2,8, R,8, C3,16, R,16,
  END,0 };
 
 /* Remise des médailles (version 2.53) : hymne solennel et original, 4 temps

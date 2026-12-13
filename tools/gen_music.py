@@ -186,29 +186,30 @@ assert length(m) % 512 == 0 and length(b) == 512
 assert m[:9] == [(R, 255), (R, 255), (R, 2)] * 3
 song(10, 'cred', m, b, None, None, loop=1, mduty=0xB6, hduty=0xB5)
 
-# --- le Grand Martinot : fanfares des écrans d'annonce des tournois
-m, b = arr('mus_gm1_mel'), arr('mus_gm1_bass')
-song(11, 'gm1', m, b, harmony(m, b, 48, [(12, 6, 1), (36, 6, 2)]),
-     drums(length(m), 48, [(0, KICK), (12, SNARE), (24, KICK), (36, SNARE)]), mduty=0x36, hduty=0x73)
-m, b = arr('mus_gm2_mel'), arr('mus_gm2_bass')
-song(12, 'gm2', m, b, harmony(m, b, 36, [(12, 6, 1), (24, 6, 2)]),
-     drums(length(m), 36, [(0, KICK), (12, HAT), (24, HAT)]), mduty=0x77, hduty=0x73)
-m, b = arr('mus_gm3_mel'), arr('mus_gm3_bass')
-song(13, 'gm3', m, b, harmony(m, b, 48, [(0, 48, 1)]),
-     drums(length(m), 48, [(0, KICK), (24, KICK), (36, SNARE)]), mduty=0xB8, hduty=0x74)
-m, b = arr('mus_gm4_mel'), arr('mus_gm4_bass')
-song(14, 'gm4', m, b, harmony(m, b, 24, [(8, 4, 1), (20, 4, 2)]),
-     drums(length(m), 24, [(0, KICK), (8, HAT), (12, SNARE), (20, HAT)]), mduty=0x76, hduty=0x72)
-# --- le Martinworld Tour : fanfares des tournois ajoutés (glace, plage, moquette)
-m, b = arr('mus_gm5_mel'), arr('mus_gm5_bass')
-song(15, 'gm5', m, b, harmony(m, b, 36, [(12, 6, 1), (24, 6, 2)]),
-     drums(length(m), 36, [(0, KICK), (6, HAT), (12, HAT), (18, HAT), (24, HAT), (30, HAT)]), mduty=0x77, hduty=0x73)
-m, b = arr('mus_gm6_mel'), arr('mus_gm6_bass')
-song(16, 'gm6', m, b, harmony(m, b, 16, [(4, 4, 1), (12, 4, 2)]),
-     drums(length(m), 16, [(0, KICK), (4, HAT), (6, HAT), (8, SNARE), (12, HAT), (14, HAT)]), mduty=0x76, hduty=0x72)
-m, b = arr('mus_gm7_mel'), arr('mus_gm7_bass')
-song(17, 'gm7', m, b, harmony(m, b, 48, [(0, 48, 1)]),
-     drums(length(m), 48, [(0, KICK), (6, HAT), (12, SNARE), (18, HAT), (24, KICK), (30, HAT), (36, SNARE), (42, HAT)]), mduty=0xB8, hduty=0x74)
+# --- le Grand Martinot et le Martinworld Tour : airs des écrans d'annonce
+# des tournois (3.68 : réécrits, typiques de chaque lieu, rigolos mais
+# calmes : mélodie à volume 5 ou 6, harmonie à 2 ou 3, percussions légères)
+m, b = arr('mus_gm1_mel'), arr('mus_gm1_bass')          # Sydney : ballade du bush
+song(11, 'gm1', m, b, harmony(m, b, 72, [(0, 72, 1)]),
+     drums(length(m), 72, [(18, HAT), (54, HAT)]), mduty=0xB6, hduty=0x73)
+m, b = arr('mus_gm2_mel'), arr('mus_gm2_bass')          # Paris : valse musette
+song(12, 'gm2', m, b, harmony(m, b, 48, [(16, 8, 1), (32, 8, 2)]),
+     drums(length(m), 48, [(16, HAT), (32, HAT)]), mduty=0x75, hduty=0x72)
+m, b = arr('mus_gm3_mel'), arr('mus_gm3_bass')          # Londres : carillon et menuet
+song(13, 'gm3', m, b, harmony(m, b, 72, [(0, 36, 1), (36, 36, 2)]),
+     drums(length(m), 72, [(0, HAT), (18, HAT), (36, HAT), (54, HAT)]), mduty=0xB6, hduty=0x73)
+m, b = arr('mus_gm4_mel'), arr('mus_gm4_bass')          # New York : blues paresseux
+song(14, 'gm4', m, b, harmony(m, b, 72, [(18, 9, 1), (54, 9, 2)]),
+     drums(length(m), 72, [(0, KICK), (18, HAT), (36, KICK), (54, HAT)]), mduty=0x75, hduty=0x72)
+m, b = arr('mus_gm5_mel'), arr('mus_gm5_bass')          # Alpes : ländler qui yodle
+song(15, 'gm5', m, b, harmony(m, b, 48, [(16, 8, 1), (32, 8, 2)]),
+     drums(length(m), 48, [(0, KICK), (16, HAT), (32, HAT)]), mduty=0xB6, hduty=0x73)
+m, b = arr('mus_gm6_mel'), arr('mus_gm6_bass')          # Rio : bossa-nova
+song(16, 'gm6', m, b, harmony(m, b, 64, [(8, 8, 1), (24, 8, 2), (40, 8, 1)]),
+     drums(length(m), 64, [(0, KICK), (24, HAT), (40, HAT)]), mduty=0xB5, hduty=0x72)
+m, b = arr('mus_gm7_mel'), arr('mus_gm7_bass')          # Bercy : sur la pointe des pieds
+song(17, 'gm7', m, b, harmony(m, b, 64, [(0, 8, 1), (32, 8, 2)]),
+     drums(length(m), 64, [(8, HAT), (24, HAT), (40, HAT), (56, HAT)]), mduty=0x75, hduty=0x72)
 
 # --- remise des médailles : hymne solennel, accords tenus, timbales
 m, b = arr('mus_medal_mel'), arr('mus_medal_bass')
