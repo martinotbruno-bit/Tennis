@@ -281,7 +281,7 @@ static void draw(void)
 }
 
 /* fin des pages : motifs d'origine (images, court), décor des menus */
-/* musique des menus : la polka, ou la valse du court Margaux */
+/* musique des menus : la Marche des Turcs, ou la valse du court Margaux */
 static void pk_music(void)
 {
     u8 m = opt_val[O_ENV] == ENV_MARGAUX ? MUS_MARGAUX : MUS_TITLE;

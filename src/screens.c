@@ -247,7 +247,7 @@ static void pad_text(const char *s, u8 n)
 }
 
 /* ---------------------------------------------------------------------- */
-/* Musique des menus : polka du titre (sans reprise depuis le titre), ou valse du court Margaux quand ce
+/* Musique des menus : Marche des Turcs du titre (sans reprise depuis le titre), ou valse du court Margaux quand ce
    lieu est choisi ; finale d'une compétition : thème de la finale */
 static void menu_music(void)
 {
@@ -356,7 +356,7 @@ void title_screen(void)
     txt_at(4, 25, far_call(BANK_CAR, (void *)msave_ok, 0) ? "B : REPRENDRE LE MATCH" : comp_saved() ? "B : REPRENDRE LA COMPETITION" : "HAUT/BAS PUIS A - START");   /* (3.47 : ou la compétition) */
     txt_at(4, 27, "(C) 2026 BRUNO MARTINOT");
     ppu_on();
-    if (music_cur != MUS_TITLE) music_play(MUS_TITLE);   /* même polka qu'au menu, sans reprise */
+    if (music_cur != MUS_TITLE) music_play(MUS_TITLE);   /* même marche qu'au menu, sans reprise */
     scr_state = SS_TITLE;
     idle = 0;
 }

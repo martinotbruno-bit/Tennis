@@ -31,15 +31,14 @@ void sfx_swing(void);               /* souffle du geste de raquette */
 void sfx_fw_launch(void);           /* feu d'artifice : la fusée monte */
 void sfx_fw_pop(void);              /* feu d'artifice : « pop » */
 #define MUS_NONE    0
+/* (3.67) numéros 2 et 9 libres (jingle de point, fanfare du générique de lancement : retirés) */
 #define MUS_TITLE   1   /* (3.67) Marche pour la cérémonie des Turcs (Lully) : écran titre et menu */
-#define MUS_POINT   2
 #define MUS_GAME    3
 #define MUS_VICTORY 4
 #define MUS_DEFEAT  5
 #define MUS_FINAL   6   /* avant la finale d'une compétition : (3.67) Sarabande de Haendel */
 #define MUS_MARGAUX 7   /* court Margaux (menus et présentation) */
 #define MUS_BREAK   8   /* interlude de l'écran de fin de set */
-#define MUS_INTRO   9   /* ancienne fanfare du générique de lancement (3.67 : non jouée, la marche la remplace) */
 #define MUS_CREDITS 10  /* générique de fin : (3.66) Canon de Pachelbel */
 #define MUS_MEDAL   18  /* remise des médailles (compétitions classiques) */
 #define MUS_ROCK    19  /* bande-annonce du Grand Martinot et du Martinworld Tour */

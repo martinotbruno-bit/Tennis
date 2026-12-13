@@ -2,9 +2,10 @@
  * Ce fichier n'est pas compilé : gen_music.py le lit, ajoute l'harmonie
  * (carré 1) et les percussions (bruit) de chaque morceau et écrit
  * src/music_data.c (banque 10). Toutes les mélodies sont originales, sauf le générique
- * de fin (3.66 : Canon de Pachelbel) l'écran titre (3.67 : Marche pour
- * la cérémonie des Turcs de Lully) et l'avant-finale (3.67 : Sarabande de
- * Haendel), du domaine public. */
+ * de fin (3.66 : Canon de Pachelbel), l'écran titre (3.67 : Marche pour
+ * la cérémonie des Turcs de Lully), l'avant-finale (3.67 : Sarabande de
+ * Haendel) et l'hymne de la parade (air traditionnel anglais), du domaine
+ * public. */
 /* notes : index 0..47 (Do2..Si5) ; 0xFE = silence ; 0xFF = fin/boucle.
  * Chaque entrée : note, durée en trames. */
 #define R 0xFE
@@ -100,7 +101,6 @@ static const u8 mus_title_bass[] = {
  END,0 };
 
 
-static const u8 mus_point_mel[] = { G4,5, C5,10, END,0 };
 static const u8 mus_game_mel[]  = { C5,5, E5,5, G5,5, C5,4, G5,14, END,0 };
 /* Victoire : fanfare joyeuse de 160 trames, exactement la durée de la fête
  * (« JEU, SET ET MATCH ! ») ; elle s'achève sur l'écran des résultats. */
@@ -162,39 +162,6 @@ static const u8 mus_margaux_bass[] = {
  D3,24, A3,12, C3,24, G3,12, G3,24, B3,12, C3,24, G3,12,
  C3,24, G3,12, A3,24, E3,12, F3,24, C4,12, G3,24, D3,12,
  C3,24, G3,12, F3,24, A3,12, G3,24, B3,12, C3,24, R,12,
- END,0 };
-
-/* Fanfare du générique, « qui déraille » : 8 mesures majestueuses, puis des
-   fausses notes, le tempo qui s'emballe, une glissade chromatique jusqu'au
-   grave, un silence gêné, et un petit « pouet » quand le logo apparaît.
-   Notes : index chromatiques (C3 = 12) ; 15 = ré dièse 3, 18 = fa dièse 3,
-   37 = do dièse 5, 39 = ré dièse 5, 44 = sol dièse 5. */
-static const u8 mus_intro_mel[] = {
- /* majestueux (480 trames) */
- C4,30, G4,15, C5,15,  E5,45, D5,15,  C5,15, D5,15, E5,15, G5,15,  A5,60,
- G5,30, E5,15, C5,15,  F5,45, E5,15,  D5,15, E5,15, F5,15, A5,15,  G5,60,
- /* ça déraille (240) */
- G4,14, R,1, G4,7, R,1, G4,7, C5,30,  E5,15, 39,8, E5,7, G5,30,  A5,20, 44,20, F5,20,  E5,30, 37,30,
- /* ça s'emballe (160) */
- C5,8, D5,8, E5,8, F5,8, G5,8, A5,8, B5,8, A5,8, G5,8, F5,8,
- E5,6, G5,6, C5,6, E5,6, G5,6, C5,6, E5,6, G5,6, C5,6, E5,6, G5,6, C5,6, B4,8,
- /* frénésie (96) puis glissade du si 5 au do 3, 2 trames par demi-ton (72) */
- C5,4, E5,4, G5,4, B5,4, C5,4, E5,4, G5,4, B5,4, C5,4, E5,4, G5,4, B5,4,
- C5,4, E5,4, G5,4, B5,4, C5,4, E5,4, G5,4, B5,4, C5,4, E5,4, G5,4, B5,4,
- 47,2, 46,2, 45,2, 44,2, 43,2, 42,2, 41,2, 40,2, 39,2, 38,2, 37,2, 36,2,
- 35,2, 34,2, 33,2, 32,2, 31,2, 30,2, 29,2, 28,2, 27,2, 26,2, 25,2, 24,2,
- 23,2, 22,2, 21,2, 20,2, 19,2, 18,2, 17,2, 16,2, 15,2, 14,2, 13,2, 12,2,
- /* silence gêné, puis « pou-et » */
- R,92,  D4,6, C4,18,
- END,0 };
-static const u8 mus_intro_bass[] = {
- C3,60,  C3,30, G3,30,  C3,60,  F3,60,
- C3,60,  F3,30, C3,30,  D3,30, F3,30,  G3,60,
- C3,60,  C3,30, 15,30,  F3,60,  18,60,
- C3,20, G3,20, C3,20, G3,20,  F3,16, C3,16, G3,16, D3,16, G3,16,
- C3,24, E3,24, G3,24, C4,24,
- 24,6, 23,6, 22,6, 21,6, 20,6, 19,6, 18,6, 17,6, 16,6, 15,6, 14,6, 13,6,
- R,2,  R,92,  R,24,
  END,0 };
 
 /* (3.66) Générique de fin : le Canon en ré majeur de Johann Pachelbel (vers

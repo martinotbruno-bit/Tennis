@@ -5,7 +5,7 @@ Lit les partitions de tools/music_src.c (mélodie et basse de chaque morceau)
 et ajoute deux voix :
   - l'HARMONIE (carré 1) : notes de l'accord dont la basse donne la
     fondamentale (tonalité de do majeur), en contretemps « oum-pa » pour la
-    polka et la valse, tenues pour la marche, l'hymne et les airs calmes ;
+    valse, tenues pour la marche, l'hymne et les airs calmes ;
     une note qui frotterait contre la mélodie (demi-ton, ton) est remplacée
     par une autre note de l'accord ;
   - les PERCUSSIONS (bruit) : grosse caisse, caisse claire, charleston.
@@ -146,7 +146,6 @@ def song(i, name, mel, bass=None, harm=None, drum=None, loop=0, mduty=0x86, hdut
 m, b = arr('mus_title_mel'), arr('mus_title_bass')
 song(1, 'title', m, b, arr('mus_title_harm'), None,
      loop=1, mduty=0xB6, hduty=0x74)
-song(2, 'point', arr('mus_point_mel'))
 song(3, 'game', arr('mus_game_mel'))
 # --- victoire : tierces tenues, roulement de caisse claire et grosse caisse
 m, b = arr('mus_vict_mel'), arr('mus_vict_bass')
@@ -175,14 +174,8 @@ song(8, 'break', m, b,
      harmony(m, b, 96, [(0, 48, 1), (48, 48, 2)], sustain=True),
      None,
      loop=1, mduty=0xB4, hduty=0xB2)
-# --- générique : percussions seulement pendant la partie majestueuse
-# (timbales : grosse caisse sur les temps), puis roulement quand ça s'emballe
-m, b = arr('mus_intro_mel'), arr('mus_intro_bass')
-maj = drums(480, 60, [(0, KICK), (30, HAT)])
-emb = drums(240, 30, [(0, KICK), (15, SNARE)])
-roll = drums(160, 16, [(0, SNARE), (8, SNARE)])
-intro_dr = merge(maj + emb + roll + [(R, length(m) - 880)])
-song(9, 'intro', m, b, None, intro_dr, mduty=0xB8)
+# (3.67) emplacements 2 (jingle de point) et 9 (fanfare du générique de
+# lancement) libres : morceaux retirés, plus joués
 # --- (3.66) générique de fin : Canon de Pachelbel ; basse d'un cycle (512
 # trames) en boucle ; pas de piste d'harmonie : music_play_f (musbank.s) fait
 # lire la même piste aux deux violons (carrés 2 et 1) : la piste commence par
@@ -253,10 +246,11 @@ def c_bytes(name, tr):
 out = ['/* Fichier généré par tools/gen_music.py — ne pas modifier. */',
        '/* Musiques (banque 10) : copiées en RAM de cartouche par music_play (musbank.s : chaque piste jusqu\'à son $FF). */',
        '#include "audio.h"', '']
-tab = ['const u8 * const song_trk[22][4] = {', '  { 0, 0, 0, 0 },']
-lens = ['  { 0, 0, 0, 0 },']
-flags = ['0']
-duty = ['0, 0']
+# (3.67) un emplacement par numéro (MUS_*) : les numéros libres restent vides
+tab = ['  { 0, 0, 0, 0 },'] * 22
+lens = ['  { 0, 0, 0, 0 },'] * 22
+flags = ['0'] * 22
+duty = ['0, 0'] * 22
 total = 0
 biggest = 0
 for (i, name, mel, bass, harm, drum, loop, md, hd) in songs:
@@ -275,12 +269,11 @@ for (i, name, mel, bass, harm, drum, loop, md, hd) in songs:
         size += n
     total += size
     biggest = max(biggest, size)
-    tab.append('  { %s },' % ', '.join(ptrs))
-    lens.append('  { %s },' % ', '.join(ln))
-    flags.append(str(loop))
-    duty.append('0x%02X, 0x%02X' % (md, hd))
-tab.append('};')
-out += tab
+    tab[i] = '  { %s },' % ', '.join(ptrs)
+    lens[i] = '  { %s },' % ', '.join(ln)
+    flags[i] = str(loop)
+    duty[i] = '0x%02X, 0x%02X' % (md, hd)
+out += ['const u8 * const song_trk[22][4] = {'] + tab + ['};']
 out.append('const u8 song_loop[22] = { %s };' % ', '.join(flags))
 out.append('const u8 song_duty[22][2] = { %s };' % ', '.join('{ %s }' % d for d in duty))
 out.append('/* plus gros morceau : %d octets (tampon MUS_BUF de audio.c) ; total %d octets */' % (biggest, total))
