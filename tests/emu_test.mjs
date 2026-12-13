@@ -5352,6 +5352,14 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
   { const sv = ops[0], ch = ops[3];
     check([...sv.mus].every((m) => m === 6) && sv.e.peek('c_stage') === 2 && [...ch.mus].includes(18) && ops[1].mus.has(1) && !ops[1].mus.has(0),
       `séquences : survol puis affiche de la finale sur la Sarabande (${[...sv.mus].join(',')}), champion sur la musique des médailles, puis le titre (${[...ch.mus].join(',')}), affiche sur la Marche des Turcs (${[...ops[1].mus].join(',')})`); }
+  // (3.67) survol : la Sarabande seule, plus de bruits de foule (canal de bruit muet)
+  { const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+    for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(30); e.tap('A');
+    runUntil(e, () => scr(e) === 12, 200);
+    const p = e.nes.papu, ow = p.writeReg.bind(p); let nz = 0; p.writeReg = (a, v) => { if (a >= 0x400C && a <= 0x400F) nz++; return ow(a, v); };
+    let f = 0; while (scr(e) === 12 && f < 400) { e.run(1); f++; }
+    p.writeReg = ow;
+    check(nz === 0 && f > 200, `survol : Sarabande seule, aucun bruit de foule (${nz} écriture(s) du canal de bruit en ${f} trames)`); }
   check(got.every(x => x), `chaque séquence ouvre son écran (survol, affiche, podium, champion, bande-annonce, podium GM)${got.every(x => x) ? '' : ' : ' + got.join(',')}`);
   // (3.55) HONNEUR, PARADE, JOURNAL : après le podium du Grand Martinot
   const sq = [6, 7, 8].map(k => { const o = open(k), x = o.e; return { st: x.peek('gm_st'), fontOk: Array.from(x.nes.ppu.vramMem.slice(0x410, 0x5B0)).every((b, i) => b === o.font[i]), t3: x.text(0, 3, 32).trim(), t4: x.text(0, 4, 32) }; });
@@ -5879,6 +5887,26 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
   for (let f = 0; f < 300; f++) { e.run(1); const t = oamTiles(e); if (t.has(0xFD)) bal++; if (t.has(0xFE)) flg++; const d = e.peek('bus_dy'); sw.add(d); if (e.peek('split_l') !== 135 - d || e.peek('split_on') !== 7) lineOk = false; }
   const chr = Array.from(e.nes.ppu.vramMem.slice(0x1FD0, 0x1FE0));
   check(bal >= 250 && flg >= 250 && sw.has(0) && sw.has(3) && lineOk && chr[0] === 0x3C, `parade : ballons (${bal} trames), drapeaux (${flg} trames), bus qui rebondit (${[...sw].sort().join('/')} px, bande avancée d'autant ${lineOk})`);
+}
+{
+  // (3.67) seul le bus rebondit : la rue reprend toujours à la rangée 23
+  // (adresse du PPU posée par l'interruption : Y = 184, quelle que soit la
+  // hauteur du bus ; avant, elle montait avec lui)
+  const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
+  e.tap('A'); e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  runUntil(e, () => e.peek('gm_st') === 5, 600); e.run(30);
+  const mm = e.nes.mmap, w = mm.write.bind(mm); let wr = [];
+  mm.write = (a, v) => { if (a === 0x2005 || a === 0x2006) wr.push([a, v, e.nes.ppu.scanline]); return w(a, v); };
+  const dys = new Set(), rows = new Set(), lines = new Set();
+  for (let f = 0; f < 200; f++) {
+    wr = []; e.run(1); dys.add(e.peek('bus_dy'));
+    const s6 = wr.filter(x => x[0] === 0x2006), s5 = wr.filter(x => x[0] === 0x2005);
+    const lo = s6[s6.length - 1], y = s5[s5.length - 2];
+    rows.add(`${y && y[1]}/${lo && (lo[1] & 0xE0).toString(16)}`); lines.add(lo && Math.round(lo[2] / 4));
+  }
+  mm.write = w;
+  check(dys.size === 4 && rows.size === 1 && rows.has('184/e0') && lines.size <= 2, `parade : le bus rebondit (${[...dys].sort().join('/')} px) mais la rue reste en place (rangée ${[...rows].join(', ')}, ligne de l'interruption ${[...lines].map(l => l * 4).join('/')})`);
 }
 {
   // journal : première ligne de l'article selon le score de la finale, date à la fin

@@ -478,11 +478,23 @@ irq:
     sta MMC3_IRQE
     jmp @out
 @par2:
+    ; (3.67) la rue reprend à la rangée 23 (Y = 184) quelle que soit la
+    ; hauteur du bus : adresse du PPU posée directement (avant, elle
+    ; continuait la bande du bus et montait avec lui de bus_dy pixels)
     bit PPUSTATUS
+    lda _fly_n+1
+    asl a
+    asl a
+    sta PPUADDR         ; (écran de la rue)
+    lda #184
+    sta PPUSCROLL       ; (Y : rangée 23)
     lda _fly_x+1
-    sta PPUSCROLL
-    lda #0
-    sta PPUSCROLL
+    sta PPUSCROLL       ; (X : défilement de la rue)
+    lsr a
+    lsr a
+    lsr a
+    ora #$E0            ; ((184 & $F8) << 2) & $FF, colonne X / 8
+    sta PPUADDR
     lda #CTRL_VAL
     ora _fly_n+1
     sta PPUCTRL

@@ -130,7 +130,7 @@ void fly_build(void)
     scroll_x = 0; scroll_nt = 0; fly_x[0] = fly_x[1] = 0; fly_n[0] = fly_n[1] = 0;
     ppu_on();
     fly_on(39);                         /* stade : lignes 40 (et 80, même décalage) */
-    sfx_crowd(7);
+    /* (3.67) plus de bruits de foule : la Sarabande seule */
 }
 /* à chaque trame ; 1 quand le survol est fini (A ou START, ou 256 trames) */
 u16 __fastcall__ fly_tick(u16 pad)
@@ -145,6 +145,5 @@ u16 __fastcall__ fly_tick(u16 pad)
     if (fade_lvl) return 0;             /* (le balayage attend la fin du fondu : virage gauche visible) */
     ++fly_t;
     fly_x[0] = fly_x[1] = (u8)fly_t;    /* le stade glisse d'un virage à l'autre ; le bandeau reste */
-    if ((fly_t & 63) == 0) sfx_crowd(5);
     return 0;
 }
