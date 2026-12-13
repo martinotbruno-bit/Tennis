@@ -3041,13 +3041,10 @@ for (const type of [5, 6]) {
   const head = vm[0x2000 + 32 + 7], art = e.text(15, 10, 16).trim();
   check(spinN >= 3 && e.peek('split_on') === 0 && head >= 0x89 && e.peek('pal_buf', 0) === 0x30 && e.text(0, 29, 32).includes('A : CONTINUER') && art.length > 1 && e.text(0, 4, 32).includes('EDITION SPECIALE'),
     `${name} : la une du journal arrive en tournoyant (${spinN} sprites), puis la page (« ${art} », titre ${head.toString(16)}, fond ${e.peek('pal_buf', 0).toString(16)}, coupure ${e.peek('split_on')}, « ${e.text(0, 29, 32).trim()} »), A pour continuer`);
-  // (2.76) le champion brandit la coupe (image HD), puis le générique
-  e.tap('A'); runUntil(e, () => scr(e) === 14, 60); e.run(80);
-  const vmc = e.nes.ppu.vramMem; let used = new Set(); for (let i = 0; i < 960; i++) used.add(vmc[0x2000 + i]);
-  if (process.env.SHOT) { e.setRender(true); e.run(2); e.screenshot(process.env.SHOT + '_' + type + '.png'); }
-  check(scr(e) === 14 && used.size > 80, `${name} : le champion brandit la coupe (image HD, ${used.size} tuiles)`);
-  e.tap('A'); runUntil(e, () => app(e) === 4, 180);
-  check(app(e) === 4, `${name} : puis le générique de fin`);
+  // (3.68) puis directement le générique de fin (plus d'écran du champion,
+  // qui brandissait la coupe en image HD depuis la 2.76)
+  e.tap('A'); let ch = false; for (let n = 0; n < 180 && app(e) !== 4; n++) { e.run(1); if (scr(e) === 14) ch = true; }
+  check(app(e) === 4 && !ch, `${name} : la une du journal mène directement au générique de fin (écran du champion ${ch ? 'encore là' : 'retiré'})`);
 }
 }
 if (sec('Revers et jeu de tuiles par phase')) {
