@@ -430,7 +430,7 @@ BANK0 = 22
 # (3.54) images compressées : place laissée à chaque banque par son code (la
 # 22 garde aussi les tables) ; la 27 n'en a plus aucune
 BANKS = (26, 22, 24, 25, 23)
-CAP = {22: 13400, 23: 11400, 24: 13500, 25: 13500, 26: 14500}
+CAP = {22: 11000, 23: 11400, 24: 13000, 25: 13300, 26: 11200}   # (3.69) 22 et 26 : environ 1 Ko gardé pour le code de ces banques
 
 
 def rle(d):

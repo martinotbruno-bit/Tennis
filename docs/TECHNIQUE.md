@@ -1152,3 +1152,9 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
 - Lecteur (sprp.s) : sortie immédiate quand les quatre pointeurs de voix sont nuls (toujours en match : environ 50 cycles gagnés par trame) ; l'arpège du 3e violon, inutilisé, est retiré (place rendue à la banque fixe).
 - Tests : « la marche reboucle » attend 2000 trames (boucle de 1680).
 
+**Version 3.69** (compression et réorganisation, rendu inchangé) :
+- Images HD (tools/gen_teaser.py, map_rle) : tz_map_* = RLE (marqueur = octet le moins fréquent ; M,v,n ; fin M,x,0) des rangées y0 à 27 sur 32 colonnes, cases hors image = fond (T_STREAK $F8, 0 en gros plan) ; tz_at_* = RLE des 64 octets d'attributs. Tracé (teaser.c et highlight.c, cut_build) : vram_adr(NTADR(0, y0)) ; bank_unrle(bank, map) ; vram_adr($23C0) ; bank_unrle(bank, at). Les champs x0 et w du descripteur ne servent plus au tracé. Dans les faits de match, le fond posé est T_BACK ($FB) : les cases $F8 de la carte reçoivent le même motif (hd_backdrop_f copie $F8 dans $FB et traite 0, $F8 et $FB de même).
+- Affiches (tools/gen_gm.py, gmintro.c) : gm_chr* en tz_pack (masque de 16 bits par tuile ; tz_unpack, tz_n = gm_ntiles), gm_nt* = RLE des rangées 6 à 21 complètes (colonnes 0, 1, 30 et 31 : tuile 0, celle de clear_screen), gm_at* = RLE.
+- Rangement des images HD (export) : chaque image, la plus grosse d'abord, va dans la banque qui a le plus de place restante ; CAP = place réelle de chaque banque pour les images (place libre du .map + images qu'elle contient), recalée par itérations (générer, lier, mesurer) jusqu'à point fixe ; cap0 plancher 0 (banque 26 : aucune image). Banque 14 ajoutée aux deux listes (assets_tz14.c, assets_nz14.c, Makefile).
+- Couchers de soleil (tools/gen_sun.py) : CAP 22 = 11000, 26 = 11200 (environ 1 Ko gardé pour leur code), 24 = 13000, 25 = 13300.
+

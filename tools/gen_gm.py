@@ -601,6 +601,31 @@ def encode(t):
         lo.append(a); hi.append(b)
     return bytes(lo + hi)
 
+def tz_pack(b):
+    """tuile pour tz_unpack (crt0.s) : masque de 16 bits (bit i à 1 : l'octet
+    i répète le précédent, 0 avant le premier), puis les octets nouveaux"""
+    m, out, prev = 0, bytearray(), 0
+    for i, v in enumerate(b):
+        if v == prev: m |= 1 << i
+        else: out.append(v)
+        prev = v
+    return bytes([m & 255, m >> 8]) + bytes(out)
+
+def rle(d):
+    """format de vram_unrle (crt0.s) : marqueur (octet le moins fréquent),
+    puis octets ; M,v,n = v répété n fois ; M,x,0 = fin"""
+    cnt = [0] * 256
+    for v in d: cnt[v] += 1
+    m = min(range(256), key=lambda v: cnt[v])
+    out, i = [m], 0
+    while i < len(d):
+        j = i
+        while j < len(d) and d[j] == d[i] and j - i < 255: j += 1
+        if j - i >= 4 or d[i] == m: out += [m, d[i], j - i]
+        else: out += d[i:j]
+        i = j
+    return out + [m, 0, 0]
+
 def c_array(name, data):
     s = 'const unsigned char %s[%d] = {\n' % (name, len(data))
     for i in range(0, len(data), 16):
@@ -631,9 +656,15 @@ for k, scene in enumerate(SCENES):
             q = (by & 1) * 2 + (bx & 1)
             at[i] |= p << (q * 2)
     dst = src if k < BANK2_FROM else src2
-    dst.append(c_array('gm_chr%d' % k, b''.join(encode(t) for t in uniq)))
-    dst.append(c_array('gm_nt%d' % k, bytes(nt)))
-    dst.append(c_array('gm_at%d' % k, bytes(at)))
+    # (3.69) tuiles empaquetées (tz_unpack), carte en rangées complètes
+    # (rangées 6 à 21, colonnes 0, 1, 30 et 31 : tuile 0) et attributs en RLE
+    # (bank_unrle) ; avant : tout brut
+    dst.append(c_array('gm_chr%d' % k, b''.join(tz_pack(encode(t)) for t in uniq)))
+    full = []
+    for ty in range(16):
+        full += [0, 0] + list(nt[ty * 28:ty * 28 + 28]) + [0, 0]
+    dst.append(c_array('gm_nt%d' % k, bytes(rle(full))))
+    dst.append(c_array('gm_at%d' % k, bytes(rle(at))))
     if k >= BANK2_FROM:
         src.append('extern const unsigned char gm_chr%d[], gm_nt%d[], gm_at%d[];' % (k, k, k))
     ntiles.append(len(uniq))

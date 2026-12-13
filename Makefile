@@ -22,7 +22,7 @@ BANK10 = music_data assets_tz10 assets_vs assets_nz10
 BANK11 = assets_persp assets_nz11
 BANK12 = assets_courts12 assets_tz12 assets_menu12 assets_nz12 assets_clap
 BANK13 = assets_swap shots cer assets_menu
-BANK14 = assets_gm gmintro assets_help
+BANK14 = assets_gm gmintro assets_help assets_tz14 assets_nz14
 BANK15 = highlight
 BANK16 = assets_pnet assets_tz16 assets_nz16 mreset
 BANK17 = assets_tz17 assets_nz17 rain3
@@ -57,7 +57,7 @@ src/assets_port.c: tools/gen_port.py
 src/assets_help.c: tools/gen_help.py
 	python3 tools/gen_help.py
 
-src/assets_vs.c src/assets_vs.h src/assets_tz.h src/assets_tz2.c src/assets_tz4.c src/assets_tz9.c src/assets_tz10.c src/assets_tz12.c src/assets_tz6.c src/assets_tz7.c src/assets_tz17.c src/assets_tz18.c src/assets_tz20.c src/assets_tz21.c src/assets_tz28.c src/assets_nz2.c src/assets_nz6.c src/assets_nz7.c src/assets_nz9.c src/assets_nz11.c src/assets_nz16.c src/assets_nz17.c src/assets_nz18.c src/assets_nz19.c src/assets_nz21.c src/assets_nz23.c src/assets_nz24.c src/assets_nz25.c src/assets_nz27.c src/assets_nz28.c src/assets_nz10.c src/assets_nz12.c src/assets_nz26.c src/assets_cens.h: tools/gen_teaser.py
+src/assets_vs.c src/assets_vs.h src/assets_tz.h src/assets_tz2.c src/assets_tz4.c src/assets_tz9.c src/assets_tz10.c src/assets_tz12.c src/assets_tz6.c src/assets_tz7.c src/assets_tz17.c src/assets_tz18.c src/assets_tz20.c src/assets_tz21.c src/assets_tz28.c src/assets_nz2.c src/assets_nz6.c src/assets_nz7.c src/assets_nz9.c src/assets_nz11.c src/assets_nz16.c src/assets_nz17.c src/assets_nz18.c src/assets_nz19.c src/assets_nz21.c src/assets_nz23.c src/assets_nz24.c src/assets_nz25.c src/assets_nz27.c src/assets_nz28.c src/assets_nz10.c src/assets_nz12.c src/assets_nz26.c src/assets_tz14.c src/assets_nz14.c src/assets_cens.h: tools/gen_teaser.py
 	python3 tools/gen_teaser.py
 
 src/assets_sun.c src/assets_sun23.c src/assets_sun24.c src/assets_sun25.c src/assets_sun26.c: tools/gen_sun.py

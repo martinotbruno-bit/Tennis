@@ -94,7 +94,7 @@ static u8 ts_zoom(void)
    ou blanc pour une coupe de zoom) */
 static void cut_build(void)
 {
-    u8 i, S, O, D, z;
+    u8 S, O, D, z;
     const tz_art_t *a;
     const u8 *col;
     ts_shot = cut_shot[ts_cut];
@@ -115,17 +115,8 @@ static void cut_build(void)
     tile_bits(T_GROUND, ff, ff);
     ts_back(0x2000, z);
     ts_back(0x2400, z);
-    {
-        const u8 *m = a->map;
-        u8 w = a->w, h = a->h;
-        u16 ad = NTADR(a->x0, a->y0);
-        for (i = 0; i < h; ++i) {
-            vram_adr(ad); ad += 32;
-            tz_n = w; tz_copy(m); m += w;
-        }
-    }
-    vram_adr(0x23C0);
-    tz_n = 64; tz_copy(a->at);
+    vram_adr(NTADR(0, a->y0)); bank_unrle(a->bank, a->map);   /* (3.69) rangées complètes, en RLE */
+    vram_adr(0x23C0); bank_unrle(a->bank, a->at);
     vram_adr(0x27C0); vram_fill(0, 64);
     /* palettes : P0 bandes (ou peau, sombre, blanc en zoom), P1 peau et son
        ombre, P2 tenue et son ombre, P3 peau, tenue, blanc (en zoom : peau,

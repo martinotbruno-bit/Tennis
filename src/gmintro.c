@@ -56,11 +56,10 @@ void gm_intro_build(void)
     const u8 *p;
     char line[28];
     const char *q;
-    chr_copy(b, gm_chr[k], 0x0600, (u16)gm_ntiles[k] << 4);   /* tuiles $60 et suivantes */
+    vram_adr(0x0600); tz_bank = b; tz_n = gm_ntiles[k]; tz_unpack(gm_chr[k]);   /* tuiles $60 et suivantes (3.69 : empaquetées) */
     bg_dirty = 1;
-    p = gm_nt[k];
-    for (i = 0; i < 16; ++i) { chr_copy(b, p, NTADR(2, 6 + i), 28); p += 28; }
-    chr_copy(b, gm_at[k], 0x23C0, 64);
+    vram_adr(NTADR(0, 6)); bank_unrle(b, gm_nt[k]);   /* (3.69) rangées 6 à 21 complètes, en RLE */
+    vram_adr(0x23C0); bank_unrle(b, gm_at[k]);
     p = gm_pal[k];
     for (i = 0; i < 16; ++i) pal_buf[i] = p[i];
     pal_buf[16] = p[0]; pal_buf[17] = (u8)(k == 4 ? 0x30 : 0x0F);   /* sprites : aiguille noire, flocons blancs */

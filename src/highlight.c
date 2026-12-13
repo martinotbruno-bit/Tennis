@@ -634,8 +634,6 @@ static void cut_build(u8 art)
     u8 i, S, O, D, z, c = (art == TZ_BALLKID || art == TZ_CROWD) ? 11 : cfg.chr[hl_sp];   /* (ramasseuse, public : tenues vertes, celles de JADE) */
     u8 g = (u8)(char_female[c] ? (c == 16 ? 2 : 1) : 0);
     const tz_art_t *a = &tz_art[art][g];
-    const u8 *m;
-    u16 ad;
     if (cfg.env == ENV_NUDE) a = (const tz_art_t *)far_call(BANK_X2, (void *)nude_art_f, (u16)(art | (g << 8)));   /* (club nudiste : sans vêtements, extra2.c) */
     z = a->zoom;
     flash(0x30);                        /* (écran blanc pendant le chargement) */
@@ -650,9 +648,8 @@ static void cut_build(u8 art)
     D = (u8)(a->y0 + a->h); if (D < 27) D = 27;   /* (3.44, D : première rangée du sol, le temps du décor) le sol sous le bas de l'image : la raquette posée de la défaite descend à la rangée 27, ses cases y gardaient le fond sombre (rectangle sur le sol) */
     for (i = 0; i < 30; ++i) vram_fill(z || i < D ? T_BACK : T_GND, 32);
     vram_adr(0x2400); vram_fill(T_BACK, 960);
-    m = a->map; ad = NTADR(a->x0, a->y0);
-    for (i = 0; i < a->h; ++i) { vram_adr(ad); ad += 32; tz_n = a->w; tz_copy(m); m += a->w; }
-    vram_adr(0x23C0); tz_n = 64; tz_copy(a->at);
+    vram_adr(NTADR(0, a->y0)); bank_unrle(a->bank, a->map);   /* (3.69) rangées complètes, en RLE */
+    vram_adr(0x23C0); bank_unrle(a->bank, a->at);
     vram_adr(0x27C0); vram_fill(0, 64);
     far_call(BANK_X2, (void *)hd_backdrop_f, (u16)(z | ((u16)D << 8)));   /* décor sur tout l'écran, sol continu (extra2.c) */
     /* palettes (comme la bande-annonce) */

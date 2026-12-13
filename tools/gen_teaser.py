@@ -1335,18 +1335,18 @@ def main():
 # (2.79) banques des images sans vêtements du club nudiste (place libre, marge déduite)
 # (3.49b : banques 10 et 27 réduites de 420 et 340 octets, code des joueurs de la caméra x 2, trk.s)
 NZ_BANKS = [(2, 4390), (6, 4320), (7, 4830), (9, 4670), (11, 4720), (16, 4840), (17, 4510), (18, 5710), (19, 5210),
-            (21, 4780), (23, 4600), (24, 2440), (25, 2440), (27, 3900), (28, 5170), (10, 2900), (12, 3290), (26, 1360)]
+            (21, 4780), (23, 4600), (24, 2440), (25, 2440), (27, 3900), (28, 5170), (10, 2900), (12, 3290), (26, 1360), (14, 0)]
 # (3.49b) place réelle de chaque banque pour les images HD (habillées et sans
 # vêtements ensemble) : 16368 octets moins le reste de la banque, relevé dans
 # le .map. Les deux listes ci-dessus ne disaient que la place de chacune ; une
 # image plus lourde les faisait déborder ensemble. Marge 16 octets ; les
 # bustes sans vêtements de l'affiche (NZ_VS, environ 830 octets) en plus.
-CAP = {2: 6575, 4: 8370, 6: 4656, 7: 5919, 9: 13065, 10: 3580, 11: 3769, 12: 8493, 16: 12543, 17: 15453, 18: 13568,
-       19: 4190, 20: 4060, 21: 15320, 23: 3590, 24: 1652, 25: 1545, 26: 369, 27: 2796, 28: 15390}   # (23 et 27 : balle tenue de la caméra x 2, 3.49b ; 19 : remesurée en 3.63)
+CAP = {2: 6596, 4: 8370, 6: 7834, 7: 6008, 9: 14762, 10: 4278, 11: 3769, 12: 8545, 14: 4749, 16: 12543, 17: 15453,
+       18: 13568, 19: 4178, 20: 4210, 21: 15320, 23: 4700, 24: 471, 25: 656, 26: 2717, 27: 2899, 28: 15372}   # (3.69) recalées sur le .map après la compression des cartes et des affiches ; 14 : place libérée par les affiches (gen_gm.py) ; 23 à 26 : après les couchers de soleil (gen_sun.py) ; tools : générer, lier, mesurer jusqu'à point fixe
 CAPL = {}
 PLACE = {}
 NZ_VS = {(0, 0): 2, (0, 1): 6, (1, 0): 27, (1, 1): 10}     # bustes sans vêtements de l'affiche (banques avec ~1,4 Ko libres après les images HD)
-BANKS = [(9, 13400), (12, 11500), (4, 12200), (10, 7050), (2, 7754), (7, 6800), (6, 5800), (17, 16000), (18, 13300), (20, 9000), (21, 15500), (16, 12500), (28, 15000)]
+BANKS = [(9, 13400), (12, 11500), (4, 12200), (10, 7050), (2, 7754), (7, 6800), (6, 5800), (17, 16000), (18, 13300), (20, 9000), (21, 15500), (16, 12500), (28, 15000), (14, 0)]
 
 
 def pack(chr_):
@@ -1364,6 +1364,35 @@ def pack(chr_):
     return bytes(out)
 
 
+def map_rle(res):
+    """(3.69) carte de l'image en rangées complètes (32 cases, de la rangée
+    y0 à la dernière, cases hors image : fond) et table des attributs, en
+    RLE (format de vram_unrle, tracées par bank_unrle) : avant, rectangle
+    utile et 64 octets d'attributs bruts"""
+    mp = [res['nt'][y][x] for y in range(res['y0'], res['y1']) for x in range(32)]
+    return bytes(rle(mp)), bytes(rle(res['at']))
+
+
+def rle(d):
+    """format de vram_unrle (crt0.s) : marqueur, puis octets ; M,v,n = v
+    répété n fois ; M,x,0 = fin. Marqueur : l'octet le moins fréquent"""
+    cnt = [0] * 256
+    for v in d:
+        cnt[v] += 1
+    m = min(range(256), key=lambda v: cnt[v])
+    out, i = [m], 0
+    while i < len(d):
+        j = i
+        while j < len(d) and d[j] == d[i] and j - i < 255:
+            j += 1
+        if j - i >= 4 or d[i] == m:
+            out += [m, d[i], j - i]
+        else:
+            out += d[i:j]
+        i = j
+    return out + [m, 0, 0]
+
+
 def nz_blobs(out, blobs):
     """(3.49b) images sans vêtements à ranger (même calcul que dans export)"""
     nb = []
@@ -1373,11 +1402,11 @@ def nz_blobs(out, blobs):
                 continue
             res = out[(name, female, 'n')]
             chr_ = pack(b''.join(res['tiles']))
-            mp = bytes(res['nt'][y][x] for y in range(res['y0'], res['y1']) for x in range(res['x0'], res['x1']))
-            key = (chr_, mp, bytes(res['at']))
+            mp, at_ = map_rle(res)
+            key = (chr_, mp, at_)
             if any(b['key'] == key for b in blobs) or any(b['key'] == key for b in nb):
                 continue
-            nb.append(dict(key=key, size=len(chr_) + len(mp) + 64, id='%s_%sn' % (name, 'mf'[female])))
+            nb.append(dict(key=key, size=len(chr_) + len(mp) + len(at_), id='%s_%sn' % (name, 'mf'[female])))
     return nb
 
 
@@ -1387,13 +1416,13 @@ def export(out):
         for female in (0, 1, 2):
             res = out[(name, female)]
             chr_ = pack(b''.join(res['tiles']))
-            mp = bytes(res['nt'][y][x] for y in range(res['y0'], res['y1']) for x in range(res['x0'], res['x1']))
-            key = (chr_, mp, bytes(res['at']))
+            mp, at_ = map_rle(res)
+            key = (chr_, mp, at_)
             same = [i for i, b in enumerate(blobs) if b['key'] == key]
             if same:
                 arts[(name, female)] = same[0]
                 continue
-            blobs.append(dict(key=key, size=len(chr_) + len(mp) + 64, id='%s_%s' % (name, 'mfg'[female]), res=res))
+            blobs.append(dict(key=key, size=len(chr_) + len(mp) + len(at_), id='%s_%s' % (name, 'mfg'[female]), res=res))
             arts[(name, female)] = len(blobs) - 1
     # (3.49b) rangement : images habillées (banques de BANKS) et sans vêtements
     # (banques de NZ_BANKS) ensemble, dans la place réelle de chaque banque
@@ -1407,13 +1436,13 @@ def export(out):
     items.sort(key=lambda t: -t[0])
     rnd = random.Random(349)
     PLACE.clear()
-    cap0 = {b: n - 16 - (830 if b in NZ_VS.values() else 0) for b, n in CAP.items()}
+    cap0 = {b: max(0, n - 16 - (830 if b in NZ_VS.values() else 0)) for b, n in CAP.items()}
     for tr in range(200):
         # départ : au plus juste, débordement permis (dans la banque la plus libre)
         load = {k: 0 for k in cap0}; place = {}
         for size, kind, bid, allowed in items:
             fit = [k for k in allowed if cap0[k] - load[k] >= size]
-            k = min(fit, key=lambda k: cap0[k] - load[k]) if fit else max(allowed, key=lambda k: cap0[k] - load[k])
+            k = max(allowed, key=lambda k: cap0[k] - load[k])   # (3.69) dans la banque la plus libre : place libre répartie, chaque banque garde de la marge (avant : au plus juste, des banques de code restaient à quelques octets)
             if tr: k = rnd.choice(fit or allowed) if rnd.random() < 0.15 else k
             load[k] += size; place[(kind, bid)] = k
         over = lambda: sum(max(0, load[k] - cap0[k]) for k in cap0)
@@ -1518,15 +1547,15 @@ def export(out):
                 continue
             res = out[(name, female, 'n')]
             chr_ = pack(b''.join(res['tiles']))
-            mp = bytes(res['nt'][y][x] for y in range(res['y0'], res['y1']) for x in range(res['x0'], res['x1']))
-            key = (chr_, mp, bytes(res['at']))
+            mp, at_ = map_rle(res)
+            key = (chr_, mp, at_)
             ref = [b for b in blobs if b['key'] == key]
             if ref:
                 narts[(name, female)] = ('tz', ref[0]); continue
             same = [b for b in nb if b['key'] == key]
             if same:
                 narts[(name, female)] = ('nz', same[0]); continue
-            b = dict(key=key, size=len(chr_) + len(mp) + 64, id='%s_%sn' % (name, 'mf'[female]), res=res)
+            b = dict(key=key, size=len(chr_) + len(mp) + len(at_), id='%s_%sn' % (name, 'mf'[female]), res=res)
             nb.append(b); narts[(name, female)] = ('nz', b)
     nfree = dict(CAPL)
     for b in nb:
