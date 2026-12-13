@@ -1944,7 +1944,7 @@ console.log('Margaux jouable et fatigue');
   const e = boot(); startWith(e, { ENV: 0, SURF: 2, REPLAY: 0 }); allCpu(e); e.run(200);   /* (sans ralentis : un zoom en plein écran masquerait les tribunes) */
   runUntil(e, () => e.peek('ms') === 2, 600);   // un échange en cours (le public suit la balle)
   const r3 = (sym, off) => e.nes.rom.rom[3][e.addr(sym) - 0x8000 + off];
-  const ci = [...Array(6).keys()].map((k) => r3('crowd_idx', k)), chi = [...Array(6).keys()].map((k) => r3('cheer_idx', k));
+  const ci = [...Array(6).keys()].map((k) => r3('crowd_idx', k)), chi = ci.map((t) => t + 4);   /* (tuiles « bras levés » : 4 après celles du public, gen_assets.py ; cheer_idx retiré en 3.67) */
   const tileIs = (k, sym) => { for (let b = 0; b < 16; b++) if (e.nes.ppu.vramMem[ci[k] * 16 + b] !== r3(sym, k * 16 + b)) return false; return true; };
   const by = e.addr('by'), hold = (hi) => { for (let n = 0; n < 12; n++) { e.nes.cpu.mem[by + 1] = hi; e.poke('b_vis', 1); e.run(1); } };
   hold(0x10); const up = [0, 1, 2, 3, 4, 5].every((k) => tileIs(k, 'crowd_up'));
@@ -5352,6 +5352,12 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
   { const sv = ops[0], ch = ops[3];
     check([...sv.mus].every((m) => m === 6) && sv.e.peek('c_stage') === 2 && [...ch.mus].includes(18) && ops[1].mus.has(1) && !ops[1].mus.has(0),
       `séquences : survol puis affiche de la finale sur la Sarabande (${[...sv.mus].join(',')}), champion sur la musique des médailles, puis le titre (${[...ch.mus].join(',')}), affiche sur la Marche des Turcs (${[...ops[1].mus].join(',')})`); }
+  // (3.67) podium classique : chiffres des marches nets (le dessin seul de la
+  // police, sans son ombre : ils sortaient flous)
+  { const v = ops[2].e.nes.ppu.vramMem, sc8 = scr(ops[2].e) === SS.COMP_END;
+    const ok = [0, 1, 2].every((n) => { for (let i = 0; i < 8; i++) if (v[(0xAA + n) * 16 + i] !== v[(0x31 + n) * 16 + 8 + i] && v[(0xAA + n) * 16 + i] !== v[(0x31 + n) * 16 + i]) return false; return true; });
+    const noShadow = [0, 1, 2].every((n) => v[(0xAA + n) * 16 + 7] === 0);
+    check(sc8 && ok && noShadow, `podium : chiffres 1, 2, 3 des marches nets (gros plan ${sc8}, dessin de la police ${ok}, sans ombre ${noShadow})`); }
   // (3.67) Grand Martinot : God Save the Queen du gros plan du podium au
   // générique de fin (tour d'honneur, parade, journal, champion), sans reprise
   { const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);

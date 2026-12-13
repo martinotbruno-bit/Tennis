@@ -502,7 +502,7 @@ trk_rows:
         ; ordre : rangées 15 à 29 (écran du bas), puis 14 à 0 en remontant
         ; (l'image du haut s'écrit dans l'écran même du court : la rangée r
         ; agrandie couvre les rangées 2r et 2r + 1, déjà lues)
-:       lda bR
+        lda bR
         cmp #15
         bcc @dn
         inc bR

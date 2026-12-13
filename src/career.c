@@ -283,7 +283,6 @@ void msave_write(void)
     msv_check();
     pod_buf[msv_len] = msv_sum;
 }
-void msave_clear(void) { pod_buf[0] = 0; }
 /* écran titre : 1 + le mode du menu si une sauvegarde est valable, 0 sinon */
 u16 __fastcall__ msave_ok(u16 unused)
 {

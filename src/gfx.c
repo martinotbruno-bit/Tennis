@@ -115,7 +115,6 @@ void chr_borrow_f(void);
 /* les tuiles des personnages ont été remplacées (portraits des réglages) :
    rechargées au prochain people_tiles */
 
-/* (spr_port : screens.c) */
 
 /* (3.15) corps en banque 29 (palbank.c, people_tiles_f) */
 u16 __fastcall__ people_tiles_f(u16 nude);

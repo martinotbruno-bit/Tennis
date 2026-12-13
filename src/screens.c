@@ -53,19 +53,6 @@ void menu_bk_pick(void)
     static const u8 bk[4] = { 0x07, 0x0A, 0x02, 0x05 };
     menu_bk = bk[rand8() & 3];
 }
-/* portrait 32 x 24 (4 x 3 sprites, tuiles base à base + 11), retourné si
-   attr a le bit $40 */
-#pragma static-locals(push, off)      /* (pile : la RAM fixe est pleine) */
-void spr_port(u8 x, u8 y, u8 base, u8 attr)
-{
-    u8 r, c, t;
-    for (r = 0; r < 3; ++r)
-        for (c = 0; c < 4; ++c) {
-            t = (u8)(base + r * 4 + ((attr & 0x40) ? 3 - c : c));
-            spr1((u8)(x + c * 8), (u8)(y + r * 8), t, attr);
-        }
-}
-#pragma static-locals(pop)
 
 
 /* ---------------------------------------------------------------------- */

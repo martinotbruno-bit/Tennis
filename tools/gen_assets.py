@@ -2534,9 +2534,7 @@ src.append(c_array('net_norm', b''.join(encode_tile(t) for t in net_tiles(False)
 src.append(c_array('net_shk', b''.join(encode_tile(t) for t in net_tiles(True))))
 src.append(c_array('ump_chr', b''.join(encode_tile(t) for st in UMP_SETS for t in st)))
 src.append(c_array('crowd_idx', bytes(crowd_idx)))
-src.append(c_array('cheer_idx', bytes(cheer_idx)))
 src.append(c_array('crowdb_idx', bytes(crowdb_idx)))
-src.append(c_array('cheerb_idx', bytes(cheerb_idx)))
 src.append(c_array('crowdb_norm', b''.join(encode_tile(t) for t in CROWDB)))
 src.append(c_array('crowdb_up', b''.join(encode_tile(t) for t in CROWDB_UP)))
 src.append(c_array('crowd_up', b''.join(encode_tile(t) for t in CROWD_UP)))
@@ -2549,8 +2547,8 @@ POSE_FALLBACK = {7: 0, 15: 0, 16: 6, 17: 0, 18: 0, 22: 8, 23: 12, 24: 4, 25: 8, 
 POSE_SIT = NPOSE   # (3.40) assise, dessinée de profil (jeu F), secours : à genou (27)
 src.append(c_array('pose_set', bytes([1 if k in SET_C else 2 if k in SET_R else 3 if k in SET_F else 0 for k in range(NPOSE)] + [3])))
 src.append(c_array('pose_fb', bytes([POSE_FALLBACK.get(k, k) for k in range(NPOSE)] + [27])))
-src.append('const unsigned char swap_base = 0x%02X, swap_ntile[3] = { %d, %d, %d };\nconst unsigned char ice_tile = 0x%02X, prop_tile = 0x%02X;\n' % (
-    SWAP0, len(swap_sets['C'][0]), len(swap_sets['R'][0]), len(swap_sets['F'][0]), ICE_TILE, PROP0))
+src.append('const unsigned char swap_base = 0x%02X, swap_ntile[3] = { %d, %d, %d };\nconst unsigned char ice_tile = 0x%02X;\n' % (
+    SWAP0, len(swap_sets['C'][0]), len(swap_sets['R'][0]), len(swap_sets['F'][0]), ICE_TILE))
 # (2.79) la même valeur en constante de compilation : swap_base est rangée en
 # banque 3, et une lecture depuis une autre banque (highlight.c, banque 15)
 # lisait l'octet de cette banque-là à la même adresse

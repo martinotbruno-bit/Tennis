@@ -210,9 +210,11 @@ static void make_tiles(void)
     for (i = 0; i < 8; ++i) vram_put((u8)(i < 2 ? 0xFF : 0x00));
     for (i = 0; i < 8; ++i) vram_put((u8)(i < 2 ? 0x00 : 0xFF));
     tile8(T_FACE, 0x00, 0xFF);
-    /* chiffres blancs (couleur 3) sur la marche (couleur 2), d'après la police */
+    /* chiffres blancs (couleur 3) sur la marche (couleur 2), d'après la police :
+       (3.67) son 2e plan, le dessin seul (le 1er plan porte aussi l'ombre de
+       la police des menus : les chiffres sortaient flous) */
     for (n = 0; n < 3; ++n) {
-        vram_adr((u16)('1' + n) << 4);
+        vram_adr((u16)(('1' + n) << 4) | 8);
         src[0] = PPU_DATA;               /* lecture à vide (tampon du PPU) ; « (void) » serait supprimé par cc65 */
         for (i = 0; i < 8; ++i) src[i] = PPU_DATA;
         vram_adr((u16)(T_DIGIT + n) << 4);

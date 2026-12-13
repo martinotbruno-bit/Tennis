@@ -121,7 +121,6 @@ u16 __fastcall__ outline_f(u16 t);   /* (3.60, s2x.s) */   /* (3.59, s2x.s) : la
 void news_build(void)
 {
     u8 i, r, k;
-    char *b = G->b;
     fin_reset();
     for (i = 0; i < 32; ++i) pal_buf[i] = 0x0F;               /* noir jusqu'au choc */
     pal_buf[29] = 0x30; pal_buf[30] = 0x00;                   /* (sauf le journal qui tournoie) */

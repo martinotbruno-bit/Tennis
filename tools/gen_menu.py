@@ -171,8 +171,7 @@ open(os.path.join(ROOT, 'src', 'assets_menu.c'), 'w').write('\n'.join(L))
 # caractères des lettres doublées : lus directement par menuart.c (banque 8)
 open(os.path.join(ROOT, 'src', 'assets_menu8.c'), 'w').write('\n'.join([
     '/* Fichier généré par tools/gen_menu.py — ne pas modifier. */', '',
-    'const char menu_bigchars[] = "%s";' % BIG_CHARS,
-    'const unsigned int menu_court_len = %d;     /* octets des tuiles du court de l\'écran titre */' % (len(court_t) * 16), '']))
+    'const char menu_bigchars[] = "%s";' % BIG_CHARS, '']))
 # lettres doublées : banque 12 (place libre)
 L2 = ['/* Fichier généré par tools/gen_menu.py — ne pas modifier. */',
       '/* Lettres doublées des titres des menus (4 tuiles par caractère), banque 12. */', '']
@@ -182,7 +181,7 @@ open(os.path.join(ROOT, 'src', 'assets_menu12.c'), 'w').write('\n'.join(L2))
 # banque 29, et menu_court_len (banque 8) se lisait depuis une autre banque :
 # octet de la banque 29 à la même adresse, court de l'écran titre effacé
 open(os.path.join(ROOT, 'src', 'assets_menu.h'), 'w').write(
-    '/* Fichier généré par tools/gen_menu.py — ne pas modifier. */\n#define MENU_COURT_LEN %d   /* = menu_court_len (banque 8), lisible de toutes les banques */\n' % (len(court_t) * 16))
+    '/* Fichier généré par tools/gen_menu.py — ne pas modifier. */\n#define MENU_COURT_LEN %d   /* octets des tuiles du court de l\'écran titre, lisible de toutes les banques */\n' % (len(court_t) * 16))
 
 # aperçu : texte normal et surligné, ornements
 PAL = {0: (0, 30, 116), 1: (0, 0, 0), 2: (236, 238, 236), 3: (228, 196, 144)}

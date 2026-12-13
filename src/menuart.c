@@ -356,7 +356,7 @@ u8 __fastcall__ vs_anim(u8 t)
 
 void vs_build(void)
 {
-    u8 i, k = surf_bk[cfg.surface < 6 ? cfg.surface : 0];
+    u8 i;
     /* texte : moitié gauche palette 1, moitié droite palette 3 (blanc) */
     /* (Margaux n'a pas de blanc : son texte prend la palette blanche de l'autre côté) */
     u8 l0 = (u8)(cfg.chr[0] == 16 || cfg.chr[0] == 19), l1 = (u8)(cfg.chr[1] == 16 || cfg.chr[1] == 19);

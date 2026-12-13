@@ -56,6 +56,6 @@ extern const unsigned char proj_tab[512 + 640];   /* y', m (signé), puis produi
 /* jeu de tuiles par phase (version 2.42) : banque 3 pour les tables,
    banque 13 pour les tuiles */
 extern const unsigned char pose_set[], pose_fb[];   /* 0 permanente, 1 célébrations, 2 revers ; pose de secours */
-extern const unsigned char swap_base, swap_ntile[3], ice_tile, prop_tile;   /* prop_tile : chaise, gourde, serviette, raquette (jeu F) */
+extern const unsigned char swap_base, swap_ntile[3], ice_tile;
 extern const unsigned char swap_chrC[], swap_nudeC[], swap_chrR[], swap_nudeR[], swap_chrF[], swap_nudeF[];
 #endif
