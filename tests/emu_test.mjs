@@ -5350,8 +5350,8 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
   // (3.67) musique de chaque séquence comme dans le jeu : le survol précède la
   // finale (Sarabande, affiche « FINALE ») ; le champion, la remise des médailles
   { const sv = ops[0], ch = ops[3];
-    check([...sv.mus].every((m) => m === 6) && sv.e.peek('c_stage') === 2 && [...ch.mus].includes(18) && ops[1].mus.has(11),
-      `séquences : survol puis affiche de la finale sur la Sarabande (${[...sv.mus].join(',')}), champion sur la musique des médailles, puis le titre (${[...ch.mus].join(',')}), affiche sur le thème du lieu (${[...ops[1].mus].join(',')})`); }
+    check([...sv.mus].every((m) => m === 6) && sv.e.peek('c_stage') === 2 && [...ch.mus].includes(18) && ops[1].mus.has(1) && !ops[1].mus.has(0),
+      `séquences : survol puis affiche de la finale sur la Sarabande (${[...sv.mus].join(',')}), champion sur la musique des médailles, puis le titre (${[...ch.mus].join(',')}), affiche sur la Marche des Turcs (${[...ops[1].mus].join(',')})`); }
   check(got.every(x => x), `chaque séquence ouvre son écran (survol, affiche, podium, champion, bande-annonce, podium GM)${got.every(x => x) ? '' : ' : ' + got.join(',')}`);
   // (3.55) HONNEUR, PARADE, JOURNAL : après le podium du Grand Martinot
   const sq = [6, 7, 8].map(k => { const o = open(k), x = o.e; return { st: x.peek('gm_st'), fontOk: Array.from(x.nes.ppu.vramMem.slice(0x410, 0x5B0)).every((b, i) => b === o.font[i]), t3: x.text(0, 3, 32).trim(), t4: x.text(0, 4, 32) }; });
@@ -5858,15 +5858,16 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
   check(seen, 'annonce « BALLE DE BREAK » entre les points');
 }
 {
-  // thème musical du lieu à l'écran de présentation (château : hymne ; salle : « moquette »)
+  // (3.67) présentation : plus de thème par lieu, la musique des menus
+  // continue (Marche des Turcs ; valse au court Margaux)
   const res = [];
-  for (const [env, want] of [[5, 18], [2, 17], [0, 11]]) {
+  for (const [env, want] of [[5, 1], [2, 1], [0, 1], [4, 7]]) {
     const e = boot(); toMenu(e); setOpts(e, { ENV: env }); e.tap('START');
     for (let n = 0; n < 90 && app(e) === AS.SCREENS && scr(e) === SS.MENU; n++) e.run(1);
     passCustom(e); runUntil(e, () => scr(e) === SS.PRESENT, 200); e.run(40);
     res.push([env, e.peek('music_cur'), want]);
   }
-  check(res.every(([, m, w]) => m === w), `présentation : thème du lieu (${res.map(([v, m]) => v + ' -> ' + m).join(', ')})`);
+  check(res.every(([, m, w]) => m === w), `présentation : la musique des menus continue, valse au court Margaux (${res.map(([v, m]) => v + ' -> ' + m).join(', ')})`);
 }
 {
   // parade : ballons ($FD) et drapeaux ($FE), bus qui se balance (fly_x[0] 0 et 1)

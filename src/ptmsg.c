@@ -55,12 +55,11 @@ u16 __fastcall__ crowd_rx_f(u16 a)
    compétition (bit 1).
    - finale d'une compétition classique, de jour : en nocturne, sous les
      projecteurs ;
-   - musique : thème de la finale, sinon thème du lieu : polka au stade,
-     marche au club, « moquette » en salle, « plage » au club nudiste, valse
-     au court Margaux, hymne au château, valse « glace » au parc d'automne
-     (rien au Grand Martinot et au Martinworld Tour : leur fanfare joue). */
+   - musique (3.67) : la Sarabande en finale ; sinon la musique des menus
+     continue (Marche des Turcs, valse au court Margaux) ; plus de thème par
+     lieu. Au Grand Martinot et au Martinworld Tour, rien ne change (leur
+     fanfare joue à l'image du tournoi). */
 extern u8 c_type;
-static const u8 v_mus[7] = { MUS_GM1, MUS_GM1 + 2, MUS_GM1 + 6, MUS_GM1 + 5, MUS_MARGAUX, MUS_MEDAL, MUS_GM1 + 4 };
 u16 __fastcall__ venue_mus_f(u16 a)
 {
     u8 m;
@@ -68,8 +67,8 @@ u16 __fastcall__ venue_mus_f(u16 a)
         if (c_type < 5 && cfg.cond == COND_DAY) cfg.cond = COND_NIGHT;
         m = MUS_FINAL;
     } else {
-        if (((a & 2) && c_type >= 5) || cfg.env > 6) return 0;
-        m = v_mus[cfg.env];
+        if ((a & 2) && c_type >= 5) return 0;
+        m = cfg.env == ENV_MARGAUX ? MUS_MARGAUX : MUS_TITLE;
     }
     if (music_cur != m) music_play(m);
     return 0;
