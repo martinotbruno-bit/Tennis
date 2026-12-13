@@ -1039,7 +1039,7 @@ SHOTS = [
     ('slide_z', 'slide', 1.3, (101.5, None), False),   # zoom : la chaussure qui glisse  # (2.76 : décalé de +2 px, blocs de couleurs mieux placés)
     ('victory', 'victory', 1.0, (82, None), False),        # bras levés, en pied
     ('victory_z', 'victory', 2.0, (83, 62), True),   # zoom : buste et visage  # (2.76 : décalé de +6 px, blocs de couleurs mieux placés)
-    ('defeat', 'defeat', 1.5, (88, 150), False),       # défaite : à genoux, abattu, plan rapproché (2.76)
+    ('defeat', 'defeat', 1.5, (85, 154), False),       # défaite : à genoux, abattu, plan rapproché (2.76 ; 3.69 : décalée de (-3, +4), bas du polo sur une limite des blocs 16 x 16 : ceux qui mêlaient bras, polo et short peignaient le bras en blanc)
     ('angry', 'angry', 1.12, (91.8, None), False),           # raquette au sol, en pied  # (2.76 : décalé de +2 px, blocs de couleurs mieux placés)
     ('angry_z', 'angry', 3.4, (84.8, 70), True),       # zoom : le visage qui crie  # (2.76 : décalé de +6 px, blocs de couleurs mieux placés)
     ('smash', 'smash', 0.86, (87.3, None), False),  # (2.76 : décalé de -4 px, blocs de couleurs mieux placés)
@@ -1342,7 +1342,7 @@ NZ_BANKS = [(2, 4390), (6, 4320), (7, 4830), (9, 4670), (11, 4720), (16, 4840), 
 # image plus lourde les faisait déborder ensemble. Marge 16 octets ; les
 # bustes sans vêtements de l'affiche (NZ_VS, environ 830 octets) en plus.
 CAP = {2: 6596, 4: 8370, 6: 7834, 7: 6008, 9: 14762, 10: 4278, 11: 3769, 12: 8545, 14: 4749, 16: 12543, 17: 15453,
-       18: 13568, 19: 4178, 20: 4210, 21: 15320, 23: 4700, 24: 471, 25: 656, 26: 2717, 27: 2899, 28: 15372}   # (3.69) recalées sur le .map après la compression des cartes et des affiches ; 14 : place libérée par les affiches (gen_gm.py) ; 23 à 26 : après les couchers de soleil (gen_sun.py) ; tools : générer, lier, mesurer jusqu'à point fixe
+       18: 13568, 19: 4178, 20: 3200, 21: 15320, 23: 4700, 24: 471, 25: 656, 26: 2717, 27: 2899, 28: 15372}   # (3.69) recalées sur le .map après la compression des cartes et des affiches ; 14 : place libérée par les affiches (gen_gm.py) ; 23 à 26 : après les couchers de soleil (gen_sun.py) ; tools : générer, lier, mesurer jusqu'à point fixe
 CAPL = {}
 PLACE = {}
 NZ_VS = {(0, 0): 2, (0, 1): 6, (1, 0): 27, (1, 1): 10}     # bustes sans vêtements de l'affiche (banques avec ~1,4 Ko libres après les images HD)

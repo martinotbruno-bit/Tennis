@@ -70,7 +70,7 @@ u16 __fastcall__ point_tail_f(u16 a)
     hl_quick = 0;                   /* (repère du point précédent oublié) */
     bank_call(BANK_PICK, hl_out);     /* balle limite (dehors de peu, bonne sur la ligne) : zoom rapide (highlight.c) */
     far_call(23, (void *)crowd_rx_f, 0);   /* (3.65) « ooh » sur une balle limite, clameur sur un point décisif (ptmsg.c) */
-    far_call(BANK_PICK, (void *)mk_set_f, 0);   /* (3.05) marque au sol d'une balle près d'une ligne (play2.c) */
+    far_call(20, (void *)mk_set_f, 0);   /* (3.05) marque au sol d'une balle près d'une ligne (mkset.c, banque 20 : 3.69) */
     /* ralenti SIMPLE : seulement les balles proches de la ligne,
        dedans ou dehors (hl_out les a retenues) */
     if (cfg.replays == 2 && !hl_quick) rp_pending = 0;

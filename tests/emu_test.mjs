@@ -498,7 +498,7 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
   apu.writeReg = (a, v) => { if (a === 0x4012) la = v; if (a === 0x4015 && (v & 0x10) && la >= 0) said.push(la); return orig(a, v); };
   const names = {}; ['out', 'fault', 'let', 'pok', 'deuce', 'game', 'adv'].forEach((n, i) => names[e.peek('dpcm_addr', i)] = n);
   const vm = e.nes.ppu.vramMem;
-  let shown = 0, okText = 0, okSpr = 0, badServe = 0, pm = -1, forced = 0, prevBv = false, vis1 = 0;
+  let prevRdy = false, shown = 0, okText = 0, okSpr = 0, badServe = 0, pm = -1, forced = 0, prevBv = false, vis1 = 0;
   const emph = new Set(), stages = new Set();
   for (let f = 0; f < 60 * 60 * 20 && app(e) === AS.MATCH; f++) {
     if (e.peek('cer') >= 1 && e.peek('cer') <= 3) e.poke('cer_skip', 1);
@@ -520,8 +520,12 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
       const cut = e.peek('band_t') >= 60 ? 192 : Math.min(200 + (60 - e.peek('band_t')) * 4, pvis === 2 ? 232 : 236);   /* (3.28 : coupe au bord du bandeau tel qu'il est à l'écran, celle de la trame d'avant : 200 + 4 x (59 - (band_t - 1)) ; 3.45 : au plus 236, ou 232 si le bandeau venait d'être écrit) */
       let low = 0; for (let i = 0; i < 64; i++) { const y = e.nes.ppu.spriteMem[i * 4]; if (y >= cut && y < 240) low++; }   /* (OAM envoyée au PPU)*/
       if (!low) okSpr++; else if (process.env.DBG) { const l = []; for (let i = 0; i < 64; i++) { const y = e.nes.ppu.spriteMem[i * 4]; if (y >= 192 && y < 240) l.push(y + ':' + e.nes.ppu.spriteMem[i * 4 + 1].toString(16)); } console.log('spr', f, e.peek('cer'), e.peek('ms'), e.peek('ms_timer'), 'band_t', e.peek('band_t'), 'vis', e.peek('band_vis'), 'fl', e.peek('hl_flags'), 'cut', cut, l.join(' ')); }
-      if (e.peek('ms') === 0 && e.peek('ms_timer') === 0 && e.peek('cer') === 0) badServe++;
-    }
+      /* (3.69) deux trames de suite : place_for_serve écrit ms puis ms_timer (30 au moins) ; une trame
+         chargée (after_point) peut s'arrêter entre les deux : ms 0 et minuterie 0 lus une seule trame */
+      const rdy = e.peek('ms') === 0 && e.peek('ms_timer') === 0 && e.peek('cer') === 0;
+      if (rdy && prevRdy) badServe++;
+      prevRdy = rdy;
+    } else prevRdy = false;
   }
   check(shown > 100 && okText === shown && okSpr === shown, `bandeau du score entre les points (${shown} trames, texte ${okText}, sprites ${okSpr}) : noms et score dans l'écran 1, aucun sprite dessous`);
   check(badServe === 0, `bandeau caché quand le serveur est prêt (${badServe})`);
@@ -5980,6 +5984,66 @@ console.log('Version 3.66 : Canon de Pachelbel au générique de fin');
   p.writeReg = ow;
   check(e.peek('canon3') === 1 && on[0] >= 507 && on[0] <= 527 && on[1] >= 1019 && on[1] <= 1039 && third === 0 && w4003 < 200 && v1 >= 1 && v3 > v1,
     `générique : Canon de Pachelbel, entrées des violons aux trames ${on.join(', ')} (512, 1024 attendues), 3e violon muet (${third}), ${w4003} écritures de $4003, crescendo (volume ${v1} puis ${v3})`);
+}
+}
+if (sec('Version 3.69 : marque au sol fidèle aux zooms')) {
+console.log('Version 3.69 : marque au sol fidèle aux zooms');
+{
+  // (3.69) marque au sol (option MARQUE) d'un rebond poussé près d'une ligne
+  // de fond ou de côté, à plat et en perspective : à l'écran, la marque (4 x 2
+  // px) mord sur la ligne quand la balle la touche, sinon son bord en est à la
+  // distance du bord de la balle montrée par les zooms x 2 et x 4 (hl_bd ;
+  // au moins un pixel, à un pixel près ; en perspective, colonnes resserrées)
+  let seed = 12345; const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF; return (seed >> 8) % n; };
+  let n = 0, bad = 0; const kinds = [0, 0, 0, 0], axes = [0, 0], views = [0, 0], fx = [];
+  for (const [VIEW, SIDE] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    const e = boot(true); startWith(e, { FMT: 1, REPLAY: 0, MARK: 1, VIEW }); allCpu(e);
+    const mem = e.nes.cpu.mem, oam = e.addr('oam_buf');
+    const lum = c => (c & 255) + ((c >> 8) & 255) + ((c >> 16) & 255);
+    const px = (x, y) => e.frameBuf[y * 256 + x] & 0xFFFFFF;
+    const s16 = nm => { const v = e.peek16(nm); return v >= 32768 ? v - 65536 : v; };
+    let pinned = 0, pts = 0, pms = 0, pm = 0, rec = null, mk0 = 0, got = 0;
+    for (let f = 0; f < 60 * 60 * 25 && got < 14 && pts < 60 && app(e) === AS.MATCH; f++) {
+      e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+      const bz = s16('bz'), bvz = s16('bvz'), bvy = s16('bvy'), bvx = s16('bvx');
+      if (e.peek('ms') === 2 && e.peek('b_live') && !e.peek('b_serve') && !e.peek('bounces') && bz > 0 && bvz < 0 && bz < -bvz * 2 && !pinned) {
+        /* rebond poussé : près d'une ligne de fond, ou d'une ligne de côté au milieu du camp */
+        const nf = Math.ceil(bz / -bvz), top = bvy < 0;
+        const ty = SIDE ? (top ? 70 : 190) * 64 : (top ? 41 + rnd(13) : 211 + rnd(13)) * 64 + rnd(64);
+        if (SIDE) { const tx = (rnd(2) ? 70 + rnd(10) : 178 + rnd(10)) * 64 + rnd(64), nx = tx - bvx * nf; e.poke('bx', nx & 255); e.poke('bx', (nx >> 8) & 255, 1); }
+        const ny = ty - bvy * nf; e.poke('by', ny & 255); e.poke('by', (ny >> 8) & 255, 1); pinned = 1;
+      }
+      if (e.peek('bounces')) pinned = 0;
+      e.run(1);
+      const ms = e.peek('ms'), m = e.peek('mk_on');
+      if (pms !== 2 && ms === 2) pts++;
+      pms = ms;
+      if (m && !pm) { mk0 = f; const bd = e.peek16('hl_bd'); rec = (bd >> 14) && ((bd >> 11) & 1) === (SIDE ? 0 : 1) ? { k: bd >> 14, v: bd & 0x7FF } : null; }
+      pm = m;
+      if (!rec || !m || f - mk0 < 40 || !(e.peek('frame_cnt') & 0x18)) continue;   /* (après la poussière du rebond, même tuile ; marque montrée) */
+      let s = null, ns = 0;
+      for (let i = 0; i < 64; i++) { const o = oam + i * 4; if (mem[o] < 0xEF && mem[o + 1] === 2 && (mem[o + 2] & 3) === 2) { ns++; s = [mem[o + 3], mem[o]]; } }
+      if (ns !== 1) continue;
+      const x0 = s[0] + 1, x1 = s[0] + 4, y0 = s[1] + 4, y1 = s[1] + 5;   /* (pixels de la tuile 2 : colonnes 1 à 4, rangées 3 et 4) */
+      let l0 = null, l1 = null;
+      if (SIDE) {   /* ligne de côté : une colonne claire, relevée au-dessus et au-dessous de la marque (oblique en perspective) */
+        const colAt = dy => { const c = []; for (let x = x0 - 14; x <= x1 + 14; x++) if (lum(px(x, y0 + dy)) > 600) c.push(x); return c.length === 1 && c[0] >= x0 - 9 && c[0] <= x1 + 9 ? c[0] : null; };
+        for (const d of [4, 6, 8]) { const a = colAt(-d), b = colAt(d + 1); if (a !== null && b !== null && Math.abs(a - b) <= 2) { l0 = l1 = (a + b) / 2; break; } }
+      } else {      /* ligne de fond : deux rangées claires, à côté de la marque */
+        for (const dx of [-12, 12, -16, 16]) { const r = []; for (let y = y0 - 14; y <= y1 + 14; y++) if (lum(px(((x0 + x1) >> 1) + dx, y)) > 600) r.push(y); if (r.length === 2 && r[1] === r[0] + 1) { [l0, l1] = r; break; } }
+      }
+      if (l0 === null) { rec = null; continue; }
+      const a0 = SIDE ? x0 : y0, a1 = SIDE ? x1 : y1;
+      const gap = a0 > l1 ? Math.floor(a0 - l1 - 0.5) : a1 < l0 ? Math.floor(l0 - a1 - 0.5) : -1;
+      const cm = rec.v & 0x400 ? 0.5 : rec.v & 0x3FF, d = cm / 14.15, tol = VIEW && SIDE ? 2 : 1;
+      const ok = rec.k === 2 ? gap < 0 : gap >= 1 && gap - d <= tol && d - gap <= tol;
+      n++; got++; kinds[rec.k]++; axes[SIDE]++; views[VIEW]++;
+      if (!ok) { bad++; fx.push(`${VIEW ? 'perspective' : 'à plat'} ${SIDE ? 'côté' : 'fond'} ${['', 'dehors', 'touchée', 'bonne'][rec.k]} ${rec.k === 2 ? '' : cm + ' cm'} : écart ${gap}`); }
+      rec = null;
+    }
+  }
+  check(n >= 40 && kinds[1] >= 6 && kinds[2] >= 6 && axes[0] >= 15 && axes[1] >= 15 && views[1] >= 15 && bad === 0,
+    `marque au sol comme les zooms : ${n} marques (${kinds[1]} dehors, ${kinds[2]} touchées, ${kinds[3]} bonnes ; ${axes[0]} lignes de fond, ${axes[1]} de côté ; ${views[1]} en perspective), ${bad} différente(s) ${fx.join(' ; ')}`);
 }
 }
 secEnd();

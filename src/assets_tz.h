@@ -159,36 +159,36 @@ static const tz_art_t tz_art[TZ_N][3] = {   /* homme, femme, fillette (Margaux) 
     { { 16, 201, 0, 30, 0, 28, 1, tz_chr_victory_z_m, tz_map_victory_z_m, tz_at_victory_z_m },
       { 16, 205, 0, 28, 0, 28, 1, tz_chr_victory_z_f, tz_map_victory_z_f, tz_at_victory_z_f },
       { 17, 201, 0, 28, 0, 28, 1, tz_chr_victory_z_g, tz_map_victory_z_g, tz_at_victory_z_g } },
-    { { 4, 161, 4, 18, 4, 24, 0, tz_chr_defeat_m, tz_map_defeat_m, tz_at_defeat_m },
-      { 7, 160, 4, 18, 6, 22, 0, tz_chr_defeat_f, tz_map_defeat_f, tz_at_defeat_f },
-      { 28, 155, 4, 18, 6, 22, 0, tz_chr_defeat_g, tz_map_defeat_g, tz_at_defeat_g } },
+    { { 12, 166, 4, 20, 4, 24, 0, tz_chr_defeat_m, tz_map_defeat_m, tz_at_defeat_m },
+      { 4, 157, 4, 18, 4, 24, 0, tz_chr_defeat_f, tz_map_defeat_f, tz_at_defeat_f },
+      { 4, 155, 4, 18, 4, 24, 0, tz_chr_defeat_g, tz_map_defeat_g, tz_at_defeat_g } },
     { { 9, 171, 8, 16, 4, 24, 0, tz_chr_angry_m, tz_map_angry_m, tz_at_angry_m },
-      { 4, 145, 8, 16, 4, 24, 0, tz_chr_angry_f, tz_map_angry_f, tz_at_angry_f },
+      { 28, 145, 8, 16, 4, 24, 0, tz_chr_angry_f, tz_map_angry_f, tz_at_angry_f },
       { 17, 145, 8, 16, 4, 24, 0, tz_chr_angry_g, tz_map_angry_g, tz_at_angry_g } },
     { { 21, 245, 0, 32, 0, 28, 1, tz_chr_angry_z_m, tz_map_angry_z_m, tz_at_angry_z_m },
       { 4, 194, 4, 26, 4, 24, 1, tz_chr_angry_z_f, tz_map_angry_z_f, tz_at_angry_z_f },
-      { 12, 191, 4, 26, 4, 24, 1, tz_chr_angry_z_g, tz_map_angry_z_g, tz_at_angry_z_g } },
-    { { 2, 126, 6, 18, 2, 26, 0, tz_chr_smash_m, tz_map_smash_m, tz_at_smash_m },
+      { 17, 191, 4, 26, 4, 24, 1, tz_chr_angry_z_g, tz_map_angry_z_g, tz_at_angry_z_g } },
+    { { 10, 126, 6, 18, 2, 26, 0, tz_chr_smash_m, tz_map_smash_m, tz_at_smash_m },
       { 16, 110, 8, 16, 2, 26, 0, tz_chr_smash_f, tz_map_smash_f, tz_at_smash_f },
       { 7, 109, 8, 16, 2, 26, 0, tz_chr_smash_g, tz_map_smash_g, tz_at_smash_g } },
-    { { 20, 128, 8, 14, 0, 28, 0, tz_chr_smash_air_m, tz_map_smash_air_m, tz_at_smash_air_m },
-      { 18, 115, 8, 14, 0, 28, 0, tz_chr_smash_air_f, tz_map_smash_air_f, tz_at_smash_air_f },
-      { 4, 109, 8, 14, 0, 28, 0, tz_chr_smash_air_g, tz_map_smash_air_g, tz_at_smash_air_g } },
+    { { 2, 128, 8, 14, 0, 28, 0, tz_chr_smash_air_m, tz_map_smash_air_m, tz_at_smash_air_m },
+      { 20, 115, 8, 14, 0, 28, 0, tz_chr_smash_air_f, tz_map_smash_air_f, tz_at_smash_air_f },
+      { 28, 109, 8, 14, 0, 28, 0, tz_chr_smash_air_g, tz_map_smash_air_g, tz_at_smash_air_g } },
     { { 9, 186, 2, 26, 2, 26, 0, tz_chr_backhand_m, tz_map_backhand_m, tz_at_backhand_m },
       { 12, 187, 2, 24, 2, 26, 0, tz_chr_backhand_f, tz_map_backhand_f, tz_at_backhand_f },
       { 21, 186, 2, 24, 2, 26, 0, tz_chr_backhand_g, tz_map_backhand_g, tz_at_backhand_g } },
-    { { 17, 172, 0, 26, 0, 28, 0, tz_chr_ballkid_m, tz_map_ballkid_m, tz_at_ballkid_m },
-      { 17, 172, 0, 26, 0, 28, 0, tz_chr_ballkid_m, tz_map_ballkid_m, tz_at_ballkid_m },
-      { 17, 172, 0, 26, 0, 28, 0, tz_chr_ballkid_m, tz_map_ballkid_m, tz_at_ballkid_m } },
+    { { 28, 172, 0, 26, 0, 28, 0, tz_chr_ballkid_m, tz_map_ballkid_m, tz_at_ballkid_m },
+      { 28, 172, 0, 26, 0, 28, 0, tz_chr_ballkid_m, tz_map_ballkid_m, tz_at_ballkid_m },
+      { 28, 172, 0, 26, 0, 28, 0, tz_chr_ballkid_m, tz_map_ballkid_m, tz_at_ballkid_m } },
     { { 28, 199, 0, 32, 2, 26, 0, tz_chr_handshake_m, tz_map_handshake_m, tz_at_handshake_m },
       { 18, 184, 0, 32, 4, 24, 0, tz_chr_handshake_f, tz_map_handshake_f, tz_at_handshake_f },
       { 21, 182, 0, 32, 4, 24, 0, tz_chr_handshake_g, tz_map_handshake_g, tz_at_handshake_g } },
     { { 21, 208, 0, 32, 0, 28, 0, tz_chr_crowd_m, tz_map_crowd_m, tz_at_crowd_m },
       { 21, 208, 0, 32, 0, 28, 0, tz_chr_crowd_m, tz_map_crowd_m, tz_at_crowd_m },
       { 21, 208, 0, 32, 0, 28, 0, tz_chr_crowd_m, tz_map_crowd_m, tz_at_crowd_m } },
-    { { 10, 141, 12, 8, 0, 28, 0, tz_chr_trophy_m, tz_map_trophy_m, tz_at_trophy_m },
-      { 12, 132, 10, 12, 0, 28, 0, tz_chr_trophy_f, tz_map_trophy_f, tz_at_trophy_f },
-      { 14, 132, 10, 12, 0, 28, 0, tz_chr_trophy_g, tz_map_trophy_g, tz_at_trophy_g } },
+    { { 6, 141, 12, 8, 0, 28, 0, tz_chr_trophy_m, tz_map_trophy_m, tz_at_trophy_m },
+      { 21, 132, 10, 12, 0, 28, 0, tz_chr_trophy_f, tz_map_trophy_f, tz_at_trophy_f },
+      { 4, 132, 10, 12, 0, 28, 0, tz_chr_trophy_g, tz_map_trophy_g, tz_at_trophy_g } },
 };
 #define TZ_IMPACT_RACKET_X 7
 #define TZ_IMPACT_RACKET_Y 52
@@ -230,14 +230,14 @@ static const tz_art_t tz_art[TZ_N][3] = {   /* homme, femme, fillette (Margaux) 
 #define TZ_VICTORY_Z_FACE_Y 79
 #define TZ_VICTORY_Z_RACKET_TIP_X 0
 #define TZ_VICTORY_Z_RACKET_TIP_Y 0
-#define TZ_DEFEAT_RACKET_X 57
-#define TZ_DEFEAT_RACKET_Y 196
-#define TZ_DEFEAT_FOOTR_X 154
-#define TZ_DEFEAT_FOOTR_Y 190
-#define TZ_DEFEAT_FACE_X 128
-#define TZ_DEFEAT_FACE_Y 65
-#define TZ_DEFEAT_RACKET_TIP_X 35
-#define TZ_DEFEAT_RACKET_TIP_Y 200
+#define TZ_DEFEAT_RACKET_X 62
+#define TZ_DEFEAT_RACKET_Y 190
+#define TZ_DEFEAT_FOOTR_X 159
+#define TZ_DEFEAT_FOOTR_Y 184
+#define TZ_DEFEAT_FACE_X 132
+#define TZ_DEFEAT_FACE_Y 59
+#define TZ_DEFEAT_RACKET_TIP_X 40
+#define TZ_DEFEAT_RACKET_TIP_Y 194
 #define TZ_ANGRY_RACKET_X 84
 #define TZ_ANGRY_RACKET_Y 186
 #define TZ_ANGRY_FOOTR_X 176

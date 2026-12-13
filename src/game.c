@@ -218,7 +218,7 @@ void hl_select(void);
 #define HL_SELECT(w, t) { hl_w = (w); hl_ptxt = (t); bank_call(BANK_HL, hl_select); }   /* (t en RAM : msg1) */
 extern u8 sc_crit;               /* balles de set et de match (rules_far.c) */
 extern u8 hl_quick;              /* balle proche de la ligne (highlight.c) */
-u16 __fastcall__ mk_set_f(u16 a);     /* (3.05, play2.c) */
+u16 __fastcall__ mk_set_f(u16 a);     /* (3.05, mkset.c) */
 u16 __fastcall__ bdist_fin_f(u16 u);   /* (3.19, palbank.c) */
 u16 __fastcall__ cds_point_f(u16 w);   /* (3.34, cds.c, banque 26) */
 void cds_reset(void);

@@ -644,7 +644,7 @@ static void pj(u8 x, u8 y)
     else { qx = x; qy = y; }
 }
 
-extern u8 mk_on, mk_x, mk_y;              /* (3.05) marque au sol (play2.c) */
+extern u8 mk_on, mk_x, mk_y;              /* (3.05) marque au sol (mkset.c) */
 extern u8 plc_on, pm_x, pm_y, pm_t;       /* (3.47) repère de placement, point d'écran (mreset.c) */
 u16 __fastcall__ pm_calc(u16 a);          /* (3.47) pmark.c, banque 29 (3.62) */
 extern u8 band_vis;                       /* (highlight.c) */
