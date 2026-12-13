@@ -248,7 +248,7 @@ void __fastcall__ gm_kid(u8 pose);
 static void the_end(void)
 {
     /* (3.67) God Save the Queen dès le gros plan du podium, en boucle
-       jusqu'au générique de fin (tour d'honneur, parade, journal, champion) */
+       jusqu'au générique de fin (tour d'honneur, parade, journal) */
     music_play(MUS_ANTHEM);
     gm_st = 3;
     ppu_off();

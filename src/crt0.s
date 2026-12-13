@@ -73,6 +73,7 @@ split_ph: .res 1        ; bandes du ralenti : 0 avant la bande du haut finie, 1 
 _fly_x:   .res 2        ; survol du stade (split_on 4) : défilement des bandes 2 et 3 (tribunes, court)
 _fly_n:   .res 2        ; ... et leur écran (0 ou 1)
 _bus_dy:  .res 1        ; (3.65) parade (split_on 7) : le bus remonté de bus_dy pixels (0 à 3)
+split_lk: .res 1        ; (3.68) split_l pris au retour de trame (la parade en déduit la ligne de la rue)
 _hl_flags: .res 1       ; bit 0 bandeau de pause affiché, bit 1 balle de match annoncée (highlight.c)
 _fc_last:  .res 1       ; trame de la dernière boucle (main.c, rattrapage)
 _ck1:      .res 1
@@ -389,6 +390,7 @@ nmi:
     lda #0
     sta split_ph
     lda split_l         ; (31 : affiche VS ; bandeau du score : plus bas)
+    sta split_lk
     sta MMC3_IRQL       ; (jsnes : compteur ; MMC3 : valeur de recharge)
     sta MMC3_IRQR       ; (jsnes : recharge ; MMC3 : rechargement)
     sta MMC3_IRQD       ; acquitte
@@ -470,9 +472,9 @@ irq:
     lda #$20            ; ((136 & $F8) << 2) & $FF
     sta PPUADDR
     inc split_ph
-    lda _bus_dy
-    clc
-    adc #47             ; (rue : ligne 184)
+    lda #182            ; (rue : ligne 184 ; 3.68 : d'après la ligne armée
+    sec                 ; au retour de trame, pas bus_dy, que le thread
+    sbc split_lk        ; principal peut changer avant l'interruption)
     sta MMC3_IRQL
     sta MMC3_IRQR
     sta MMC3_IRQE

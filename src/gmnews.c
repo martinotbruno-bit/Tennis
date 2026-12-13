@@ -11,7 +11,7 @@
    des sets, aces, coups gagnants) et des colonnes d'articles.
    La page est dessinée dès le début, palettes noires jusqu'au choc.
    Rend la main à 120 trames (pod_busy = 0, « A : CONTINUER ») : A passe au
-   champion (HD, screens.c). */
+   générique de fin (3.68 : plus d'écran du champion, screens.c). */
 #include "app.h"
 #include "gfx.h"
 #include "audio.h"

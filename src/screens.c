@@ -1240,6 +1240,9 @@ void screens_tick(void)
     case SS_COMP_END:
         if ((pad1_new & (PAD_A | PAD_START)) && !pod_busy) {   /* (cérémonie en cours : A la fait avancer) */
             /* compétition gagnée : le champion brandit la coupe (HD) */
+            /* (3.68) Grand Martinot et Martinworld Tour : directement le générique
+               après la une du journal (plus d'écran du champion) */
+            if (c_rank == 1 && c_type >= CT_GRAND) { ppu_off(); chr_reload(); scroll_x = 0; scroll_nt = 0; go_req = GO_CREDITS; break; }
             if (c_rank == 1) { far_call(BANK_HL, (void *)champ_tick, 0x100); scr_state = SS_CHAMP; break; }
             title_screen();
             break;
@@ -1251,7 +1254,7 @@ void screens_tick(void)
             ppu_off(); chr_reload();    /* tuiles du podium et de l'image : motifs d'origine */
             scroll_x = 0; scroll_nt = 0;
             /* saison gagnée : générique de fin, puis l'écran titre */
-            if (c_type == CT_SEASON || c_type >= CT_GRAND) { go_req = GO_CREDITS; break; }
+            if (c_type == CT_SEASON) { go_req = GO_CREDITS; break; }
             title_screen();
         }
         break;

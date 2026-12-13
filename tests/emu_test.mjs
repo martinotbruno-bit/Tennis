@@ -5359,7 +5359,8 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
     const noShadow = [0, 1, 2].every((n) => v[(0xAA + n) * 16 + 7] === 0);
     check(sc8 && ok && noShadow, `podium : chiffres 1, 2, 3 des marches nets (gros plan ${sc8}, dessin de la police ${ok}, sans ombre ${noShadow})`); }
   // (3.67) Grand Martinot : God Save the Queen du gros plan du podium au
-  // générique de fin (tour d'honneur, parade, journal, champion), sans reprise
+  // générique de fin (tour d'honneur, parade, journal ; 3.68 : plus d'écran du
+  // champion), sans reprise
   { const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
     for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(30);
     for (let d = 0; d < 5; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
@@ -5369,8 +5370,8 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
       if (e.peek('gm_st') === 3) on = true;
       if (on && e.peek('music_cur') !== 10) { mus.add(e.peek('music_cur')); sts.add(`${e.peek('scr_state')}/${e.peek('gm_st')}`); }
     }
-    check(e.peek('music_cur') === 10 && mus.size === 1 && mus.has(21) && sts.has('8/4') && sts.has('8/5') && sts.has('8/6') && sts.has('14/6'),
-      `Grand Martinot : l'hymne du gros plan au générique (musiques ${[...mus].join(',')} sur ${[...sts].join(' ')}), puis le Canon (${e.peek('music_cur')})`); }
+    check(e.peek('music_cur') === 10 && mus.size === 1 && mus.has(21) && sts.has('8/4') && sts.has('8/5') && sts.has('8/6') && ![...sts].some((x) => x.startsWith('14/')),
+      `Grand Martinot : l'hymne du gros plan au générique (musiques ${[...mus].join(',')} sur ${[...sts].join(' ')} ; 3.68 : du journal au générique, sans l'écran du champion), puis le Canon (${e.peek('music_cur')})`); }
   // (3.67) survol : la Sarabande seule, plus de bruits de foule (canal de bruit muet)
   { const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
     for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(30); e.tap('A');
@@ -5922,10 +5923,10 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
     wr = []; e.run(1); dys.add(e.peek('bus_dy'));
     const s6 = wr.filter(x => x[0] === 0x2006), s5 = wr.filter(x => x[0] === 0x2005);
     const lo = s6[s6.length - 1], y = s5[s5.length - 2];
-    rows.add(`${y && y[1]}/${lo && (lo[1] & 0xE0).toString(16)}`); lines.add(lo && Math.round(lo[2] / 4));
+    rows.add(`${y && y[1]}/${lo && (lo[1] & 0xE0).toString(16)}`); lines.add(lo && lo[2]);   // (3.68 : ligne exacte ; à 4 lignes près, l'écart d'une trame sur deux changements de hauteur passait)
   }
   mm.write = w;
-  check(dys.size === 4 && rows.size === 1 && rows.has('184/e0') && lines.size <= 2, `parade : le bus rebondit (${[...dys].sort().join('/')} px) mais la rue reste en place (rangée ${[...rows].join(', ')}, ligne de l'interruption ${[...lines].map(l => l * 4).join('/')})`);
+  check(dys.size === 4 && rows.size === 1 && rows.has('184/e0') && lines.size === 1, `parade : le bus rebondit (${[...dys].sort().join('/')} px) mais la rue reste en place (rangée ${[...rows].join(', ')}, ligne de l'interruption ${[...lines].join('/')})`);
 }
 {
   // journal : première ligne de l'article selon le score de la finale, date à la fin

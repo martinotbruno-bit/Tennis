@@ -81,27 +81,32 @@ def sydney():
     for y in range(0, 32):                     # haut du ciel : orange profond
         for x in range(W):
             if y < 16 or (x + y) % 2 == 0: im.put(x, y, 0x16)
-    im.ellipse(176, 58, 16, 16, 0x38)          # soleil couchant, derrière le pont
-    im.ellipse(176, 58, 11, 11, 0x37)
-    # pont du port (à droite) : grande arche, suspentes, tablier, pylônes
+    im.ellipse(176, 50, 16, 16, 0x38)          # soleil couchant, derrière le pont
+    im.ellipse(176, 50, 11, 11, 0x37)
+    # pont du port (à droite) : grande arche, suspentes, tablier, pylônes de
+    # granit (3.68 : remonté de 8 lignes et tablier commencé à x = 128, pour
+    # rester hors des blocs de l'eau : un carré du tablier sortait en bleu, et
+    # le pied des pylônes grisait l'eau)
     for x in range(128, 224):
         t = (x - 176) / 48
-        y = 36 + 40 * t * t
+        y = 32 + 36 * t * t                    # (sommet à la ligne 32 : hors des blocs du haut du ciel, où le noir sortait brun)
         im.rect(x, y, x, y + 2, 0x0F)
-        if x % 8 == 0 and y < 78:
-            im.line(x, y + 3, x, 79, 0x0F)
-    im.rect(124, 79, 223, 83, 0x0F)
+        if x % 8 == 0 and y < 70:
+            im.line(x, y + 3, x, 71, 0x0F)
+    im.rect(128, 71, 223, 75, 0x0F)
     for px in (128, 208):
-        im.rect(px, 62, px + 11, 87, 0x07)
-        im.rect(px + 2, 66, px + 9, 68, 0x17)
-    # eau de la baie : motif régulier (peu de tuiles), reflets en 3 tons
-    for y in range(88, 128):
+        im.rect(px, 54, px + 11, 79, 0x10)
+        im.rect(px + 2, 58, px + 9, 60, 0x0F)
+    # eau de la baie : motif régulier (peu de tuiles), reflets en 3 tons ;
+    # sous le pont, elle monte jusqu'à la ligne 80 (pied des pylônes)
+    for y in range(80, 128):
         for x in range(W):
+            if y < 88 and x < 112: continue
             k = ((x % 16) + 3 * ((y // 4) % 4)) % 8
             im.put(x, y, 0x12 if k < 4 else 0x21 if k < 7 else 0x31)
     # Opéra : socle et voiles blanches (ombres grises)
-    im.rect(8, 80, 112, 95, 0x17)
-    im.rect(8, 80, 112, 81, 0x37)
+    im.rect(16, 80, 111, 95, 0x17)            # (3.68 : à partir de x = 16, le bloc du bord gauche est celui de l'eau)
+    im.rect(16, 80, 111, 81, 0x37)
     sails = [(12, 80, 32, 44, 52, 80), (32, 80, 54, 34, 76, 80), (56, 80, 74, 46, 92, 80), (76, 80, 90, 56, 106, 80)]
     for (x0, y0, xa, ya, x1, y1) in sails:
         im.poly([(x0, y0), (xa, ya), (x1, y1)], 0x30)
@@ -486,13 +491,15 @@ def bercy():
         for k in range(-4, 5):
             im.line(112 + (x0 - 112) * 0.2 + k * 0.4, 30, x1 + k * 3, 0, c)
     # palais : pyramide tronquée, pentes de gazon rayées, charpente et verrière
-    im.poly([(16, 96), (64, 40), (160, 40), (208, 96)], 0x0A)
-    for k in range(0, 60, 6):                    # rayures du gazon
+    # (3.68 : le gazon s'arrête sous la rangée de lumières, ses coins ne
+    # dépassent plus à côté de la charpente)
+    im.poly([(16, 96), (56, 48), (168, 48), (208, 96)], 0x0A)
+    for k in range(0, 48, 6):                    # rayures du gazon
         y = 96 - k
-        x0 = 16 + 48 * k / 56; x1 = 208 - 48 * k / 56
+        x0 = 16 + 40 * k / 48; x1 = 208 - 40 * k / 48
         im.rect(x0, y, x1, y + 2, 0x1A)
     im.rect(64, 32, 160, 47, 0x00)              # charpente
-    for x in range(64, 161, 8):
+    for x in range(64, 160, 8):                  # (3.68 : la dernière ferme dépassait à droite)
         im.line(x, 32, x + 4, 47, 0x10)
         im.line(x + 8, 32, x + 4, 47, 0x10)
     im.rect(64, 32, 160, 33, 0x10)
