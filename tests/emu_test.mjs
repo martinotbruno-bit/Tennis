@@ -5930,6 +5930,21 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
   }
   mm.write = w;
   check(dys.size === 4 && rows.size === 1 && rows.has('184/e0') && lines.size === 1, `parade : le bus rebondit (${[...dys].sort().join('/')} px) mais la rue reste en place (rangée ${[...rows].join(', ')}, ligne de l'interruption ${[...lines].join('/')})`);
+  // (3.68) le public à côté du bus (rangée 17, dans la bande du bus, qui
+  // commence bus_dy lignes plus haut) ne monte plus avec lui : son dessin
+  // (P_C_FRONT, $89) est descendu d'autant, son bas passe dans la rangée 18
+  // ($7F) ; colonne affichée des lignes 136 à 148, à une rotation près (le
+  // motif suit les immeubles), identique quelle que soit la hauteur
+  { const vm = e.nes.ppu.vramMem, rot = (v) => Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => ((v >> k) | (v << (8 - k))) & 255));
+    const sigs = new Set(), hs = new Set(); let top = true;
+    for (let f = 0; f < 200; f++) {
+      e.run(1); const d = 135 - e.peek('split_lk'); hs.add(d);
+      const ln = (t, l) => [rot(vm[t * 16 + l]), rot(vm[t * 16 + 8 + l])].join('.');
+      for (let l = 0; l < d; l++) if (vm[0x89 * 16 + l] !== 0xFF || vm[0x89 * 16 + 8 + l] !== 0) top = false;   // (le haut : jaune plein, comme le bas de la rangée 16)
+      const col = []; for (let L = 0; L < 13; L++) { const q = L + d; col.push(q < 8 ? ln(0x89, q) : ln(0x7F, q - 8)); }
+      sigs.add(col.join(' '));
+    }
+    check(hs.size === 4 && sigs.size === 1 && top, `parade : le public à côté du bus reste en place quand il rebondit (${hs.size} hauteurs, ${sigs.size} dessin(s) de la colonne, haut jaune ${top})`); }
 }
 {
   // journal : première ligne de l'article selon le score de la finale, date à la fin

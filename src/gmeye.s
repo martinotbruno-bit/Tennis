@@ -1,5 +1,5 @@
 ; Royal Martinot — (3.64) nacelles de la London Eye, dans le ciel de la
-; parade (gmpar.c, banque 27, comme ce code) : 8 sprites qui
+; parade (gmpar.c, banque 27 ; ce code en banque 9 depuis la 3.68) : 8 sprites qui
 ; tournent autour du moyeu (x 468, y 52 dans le décor de 512 px de large,
 ; défilé à 1 px par trame : x à l'écran = 468 - t), un tour en 256 trames.
 ; Tuile : le confetti (un point de 2 x 2 au milieu), palette 2 (or).
@@ -8,7 +8,7 @@
 .import _oam_buf, _confetti_tile
 .importzp _oam_i, tmp1, tmp2, tmp3, tmp4, ptr1
 
-.segment "BANK27"
+.segment "BANK9"               ; (3.68 : banque 27 pleine ; appel par far_call depuis gmpar.c)
 .include "gmeye_tab.inc"           ; eye_cos : 17 cos(angle) + 17, 64 angles
 
 ; u16 __fastcall__ eye_draw(u16 t) : A = t (octet bas), X = t (octet haut)

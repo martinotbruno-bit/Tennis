@@ -48,6 +48,7 @@ void news_build(void);
 #define T_END   1528    /* (3.64 : 540 ; la durée de l'hymne, 1512 trames depuis la 3.67, 924 avant ; il joue en boucle depuis le gros plan du podium) */
 #define BUS_C   6               /* bus : colonnes 6 à 25, rangées 17 à 22 (3.64 : 18 à 22) */
 #define BUS_R   17
+#define P_C_UNDER 0x7F          /* (3.68) rangée 18 à côté du bus : le bas du public quand le bus monte (tuile de la police, rechargée ensuite) */
 #define FEET    151             /* (3.64 : 158) sur l'impériale : buste au-dessus de la rambarde, le reste derrière */
 
 typedef struct {
@@ -58,6 +59,7 @@ typedef struct {
     u8 buf[4];
     u8 at[64];
     u8 rot[16];     /* (3.64) tuile du public de la rangée 17, décalée */
+    u8 dy;          /* (3.68) hauteur du bus pour laquelle les tuiles du public sont dessinées */
 } PS;
 #define G ((PS *)zb_nt)
 #define PPU_DATA (*(volatile u8 *)0x2007)
@@ -128,6 +130,7 @@ static u8 pal_of(u8 c, u8 r)
 {
     if (r >= 26) return (u8)(1 + (u8)((c >> 1) + (r >> 1)) % 3);   /* (3.57) maillots de trois couleurs, par bloc de 16 px */
     if (r == 16 || r == 17) return 3;
+    if ((r == 18 || r == 19) && (c < BUS_C || c >= BUS_C + 20)) return 3;   /* (3.68) P_C_UNDER : couleurs du public */
     if (r >= 17) return 0;
     c = bld(c);
     return (u8)(r < b_top[c] ? 3 : b_pal[c]);   /* (3.64) ciel et monuments : palette 3 (or, noir, lumière) */
@@ -147,6 +150,7 @@ void par_build(void)
        $5A ; tout est rechargé à la scène suivante, chr_reload) */
     vram_adr((u16)P_B_TOP << 4);
     vram_unrle(p_chr);
+    vram_adr((u16)P_C_UNDER << 4); vram_fill(0, 16);
     for (n = 0; n < SKY_NS; ++n) { vram_adr((u16)sky_t0[n] << 4); bank_unrle(sky_bk[n], sky_ptr[n]); }
     /* le ciel des deux écrans, rangées 0 à 9 (banques 26 et 23) ; les
        immeubles y sont écrits ensuite, par-dessus */
@@ -162,6 +166,7 @@ void par_build(void)
                 n = 0;
                 if (c >= BUS_C && c < BUS_C + 20) n = p_bus[(u8)((r - BUS_R) * 20 + c - BUS_C)];
                 if (r == 17 && !n) n = P_C_FRONT;
+                if (r == 18 && !n) n = P_C_UNDER;
                 vram_put(n);
             }
             continue;
@@ -225,19 +230,34 @@ void par_build(void)
 void par_tick(void)
 {
     u16 t = pod_t;
-    u8 i, x, y, k, a;
+    u8 i, x, y, k, a, d;
     if (t >= T_END || (t > 30 && (pad1_new & (PAD_A | PAD_START)))) { bank_call(BANK_NEWS, news_build); return; }
 
     /* défilement : immeubles 1 px, rue 2 px par trame */
     scroll_x = (u8)t; scroll_nt = (u8)((t >> 8) & 1);
     fly_x[1] = (u8)(t << 1); fly_n[1] = (u8)((t >> 7) & 1);
 
-    /* le public de la rangée 17 suit les immeubles */
+    /* (3.65) d : rebond de la caisse du bus (bus_dy de la trame suivante,
+       armé au même retour de trame que ces tuiles) */
+    d = (u8)far_call(9, (void *)par_sway, t);
+    /* le public de la rangée 17 suit les immeubles ; (3.68) il est dans la
+       bande du bus, qui commence d lignes plus haut quand le bus monte : son
+       dessin est descendu d'autant (le haut : le jaune plein du bas de la
+       rangée 16) et son bas passe dans P_C_UNDER (rangée 18) ; il ne bouge
+       plus avec le bus */
     k = (u8)(-(u8)t & 7);
-    if (k != G->sh) {
+    if (k != G->sh || d != G->dy) {
         G->sh = k;
-        for (i = 0; i < 16; ++i) { a = p_front[i]; G->rot[i] = (u8)((a >> k) | (a << (8 - k))); }   /* (3.64 : calculé, au lieu de 8 versions) */
+        for (y = 0; y < 16; ++y) {
+            a = (u8)((y & 7) < d ? (y < 8 ? 0xFF : 0) : p_front[(u8)(y - d)]);
+            G->rot[y] = (u8)((a >> k) | (a << (8 - k)));   /* (3.64 : calculé, au lieu de 8 versions) */
+        }
         vbuf_raw((u16)P_C_FRONT << 4, G->rot, 16);
+    }
+    if (d != G->dy) {
+        G->dy = d;
+        for (y = 0; y < 16; ++y) G->rot[y] = (u8)(y < d ? 0xFF : 0);   /* (le bas du public : jaune plein) */
+        vbuf_raw((u16)P_C_UNDER << 4, G->rot, 16);
     }
     /* roues */
     if (((u8)t & 3) == 1) {
@@ -268,7 +288,7 @@ void par_tick(void)
 
     spr_begin();
     /* (3.65) i : rebond de la caisse du bus, suivi par le champion et la coupe */
-    i = (u8)far_call(9, (void *)par_sway, t);
+    i = d;
     a = (u8)((((u8)t >> 3) & 1) + i);
     /* le champion sur l'impériale, la coupe brandie (comme au tour d'honneur) */
     k = (u8)(POSE_VRUN1 + (((u8)t >> 4) & 1));
@@ -281,7 +301,7 @@ void par_tick(void)
     spr1(92, y, trophy_tile, 2); spr1(100, y, (u8)(trophy_tile + 1), 2);
     spr1(92, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1(100, (u8)(y + 8), (u8)(trophy_tile + 3), 2);
     /* (3.64) les nacelles de la London Eye tournent (gmeye.s) */
-    eye_draw(t);
+    far_call(9, (void *)eye_draw, t);   /* (3.68 : banque 9) */
     /* (3.64) feux d'artifice dans le ciel : trois gerbes toutes les 128 trames */
     far_call(20, fw_draw, (u8)(127 - ((u8)t & 127)));
     /* (3.65) confettis tombés des fenêtres, drapeaux, ballons : en dernier (parxs.s) */
