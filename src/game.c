@@ -94,6 +94,11 @@ s8 ai_err[4];                          /* erreur d'anticipation tirée à chaque
 static s16 ai_gx[4], ai_gy[4];         /* destination courante de l'IA (FP) */
 u8 ai_x2;   /* (3.47 : lu par home_a, aifast.s) */                       /* 1 : pas de déplacement doublé */
 u8 hit_stop;                           /* (3.65) gel de quelques trames après une frappe parfaite */
+static u8 hs_col;                      /* (3.69) couleur de la balle pendant le gel (rendue à la fin) */
+/* (3.69) fin de l'effet du gel : écran à sa place, balle de sa couleur */
+/* écran descendu de 2 lignes (on) : défilement 238 de l'écran du dessous (le même, miroir vertical du match), le haut (score) n'est pas rogné */
+static void hs_shake(u8 on) { scroll_y = on ? 238 : 0; scroll_nt = on ? 2 : 0; }
+static void hs_end(void) { hit_stop = 0; hs_shake(0); pal_buf[29] = hs_col; pal_dirty = 1; }
 u8 hit_now;                            /* une frappe a eu lieu dans cette trame (lu par mdraw.c) */
 u8 pl_jump[4];                         /* smash sauté : trames de saut restantes */
 static u8 win_party(void);
@@ -494,7 +499,7 @@ static void do_hit(u8 p, u8 pad, u8 btn, u8 power, u8 spread)
     pl_hit[p] = 1;
     pl_flip[p] = (u8)(dx < 0);
     launch(tx, ty, T, grav);
-    if (hit_perf) { sfx_perfect(); hit_stop = 3; } else far_call(BANK_X2, (void *)hit_snd_f, (u16)((power >> 3) | ((u16)last_shot << 8)));   /* impact selon le coup et sa puissance (extra2.c) */
+    if (hit_perf) { sfx_perfect(); hit_stop = 3; hs_col = pal_buf[29]; pal_buf[29] = 0x30; pal_dirty = 1; hs_shake(1); }   /* (3.69) gel avec effet : balle blanche, écran qui tremble (descendu de 2 lignes, en place, descendu) */ else far_call(BANK_X2, (void *)hit_snd_f, (u16)((power >> 3) | ((u16)last_shot << 8)));   /* impact selon le coup et sa puissance (extra2.c) */
     /* IA adaptative : on note les habitudes des joueurs humains */
     if (cfg.ctrl[p] != CTRL_CPU && ad_n[t] < 250) {
         ++ad_n[t];
@@ -1149,6 +1154,7 @@ u8 match_tick(void)
     /* menu de pause (START) : JOUER / QUITTER ; SELECT = quitter directement */
     if ((pad1_new & PAD_START) && ms != MS_OVER && ms != MS_REPLAY && !paused && cer != 5) {   /* (assis au changement de côté, START passe les statistiques) */
         paused = 1; pause_cur = 0; hud_dirty = 1; pad1_new = 0;
+        if (hit_stop) hs_end();               /* (3.69) pause pendant le gel : effet terminé */
         hit_now = 0;                          /* pause sur une trame de frappe : le dessin (et le bandeau) reprend */
     }
     if (paused) {
@@ -1190,7 +1196,7 @@ u8 match_tick(void)
         return 0;
     }
 
-    if (hit_stop) { --hit_stop; return 0; }   /* (3.65) arrêt sur image : la frappe parfaite « claque » */
+    if (hit_stop) { hs_shake((u8)(--hit_stop & 1)); if (!hit_stop) hs_end(); return 0; }   /* (3.65) arrêt sur image : la frappe parfaite « claque » */
     hit_now = 0;
     ++ai_tick;
     /* fatigue (option) : au-delà de 10 frappes dans l'échange, tous les
