@@ -478,27 +478,7 @@ irq:
     sta MMC3_IRQE
     jmp @out
 @par2:
-    ; (3.67) la rue reprend à la rangée 23 (Y = 184) quelle que soit la
-    ; hauteur du bus : adresse du PPU posée directement (avant, elle
-    ; continuait la bande du bus et montait avec lui de bus_dy pixels)
-    bit PPUSTATUS
-    lda _fly_n+1
-    asl a
-    asl a
-    sta PPUADDR         ; (écran de la rue)
-    lda #184
-    sta PPUSCROLL       ; (Y : rangée 23)
-    lda _fly_x+1
-    sta PPUSCROLL       ; (X : défilement de la rue)
-    lsr a
-    lsr a
-    lsr a
-    ora #$E0            ; ((184 & $F8) << 2) & $FF, colonne X / 8
-    sta PPUADDR
-    lda #CTRL_VAL
-    ora _fly_n+1
-    sta PPUCTRL
-    jmp @out
+    jmp @par2b          ; (hors de la boucle minutée de la glissade)
 @nopar:
     cmp #4
     bne @nofly
@@ -513,10 +493,9 @@ irq:
     lda #CTRL_VAL
     ora _fly_n,x
     sta PPUCTRL
-    cpx #0
-    beq :+
-    jmp @out
-:   inc split_ph
+    txa                 ; (= cpx #0)
+    bne @jout           ; (2e bande : fin, via le jmp @out du mode 5)
+    inc split_ph
     lda split_l2
     sta MMC3_IRQL
     sta MMC3_IRQR
@@ -541,6 +520,7 @@ irq:
 @cb2:
     lda #CTRL_VAL
     sta PPUCTRL
+@jout:
     jmp @out
 @nocb:
     lsr a
@@ -588,6 +568,9 @@ irq:
     nop
     dec split_n
     bne @pair           ; 9 : 227 en tout
+    ; (3.67) boucle minutée : un branchement qui franchit une page coûte un
+    ; cycle de plus et décale la glissade ; l'édition de liens le refuse
+    .assert >@pair = >*, lderror, "glissade : boucle @pair a cheval sur deux pages"
     bit PPUSTATUS       ; ligne 144 et suivantes : défilement normal
     lda #CTRL_VAL
     ora _scroll_nt
@@ -602,6 +585,28 @@ irq:
     tax
     pla
     rti
+@par2b:
+    ; (3.67) la rue reprend à la rangée 23 (Y = 184) quelle que soit la
+    ; hauteur du bus : adresse du PPU posée directement (avant, elle
+    ; continuait la bande du bus et montait avec lui de bus_dy pixels)
+    bit PPUSTATUS
+    lda _fly_n+1
+    asl a
+    asl a
+    sta PPUADDR         ; (écran de la rue)
+    lda #184
+    sta PPUSCROLL       ; (Y : rangée 23)
+    lda _fly_x+1
+    sta PPUSCROLL       ; (X : défilement de la rue)
+    lsr a
+    lsr a
+    lsr a
+    ora #$E0            ; ((184 & $F8) << 2) & $FF, colonne X / 8
+    sta PPUADDR
+    lda #CTRL_VAL
+    ora _fly_n+1
+    sta PPUCTRL
+    bmi @out            ; (toujours pris : bit 7 de CTRL_VAL)
 
 ; void split_start(u8 o) : glissade active, décalage o (0..255)
 _split_start:
