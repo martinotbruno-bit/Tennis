@@ -124,6 +124,7 @@ void gm_intro_tick(void)
             d = (u8)(gm_t >> 1);
             if (i & 1) d = (u8)(d + (d >> 1));          /* flocons plus rapides */
             q = (u8)((sy[i] + d) & 127);
+            if (q > 119) continue;                       /* (3.69) le flocon (8 lignes) sortirait de l'image, sur le texte */
             spr1((u8)(16 + sx[i] + sw[(u8)((gm_t >> 4) + i) & 7]), (u8)(48 + q), (u8)(trophy_tile + 3), 0);
         }
     }

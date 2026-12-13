@@ -78,44 +78,62 @@ def sydney():
     port derrière, l'eau de la baie qui scintille"""
     bg = 0x26
     im = Img(bg)
-    for y in range(0, 32):                     # haut du ciel : orange profond
+    # haut du ciel : orange profond qui s'éclaircit vers l'horizon (trame
+    # ordonnée de plus en plus claire ; 3.69 : avant, bande unie posée en bloc
+    # au-dessus d'une bande tramée)
+    BAY = ((0, 2), (3, 1))
+    for y in range(0, 32):
+        lvl = 4 - y // 7                        # 4 (plein) à 0
         for x in range(W):
-            if y < 16 or (x + y) % 2 == 0: im.put(x, y, 0x16)
-    im.ellipse(176, 50, 16, 16, 0x38)          # soleil couchant, derrière le pont
-    im.ellipse(176, 50, 11, 11, 0x37)
-    # pont du port (à droite) : grande arche, suspentes, tablier, pylônes de
-    # granit (3.68 : remonté de 8 lignes et tablier commencé à x = 128, pour
-    # rester hors des blocs de l'eau : un carré du tablier sortait en bleu, et
-    # le pied des pylônes grisait l'eau)
-    for x in range(128, 224):
-        t = (x - 176) / 48
-        y = 32 + 36 * t * t                    # (sommet à la ligne 32 : hors des blocs du haut du ciel, où le noir sortait brun)
+            if BAY[y % 2][x % 2] < lvl: im.put(x, y, 0x16)
+    im.ellipse(170, 50, 16, 16, 0x38)          # soleil couchant, derrière le pont
+    im.ellipse(170, 50, 11, 11, 0x37)
+    # pont du port (à droite) : grande arche entre deux pylônes de granit,
+    # suspentes, tablier qui continue de chaque côté (3.69 : arche centrée
+    # entre les pylônes ; avant, elle passait par-dessus le pylône de droite
+    # et sortait de l'image)
+    for x in range(128, 212):
+        t = (x - 169.5) / 42
+        y = 32 + 36 * t * t                    # (sommet à la ligne 32)
         im.rect(x, y, x, y + 2, 0x0F)
-        if x % 8 == 0 and y < 70:
+        if x % 8 == 4 and y < 68:
             im.line(x, y + 3, x, 71, 0x0F)
-    im.rect(128, 71, 223, 75, 0x0F)
-    for px in (128, 208):
+    im.rect(112, 71, 223, 75, 0x0F)
+    for px in (116, 212):
         im.rect(px, 54, px + 11, 79, 0x10)
         im.rect(px + 2, 58, px + 9, 60, 0x0F)
-    # eau de la baie : motif régulier (peu de tuiles), reflets en 3 tons ;
-    # sous le pont, elle monte jusqu'à la ligne 80 (pied des pylônes)
+    # eau de la baie : bleu profond, vaguelettes et reflets (3.69 : plus calme,
+    # avant un damier en 3 tons très chargé) ; sous le pont, elle monte
+    # jusqu'à la ligne 80 (pied des pylônes)
     for y in range(80, 128):
         for x in range(W):
             if y < 88 and x < 112: continue
-            k = ((x % 16) + 3 * ((y // 4) % 4)) % 8
-            im.put(x, y, 0x12 if k < 4 else 0x21 if k < 7 else 0x31)
-    # Opéra : socle et voiles blanches (ombres grises)
-    im.rect(16, 80, 111, 95, 0x17)            # (3.68 : à partir de x = 16, le bloc du bord gauche est celui de l'eau)
-    im.rect(16, 80, 111, 81, 0x37)
-    sails = [(12, 80, 32, 44, 52, 80), (32, 80, 54, 34, 76, 80), (56, 80, 74, 46, 92, 80), (76, 80, 90, 56, 106, 80)]
-    for (x0, y0, xa, ya, x1, y1) in sails:
-        im.poly([(x0, y0), (xa, ya), (x1, y1)], 0x30)
-        for k in range(1, 4):                  # nervures des voiles
-            im.line(xa, ya, x0 + (x1 - x0) * k / 4, y0, 0x10)
-        im.line(xa, ya, x1, y1, 0x10)
+            r = y // 4
+            if y % 4 == 1 and (x + 8 * (r % 4)) % 32 < 10: c = 0x21      # (motif de 32 px : peu de tuiles)
+            elif y % 4 == 3 and (x + 16 * (r % 2)) % 32 < 3: c = 0x31
+            else: c = 0x12
+            im.put(x, y, c)
+    # Opéra : socle à gradins et coques blanches (3.69 : coques au dos
+    # arrondi, comme les vraies ; socle brun à marches, une couleur de sa
+    # palette : le liseré clair d'avant disparaissait)
+    im.rect(16, 80, 111, 95, 0x17)
+    for y in (83, 87, 91):
+        im.rect(16, y, 111, y, 0x07)
+    shells = [(14, 78, 28, 40, 48), (36, 78, 50, 32, 72), (58, 78, 70, 44, 90), (80, 78, 90, 54, 106)]
+    for (x0, yb, xa, ya, x1) in shells:
+        pts = [(x0, yb), (xa, ya)]
+        for k in range(1, 9):                  # dos arrondi : de l'apex vers l'arrière, bombé
+            t = k / 8
+            bx = xa + (x1 - xa) * (1 - (1 - t) ** 2)
+            by = ya + (yb - ya) * t ** 2
+            pts.append((bx, by))
+        im.poly(pts, 0x30)
+        for k in range(1, 4):                  # nervures des coques
+            im.line(xa, ya, x0 + (x1 - x0) * k / 4, yb, 0x10)
+        im.line(xa, ya, x0, yb, 0x10)
     # (soleil et pont dans les mêmes blocs : noir, jaune pâle et jaune ensemble)
     pals = [[bg, 0x0F, 0x10, 0x30], [bg, 0x0F, 0x37, 0x38], [bg, 0x12, 0x21, 0x31], [bg, 0x16, 0x17, 0x07]]
-    anim = (2, [0x12, 0x21, 0x31])             # l'eau scintille
+    anim = (2, [0x21, 0x31])                   # l'eau scintille (vaguelettes et reflets ; 3.69 : le fond reste bleu)
     return im, pals, anim
 
 def paris():
@@ -123,12 +141,20 @@ def paris():
     d'un court de terre battue"""
     bg = 0x02
     im = Img(bg)
-    for y in range(40, 92):                    # ciel du crépuscule : bleu, puis rose à l'horizon
+    # ciel du crépuscule : bleu tramé (rangées de blocs 2 et 3), puis rose
+    # (plus doux que le magenta d'avant) jusqu'au sol (3.69 : bandes calées sur les blocs de 16 lignes, et
+    # palettes de la tour qui contiennent le ciel ; avant, un rectangle de
+    # nuit unie entourait la tour, le bas de la tour sortait en taches
+    # beiges, et une bande de nuit séparait l'horizon du sol)
+    for y in range(32, 96):
         for x in range(W):
-            if y > 72 or (x + y) % 2 == 0: im.put(x, y, 0x12 if y < 70 else 0x24)
+            if y >= 64 or (x + y) % 2 == 0: im.put(x, y, 0x12 if y < 64 else 0x25)
     random.seed(7)
-    for _ in range(24):                        # étoiles
-        im.put(random.randrange(W), random.randrange(36), 0x30)
+    n = 0
+    while n < 24:                              # étoiles (hors de la colonne de la tour)
+        x, y = random.randrange(W), random.randrange(30)
+        if abs(x - 112) < 26: continue
+        im.put(x, y, 0x30); n += 1
     # tour Eiffel (centrée), structure brune, lumières en deux groupes
     cx = 112
     def half_width(y):
@@ -154,14 +180,17 @@ def paris():
         w = half_width(y)
         x = cx + random.uniform(-w, w)
         if y > 70 and abs(x - cx) < (y - 70) * 0.9: continue
-        im.put(x, y, 0x38 if k % 2 else 0x28)
+        im.put(x, y, 0x38)
     # court de terre battue (premier plan), haies sombres de chaque côté
     im.rect(0, 96, 223, 127, 0x17)
     im.poly([(30, 127), (60, 98), (164, 98), (194, 127)], 0x26)
     for (x0, y0, x1, y1) in ((30, 127, 60, 98), (194, 127, 164, 98), (60, 98, 164, 98), (45, 112, 179, 112)):
         im.line(x0, y0, x1, y1, 0x30)
     im.line(112, 98, 112, 112, 0x30)
-    pals = [[bg, 0x0F, 0x10, 0x30], [bg, 0x12, 0x24, 0x30], [bg, 0x07, 0x38, 0x28], [bg, 0x26, 0x17, 0x30]]
+    # palette 0 (texte : lettre jaune pâle, ombre brune) : bas de la tour,
+    # sur le rose ; 1 : ciel ; 2 : tour sur le ciel bleu, lumières qui
+    # scintillent ; 3 : court
+    pals = [[bg, 0x07, 0x25, 0x38], [bg, 0x12, 0x25, 0x30], [bg, 0x07, 0x12, 0x38], [bg, 0x26, 0x17, 0x30]]
     anim = (2, [0x38, 0x28])                   # la tour scintille
     return im, pals, anim
 
@@ -173,10 +202,10 @@ def london():
     gazon rayé, lignes blanches et filet"""
     bg = 0x21
     im = Img(bg)
-    for (cx, cy, rx, ry) in ((34, 12, 18, 6), (52, 9, 12, 6), (150, 16, 20, 6), (166, 12, 10, 5)):
-        im.ellipse(cx, cy, rx, ry, 0x30)       # nuages
+    for (cx, cy, rx, ry) in ((62, 13, 16, 5), (76, 9, 10, 5), (150, 16, 20, 6), (166, 12, 10, 5)):
+        im.ellipse(cx, cy, rx, ry, 0x30)       # nuages (3.69 : plus à droite du drapeau, qu'ils couvraient)
     # London Eye (à droite) : jante, rayons, nacelles, pieds en A
-    ex, ey, er = 194, 50, 27
+    ex, ey, er = 197, 50, 26             # (3.69 : jante hors du Parlement et dans l'image ; avant, elle mordait sur la dernière tourelle)
     for a in range(0, 360, 2):
         t = math.radians(a)
         im.put(ex + er * math.cos(t), ey + er * math.sin(t), 0x30)
@@ -199,16 +228,16 @@ def london():
     im.line(22, vtop - 8, 22, vtop - 22, 0x07)              # mât et drapeau
     im.rect(23, vtop - 22, 30, vtop - 18, 0x07)
     # Parlement : façade gothique, tourelles régulières, fenêtres en ogive
-    im.rect(36, 68, 172, 95, 0x37)
-    for x in range(40, 172, 16):
+    im.rect(36, 68, 168, 95, 0x37)
+    for x in range(40, 168, 16):
         im.rect(x, 62, x + 2, 95, 0x27)                     # contreforts
         im.poly([(x - 1, 62), (x + 1, 55), (x + 3, 62)], 0x07)   # pinacles
-    for x in range(44, 170, 4):
+    for x in range(44, 164, 4):
         if 94 <= x <= 132 or x % 16 == 8: continue
         for y in (72, 84):
             im.rect(x, y, x + 1, y + 7, 0x07)
             im.put(x, y - 1, 0x07); im.put(x + 1, y - 1, 0x07)
-    im.rect(36, 92, 172, 95, 0x27)
+    im.rect(36, 92, 168, 95, 0x27)
     # Big Ben : tour, clocheton, cadran, flèche et pinacles
     tx0, tx1 = 98, 130
     im.rect(tx0, 30, tx1, 95, 0x37)
@@ -320,7 +349,7 @@ def newyork():
             im.put(x, y, 0x12 if (x % 8 == (y // 2) % 8) else 0x02)
     # statue (x 16 à 95) : socle, robe verte, tête couronnée, bras levé, raquette
     sx = 46
-    im.poly([(sx - 22, 127), (sx - 16, 98), (sx + 16, 98), (sx + 22, 127)], 0x1B)   # socle
+    im.poly([(sx - 20, 112), (sx - 16, 98), (sx + 16, 98), (sx + 20, 112)], 0x1B)   # socle (3.69 : posé sur l'eau ; avant, il descendait jusqu'en bas et l'eau à côté, d'une autre palette, sortait en trou)
     im.rect(sx - 18, 96, sx + 18, 99, 0x2B)
     im.poly([(sx - 14, 96), (sx - 9, 50), (sx + 9, 50), (sx + 14, 96)], 0x2B)       # robe
     for k in range(5):
@@ -420,44 +449,55 @@ def rio():
     noires et blanches"""
     bg = 0x21
     im = Img(bg)
-    for (cx, cy, rx, ry) in ((120, 12, 16, 5), (136, 9, 9, 4), (200, 20, 14, 4)):
+    for (cx, cy, rx, ry) in ((120, 12, 16, 5), (136, 9, 9, 4), (208, 8, 12, 4)):
         im.ellipse(cx, cy, rx, ry, 0x30)
     # Corcovado (à droite) : montagne et statue aux bras ouverts
-    im.poly([(128, 80), (176, 30), (186, 26), (196, 30), (224, 52), (224, 80)], 0x0A)
-    im.poly([(150, 80), (176, 34), (186, 30), (200, 40), (190, 80)], 0x1A)
-    im.rect(184, 13, 187, 26, 0x17)              # statue
-    im.rect(178, 16, 193, 17, 0x17)              # bras
-    im.rect(184, 11, 187, 12, 0x17)              # tête
+    # (3.69 : sommet à la ligne 16, statue blanche au-dessus, seule dans
+    # sa rangée de blocs ; avant, brune, elle partageait les blocs du
+    # sommet et sortait marron sur fond noir)
+    im.poly([(128, 80), (176, 20), (186, 16), (196, 20), (224, 46), (224, 80)], 0x0A)
+    im.poly([(150, 80), (176, 24), (186, 20), (200, 32), (190, 80)], 0x1A)
+    im.rect(184, 4, 187, 15, 0x30)               # statue
+    im.rect(178, 6, 193, 7, 0x30)                # bras
+    im.rect(184, 2, 187, 3, 0x30)                # tête
     # Morro da Urca (petit) et Pain de Sucre (grand dôme)
-    im.ellipse(16, 70, 30, 22, 0x0A, half='top')
+    im.ellipse(16, 80, 30, 30, 0x0A, half='top')   # (3.69 : jusqu'à la mer ; avant, le ciel passait dessous)
     im.poly([(44, 80), (52, 40), (62, 24), (76, 20), (88, 26), (98, 44), (108, 80)], 0x17)
-    for (x0, y0, x1, y1) in ((60, 30, 56, 78), (70, 24, 68, 78), (82, 26, 86, 78), (92, 40, 98, 78)):
-        im.line(x0, y0, x1, y1, 0x07)            # stries de la roche
-    im.poly([(46, 80), (52, 58), (60, 66), (66, 80)], 0x0A)    # végétation au pied
-    im.poly([(92, 80), (98, 60), (106, 80)], 0x0A)
+    # végétation au pied, qui suit la pente du rocher (3.69 : avant, deux
+    # triangles verts en dents ; les stries brun foncé, hors palette, ne
+    # sortaient pas)
+    for x in range(44, 109):
+        top = int(68 + 3 * math.sin(x / 3.0) + 2 * math.sin(x / 7.0))
+        for y in range(top, 80):
+            if im.p[y][x] == 0x17: im.put(x, y, 0x0A)
     # téléphérique : câble du Morro au sommet, cabine
-    im.line(18, 49, 74, 20, 0x0F)
+    im.line(18, 50, 74, 20, 0x0F)
     im.rect(42, 38, 47, 43, 0x0F); im.rect(43, 39, 46, 41, 0x30); im.line(44, 36, 44, 37, 0x0F)
     # mer (rangées 5 et 6) : reflets en 3 tons qui tournent
-    for y in range(80, 100):
+    for y in range(80, 96):                      # (3.69 : plus calme, motif de 32 px qui se répète : peu de tuiles ; avant, damier en 3 tons)
         for x in range(W):
-            k = ((x % 16) + 5 * ((y // 3) % 3)) % 8
-            im.put(x, y, 0x11 if k < 4 else 0x2C if k < 7 else 0x30)
+            r = y // 4
+            if y % 4 == 1 and (x + 8 * (r % 4)) % 32 < 10: c = 0x2C
+            elif y % 4 == 3 and (x + 16 * (r % 2)) % 32 < 3: c = 0x30
+            else: c = 0x11
+            im.put(x, y, c)
     # plage, filet de beach-tennis
-    im.rect(0, 100, 223, 111, 0x37)
+    im.rect(0, 96, 223, 111, 0x37)               # (3.69 : plage dès la ligne 96, bord de bloc : la mer de la rangée de blocs du sable sortait en ciel)
     for x in range(0, W, 8):
         im.put(x + 3, 104, 0x27); im.put(x + 7, 108, 0x27)
-    im.rect(64, 94, 65, 109, 0x27); im.rect(160, 94, 161, 109, 0x27)   # poteaux
-    im.rect(66, 95, 159, 95, 0x30)
-    for y in range(97, 104, 2):
+    im.rect(64, 97, 65, 109, 0x27); im.rect(160, 97, 161, 109, 0x27)   # poteaux
+    im.rect(66, 98, 159, 98, 0x30)
+    for y in range(100, 107, 2):
         im.rect(66, y, 159, y, 0x30)              # mailles du filet
     for x in range(68, 159, 4):
-        im.rect(x, 95, x, 103, 0x30)
+        im.rect(x, 98, x, 106, 0x30)
     im.rect(16, 109, 207, 109, 0x30)             # ligne tracée dans le sable
     # palmiers (bords) : tronc courbe, palmes
+    # (3.69 : plantés sur les collines, le tronc s'arrête à la mer ; avant,
+    # il la traversait et la mer, d'une autre palette, sortait en traits blancs)
     def palm(x, top, lean):
-        for y in range(top, 112):
-            t = (112 - y) / (112 - top)
+        for y in range(top, 80):
+            t = (80 - y) / (80 - top)
             xx = x + lean * t * t
             im.rect(xx, y, xx + 2, y, 0x17)
             if y % 4 == 0: im.put(xx + 1, y, 0x07)
@@ -465,8 +505,8 @@ def rio():
         for (dx, dy) in ((-14, 6), (-10, -6), (0, -9), (10, -6), (14, 6), (-6, 10), (7, 10)):
             im.line(hx + 1, top, hx + 1 + dx, top + dy, 0x0A)
             im.line(hx + 1, top + 1, hx + 1 + dx, top + dy + 1, 0x1A)
-    palm(8, 58, 8)
-    palm(208, 54, -10)
+    palm(10, 56, 6)
+    palm(206, 50, -8)
     # promenade de Copacabana : vagues noires et blanches (rangées 7)
     for y in range(112, 128):
         for x in range(W):
@@ -478,7 +518,7 @@ def rio():
     # (3.68 : la palette 0 sert aussi au texte, couleur 3 avec ombre couleur 1 :
     # noir, brun, blanc en premier ; avant, brun ombré de vert foncé, flou)
     pals = [[bg, 0x0F, 0x07, 0x30], [bg, 0x37, 0x27, 0x30], [bg, 0x0A, 0x1A, 0x17], [bg, 0x11, 0x2C, 0x30]]
-    anim = (3, [0x11, 0x2C, 0x30])               # la mer scintille
+    anim = (3, [0x2C, 0x30])                     # la mer scintille (vaguelettes et reflets ; le fond reste bleu)
     return im, pals, anim
 
 def bercy():
@@ -491,9 +531,11 @@ def bercy():
     for _ in range(14):
         im.put(random.randrange(W), random.randrange(28), 0x30)
     # projecteurs : 3 faisceaux de 3 couleurs qui tournent (balayage)
-    for (x0, x1, c) in ((60, 20, 0x31), (112, 112, 0x11), (164, 204, 0x01)):
+    # (3.69 : un projecteur par faisceau, sur le toit ; avant, les trois
+    # partaient du même point et y faisaient une tache sombre)
+    for (x0, x1, c) in ((84, 24, 0x31), (112, 112, 0x11), (140, 200, 0x01)):
         for k in range(-4, 5):
-            im.line(112 + (x0 - 112) * 0.2 + k * 0.4, 30, x1 + k * 3, 0, c)
+            im.line(x0 + k * 0.3, 30, x1 + k * 3, 0, c)
     # palais : pyramide tronquée, pentes de gazon rayées, charpente et verrière
     # (3.68 : le gazon s'arrête sous la rangée de lumières, ses coins ne
     # dépassent plus à côté de la charpente)
@@ -507,7 +549,7 @@ def bercy():
         im.line(x, 32, x + 4, 47, 0x10)
         im.line(x + 8, 32, x + 4, 47, 0x10)
     im.rect(64, 32, 160, 33, 0x10)
-    im.rect(56, 48, 168, 51, 0x00)
+    im.rect(56, 48, 168, 51, bg)                 # (3.69 : bandeau noir, de la palette du gazon ; le gris d'avant sortait en vert)
     for x in range(60, 168, 8):
         im.rect(x, 49, x + 3, 50, 0x38)          # lumières de la verrière
     # enseigne « DEBORCY » (lettres de 5 x 7, sur la pente)
@@ -521,16 +563,20 @@ def bercy():
             for i, b in enumerate(row):
                 if b == '1': im.rect(x + i * 2, 66 + j * 2, x + i * 2 + 1, 66 + j * 2 + 1, 0x38)
         x += 10
-    im.rect(74, 62, 149, 63, 0x00); im.rect(74, 77, 149, 78, 0x00)
     # entrées éclairées au pied
     for x in range(32, 196, 24):
         im.rect(x, 88, x + 9, 95, 0x38)
-        im.rect(x + 2, 90, x + 7, 95, 0x00)
+        im.rect(x + 2, 90, x + 7, 95, bg)            # (3.69 : portes ouvertes, noires ; le gris d'avant sortait en vert)
     # Seine : reflets jaunes et bleus
+    # (3.69 : eau sombre, vaguelettes, et le reflet de chaque entrée qui
+    # s'étire dans l'eau ; avant, des diagonales et des points jaunes au hasard)
     for y in range(96, 128):
         for x in range(W):
-            k = (x + 3 * (y // 2)) % 12
-            im.put(x, y, 0x02 if k < 7 else 0x12 if k < 10 else 0x28 if (x // 24) % 2 == 0 and y < 112 else 0x02)
+            r = y // 4
+            c = 0x12 if y % 4 == 2 and (x + 8 * (r % 4)) % 32 < 10 else 0x02
+            d = x - 32 - 24 * ((x - 32) // 24)
+            if 32 <= x < 200 and 2 <= d < 8 and y % 3 == 1 and (y - 96) < 18 - abs(d - 4.5) * 4: c = 0x28
+            im.put(x, y, c)
     pals = [[bg, 0x0A, 0x1A, 0x38], [bg, 0x00, 0x10, 0x38], [bg, 0x31, 0x11, 0x01], [bg, 0x02, 0x12, 0x28]]
     anim = (2, [0x31, 0x11, 0x01])               # les projecteurs balaient le ciel
     return im, pals, anim
