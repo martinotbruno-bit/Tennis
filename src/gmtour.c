@@ -156,7 +156,7 @@ void tour_build(void)
     G->s = 0; G->key = 0xFF; G->hold = 0;
     fw_o2 = 0;
     gm_st = 4; pod_t = 0;
-    music_play(MUS_VICTORY);
+    if (music_cur != MUS_ANTHEM) music_play(MUS_ANTHEM);   /* (3.67 : l'hymne du gros plan continue ; avant, MUS_VICTORY) */
     ppu_on();
     fly_on(39);                         /* (comme fly_build : bandes du stade) */
 }
@@ -285,6 +285,7 @@ u8 __fastcall__ gm_fin_seq(u8 k)
 }
 u16 __fastcall__ gm_fin_go(u16 k)
 {
+    if (music_cur != MUS_ANTHEM) music_play(MUS_ANTHEM);   /* (3.67) comme après le gros plan */
     if (k == 6) tour_build();
     else if (k == 7) bank_call(BANK_PAR, par_build);
     else bank_call(BANK_NEWS, news_build);

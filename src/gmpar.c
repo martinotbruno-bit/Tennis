@@ -45,7 +45,7 @@ void split_stop(void);
 void news_build(void);
 
 #define BANK_NEWS 8
-#define T_END   1528    /* (3.64 : 540 ; l'hymne entier, 1512 trames depuis la 3.67, 924 avant) */
+#define T_END   1528    /* (3.64 : 540 ; la durée de l'hymne, 1512 trames depuis la 3.67, 924 avant ; il joue en boucle depuis le gros plan du podium) */
 #define BUS_C   6               /* bus : colonnes 6 à 25, rangées 17 à 22 (3.64 : 18 à 22) */
 #define BUS_R   17
 #define FEET    151             /* (3.64 : 158) sur l'impériale : buste au-dessus de la rambarde, le reste derrière */
@@ -214,7 +214,7 @@ void par_build(void)
     fly_x[0] = 0; fly_n[0] = 0; fly_x[1] = 0; fly_n[1] = 0;
     fw_o2 = 0;
     far_call(23, (void *)par_x_f, 0xFFFF);   /* (3.65) tuiles du ballon et du drapeau */
-    music_play(MUS_ANTHEM);   /* (3.64 : avant, MUS_VICTORY) */
+    if (music_cur != MUS_ANTHEM) music_play(MUS_ANTHEM);   /* (3.64 : avant, MUS_VICTORY ; 3.67 : l'hymne joue depuis le gros plan, sans reprise) */
     sfx_crowd(7);
     ppu_on();
     /* bandes : bus à partir de la ligne 136, rue à partir de la ligne 184 */

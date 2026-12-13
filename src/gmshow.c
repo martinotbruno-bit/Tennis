@@ -21,7 +21,8 @@
       clameur et fanfare ;
     - (3.64) marche triomphale (MUS_GLORY) dès la sortie du tunnel ; sur la
       marche, 6 s (seconde salve de feu d'artifice) ;
-    - fin (ou A après 60 trames) : le gros plan (podium_build, gm_st = 3). */
+    - fin (ou A après 60 trames) : le gros plan (podium_build, gm_st = 3),
+      sur God Save the Queen (3.67), qui joue jusqu'au générique de fin. */
 #include "app.h"
 #include "gfx.h"
 #include "audio.h"
@@ -246,6 +247,9 @@ void __fastcall__ gm_kid(u8 pose);
 
 static void the_end(void)
 {
+    /* (3.67) God Save the Queen dès le gros plan du podium, en boucle
+       jusqu'au générique de fin (tour d'honneur, parade, journal, champion) */
+    music_play(MUS_ANTHEM);
     gm_st = 3;
     ppu_off();
     split_stop();

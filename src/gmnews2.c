@@ -133,7 +133,7 @@ void news_tick(void)
             for (i = 0; i < 32; ++i) pal_buf[i] = n_pal[i];
             pal_set_player(0, c_pl[0]);
             if (c_dbl) pal_set_player(1, c_pl2[0]);
-            music_play(MUS_VICTORY);
+            /* (3.67) plus de fanfare : l'hymne continue */
         }
         /* secousse */
         k = (u8)(t - T_SLAM);

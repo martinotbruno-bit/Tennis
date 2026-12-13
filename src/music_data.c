@@ -520,6 +520,6 @@ const u8 * const song_trk[22][4] = {
   { mus_glory_mel, mus_glory_bass, mus_glory_harm, mus_glory_drum },
   { mus_anthem_mel, mus_anthem_bass, mus_anthem_harm, mus_anthem_drum },
 };
-const u8 song_loop[22] = { 0, 1, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0 };
+const u8 song_loop[22] = { 0, 1, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1 };
 const u8 song_duty[22][2] = { { 0, 0 }, { 0xB6, 0x74 }, { 0, 0 }, { 0x86, 0x72 }, { 0xB8, 0x74 }, { 0x86, 0x72 }, { 0xB6, 0xB4 }, { 0x77, 0x73 }, { 0xB4, 0xB2 }, { 0, 0 }, { 0xB6, 0xB5 }, { 0x36, 0x73 }, { 0x77, 0x73 }, { 0xB8, 0x74 }, { 0x76, 0x72 }, { 0x77, 0x73 }, { 0x76, 0x72 }, { 0xB8, 0x74 }, { 0xB8, 0x74 }, { 0xB8, 0x74 }, { 0xB8, 0x74 }, { 0xB8, 0x74 } };
 /* plus gros morceau : 504 octets (tampon MUS_BUF de audio.c) ; total 4322 octets */

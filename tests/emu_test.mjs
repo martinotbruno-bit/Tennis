@@ -5352,6 +5352,19 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
   { const sv = ops[0], ch = ops[3];
     check([...sv.mus].every((m) => m === 6) && sv.e.peek('c_stage') === 2 && [...ch.mus].includes(18) && ops[1].mus.has(1) && !ops[1].mus.has(0),
       `séquences : survol puis affiche de la finale sur la Sarabande (${[...sv.mus].join(',')}), champion sur la musique des médailles, puis le titre (${[...ch.mus].join(',')}), affiche sur la Marche des Turcs (${[...ops[1].mus].join(',')})`); }
+  // (3.67) Grand Martinot : God Save the Queen du gros plan du podium au
+  // générique de fin (tour d'honneur, parade, journal, champion), sans reprise
+  { const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
+    for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(30);
+    for (let d = 0; d < 5; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+    const mus = new Set(), sts = new Set(); let on = false, f = 0;
+    for (; f < 9000 && e.peek('music_cur') !== 10; f++) {
+      e.run(1); if (f % 700 === 699) e.tap('A');
+      if (e.peek('gm_st') === 3) on = true;
+      if (on && e.peek('music_cur') !== 10) { mus.add(e.peek('music_cur')); sts.add(`${e.peek('scr_state')}/${e.peek('gm_st')}`); }
+    }
+    check(e.peek('music_cur') === 10 && mus.size === 1 && mus.has(21) && sts.has('8/4') && sts.has('8/5') && sts.has('8/6') && sts.has('14/6'),
+      `Grand Martinot : l'hymne du gros plan au générique (musiques ${[...mus].join(',')} sur ${[...sts].join(' ')}), puis le Canon (${e.peek('music_cur')})`); }
   // (3.67) survol : la Sarabande seule, plus de bruits de foule (canal de bruit muet)
   { const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
     for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(30); e.tap('A');

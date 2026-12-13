@@ -231,7 +231,7 @@ song(20, 'glory', m, b, harmony(m, b, 32, [(0, 32, 1)]),
 m, b = arr('mus_anthem_mel'), arr('mus_anthem_bass')
 song(21, 'anthem', m, b, harmony(m, b, 108, [(0, 108, 1)]),
      drums(length(m), 108, [(0, KICK), (36, SNARE)]),
-     mduty=0xB8, hduty=0x74)
+     loop=1, mduty=0xB8, hduty=0x74)   # (3.67) en boucle : du gros plan du podium au générique
 
 def c_bytes(name, tr):
     data = []
