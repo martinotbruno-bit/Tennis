@@ -77,23 +77,57 @@ void knight(void)
     }
 }
 
+/* une ligne centrée, tapée lettre par lettre */
+static void type_line(u8 y, const char *t)
+{
+    static char one[2];
+    u8 n = 0, x;
+    while (t[n]) ++n;
+    x = (u8)((32 - n) >> 1);
+    one[1] = 0;
+    while (*t && !skip) {
+        one[0] = *t++;
+        if (one[0] != ' ') vb_text(x, y, one);
+        ++x;
+        frame(); frame(); frame();
+    }
+}
+
+static const char * const epilog[] = {
+    "C'EST AINSI QUE BRUNO MARTINOT",
+    "SAUVA LONDRES DE LA GRANDE",
+    "INVASION DE RATS DE 1903.",
+    "",
+    "POUR LUI RENDRE HOMMAGE,",
+    "LA REINE DECIDA QU'UN TOURNOI",
+    "SE TIENDRAIT CHAQUE ANNEE",
+    "EN SON NOM, AFIN QUE NUL",
+    "N'OUBLIE JAMAIS CET EXPLOIT.",
+};
+
 void finale(void)
 {
     u8 k;
+    /* l'épilogue : le récit, puis le nom du tournoi */
     fade_out();
-    load_scene(LOGO_BANK, logo_chr, logo_nt0, 0, logo_pal);
+    load_scene(EPILOG_BANK, epilog_chr, epilog_nt0, 0, epilog_pal);
     ppu_on();
     music_play(6);
     fade_in();
+    for (k = 0; k < sizeof epilog / sizeof epilog[0] && !skip; ++k) {
+        type_line((u8)(9 + k * 2 - (k > 3)), epilog[k]);
+        wait(k == 2 ? 50 : 12);
+    }
+    wait(200);
+    fade_out();
+    load_scene(LOGO_BANK, logo_chr, logo_nt0, 0, logo_pal);
+    ppu_on();
+    fade_in();
     hold(60, 128, 30);
-    vb_text(6, 22, "EN L'HONNEUR DE SON");
-    vb_text(8, 23, "EXPLOIT EST CREE");
-    hold(60, 128, 30);
-    vb_text(4, 25, "LE TOURNOI DE TENNIS DU");
-    vb_text(9, 26, "ROYAL MARTINOT");
+    type_line(23, "LE TOURNOI DE TENNIS");
     hold(240, 128, 30);
     for (k = 0; k < 8 && !skip; ++k) {      /* « appuie sur START » qui clignote */
-        vb_text(8, 28, (k & 1) ? "                " : "APPUIE SUR START");
+        vb_text(8, 26, (k & 1) ? "                " : "APPUIE SUR START");
         hold(30, 128, 30);
     }
     fade_out();

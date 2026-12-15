@@ -411,9 +411,10 @@ static void hero(void)
     a_y[bruno] = GROUND_Y;
     for (i = 0; i < 40 && !skip; ++i) { a_x[bruno] -= 1; a_f[bruno] = 1; step(); }
     a_s[bruno] = S_IDLE; a_p[bruno] = 1;
-    say("UN JEUNE HOMME SORT", "DE LA BOUTIQUE...", 90);
+    say("UN BEL HOMME SORT", "DE SA BOUTIQUE...", 100);
+    say("... C'EST BRUNO MARTINOT !", 0, 80);
     scene_split(hero_chr2, HERO_SPLIT);
-    vignette(HERO_BANK, hero_chr, hero_nt0, hero_pal, "BRUNO MARTINOT : IL VA FALLOIR", "TOUS LES SMASHER !", 200, V_HERO);
+    vignette(HERO_BANK, hero_chr, hero_nt0, hero_pal, "IL VA FALLOIR", "TOUS LES SMASHER !", 200, V_HERO);
     scene_split(mock_chr2, MOCK_SPLIT);
     vignette(MOCK_BANK, mock_chr, mock_nt0, mock_pal, "HA ! HA ! HA ! AVEC UNE", "RAQUETTE DE TENNIS ?", 170, V_LAUGH);
     caption("QUEL PETIT RIGOLO !", 0);

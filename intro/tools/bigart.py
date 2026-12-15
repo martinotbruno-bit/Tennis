@@ -62,13 +62,27 @@ def draw_logo():
     big_text(cv, 96, 160, '1903', 1, outline=None, sx=2, sy=2, pitch=16)
     cv.pal_rect(0, 0, 255, 239, 0)
     cv.pal_rect(0, 112, 255, 143, 1)
+    cv.pal_rect(0, 176, 255, 239, 2)          # (lignes de texte : fond noir)
     pals = [0x0F, 0x28, 0x16, 0x30,
             0x0F, 0x28, 0x16, 0x30,
-            0x0F, 0x28, 0x16, 0x30,
+            0x0F, 0x0F, 0x28, 0x30,
             0x0F, 0x28, 0x16, 0x30]
+    return cv, pals, {}
+
+
+def draw_epilog():
+    """l'épilogue : fond noir, couronne et filets dorés (texte tapé par le code)"""
+    cv = Canvas()
+    cv.rect(0, 0, 256, 240, 0)
+    crown(cv, 104, 20, 2, 3)
+    for y in (60, 63, 204, 207):
+        cv.rect(40, y, 176, 1, 2)
+    cv.pal_rect(0, 0, 255, 239, 0)
+    pals = [0x0F, 0x0F, 0x28, 0x30] * 4
     return cv, pals, {}
 
 
 ALL = [
     {'name': 'logo', 'draw': draw_logo},
+    {'name': 'epilog', 'draw': draw_epilog},
 ]

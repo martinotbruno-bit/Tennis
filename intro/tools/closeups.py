@@ -155,7 +155,7 @@ def lady_scream(v=0, pupils=True):
 
 
 def gent_cling(v=0, pupils=True):
-    """buste (v : image d'animation 0 à 2 : regard, bouche, moustache) ; bras levés au ciel. Palette 3 :
+    """buste (v : image d'animation 0 à 2 : regard, bouche, moustache) ; il se tient la tête à deux mains. Palette 3 :
     1 noir, 2 peau, 3 blanc"""
     m = mini(60, 92)
     cx = 30
@@ -168,15 +168,6 @@ def gent_cling(v=0, pupils=True):
     for y in (70, 76, 82, 88):
         m.put(cx, y, 1)
     m.line(cx - 9, 62, cx - 5, 92, 3); m.line(cx + 9, 62, cx + 5, 92, 3)   # revers
-    # bras levés au ciel (manches noires, mains ouvertes qui tremblent)
-    for s_ in (-1, 1):
-        m.poly([(cx + s_ * 11, 66), (cx + s_ * 20, 60), (cx + s_ * 26, 20), (cx + s_ * 19, 18)], 1)
-        m.line(cx + s_ * 14, 62, cx + s_ * 20, 22, 3)                               # reflet de la manche
-        m.ellipse(cx + s_ * 23, 12, 4, 5, 2)                                         # main ouverte
-        for k in range(4):
-            fx = cx + s_ * (20 + k * 2)
-            m.line(fx, 10, fx + s_ * (k - 1), 2 + abs(k - 1.5), 2)
-        m.line(cx + s_ * 19, 13, cx + s_ * 16, 9, 2)                                 # pouce
     # tête : crâne chauve, couronne de cheveux blancs, favoris blancs
     m.ellipse(cx, 36, 14, 16, 2)
     m.ellipse(cx - 13, 36, 4, 8, 3); m.ellipse(cx + 13, 36, 4, 8, 3)
@@ -201,6 +192,34 @@ def gent_cling(v=0, pupils=True):
     m.line(cx + 12, 40, cx + 13, 58, 1)
     m.line(cx - 11, 29, cx - 2, 30, 1); m.line(cx + 2, 28, cx + 12, 26, 1)   # sourcils
     m.line(cx, 40, cx - 2, 45, 1); m.line(cx - 2, 45, cx + 1, 46, 1)          # nez
+    # il se tient la tête à deux mains, coudes écartés : bras épais (drap noir,
+    # arête claire), manchettes blanches, mains à doigts écartés sur le crâne
+    def quad(x0, y0, x1, y1, w, c):
+        dx, dy = x1 - x0, y1 - y0
+        n = (dx * dx + dy * dy) ** 0.5
+        ox, oy = -dy / n * w / 2, dx / n * w / 2
+        m.poly([(x0 + ox, y0 + oy), (x1 + ox, y1 + oy), (x1 - ox, y1 - oy), (x0 - ox, y0 - oy)], c)
+
+    def hl(x0, y0, x1, y1):                                   # reflet (pas dans la zone de la dame)
+        for k in range(13):
+            x, y = x0 + (x1 - x0) * k / 12, y0 + (y1 - y0) * k / 12
+            if x >= 4:
+                m.put(int(round(x)), int(round(y)), 3)
+    for s_ in (-1, 1):
+        sx, sy = cx + s_ * 13, 64                             # épaule
+        ex, ey = cx + s_ * 28, 52                             # coude, haut et écarté
+        fx, fy = cx + s_ * 18, 34                             # poing, à la tempe
+        quad(sx, sy, ex, ey, 8, 1)
+        m.ellipse(ex, ey, 4, 4, 1)
+        quad(ex, ey, fx + s_ * 2, fy + 4, 7, 1)
+        hl(sx + s_ * 2, sy - 4, ex - s_ * 1, ey - 4)          # arête du bras
+        hl(ex - s_ * 3, ey - 3, fx + s_ * 4, fy + 6)          # arête de l'avant-bras
+        quad(fx + s_ * 3.5, fy + 6, fx + s_ * 1.5, fy + 3, 5, 3)   # manchette blanche
+        # poing serré (vu de côté), cerclé de noir, jointures
+        m.ellipse(fx, fy, 4.5, 4.5, 1)
+        m.ellipse(fx, fy, 3.5, 3.5, 2)
+        for k in (-2, 0, 2):
+            m.line(fx - s_ * 3, fy + k, fx - s_ * 1, fy + k, 1)
     # bouche hurlante (sous la moustache), dents du haut
     mw, mh = ((4, 3.5), (5, 4.5), (3, 2.5))[v]
     m.ellipse(cx, 53 + mh / 2, mw, mh, 1)
@@ -262,7 +281,7 @@ def panic_img(v):
     zone(h, 0, 24, 71, 87, 1)                # tête et bras de la dame
     zone(h, 8, 88, 63, 119, 2)               # son corsage
     zone(h, 72, 16, 127, 119, 3)             # le monsieur et son chapeau
-    zone(h, 64, 16, 71, 47, 3)
+    zone(h, 64, 16, 71, 87, 3)
     pals = [0x00, 0x0F, 0x10, 0x30,
             0x00, 0x0F, 0x37, 0x25,
             0x00, 0x0F, 0x25, 0x30,

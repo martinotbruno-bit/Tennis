@@ -1,7 +1,7 @@
 /* généré par tools/gen_gfx.py : ne pas modifier */
 #ifndef GFX_H
 #define GFX_H
-#define FONT_FIRST 0xDE
+#define FONT_FIRST 0xDB
 extern const u8 font_chr[];
 extern const u8 font_map[];   /* code ASCII - $20 -> tuile */
 extern const u8 spr_chr[];
@@ -109,4 +109,9 @@ extern const u8 logo_chr[];
 extern const u8 logo_nt0[];
 #define LOGO_BANK 1
 extern const u8 logo_pal[];
+#define EPILOG_SPLIT 0
+extern const u8 epilog_chr[];
+extern const u8 epilog_nt0[];
+#define EPILOG_BANK 0
+extern const u8 epilog_pal[];
 #endif
