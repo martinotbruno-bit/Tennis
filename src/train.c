@@ -714,7 +714,7 @@ u16 __fastcall__ fw_draw(u16 t16)
 /* ---------------------------------------------------------------------- */
 #define RS_R0 5
 #define RS_R1 24
-#pragma bss-name(push, "SAVEDATA")
+#pragma bss-name(push, "SAVEWK")     /* (après les blocs sauvegardés : leurs adresses ne bougent pas) */
 static u8 rs_row, rs_t;
 #pragma bss-name(pop)
 u16 __fastcall__ res_hide_f(u16 a)
@@ -723,7 +723,7 @@ u16 __fastcall__ res_hide_f(u16 a)
     (void)a;
     for (r = RS_R0; r < RS_R1; ++r) {
         vram_adr(NTADR(0, r));
-        (void)*(volatile u8 *)0x2007;               /* (première lecture : tampon du PPU) */
+        c = *(volatile u8 *)0x2007;                 /* (première lecture : tampon du PPU ; « (void) » serait supprimé par cc65) */
         for (c = 0; c < 32; ++c) *p++ = *(volatile u8 *)0x2007;
     }
     for (r = RS_R0; r < RS_R1; ++r) { vram_adr(NTADR(0, r)); for (c = 0; c < 32; ++c) *(volatile u8 *)0x2007 = 0; }

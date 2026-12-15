@@ -12,10 +12,11 @@ def rot(t, k):
 
 
 # (3.55) public : un spectateur par tuile (cheveux 2, visage 3, maillot 1 ;
-# variante : maillot 2), assis, ou debout bras levés (ola)
+# variante : maillot 2), assis, ou debout bras levés (ola ; 3.70 : plus haut,
+# mains au-dessus de la tête, pour une vague bien visible)
 FAN = ['00222200', '02333320', '00333300', '00033000', '01111110', '11111111', '11111111', '00000000']
 FAN2 = [r.replace('1', '2') for r in FAN]
-UP = ['30222203', '32333323', '10333301', '10033001', '11111111', '01111110', '01111110', '00000000']
+UP = ['30000003', '31222213', '13333331', '01333310', '00111100', '01111110', '01111110', '01111110']   # (3.70) debout, bras tendus au-dessus de la tête : la vague se voit de loin
 UP2 = [r.replace('1', '2') for r in UP]
 BG = [
     ('FAN', FAN), ('FAN2', FAN2), ('UP', UP), ('UP2', UP2),

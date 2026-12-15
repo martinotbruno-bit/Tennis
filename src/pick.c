@@ -72,6 +72,9 @@ extern u8 ppu_emph;
 
 /* les 7 tournois Martinot (ordre des images d'annonce, gmintro.c) : surface */
 static const u8 ev_surf[7] = { 2, 0, 1, 2, 5, 4, 3 };
+#pragma bss-name(push, "SAVEWK")
+u8 pk_cev;                              /* (3.70) tournoi choisi ($FF : aucun) : sa musique aux présentations des tours suivants (ptmsg.c) */
+#pragma bss-name(pop)
 
 /* lignes de la page du court selon le mode : en compétition, le lieu et
    la surface du tournoi Martinot (ou de la saison) sont imposés */
@@ -283,12 +286,16 @@ static void draw(u8 cut)
 }
 
 /* fin des pages : motifs d'origine (images, court), décor des menus */
-/* musique des menus : la Marche des Turcs, ou la valse du court Margaux */
-static void pk_music(void)
+/* musique des menus : la Marche des Turcs, ou la valse du court Margaux ;
+   (3.70) un tournoi choisi garde sa musique sur les pages suivantes (court,
+   joueurs) et jusqu'au match ; retour au menu (B) : musique des menus */
+static void pk_music2(u8 keep)
 {
     u8 m = opt_val[O_ENV] == ENV_MARGAUX ? MUS_MARGAUX : MUS_TITLE;
+    if (keep && (u8)(music_cur - MUS_GM1) < 7) return;
     if (music_cur != m) music_play(m);
 }
+static void pk_music(void) { pk_music2(1); }
 static u16 leave(u8 r)
 {
     ppu_off();
@@ -297,7 +304,8 @@ static u16 leave(u8 r)
     bank_call(BANK_CAR, cust_reset);    /* (profils : appliqués par la compétition elle-même) */
     chr_reload();
     spr_begin(); spr_end();
-    pk_music();                         /* (après la fanfare d'un tournoi) */
+    { u8 l[6]; pk_cev = (u8)(r == 1 && pk_list(l) && l[0] == PK_EV ? pk_ev : 0xFF); }
+    pk_music2((u8)(r == 1));            /* (retour au menu : après la fanfare d'un tournoi) */
     return r;
 }
 

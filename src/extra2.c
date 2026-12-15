@@ -191,6 +191,7 @@ u16 __fastcall__ venue_pal_f(u16 cw)
         c = mg_court[cfg.surface < 6 ? cfg.surface : 2];
         if (cond == COND_RAIN && c >= 0x10) c -= 0x10;
         pal_buf[1] = c;
+        if (c >= 0x30) pal_buf[2] = 0x24;   /* (3.70) plage, glace : lignes rose vif (blanches, elles disparaissaient sur le rose pâle) */
     }
     if (cfg.env == ENV_PARK && cond != COND_RAIN) pal_buf[16 + 14] = 0x27;   /* feuilles d'automne orangées (couleur de la pluie et de la sueur) */
     if (cfg.env == ENV_CASTLE && cond == COND_NIGHT) {

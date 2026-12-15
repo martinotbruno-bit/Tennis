@@ -537,7 +537,7 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
   runUntil(e, () => scr(e) === SS.RESULTS, 60 * 60 * 10, () => e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0));   /* (3.24 : jusqu'à la fin du match, même s'il dure plus longtemps) */
   check(e.peek('ppu_emph') === 0 && e.peek('band_vis') === 0 || scr(e) === SS.RESULTS && e.peek('ppu_emph') === 0, `hors du court : pas d'accentuation (${e.peek('ppu_emph')})`);
   if (scr(e) === SS.RESULTS) {   /* (3.47) fautes directes / provoquées à l'écran des résultats */
-    e.run(30);
+    e.run(100);   /* (3.70 : lignes qui apparaissent une à une) */
     const row = e.text(0, 15, 32).replace(/\0/g, ' '), er = [0, 1].map(t => e.peek('st_errors', t)), fo = [0, 1].map(t => e.peek('st_forced', t));
     const m = row.match(/^  FAUTES DIR\/PROV +(\d+)\/(\d+) +(\d+)\/(\d+) *$/), got = m ? m.slice(1).map(Number) : [];
     check(fo.every((f, t) => f <= er[t]) && fo[0] + fo[1] > 0 && fo[0] + fo[1] < er[0] + er[1] && JSON.stringify(got) === JSON.stringify([er[0] - fo[0], fo[0], er[1] - fo[1], fo[1]]), `résultats : fautes directes / provoquées (« ${row.trim()} » ; fautes ${er.join('-')}, dont provoquées ${fo.join('-')})`);
@@ -569,7 +569,7 @@ for (const view of [0, 1]) {
     if (e.peek('hl_mode') === 3) e.tap('A');
     e.run(1);
   }
-  runUntil(e, () => scr(e) === SS.RESULTS, 600); e.run(20);
+  runUntil(e, () => scr(e) === SS.RESULTS, 600); e.run(100);
   const v = e.peek('st_vmax', 0) + 80, rec = e.peek('sw_spd', 1) + 80;
   check(e.peek('sp_new') === 1 && rec === v && e.text(2, 19, 16).startsWith('KM/H : RECORD'), `record de vitesse au palmarès (${rec} km/h), annoncé aux résultats (« ${e.text(2, 19, 16).trim()} »)`);
   // (3.47) records détaillés (échange, aces, série de points), avec l'adversaire et le lieu ; palmarès, page 2
@@ -4786,7 +4786,7 @@ console.log('Version 3.41 : option INCIDENTS');
   const e = boot(); startWith(e, { FMT: 0, REPLAY: 0, SURF: 2 }); allCpu(e);
   e.run(30); e.poke('st_warn', 1, 0); e.poke('st_sanc', 2, 1);
   runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.RESULTS, 60 * 60 * 20);
-  e.run(30);
+  e.run(100);
   const row = e.text(2, 23, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
   const want = `AVERT./SANCTIONS ${e.peek('st_warn', 0)}/${e.peek('st_sanc', 0)} ${e.peek('st_warn', 1)}/${e.peek('st_sanc', 1)}`;
   check(row === want && e.peek('st_warn', 0) >= 1 && e.peek('st_sanc', 1) >= 2, `résultats : « ${row} » (compteurs : ${want.slice(17)})`);
@@ -5678,25 +5678,20 @@ console.log('Version 3.61 : coupe dans les mains, médaille, banderole du bus');
 if (sec('Version 3.62 : arbitre qui parle, public qui sursaute, larmes et baiser, salut aux coins, défis')) {
 console.log('Version 3.62 : arbitre qui parle, public qui sursaute, larmes et baiser, salut aux coins, défis');
 {
-  // arbitre de chaise : bulle « OUT » / « FAUTE » / « LET » au-dessus de sa
-  // tête (tuiles $FD, $FE et coupe + 3, y 106) ; « OOOH » : le public se
-  // lève d'un bond (standing ovation tenue 24 trames au lieu de 90)
+  // arbitre de chaise : (3.70) plus de bulle au-dessus de sa tête (tuiles
+  // $FD/$FE à y 105 près de la chaise) ; « OOOH » : le public se lève d'un
+  // bond (standing ovation tenue 24 trames au lieu de 90)
   const e = boot(); startWith(e, { FMT: 3, ENV: 0, REPLAY: 0 }); allCpu(e);
-  const m = e.nes.cpu.mem, vm = e.nes.ppu.vramMem, tt = e.peek('trophy_tile'), kinds = new Set();
-  let seen = 0, okPos = 0, okTile = 0, nTile = 0, was = 0, react = 0, hold = 0, jolt = 0;
+  const m = e.nes.cpu.mem, kinds = new Set();
+  let bub = 0, dead = 0, react = 0, hold = 0, jolt = 0;
   runUntil(e, () => kinds.size >= 2 && jolt, 60 * 60 * 20, () => {
-    let k = -1; for (let i = 0; i < 64; i++) if (m[0x200 + i * 4] < 0xEF && m[0x201 + i * 4] === 0xFD) k = i;
-    if (k >= 0) {
-      seen++; kinds.add(e.peek('end_reason') === 3 ? 'LET' : e.peek('b_serve') ? 'FAUTE' : 'OUT');
-      if (m[0x205 + k * 4] === 0xFE && m[0x209 + k * 4] === tt + 3 && m[0x200 + k * 4] === 105 && m[0x204 + k * 4] === 105 && [26, 198].includes(m[0x203 + k * 4]) && m[0x207 + k * 4] === m[0x203 + k * 4] + 8) okPos++;
-      if (was) { nTile++; if (vm[0x1FD0] === 0 && vm[0x1FD8] === 0x7F && vm[0x1FE0] === 0 && vm[0x1FE8] === 0xFF) okTile++; }   /* (tuiles écrites au VBlank qui suit, avec les sprites) */
-    }
-    was = k >= 0;
+    if (e.peek('ms') === 3 && e.peek('ms_timer') >= 16) { dead++; kinds.add(e.peek('end_reason') === 3 ? 'LET' : e.peek('b_serve') ? 'FAUTE' : 'OUT'); }
+    for (let i = 0; i < 64; i++) { const t = m[0x201 + i * 4]; if (m[0x200 + i * 4] === 105 && (t === 0xFD || t === 0xFE) && [26, 34, 198, 206].includes(m[0x203 + i * 4])) bub++; }
     if (!react && e.peek('cr_react') === 1 && e.peek('ola_on') === 2) react = 1;
     if (react && e.peek('ola_on') === 3) hold++;
     if (react && hold && e.peek('ola_on') === 4) { jolt = hold; react = 0; hold = 0; }
   });
-  check(seen > 20 && okPos === seen && okTile === nTile && kinds.size >= 2, `arbitre : bulle au-dessus de la tête (${[...kinds].join(', ')} ; ${okPos}/${seen} images bien placées, cadre ${okTile}/${nTile})`);
+  check(dead > 20 && bub === 0 && kinds.size >= 2, `arbitre : aucune bulle au-dessus de la tête (3.70 ; ${[...kinds].join(', ')} ; ${dead} images de fin de point, ${bub} tuiles de bulle)`);
   check(jolt > 0 && jolt <= 30, `public : « OOOH » sur une balle dehors de peu, les tribunes se lèvent d'un bond (debout ${jolt} trames)`);
 }
 {

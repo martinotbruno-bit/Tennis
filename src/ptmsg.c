@@ -58,8 +58,10 @@ u16 __fastcall__ crowd_rx_f(u16 a)
    - musique (3.67) : la Sarabande en finale ; sinon la musique des menus
      continue (Marche des Turcs, valse au court Margaux) ; plus de thème par
      lieu. Au Grand Martinot et au Martinworld Tour, rien ne change (leur
-     fanfare joue à l'image du tournoi). */
-extern u8 c_type;
+     fanfare joue à l'image du tournoi). (3.70) Tournoi choisi sur la page
+     CHOIX DU TOURNOI : sa musique, à la présentation de chaque tour. */
+extern u8 c_type, pk_cev;
+static const u8 cev_surf[7] = { 2, 0, 1, 2, 5, 4, 3 };   /* (surfaces des 7 tournois, pick.c) */
 u16 __fastcall__ venue_mus_f(u16 a)
 {
     u8 m;
@@ -69,6 +71,7 @@ u16 __fastcall__ venue_mus_f(u16 a)
     } else {
         if ((a & 2) && c_type >= 5) return 0;
         m = cfg.env == ENV_MARGAUX ? MUS_MARGAUX : MUS_TITLE;
+        if ((a & 2) && c_type == 0 && pk_cev < 7 && cev_surf[pk_cev] == cfg.surface) m = (u8)(MUS_GM1 + pk_cev);   /* (3.70) tournoi choisi : sa musique à chaque tour */
     }
     if (music_cur != m) music_play(m);
     return 0;

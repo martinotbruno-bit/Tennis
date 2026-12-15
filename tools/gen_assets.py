@@ -433,13 +433,13 @@ DESIGNS = 4
 def spectator(d, view, b=False, size='big'):
     bg, skin, hair = (0, 2, 1) if b else (2, 1, 3)
     eye = hair
-    shirts = (3, 1, 3, 3) if b else (3, 1, 3, 0)
+    shirts = (3, 1, 3, 3) if b else (3, 1, 3, 1)       # (3.70 : jeu A, plus de maillot en couleur 0 : il prenait la couleur des abords du court, comme un trou dans la tribune)
     shirt = shirts[d]
     t = [[bg] * 8 for _ in range(8)]
     def px(x, y, v):
         if 0 <= x < 8 and 0 <= y < 8: t[y][x] = v
     if not b and size != 'tiny':
-        for x in range(8): t[0][x] = 0                  # marche du gradin
+        for x in range(8): t[0][x] = 3                  # marche du gradin (3.70 : noire ; la couleur 0, celle des abords du court, zébrait le public de bleu ou de vert)
     if size == 'tiny':
         # deux rangées de deux petites têtes (2 x 2) et bustes (3 x 2)
         for k, (ox, oy) in enumerate(((0, 0), (4, 0), (2, 4), (6, 4))):
@@ -2120,12 +2120,17 @@ def persp_sides(e, bmp, w):
                     for rx in ((7,) if side == 0 else (0, 1)):
                         for y in range(8):
                             hall_half[y][rx] = filler((3 * 8 + rx) if side == 0 else (224 + rx), ty * 8 + y)
+            if hall and hall_half is None and side == CS and CHAIR_Y // 8 <= ty < CHAIR_Y // 8 + 4:
+                # (3.70) salle, rangées de la chaise : la rambarde recule d'une
+                # colonne ; celle-ci garde le public (l'allée sombre y faisait
+                # un trou noir derrière la chaise)
+                hall_half = [r[:] for r in CROWDB[(ty * 5 + ce * 2 + side) % 6]]
             for y in range(8):
                 for x in range(8):
                     X = ce * 8 + x
                     inside = x < off if side == 0 else x > off
                     if x == off:
-                        v = 3 if e != 3 else (3 if (ty * 8 + y) % 4 < 2 else 1)
+                        v = 3                                     # (3.70 : club nudiste aussi en trait plein ; le pointillé hachait le bord de l'herbe)
                     elif inside:
                         v = hall_half[y][x] if hall_half else filler(X, ty * 8 + y)
                     else:

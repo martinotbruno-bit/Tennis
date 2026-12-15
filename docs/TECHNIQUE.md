@@ -1152,6 +1152,15 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
 - Lecteur (sprp.s) : sortie immédiate quand les quatre pointeurs de voix sont nuls (toujours en match : environ 50 cycles gagnés par trame) ; l'arpège du 3e violon, inutilisé, est retiré (place rendue à la banque fixe).
 - Tests : « la marche reboucle » attend 2000 trames (boucle de 1680).
 
+**Version 3.70** :
+- cfg/mmc3.cfg : segment SAVEWK (après SAVEHL, non sauvegardé) pour rs_row, rs_t, pk_cev ; SAVEREC reste en $7A3F et SAVEHL en $7A4B.
+- train.c : res_hide_f lit les rangées RS_R0 (5) à RS_R1 - 1 (23) dans proj_ram (lecture à vide par affectation : cc65 supprime « (void) » sur une lecture volatile), les efface ; res_show_f les réécrit par vbuf_raw, une toutes les 4 trames.
+- pick.c : pk_music2(keep) garde la musique d'un tournoi (MUS_GM1 à MUS_GM1 + 6) ; leave() note pk_cev (tournoi de la page PK_EV, 0xFF sinon). ptmsg.c venue_mus_f : en compétition KO, MUS_GM1 + pk_cev si cfg.surface est la surface du tournoi (cev_surf).
+- gmshow.c : ola_unit(w, up), OLA_N 132 unités de OLA_W 5 colonnes ou rangées ; gen_gmshow.py : tuile UP bras levés.
+- gen_assets.py : marche du public du stade en couleur 3 ; chemises du jeu A sans couleur 0 ; rangées de chaise de la salle (persp_sides) en CROWDB ; bord v = 3. extra2.c venue_pal_f : Margaux, pal_buf[2] = $24 quand la surface est claire ($3x).
+- ubub.c : bulles retirées. Tests : 3.62 (aucune bulle), attentes de 100 trames sur l'écran des résultats.
+- intro/ : ROM autonome UxROM (crt0.s : NMI avec palette prioritaire sur le tampon VRAM de 72 octets ; music.s : lecteur 4 voix ; gen_gfx.py, scenes.py, bigart.py : décors, 192 tuiles par scène au plus, police du jeu en $C0 ; gen_music.py : 6 morceaux ; story.c et royal.c en banque 2, données en BANK2D séparé du code).
+
 **Version 3.69** (compression et réorganisation, rendu inchangé) :
 - Images HD (tools/gen_teaser.py, map_rle) : tz_map_* = RLE (marqueur = octet le moins fréquent ; M,v,n ; fin M,x,0) des rangées y0 à 27 sur 32 colonnes, cases hors image = fond (T_STREAK $F8, 0 en gros plan) ; tz_at_* = RLE des 64 octets d'attributs. Tracé (teaser.c et highlight.c, cut_build) : vram_adr(NTADR(0, y0)) ; bank_unrle(bank, map) ; vram_adr($23C0) ; bank_unrle(bank, at). Les champs x0 et w du descripteur ne servent plus au tracé. Dans les faits de match, le fond posé est T_BACK ($FB) : les cases $F8 de la carte reçoivent le même motif (hd_backdrop_f copie $F8 dans $FB et traite 0, $F8 et $FB de même).
 - Affiches (tools/gen_gm.py, gmintro.c) : gm_chr* en tz_pack (masque de 16 bits par tuile ; tz_unpack, tz_n = gm_ntiles), gm_nt* = RLE des rangées 6 à 21 complètes (colonnes 0, 1, 30 et 31 : tuile 0, celle de clear_screen), gm_at* = RLE.

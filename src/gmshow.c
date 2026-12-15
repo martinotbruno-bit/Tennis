@@ -14,8 +14,8 @@
       caméra le suit vers le bas ;
     - 280 : le vainqueur (en double : les deux) sort du tunnel et monte le
       tapis, la caméra le suit ; la haie d'honneur des ramasseurs lève les
-      bras en arche à son passage, puis applaudit ; ola dans les tribunes,
-      flashs des photographes ;
+      bras en arche à son passage, puis applaudit ; ola qui fait le tour
+      des tribunes (3.70 : 5 rangées de large), flashs des photographes ;
     - au pied de la marche, il saute dessus, se retourne, lève les bras :
       éclair blanc, gerbes d'étincelles, confettis dorés, feu d'artifice,
       clameur et fanfare ;
@@ -125,13 +125,25 @@ static void put_pal(void)
     pal_dirty = 1;
 }
 
-/* une rangée de tribune (colonnes 0-3 et 28-31) : normale ou bras levés */
-static void stand_row(u8 r, u8 up)
+/* (3.70) ola : une vague de OLA_W tranches qui fait le tour du stade,
+   OLA_N tranches : la tribune de gauche vers le bas (rangées 10 à 59), celle
+   de droite vers le haut, puis la tribune du haut (rangées 8-9) de droite à
+   gauche, une colonne par tranche. Tranche w : normale ou bras levés. */
+#define OLA_N 132
+#define OLA_W 5
+static void ola_unit(u8 w, u8 up)
 {
-    u8 i, t = (u8)(up ? G_UP : G_FAN);
-    for (i = 0; i < 4; ++i) G->buf[i] = (u8)(t + ((r + i) & 1));
-    vbuf_raw(adr(r, 0), G->buf, 4);
-    vbuf_raw(adr(r, 28), G->buf, 4);
+    u8 i, r, t = (u8)(up ? G_UP : G_FAN);
+    if (w < 100) {
+        r = (u8)(w < 50 ? 10 + w : 109 - w);
+        for (i = 0; i < 4; ++i) G->buf[i] = (u8)(t + ((r + i) & 1));
+        vbuf_raw(adr(r, (u8)(w < 50 ? 0 : 28)), G->buf, 4);
+    } else {
+        i = (u8)(131 - w);                  /* colonne */
+        G->buf[0] = (u8)(t + ((8 + i) & 1)); G->buf[1] = (u8)(t + ((9 + i) & 1));
+        vbuf_raw(adr(8, i), G->buf, 1);
+        vbuf_raw(adr(9, i), G->buf + 1, 1);
+    }
 }
 
 void gm_enter_build(void)
@@ -198,7 +210,7 @@ void gm_enter_build(void)
     persp = 0; fl_t = 0;
     for (r = 0; r < 4; ++r) view_x[r] = 0;
     for (r = 0; r < sizeof(GS); ++r) zb_nt[r] = 0;
-    G->cam = CAM_MIN; G->fy = 144; G->crow = 18; G->ola = 10;
+    G->cam = CAM_MIN; G->fy = 144; G->crow = 18; G->ola = 0;
     scroll_x = 0; scroll_y = 0; scroll_nt = 0;
     fly_x[0] = 0; fly_x[1] = CAM_MIN - 1; fly_n[0] = (u8)(((CAM_MIN - 1) & 0xF8) << 2);
     /* bandeau fixe jusqu'à la ligne 63 (crt0.s, interruption, split_on 6) */
@@ -323,9 +335,9 @@ void gm_enter_tick(void)
     /* ola (une fois le vainqueur sorti) */
     if (t >= T_WALK && !G->oc--) {
         G->oc = 2;
-        stand_row(G->ola, 0);
-        if (++G->ola >= 58) G->ola = 10;
-        stand_row((u8)(G->ola + 1), 1);
+        ola_unit(G->ola, 0);                /* (la queue de la vague se rassoit) */
+        if (++G->ola >= OLA_N) G->ola = 0;
+        ola_unit((u8)(G->ola + OLA_W - 1 >= OLA_N ? G->ola + OLA_W - 1 - OLA_N : G->ola + OLA_W - 1), 1);   /* (la tête se lève) */
     }
 
     /* éclair blanc */
