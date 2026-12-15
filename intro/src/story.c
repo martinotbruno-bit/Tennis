@@ -11,7 +11,7 @@
 /* --- acteurs -------------------------------------------------------- */
 #define NA 24
 enum { K_NONE, K_GENT, K_LADY, K_RAT, K_FLY, K_BRUNO, K_STAR, K_EXCL, K_CONF, K_CARRY };
-enum { S_WALK, S_RUN, S_CLIMB, S_PERCH, S_IDLE, S_HIT, S_SHOP, S_GONE };
+enum { S_WALK, S_RUN, S_CLIMB, S_PERCH, S_IDLE, S_HIT, S_SHOP, S_GONE, S_DOOR, S_OUT };
 
 static u8 a_k[NA], a_s[NA], a_t[NA], a_f[NA], a_y[NA], a_p[NA], a_r[NA];
 static s16 a_x[NA];
@@ -73,9 +73,15 @@ static void draw_actor(u8 i)
             if (smashing) spr_x(m_racket, x + (fl ? -7 : 7), (u8)(y - 14), 0);
             if (a_p[i]) spr_x(m_excl, x + (fl ? -10 : 10), (u8)(y - 34), 0);
         } else {
-            u8 ph = (u8)(((a_t[i] >> (a_s[i] == S_RUN ? 2 : 3)) + i) & 1);
-            spr_x(k == K_GENT ? walk_g[ph] : walk_l[ph], x, y, fl);
-            if (smashing) spr_x(m_racket, x + (fl ? -7 : 7), (u8)(y - 14), 0);
+            u8 out = (u8)(a_s[i] == S_OUT);
+            u8 ph = (u8)(((a_t[i] >> (a_s[i] == S_WALK ? 3 : 2)) + i) & 1);
+            u8 hop = (u8)(out ? ((a_t[i] >> 2) & 1) * 3 : 0);       /* (il sautille de joie) */
+            u8 ry = (u8)(y - 14 - hop - out * 8);                   /* (raquette brandie en sortant) */
+            spr_x(k == K_GENT ? walk_g[ph] : walk_l[ph], x, (u8)(y - hop), fl);
+            if (smashing) {
+                spr_x(m_racket, x + (fl ? -7 : 7), ry, 0);
+                if (i & 1) spr_x(m_racket, x + (fl ? 7 : -7), ry, 1);   /* une dans chaque main */
+            }
         }
         break;
     case K_RAT:
@@ -86,7 +92,7 @@ static void draw_actor(u8 i)
         break;
     case K_BRUNO:
         spr_x(a_s[i] == S_HIT ? m_bruh : a_s[i] == S_IDLE ? (a_p[i] ? m_bruu : m_bru)
-              : ((a_t[i] >> 3) & 1 ? m_bruw : m_bruw2), x, y, fl);
+              : ((a_t[i] >> (smashing ? 2 : 3)) & 1 ? m_bruw : m_bruw2), x, y, fl);
         break;
     case K_CARRY: {                         /* deux porteurs et Bruno sur leurs épaules */
         u8 ph = (u8)((tick >> 3) & 1);
@@ -131,10 +137,11 @@ static void update(void)
     s16 nx;
     ++tick;
     if (rat_rate && (rand8() < rat_rate)) {
-        static const u8 rat_lane[4] = { 206, 216, 226, 236 };   /* (couloirs : peu de sprites par ligne) */
-        u8 r = rand8(), ly = rat_lane[(r >> 1) & 3], n = 0;
+        /* couloirs : le trottoir (2 rats au plus : les passants y sont) et la chaussée */
+        static const u8 rat_lane[8] = { 190, 206, 216, 226, 236, 190, 216, 226 };
+        u8 r = rand8(), ly = rat_lane[(r >> 1) & 7], n = 0;
         for (i = 0; i < NA; ++i) if (a_k[i] == K_RAT && a_y[i] == ly) ++n;
-        j = n < 3 ? spawn(K_RAT, (r & 1) ? 262 : -6, ly) : 0xFF;    /* (3 rats par couloir au plus) */
+        j = n < (ly == 190 ? 2 : 3) ? spawn(K_RAT, (r & 1) ? 262 : -6, ly) : 0xFF;
         if (j != 0xFF) { a_f[j] = (u8)(r & 1); a_vx[j] = (s8)((r & 1) ? -2 - (r >> 7) : 2 + (r >> 7)); }
     }
     for (i = 0; i < NA; ++i) {
@@ -144,7 +151,7 @@ static void update(void)
             ++a_t[i];
             switch (a_s[i]) {
             case S_WALK:
-                if ((a_t[i] & 1) == 0) a_x[i] += a_f[i] ? -1 : 1;
+                if ((a_t[i] & 1) == 0 || (smashing && ((i + 1) & 2))) a_x[i] += a_f[i] ? -1 : 1;
                 if (a_x[i] > 272) a_x[i] = -16;
                 if (a_x[i] < -16) a_x[i] = 272;
                 break;
@@ -153,7 +160,17 @@ static void update(void)
                 if (a_x[i] < tx) { a_x[i] += 2; a_f[i] = 0; if (a_x[i] > tx) a_x[i] = tx; }
                 else if (a_x[i] > tx) { a_x[i] -= 2; a_f[i] = 1; if (a_x[i] < tx) a_x[i] = tx; }
                 if (a_y[i] < GROUND_Y) ++a_y[i];
-                if (a_x[i] == tx) a_s[i] = a_r[i] ? S_SHOP : S_CLIMB;
+                if (a_x[i] == tx) { a_s[i] = a_r[i] ? S_DOOR : S_CLIMB; a_t[i] = 0; }
+                break; }
+            case S_DOOR:                    /* il monte jusqu'à la porte et entre */
+                if (a_y[i] > 178) --a_y[i];
+                else { a_s[i] = S_SHOP; a_t[i] = 0; }
+                break;
+            case S_OUT: {                   /* il ressort, raquette(s) brandie(s), en sautillant */
+                static const u8 lane[NP] = { 182, 210, 236, 196 };
+                if (a_y[i] < lane[i]) ++a_y[i];
+                a_x[i] += a_f[i] ? -1 : 1;
+                if (a_y[i] >= lane[i]) { a_y[i] = lane[i]; a_s[i] = S_WALK; a_t[i] = 0; }
                 break; }
             case S_CLIMB:
                 if (a_y[i] > perch_y[a_p[i]]) a_y[i] -= 2;
@@ -161,10 +178,9 @@ static void update(void)
                 break;
             case S_PERCH:
                 break;
-            case S_SHOP:                    /* dans la boutique : ressort armé */
-                if (a_t[i] > 30 + i * 22) {     /* couloirs de chasse : trottoir, bord, chaussée */
-                    static const u8 lane[NP] = { 182, 210, 236, 196 };
-                    a_s[i] = S_WALK; a_y[i] = lane[i]; a_f[i] = (u8)(i & 1); a_t[i] = 0;
+            case S_SHOP:                    /* dans la boutique : ressort armé, l'un après l'autre */
+                if (smashing && a_t[i] > 20 + i * 28) {
+                    a_s[i] = S_OUT; a_x[i] = 168; a_y[i] = 178; a_f[i] = (u8)(((i + 1) >> 1) & 1); a_t[i] = 0;
                 }
                 break;
             case S_HIT:
@@ -183,7 +199,6 @@ static void update(void)
         case K_RAT:
             ++a_t[i];
             a_x[i] += a_vx[i];
-            if (a_y[i] < 196) ++a_y[i];
             if (!a_r[i] && (a_t[i] & 15) == 0 && rand8() < 60) { a_vx[i] = -a_vx[i]; a_f[i] ^= 1; }   /* (a_r : tout droit) */
             if (a_x[i] < -12 || a_x[i] > 268) a_k[i] = 0;
             break;
@@ -193,21 +208,36 @@ static void update(void)
             a_fy[i] += 40;                  /* gravité légère : ils vont loin */
             if (a_fy[i] < 40) ++a_vy[i];
             nx = (s16)a_y[i] + a_vy[i];
-            if (nx < 6) {                   /* sorti par le haut : une étoile */
-                if (!smashing && a_x[i] > 8 && a_x[i] < 248) { spawn(K_STAR, a_x[i], 14); sfx(SFX_DING); }
+            if (nx < 36) {                  /* sorti par le haut (sous le bandeau) : une étoile */
+                if (!smashing && a_x[i] > 8 && a_x[i] < 248) { spawn(K_STAR, a_x[i], 44); sfx(SFX_DING); }
                 a_k[i] = 0;
             } else if (nx > 236 || a_x[i] < -8 || a_x[i] > 264) a_k[i] = 0;
             else a_y[i] = (u8)nx;
             break;
         case K_BRUNO:
             ++a_t[i];
-            if (a_s[i] == S_HIT && a_t[i] > 14) { a_s[i] = smashing ? S_WALK : S_IDLE; a_t[i] = 0; }
+            if (a_s[i] == S_HIT && a_t[i] > (smashing ? 8 : 14)) { a_s[i] = smashing ? S_WALK : S_IDLE; a_t[i] = 0; }
             if (smashing && a_s[i] == S_WALK) {
-                a_x[i] += a_f[i] ? -1 : 1;
+                /* il fonce : vers le rat le plus proche devant lui, en changeant
+                   de couloir ; au bord de l'écran, demi-tour */
+                u8 best = 0xFF, bd = 255, d;
+                for (j = 8; j < 14; ++j)
+                    if (a_k[j] == K_RAT) {
+                        nx = a_x[j] - a_x[i];
+                        if (a_f[i]) nx = -nx;
+                        if (nx > 0 && nx < 200) { d = (u8)nx; if (d < bd) { bd = d; best = j; } }
+                    }
+                a_x[i] += a_f[i] ? -3 : 3;
+                if (best != 0xFF) {
+                    if (a_y[i] < a_y[best]) ++a_y[i];
+                    else if (a_y[i] > a_y[best]) --a_y[i];
+                }
                 if (a_x[i] < 16) a_f[i] = 0;
                 if (a_x[i] > 240) a_f[i] = 1;
-                j = near_rat(a_x[i] + (a_f[i] ? -10 : 10), 10);
-                if (j != 0xFF) { a_s[i] = S_HIT; a_t[i] = 0; launch(j, (s8)(a_f[i] ? -4 : 4), -8); }
+                if (best != 0xFF && bd < 14 && (u8)(a_y[best] - a_y[i] + 6) < 12) {
+                    a_s[i] = S_HIT; a_t[i] = 0;
+                    launch(best, (s8)(a_f[i] ? -5 : 5), (s8)(-7 - (rand8() & 3)));
+                }
             }
             break;
         case K_STAR:
@@ -423,12 +453,13 @@ static void hero(void)
     music_play(3);
     bruno = spawn(K_BRUNO, 168, 176);
     a_s[bruno] = S_WALK;
-    caption_off();
+    caption("UN BEL HOMME SORT", "DE SA BOUTIQUE...");
     for (i = 0; i < 24 && !skip; ++i) { if (i & 1) ++a_y[bruno]; step(); }
     a_y[bruno] = GROUND_Y;
     for (i = 0; i < 40 && !skip; ++i) { a_x[bruno] -= 1; a_f[bruno] = 1; step(); }
     a_s[bruno] = S_IDLE; a_p[bruno] = 1;
-    say("UN BEL HOMME SORT", "DE SA BOUTIQUE...", 100);
+    while (caption_busy() && !skip) step();
+    run(40);
     say("... C'EST BRUNO MARTINOT !", 0, 80);
     scene_split(hero_chr2, HERO_SPLIT);
     vignette(HERO_BANK, hero_chr, hero_nt0, hero_pal, "IL VA FALLOIR", "TOUS LES SMASHER !", 200, V_HERO);
@@ -439,20 +470,35 @@ static void hero(void)
     a_p[bruno] = 0;
     street_back();
 
-    /* trois smashs */
+    /* trois smashs, chacun différent, et rapprochés */
     rat_rate = 0;
     for (r = 0; r < 3 && !skip; ++r) {
         u8 k, rat;
         for (k = 0; k < NA; ++k) if (a_k[k] == K_RAT) a_k[k] = 0;
-        rat = spawn(K_RAT, 262, 196);
-        a_f[rat] = 1; a_vx[rat] = (s8)(-2 - r); a_r[rat] = 1;
         caption_off();
-        while (!skip && a_k[rat] == K_RAT && a_x[rat] > a_x[bruno] + 12) step();
-        a_s[bruno] = S_HIT; a_t[bruno] = 0; a_f[bruno] = 0;
-        a_x[rat] = a_x[bruno] + 10; a_y[rat] = 176;
-        launch(rat, (s8)(2 + r), -9);
+        a_s[bruno] = S_WALK; a_t[bruno] = 0;    /* il trottine sur place, aux aguets */
+        if (r == 0) {                           /* de droite : coup droit, dans la lune */
+            rat = spawn(K_RAT, 262, 196);
+            a_f[rat] = 1; a_vx[rat] = -3; a_r[rat] = 1; a_f[bruno] = 0;
+            while (!skip && a_k[rat] == K_RAT && a_x[rat] > a_x[bruno] + 12) step();
+            a_x[rat] = a_x[bruno] + 10; a_y[rat] = 176;
+            launch(rat, 2, -9);
+        } else if (r == 1) {                    /* de gauche : revers, il file hors de l'écran */
+            rat = spawn(K_RAT, -6, 196);
+            a_f[rat] = 0; a_vx[rat] = 4; a_r[rat] = 1; a_f[bruno] = 1;
+            while (!skip && a_k[rat] == K_RAT && a_x[rat] < a_x[bruno] - 12) step();
+            a_x[rat] = a_x[bruno] - 10; a_y[rat] = 178;
+            launch(rat, -7, -4);
+        } else {                                /* il lui saute dessus : smash de volée */
+            rat = spawn(K_RAT, 262, 186);
+            a_k[rat] = K_FLY; a_vx[rat] = -4; a_vy[rat] = -3; a_f[bruno] = 0;
+            while (!skip && a_k[rat] == K_FLY && a_x[rat] > a_x[bruno] + 14) step();
+            a_x[rat] = a_x[bruno] + 8;
+            launch(rat, 1, -11);
+        }
+        a_s[bruno] = S_HIT; a_t[bruno] = 0;
         flash(2);
-        run(90);
+        run(r ? 36 : 70);
         for (k = 0; k < NA; ++k)
             if ((a_k[k] == K_GENT || a_k[k] == K_LADY) && rand8() < 160)
                 spawn(K_EXCL, a_x[k], (u8)(a_y[k] - 36));
@@ -461,8 +507,17 @@ static void hero(void)
             vignette(STUN_BANK, stun_chr, stun_nt0, stun_pal, "...!!!", "IL L'A ENVOYE DANS LA LUNE !", 170, V_STUN);
             street_back();
         }
-        else if (r == 1) say("UN DEUXIEME !", 0, 60);
-        else say("ET DE TROIS !!!", 0, 60);
+        else if (r == 1) say("ET D'UN REVERS !", 0, 50);
+        else say("ET DE VOLEE !!!", 0, 50);
+        if (r < 2) {                            /* il guette le suivant, à droite, à gauche */
+            a_s[bruno] = S_WALK;
+            for (k = 0; k < 40 && !skip; ++k) {
+                a_y[bruno] = (u8)(GROUND_Y - ((k >> 2) & 1) * 2);
+                if ((k & 15) == 15) a_f[bruno] ^= 1;
+                step();
+            }
+            a_y[bruno] = GROUND_Y;
+        }
     }
     sfx(SFX_CHEER);
     say("CA MARCHE !", "IL NOUS FAUT DES RAQUETTES !", 150);
@@ -477,11 +532,11 @@ static void hunt(void)
     say("ILS DEVALISENT LA BOUTIQUE", "DE RAQUETTES !", 120);
     while (!skip) {                         /* tous entrés ? */
         u8 n = 0;
-        for (i = 0; i < NA; ++i) if ((a_k[i] == K_GENT || a_k[i] == K_LADY) && a_s[i] == S_RUN) ++n;
+        for (i = 0; i < NA; ++i) if ((a_k[i] == K_GENT || a_k[i] == K_LADY) && (a_s[i] == S_RUN || a_s[i] == S_DOOR)) ++n;
         if (!n) break;
         step();
     }
-    for (i = 0; i < NA; ++i) if ((a_k[i] == K_GENT || a_k[i] == K_LADY)) { a_t[i] = 0; a_x[i] = 168; }
+    for (i = 0; i < NA; ++i) if ((a_k[i] == K_GENT || a_k[i] == K_LADY)) { a_t[i] = 0; a_x[i] = 168; a_s[i] = S_SHOP; }
     smashing = 1;
     rat_rate = 140;
     music_play(4);
