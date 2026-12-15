@@ -64,10 +64,11 @@ void spr(const u8 *meta, u8 x, u8 y, u8 flip);
 void spr_x(const u8 *meta, s16 x, u8 y, u8 flip);   /* x hors de l'écran : morceaux coupés */
 void vb_text(u8 x, u8 y, const char *s);
 void vb_row(u8 y, const u8 *p);         /* 32 tuiles */
-#define CAP_Y 1
-void caption(const char *l1, const char *l2);   /* bandeau noir, rangées 1 à 4 */
+#define CAP_Y 1                         /* lignes du cartouche : rangées 1 et 2 */
+void caption(const char *l1, const char *l2);   /* cartouche fixe : tapé lettre par lettre */
+void nt_patch(const u8 *p);              /* image d'animation d'un décor (gen_gfx) */
+u8 caption_busy(void);                  /* texte encore en cours d'effacement ou de frappe */
 void caption_off(void);
-void save_rows(u8 y, u8 n);             /* rendu coupé : rangées gardées pour caption_off */
 void sfx(u8 n);
 void flash(u8 n);                       /* éclair blanc n images */
 #define SFX_SQUEAK 1

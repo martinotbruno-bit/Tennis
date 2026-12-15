@@ -59,6 +59,8 @@ def up(h, pals):
     cv = Canvas()
     cv.px[:, :] = h.px.repeat(2, axis=0).repeat(2, axis=1)
     cv.pal[:, :] = h.palz[:15, :16]
+    from scenes import cartouche
+    cartouche(cv)
     return cv, pals, {}
 
 
@@ -77,8 +79,9 @@ def zone(h, x0, y0, x1, y1, p):
 # 1. La panique : la dame hurle debout sur un tabouret, le monsieur
 #    s'agrippe au réverbère, son haut-de-forme s'envole
 # =========================================================================
-def lady_scream():
-    """buste, bras levés. Tête : palette 1 (1 noir, 2 peau, 3 rose) ; corsage
+def lady_scream(v=0, pupils=True):
+    """buste, bras levés (v : image d'animation 0 à 2 : regard, bouche,
+    mains qui tremblent). Tête : palette 1 (1 noir, 2 peau, 3 rose) ; corsage
     à partir de la rangée SPLIT : palette 2 (2 rose, 3 blanc)"""
     m = mini(66, 96)
     cx = 33
@@ -88,10 +91,11 @@ def lady_scream():
         m.ellipse(cx + s_ * 19, 69, 7, 6, 3)                  # épaule bouffante
         m.line(cx + s_ * 16, 66, cx + s_ * 22, 72, 1)         # pli de la manche
         m.rect(cx + s_ * 27 - 3, 18, 6, 3, 3)                 # poignet de dentelle
-        m.ellipse(cx + s_ * 27, 13, 4, 5, 2)                  # main ouverte
+        hy = 0
+        m.ellipse(cx + s_ * 27, 13 + hy, 4, 5, 2)             # main ouverte
         for k in range(4):
             fx = cx + s_ * (24 + k * 2)
-            m.line(fx, 11, fx + s_ * (k - 1), 3 + abs(k - 1.5), 2)
+            m.line(fx, 11 + hy, fx + s_ * (k - 1), 3 + abs(k - 1.5) + hy, 2)
         m.line(cx + s_ * 23, 14, cx + s_ * 20, 10, 2)          # pouce
     # chignons et cheveux noirs (tempes)
     m.ellipse(cx - 14, 42, 4, 7, 1); m.ellipse(cx + 14, 42, 4, 7, 1)
@@ -113,16 +117,19 @@ def lady_scream():
         ex = cx + s_ * 6
         m.ellipse(ex, 43, 4, 5, 1)
         m.ellipse(ex, 43, 3, 4, 2)
-        m.rect(ex - 1 + (0 if s_ < 0 else 0), 45, 2, 2, 1)
+        px, py = ((0, 2), (2, 0), (-2, 1))[v]                 # (regard affolé)
+        if pupils:
+            m.rect(ex - 1 + px, 43 + py, 2, 2, 1)
         m.line(ex - 4, 36 - (1 if s_ > 0 else 0), ex + 3, 35 + (0 if s_ > 0 else 1), 1)   # sourcils très hauts
         m.put(ex - 4 * s_, 40, 1)                             # cils
         m.put(ex + 4 * s_, 39, 1)
     m.line(cx, 46, cx - 1, 50, 1); m.put(cx, 51, 1)           # nez
     m.rect(cx - 11, 50, 4, 2, 3); m.rect(cx + 8, 50, 4, 2, 3)  # joues roses
     # bouche ouverte en grand : lèvres roses, langue
-    m.ellipse(cx, 55, 5, 5, 3)
-    m.ellipse(cx, 55, 4, 4, 1)
-    m.ellipse(cx, 57.5, 2.5, 1.5, 3)
+    mw, mh = ((5, 5), (4, 6), (6, 4))[v]                      # (cri qui varie)
+    m.ellipse(cx, 55, mw, mh, 3)
+    m.ellipse(cx, 55, mw - 1, mh - 1, 1)
+    m.ellipse(cx, 55 + mh - 2.5, 2.5, 1.5, 3)
     # cou, corsage rose
     m.rect(cx - 4, 59, 9, 5, 2)
     m.poly([(cx - 12, 66), (cx + 12, 66), (cx + 16, 96), (cx - 16, 96)], 3)
@@ -147,8 +154,8 @@ def lady_scream():
     return m
 
 
-def gent_cling():
-    """buste ; il serre le réverbère (à droite) à deux bras. Palette 3 :
+def gent_cling(v=0, pupils=True):
+    """buste (v : image d'animation 0 à 2 : regard, bouche, moustache) ; il serre le réverbère (à droite) à deux bras. Palette 3 :
     1 noir, 2 peau, 3 blanc"""
     m = mini(52, 92)
     cx = 22
@@ -172,32 +179,45 @@ def gent_cling():
     # tête : crâne chauve, couronne de cheveux blancs, favoris blancs
     m.ellipse(cx, 36, 14, 16, 2)
     m.ellipse(cx - 13, 36, 4, 8, 3); m.ellipse(cx + 13, 36, 4, 8, 3)
-    m.ellipse(cx - 14, 46, 3, 6, 3); m.ellipse(cx + 14, 46, 3, 6, 3)
     m.line(cx - 7, 24, cx - 3, 22, 3); m.put(cx - 8, 26, 3)   # reflet du crâne
     m.line(cx - 4, 28, cx + 4, 28, 1)                         # rides du front
     m.line(cx - 3, 30, cx + 3, 30, 1)
     # yeux exorbités (blanc = couleur 3), regard vers le bas
+    px, py = ((0, 2), (-2, 0), (1, 2))[v]                     # (regard : les rats, la dame...)
     for s_ in (-1, 1):
         ex = cx + s_ * 6
         m.ellipse(ex, 36, 4.5, 5, 1)
         m.ellipse(ex, 36, 3.5, 4, 3)
-        m.rect(ex - 1, 38, 3, 3, 1)
+        if pupils:
+            m.rect(ex - 1 + px, 36 + py, 3, 3, 1)
     # monocle : un anneau autour de l'œil droit, cordon noir vers le gilet
     m.ellipse(cx + 6, 36, 6.5, 7, 1)
     m.ellipse(cx + 6, 36, 5.5, 6, 3)
     m.ellipse(cx + 6, 36, 3.5, 4, 1)
     m.ellipse(cx + 6, 36, 2.5, 3, 3)
-    m.rect(cx + 5, 38, 3, 3, 1)
+    if pupils:
+        m.rect(cx + 5 + px, 36 + py, 3, 3, 1)
     m.line(cx + 12, 40, cx + 13, 58, 1)
     m.line(cx - 11, 29, cx - 2, 30, 1); m.line(cx + 2, 28, cx + 12, 26, 1)   # sourcils
     m.line(cx, 40, cx - 2, 45, 1); m.line(cx - 2, 45, cx + 1, 46, 1)          # nez
-    # moustache en guidon (blanche) et bouche hurlante
-    m.poly([(cx - 3, 47), (cx + 3, 47), (cx + 11, 46), (cx + 13, 43), (cx + 12, 49), (cx + 3, 50), (cx - 3, 50),
-            (cx - 12, 49), (cx - 13, 43), (cx - 11, 46)], 3)
-    m.line(cx - 12, 49, cx + 12, 49, 1) if False else None
-    m.ellipse(cx, 54, 4, 3.5, 1)
-    m.rect(cx - 2, 51, 5, 1, 3)                               # dents
+    # bouche hurlante (sous la moustache), dents du haut
+    mw, mh = ((4, 3.5), (5, 4.5), (3, 2.5))[v]
+    m.ellipse(cx, 53 + mh / 2, mw, mh, 1)
+    m.rect(cx - mw + 2, 52, 2 * mw - 3, 1, 3)
     outline(m)
+    # moustache en guidon : deux lobes blancs cerclés de noir, mèches, pointes
+    # recourbées qui frémissent
+    lift = 0
+    for s_ in (-1, 1):
+        pts = [(cx, 47), (cx + s_ * 4, 45), (cx + s_ * 8, 46), (cx + s_ * 11, 45 + lift),
+               (cx + s_ * 12, 41 + lift), (cx + s_ * 14, 42 + lift), (cx + s_ * 14, 47 + lift),
+               (cx + s_ * 10, 51), (cx + s_ * 5, 51), (cx, 50)]
+        m.poly(pts, 3)
+        for i in range(len(pts)):
+            (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % len(pts)]
+            m.line(x0, y0, x1, y1, 1)
+        for k in range(3):                                    # mèches
+            m.line(cx + s_ * (2 + k * 3), 47, cx + s_ * (4 + k * 3), 49, 1)
     return m
 
 
@@ -211,6 +231,12 @@ def top_hat():
 
 
 def draw_panic():
+    cv, pals, alts = panic_img(0)
+    alts['frames'] = [panic_img(1)[0], panic_img(2)[0]]
+    return cv, pals, alts
+
+
+def panic_img(v):
     h = half()
     # mur de briques : joints noirs sur le fond (période 16 x 6 : tuiles répétées)
     for y in range(PY + 1, 104):
@@ -231,12 +257,8 @@ def draw_panic():
     h.vline(114, PY, 100, 0)
     h.rect(110, 60, 11, 3, 1)
     # personnages (bustes) et le chapeau qui s'envole
-    paste(h, lady_scream(), 0, 24)
-    paste(h, gent_cling(), 68, 28)
-    hat = top_hat(); outline(hat)
-    paste(h, hat, 66, 21)
-    for k in range(3):                                        # traits d'envol
-        h.line(64 - k * 3, 40 + k * 2, 60 - k * 3, 44 + k * 2, 1)
+    paste(h, lady_scream(v, False), 0, 24)
+    paste(h, gent_cling(v, False), 68, 28)
     frame_panel(h)
     # palettes : 0 décor (et bandeau), 1 tête de la dame, 2 sa robe, 3 le monsieur
     zone(h, 0, 0, 127, 119, 0)
@@ -274,31 +296,35 @@ def bruno_bust():
     palette 1 (2 peau, 3 brun) ; corps : palette 2 (2 blanc, 3 peau) ;
     raquette : palette 3 (2 bois, 3 cordage)"""
     m = mini(100, 100)
-    cx = 60
-    # buste : polo blanc à col ouvert (palette 2 : 2 blanc, 3 peau)
-    m.poly([(cx - 30, 100), (cx - 26, 72), (cx - 12, 64), (cx + 12, 64), (cx + 26, 72), (cx + 32, 100)], 2)
+    cx = 62
+    # buste : polo blanc à col ouvert, épaules larges (palette 2 : 2 blanc, 3 peau)
+    m.poly([(cx - 34, 100), (cx - 32, 74), (cx - 20, 64), (cx + 20, 64), (cx + 32, 74), (cx + 35, 100)], 2)
     m.poly([(cx - 6, 64), (cx + 6, 64), (cx, 76)], 3)                  # encolure
-    m.poly([(cx - 12, 62), (cx - 3, 64), (cx - 7, 72)], 2)             # col
-    m.poly([(cx + 12, 62), (cx + 3, 64), (cx + 7, 72)], 2)
-    m.line(cx - 12, 62, cx - 7, 72, 1); m.line(cx + 12, 62, cx + 7, 72, 1)
-    m.line(cx - 3, 64, cx - 7, 72, 1); m.line(cx + 3, 64, cx + 7, 72, 1)
-    m.line(cx, 76, cx, 86, 1); m.put(cx + 2, 79, 1); m.put(cx + 2, 84, 1)   # patte boutonnée
-    m.line(cx + 18, 80, cx + 22, 100, 1)                               # pli
-    # bras gauche (à notre gauche) qui lève la raquette : manche, avant-bras, poing
-    m.poly([(cx - 26, 72), (cx - 36, 72), (cx - 38, 80), (cx - 27, 84)], 2)   # manche courte
-    m.line(cx - 36, 73, cx - 30, 82, 1)
-    m.poly([(cx - 40, 72), (cx - 34, 72), (cx - 38, 56), (cx - 44, 56)], 3)   # avant-bras
-    m.line(cx - 39, 66, cx - 36, 62, 1)                                # muscle
-    m.ellipse(cx - 41, 52, 5, 5, 3)                                    # poing
-    m.line(cx - 45, 50, cx - 37, 50, 1); m.line(cx - 45, 53, cx - 37, 53, 1)
-    m.rect(cx - 47, 47, 12, 3, 2)                                      # poignet éponge
-    m.line(cx - 47, 47, cx - 36, 47, 1); m.line(cx - 47, 49, cx - 36, 49, 1)
+    m.poly([(cx - 13, 62), (cx - 3, 64), (cx - 8, 73)], 2)             # col
+    m.poly([(cx + 13, 62), (cx + 3, 64), (cx + 8, 73)], 2)
+    m.line(cx - 13, 62, cx - 8, 73, 1); m.line(cx + 13, 62, cx + 8, 73, 1)
+    m.line(cx - 3, 64, cx - 8, 73, 1); m.line(cx + 3, 64, cx + 8, 73, 1)
+    m.line(cx, 76, cx, 88, 1); m.put(cx + 2, 80, 1); m.put(cx + 2, 85, 1)   # patte boutonnée
+    m.line(cx + 22, 82, cx + 25, 100, 1); m.line(cx - 22, 88, cx - 24, 100, 1)   # plis
+    # bras levé, coude écarté : avant-bras, coude, puis la manche par-dessus
+    m.ellipse(cx - 45, 84, 7, 6, 3)                                    # coude
+    m.poly([(cx - 52, 84), (cx - 39, 84), (cx - 40, 57), (cx - 53, 57)], 3)   # avant-bras
+    m.line(cx - 42, 76, cx - 41, 66, 1)                                # muscle
+    m.poly([(cx - 20, 65), (cx - 31, 68), (cx - 41, 75), (cx - 39, 92), (cx - 26, 88)], 2)   # manche
+    m.line(cx - 41, 75, cx - 39, 92, 1); m.line(cx - 39, 92, cx - 26, 88, 1)
+    m.line(cx - 20, 66, cx - 25, 88, 1)                                # couture d'emmanchure
+    m.line(cx - 34, 76, cx - 31, 84, 1)                                # pli de la manche
+    m.rect(cx - 55, 52, 17, 5, 2)                                      # poignet éponge
+    m.line(cx - 55, 52, cx - 39, 52, 1); m.line(cx - 55, 56, cx - 39, 56, 1)
+    m.ellipse(cx - 47, 47, 8, 5, 3)                                    # poing serré
+    for k in range(4):
+        m.line(cx - 53 + k * 4, 45, cx - 53 + k * 4, 49, 1)
     # raquette (palette 3 : 2 bois, 3 cordage), manche dans le poing
-    m.rect(cx - 43, 34, 4, 14, 2)
-    m.line(cx - 43, 36, cx - 40, 38, 1); m.line(cx - 43, 40, cx - 40, 42, 1)   # grip
-    m.poly([(cx - 43, 34), (cx - 40, 34), (cx - 35, 26), (cx - 48, 26)], 2)   # gorge
-    m.poly([(cx - 42, 32), (cx - 41, 32), (cx - 39, 28), (cx - 44, 28)], T)
-    wood_racket(m, cx - 41, 14, 12, 14)
+    m.rect(cx - 49, 30, 5, 14, 2)
+    m.line(cx - 49, 33, cx - 45, 35, 1); m.line(cx - 49, 38, cx - 45, 40, 1)
+    m.poly([(cx - 49, 31), (cx - 44, 31), (cx - 39, 24), (cx - 54, 24)], 2)   # gorge
+    m.poly([(cx - 48, 29), (cx - 45, 29), (cx - 43, 26), (cx - 50, 26)], T)
+    wood_racket(m, cx - 47, 11, 12, 14)
     # cou et tête (palette 1 : 2 peau, 3 brun)
     m.rect(cx - 6, 54, 13, 10, 2)
     m.line(cx - 6, 60, cx + 6, 60, 1) if False else None
@@ -332,17 +358,13 @@ def bruno_bust():
 
 def draw_hero():
     h = half()
-    # traits de vitesse noirs sur fond rouge (période 32 : tuiles répétées)
-    for y in range(PY + 3, 120, 6):
-        for x in range(((y // 6) % 2) * 16, 128, 32):
-            h.hline(x, y, 12, 1)
     # éclat derrière la tête : rayons
     import math
     for k in range(16):
         a = k * math.pi / 8
         h.line(76 + math.cos(a) * 24, 56 + math.sin(a) * 24, 76 + math.cos(a) * 60, 56 + math.sin(a) * 60, 1)
     h.rect(0, 0, 128, PY, 0)                 # (le bandeau des légendes reste net)
-    paste(h, bruno_bust(), 16, 20)
+    paste(h, bruno_bust(), 14, 20)
     frame_panel(h)
     zone(h, 0, 0, 127, 119, 0)
     zone(h, 56, 20, 103, 83, 1)              # tête et cou
@@ -359,7 +381,7 @@ def draw_hero():
 # =========================================================================
 # 3. Les moqueurs (rire), puis bouche bée (stupeur)
 # =========================================================================
-def gent_head(laugh):
+def gent_head(laugh, v=0):
     """monsieur à haut-de-forme et monocle. Palette : 1 noir, 2 peau, 3 blanc"""
     m = mini(62, 100)
     cx = 30
@@ -400,7 +422,7 @@ def gent_head(laugh):
         m.ellipse(cx, 52, 3, 2.5, 2); m.line(cx - 3, 54, cx + 3, 54, 1)
         m.poly([(cx - 2, 56), (cx + 2, 56), (cx + 12, 52), (cx + 14, 49), (cx + 13, 56), (cx + 3, 59), (cx - 3, 59),
                 (cx - 13, 56), (cx - 14, 49), (cx - 12, 52)], 3)
-        m.ellipse(cx, 64, 8, 6, 1)
+        m.ellipse(cx, 63 + (0, -1, 1)[v], 8, (6, 4, 7)[v], 1)                # (« ha ! ha ! »)
         m.rect(cx - 6, 59, 13, 2, 3)                                         # dents
         m.ellipse(cx, 67, 4, 2, 3) if False else None
         m.put(cx - 9, 66, 1); m.put(cx + 9, 66, 1)
@@ -409,21 +431,22 @@ def gent_head(laugh):
         for s_ in (-1, 1):
             ex = cx + s_ * 7
             m.ellipse(ex, 45, 4.5, 5, 1); m.ellipse(ex, 45, 3.5, 4, 3)
-            m.rect(ex - 1, 45, 2, 2, 1)
+            m.rect(ex - 1 + (0, 1, -1)[v], 45 - (v == 1), 2, 2, 1)
             m.line(ex - 5, 34, ex + 4, 33, 1)
         m.ellipse(cx, 53, 3, 2.5, 2); m.line(cx - 3, 55, cx + 3, 55, 1)
         m.poly([(cx - 2, 57), (cx + 2, 57), (cx + 11, 58), (cx + 12, 62), (cx + 3, 60), (cx - 3, 60), (cx - 12, 62), (cx - 11, 58)], 3)
-        m.ellipse(cx, 68, 4, 6.5, 1)                                         # bouche « O » qui tombe
-        # le monocle est tombé : il pend au bout du cordon, sur la redingote
+        m.ellipse(cx, 68 + (0, 1, 0.5)[v], 4, (6.5, 7.5, 7)[v], 1)            # bouche « O » qui tombe
+        # le monocle est tombé : il se balance au bout du cordon, sur la redingote
+        mx = cx + (18, 14, 21)[v]
         m.line(cx + 12, 50, cx + 15, 70, 1)
-        m.ellipse(cx + 18, 89, 4, 4, 3); m.ellipse(cx + 18, 89, 3, 3, 1); m.ellipse(cx + 18, 89, 2, 2, 3)
+        m.ellipse(mx, 89, 4, 4, 3); m.ellipse(mx, 89, 3, 3, 1); m.ellipse(mx, 89, 2, 2, 3)
     outline(m)
     if not laugh:
-        m.line(cx + 15, 74, cx + 18, 85, 3)                  # (cordon blanc sur le drap noir)
+        m.line(cx + 15, 74, mx, 85, 3)                       # (cordon blanc sur le drap noir)
     return m
 
 
-def lady_head(laugh):
+def lady_head(laugh, v=0):
     """dame au chapeau fleuri et à l'éventail. Palette : 1 noir, 2 peau, 3 rose"""
     m = mini(64, 100)
     cx = 32
@@ -460,25 +483,26 @@ def lady_head(laugh):
             m.put(ex + s_ * 4, 45, 1)                                       # cils
         m.rect(cx - 12, 52, 4, 2, 3); m.rect(cx + 9, 52, 4, 2, 3)           # joues
         m.line(cx, 49, cx - 1, 54, 1)
-        m.ellipse(cx, 60, 6, 4, 1); m.ellipse(cx, 58.5, 5, 1.5, 3) if False else None
+        m.ellipse(cx, 60, 6, (4, 3, 5)[v], 1)
         m.rect(cx - 4, 57, 9, 1, 2)                                          # dents
         m.ellipse(cx, 62, 3, 1.4, 3)                                         # langue
         # éventail ouvert devant l'épaule gauche (pour nous), main gantée
+        fd = 0
         for k in range(7):
-            m.line(cx - 22, 88, cx - 36 + k * 4, 66 + abs(k - 3), 1)
-        m.poly([(cx - 22, 88), (cx - 37, 68), (cx - 25, 64), (cx - 11, 68)], 3)
+            m.line(cx - 22, 88, cx - 36 + k * 4 + fd, 66 + abs(k - 3), 1)
+        m.poly([(cx - 22, 88), (cx - 37 + fd, 68), (cx - 25 + fd, 64), (cx - 11 + fd, 68)], 3)
         for k in range(7):
-            m.line(cx - 22, 88, cx - 36 + k * 4, 67 + abs(k - 3), 1)
+            m.line(cx - 22, 88, cx - 36 + k * 4 + fd, 67 + abs(k - 3), 1)
         m.ellipse(cx - 22, 89, 3.5, 3, 2)
     else:
         for s_ in (-1, 1):
             ex = cx + s_ * 6
             m.ellipse(ex, 46, 4, 4.5, 1); m.ellipse(ex, 46, 3, 3.5, 2)
-            m.rect(ex - 1, 46, 2, 2, 1)
+            m.rect(ex - 1 + (0, -1, 1)[v], 46 - (v == 2), 2, 2, 1)
             m.line(ex - 4, 36, ex + 3, 35, 1)
             m.put(ex - 4, 42, 1); m.put(ex + 4, 42, 1)
         m.line(cx, 50, cx - 1, 55, 1)
-        m.ellipse(cx, 62, 3.5, 5, 1)                                         # « oh ! »
+        m.ellipse(cx, 62, (3.5, 3, 4)[v], (5, 5.5, 4.5)[v], 1)                # « oh ! »
         m.ellipse(cx, 62, 2, 3.2, 3) if False else None
         # l'éventail lui échappe (tombe, fermé)
         m.poly([(cx - 30, 92), (cx - 18, 82), (cx - 16, 85), (cx - 27, 95)], 3)
@@ -488,7 +512,7 @@ def lady_head(laugh):
     return m
 
 
-def draw_mock_any(laugh):
+def draw_mock_any(laugh, v=0):
     h = half()
     if laugh:
         from scenes import big_text
@@ -501,8 +525,8 @@ def draw_mock_any(laugh):
             a = k * math.pi / 12
             h.line(64 + math.cos(a) * 30, 64 + math.sin(a) * 30, 64 + math.cos(a) * 90, 64 + math.sin(a) * 90, 1)
         h.rect(0, 0, 128, PY, 0)
-    paste(h, gent_head(laugh), 2, 27)
-    paste(h, lady_head(laugh), 64, 27)
+    paste(h, gent_head(laugh, v), 2, 27)
+    paste(h, lady_head(laugh, v), 64, 27)
     frame_panel(h)
     zone(h, 0, 0, 127, 119, 0)
     zone(h, 0, 16, 63, 119, 1)
@@ -516,12 +540,18 @@ def draw_mock_any(laugh):
     return up(h, pals)
 
 
+def with_frames(f):
+    cv, pals, alts = f(0)
+    alts['frames'] = [f(1)[0], f(2)[0]]
+    return cv, pals, alts
+
+
 def draw_mock():
-    return draw_mock_any(True)
+    return with_frames(lambda v: draw_mock_any(True, v))
 
 
 def draw_stun():
-    return draw_mock_any(False)
+    return with_frames(lambda v: draw_mock_any(False, v))
 
 
 # =========================================================================
@@ -670,7 +700,8 @@ def draw_throne():
 
 
 ALL = [
-    {'name': 'panic', 'draw': draw_panic, 'split': 19},
+    {'name': 'panic', 'draw': draw_panic, 'split': 19,
+     'consts': {'EYE_LX': 54, 'EYE_LY': 134, 'EYE_GX': 168, 'EYE_GY': 128}},
     {'name': 'hero', 'draw': draw_hero, 'split': 18},
     {'name': 'mock', 'draw': draw_mock, 'split': 20},
     {'name': 'stun', 'draw': draw_stun, 'split': 20},

@@ -51,8 +51,15 @@ FONT_FIRST = 256 - len(FONT)   # police : tuiles FONT_FIRST à $FF (table font_m
 
 
 def font_tiles():
+    """lettres blanches (3) sur le noir du cartouche (1) : l'ombre portée de
+    la police du jeu (1) se fond dans le fond, le texte reste net"""
     chr_ = open(os.path.join(GAME, 'assets', 'tiles.chr'), 'rb').read()
-    return [chr_[ord(c) * 16:ord(c) * 16 + 16] for c in FONT]
+    out = []
+    for c in FONT:
+        t = chr_[ord(c) * 16:ord(c) * 16 + 16]
+        px = [[((t[r] >> (7 - i)) & 1) | (((t[r + 8] >> (7 - i)) & 1) << 1) for i in range(8)] for r in range(8)]
+        out.append(tile_bytes([[3 if v == 3 else 1 for v in row] for row in px]))
+    return out
 
 
 def preview(cv, pals, name):
@@ -65,6 +72,35 @@ def preview(cv, pals, name):
             p[x, y] = NESPAL[pals[0] if k == 0 else pals[pal * 4 + k]]
     os.makedirs(PREV, exist_ok=True)
     img.resize((cv.w * 2, cv.h * 2), Image.NEAREST).save(os.path.join(PREV, name + '.png'))
+
+
+def anim_patches(name, cvs, ts, ts2, split, fixed_s, hdr):
+    """pour chaque image : les tuiles de l'écran 0 qui diffèrent d'une image
+    à l'autre, en suites [adresse haute, basse, n, tuiles...], $FF à la fin"""
+    def blk(c, tx, ty):
+        return tile_bytes(c.px[ty * 8:ty * 8 + 8, tx * 8:tx * 8 + 8])
+    cells = [(tx, ty) for ty in range(30) for tx in range(32)
+             if any(blk(c, tx, ty) != blk(cvs[0], tx, ty) for c in cvs[1:])]
+    total = 0
+    for k, c in enumerate(cvs):
+        out = bytearray()
+        run = []
+        for i, cell in enumerate(cells + [None]):
+            tx, ty = cell if cell else (-9, -9)
+            if run and (i == len(cells) or ty != run[-1][1] or tx != run[-1][0] + 1):
+                a = 0x2000 + run[0][1] * 32 + run[0][0]
+                out += bytes([a >> 8, a & 255, len(run)]) + bytes(t for _, _, t in run)
+                run = []
+            if i == len(cells):
+                break
+            t = (ts2 if split and ty >= split else ts).add(blk(c, tx, ty))
+            run.append((tx, ty, t))
+        out.append(0xFF)
+        total = max(total, len(out))
+        fixed_s.append(s_bytes('_%s_a%d' % (name, k), bytes(out)))
+        hdr.append('extern const u8 %s_a%d[];' % (name, k))
+    hdr.append('#define %s_FRAMES %d' % (name.upper(), len(cvs)))
+    print('  %s : %d images, %d cases animées, %d octets au plus' % (name, len(cvs), len(cells), total))
 
 
 DATA_BANKS = (0, 1)                      # (2 : le scénario ; 3 : banque fixe)
@@ -100,10 +136,12 @@ def main():
 
     # sprites
     ss = SprSet()
-    sprites.build(ss)
     t0, f0 = ss.tile([[1 if (j == 7 and i in (0, 7)) else 0 for i in range(8)] for j in range(8)])
     assert f0 == 0
     sprites.TILES['TILE_S0'] = t0         # sprite 0 de la coupure (deux points opaques en bas)
+    sprites.build_closeup(ss)
+    CU_N = len(ss.tiles)                  # (gros plans : la table $1000 au-delà est au décor)
+    sprites.build(ss)
     fixed_s.append(s_bytes('_spr_chr', pack_tiles(ss.tiles)))
     hdr.append('extern const u8 spr_chr[];')
     for name, parts in ss.metas.items():
@@ -116,12 +154,13 @@ def main():
     for an, v in sprites.TILES.items():
         hdr.append('#define %s 0x%02X' % (an, v))
 
-    SPR_N = len(ss.tiles)
-    hdr.append('#define SPR_TILES %d' % SPR_N)
+    SPR_N = CU_N
+    hdr.append('#define SPR_TILES %d   /* sprites gardés pendant un gros plan */' % SPR_N)
 
     # scènes
     for sc in scenes.ALL + closeups.ALL + bigart.ALL:
         cv, pals, alts = sc['draw']()
+        frames = alts.pop('frames', [])     # images d'animation (toiles entières)
         ts = TileSet(first=0, limit=FONT_FIRST, fixed=fixed)
         split = sc.get('split', 0)          # rangée où le fond passe à la table $1000
         ts2 = TileSet(first=SPR_N, limit=256 - SPR_N) if split else None
@@ -129,6 +168,8 @@ def main():
         for k in range(sc.get('screens', 1)):
             nts.append(canvas_to_nt(cv, ts, x0=k * 256, ts2=ts2, split=split))
         name = sc['name']
+        if frames:
+            anim_patches(name, [cv] + frames, ts, ts2, split, fixed_s, hdr)
         items = [('_%s_chr' % name, pack_tiles(ts.tiles))]
         if split:
             items.append(('_%s_chr2' % name, pack_tiles(ts2.tiles)))

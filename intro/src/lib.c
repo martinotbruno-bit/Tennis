@@ -8,8 +8,11 @@
 u8 skip;
 static u8 oi;                           /* prochain sprite */
 static u8 rot;                          /* départ tournant (8 sprites par ligne) */
-static u8 cap_y, cap_n;
-static u8 cap_save[4 * 32];
+/* légendes : cartouche fixe du décor, texte tapé lettre par lettre */
+static const char *cap_want[2];         /* texte demandé (2 lignes) */
+static const char *cap_have[2];         /* texte affiché */
+static u8 cap_len[2], cap_shown[2], cap_x[2], cap_t;
+static void cap_step(void);
 
 /* --- sprites -------------------------------------------------------- */
 static void spr_put(u8 y, u8 t, u8 a, u8 x)
@@ -31,8 +34,9 @@ void spr_x(const u8 *m, s16 x, u8 y, u8 flip)
     s16 px;
     while (n--) {
         dx = *m++; dy = *m++; t = *m++; a = *m++;
-        if (flip) { px = x - (s8)dx - 8; a ^= 0x40; }
+        if (flip & 1) { px = x - (s8)dx - 8; a ^= 0x40; }
         else px = x + (s8)dx;
+        if (flip & 2) a |= 0x20;            /* derrière le décor (couleur 0 seulement) */
         if (px < 0 || px > 248) continue;
         spr_put((u8)(y + (s8)dy), t, a, (u8)px);
     }
@@ -113,6 +117,7 @@ void frame(void)
     if (split_y) {                      /* sprite 0 : 2 points sur la dernière ligne du haut, derrière le cadre */
         oam[0] = (u8)(split_y * 8 - 9); oam[1] = TILE_S0; oam[2] = 0x20; oam[3] = 247;
     }
+    cap_step();
     wait_frame();
     oi = split_y ? 1 : 0;
     /* (ordre fixe : tourner l'ordre faisait clignoter les personnages superposés) */
@@ -176,7 +181,8 @@ void load_scene(u8 bank, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *p
     ppu_off();
     scroll_x = scroll_y = scroll_nt = 0;
     split_y = 0;
-    cap_n = 0;
+    cap_want[0] = cap_want[1] = cap_have[0] = cap_have[1] = 0;
+    cap_shown[0] = cap_shown[1] = 0;
     set_bank(bank);
     vram_adr(0x0000);
     vram_tiles(chr);
@@ -188,7 +194,6 @@ void load_scene(u8 bank, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *p
     vram_adr(0x2000);
     vram_unrle(nt);
     if (nt1) { vram_adr(0x2400); vram_unrle(nt1); }   /* (2e écran : scroll_nt = 1) */
-    save_rows(CAP_Y, 4);
     set_bank(CODE_BANK);
     split_y = nx_split; nx_split = 0;
     oi = split_y ? 1 : 0;
@@ -219,48 +224,82 @@ void vb_text(u8 x, u8 y, const char *s)
     while (*s) vbuf[i++] = font_map[(u8)(*s++ - 0x20)];
 }
 
+/* image d'animation d'un décor : suites [adresse, n, tuiles], $FF à la fin */
+void nt_patch(const u8 *p)
+{
+    u8 n, i;
+    while (*p != 0xFF) {
+        n = p[2];
+        i = vb_open((u16)(((u16)p[0] << 8) | p[1]), n);
+        p += 3;
+        while (n--) vbuf[i++] = *p++;
+    }
+}
+
 void vb_row(u8 y, const u8 *p)
 {
     u8 i = vb_open((u16)(0x2000 + (u16)y * 32), 32), k;
     for (k = 0; k < 32; ++k) vbuf[i++] = p[k];
 }
 
-void save_rows(u8 y, u8 n)
-{
-    u16 a = (u16)(0x2000 + (u16)y * 32);
-    u8 k;
-    vram_adr(a);
-    k = *(volatile u8 *)0x2007;         /* lecture à vide */
-    (void)k;
-    for (k = 0; k < (u8)(n * 32); ++k) cap_save[k] = *(volatile u8 *)0x2007;
-    cap_y = y;
-}
-
-static u8 blank[32];
-static void centered(u8 y, const char *s)
+static u8 slen(const char *t)
 {
     u8 n = 0;
-    if (!s) return;
-    while (s[n]) ++n;
-    vb_text((u8)((32 - n) >> 1), y, s);
+    if (t) while (t[n]) ++n;
+    return n;
 }
 
 void caption(const char *l1, const char *l2)
 {
-    u8 k, y = CAP_Y;
-    caption_off();
-    for (k = 0; k < 32; ++k) blank[k] = FONT_FIRST;
-    for (k = 0; k < 4; ++k) vb_row((u8)(y + k), blank);
-    frame();
-    centered((u8)(y + 1), l1);
-    centered((u8)(y + 2), l2);
-    cap_n = 4;
+    cap_want[0] = l1; cap_want[1] = l2;
 }
 
 void caption_off(void)
 {
-    u8 k;
-    if (!cap_n) return;
-    for (k = 0; k < cap_n; ++k) vb_row((u8)(cap_y + k), cap_save + k * 32);
-    cap_n = 0;
+    cap_want[0] = cap_want[1] = 0;
 }
+
+u8 caption_busy(void)
+{
+    return (u8)(cap_have[0] != cap_want[0] || cap_have[1] != cap_want[1]
+                || cap_shown[0] < cap_len[0] || cap_shown[1] < cap_len[1]);
+}
+
+/* une étape par image : effacer l'ancien texte (2 lettres), puis taper le
+   nouveau (1 lettre toutes les 2 images) */
+static void cap_put(u8 l, u8 k, u8 t)
+{
+    u8 i = vb_open((u16)(0x2000 + (u16)(CAP_Y + l) * 32 + cap_x[l] + k), 1);
+    vbuf[i] = t;
+}
+
+static void cap_step(void)
+{
+    u8 l, n;
+    if (vbuf_n > 60) return;
+    if (cap_have[0] != cap_want[0] || cap_have[1] != cap_want[1]) {
+        for (n = 0; n < 2; ++n) {
+            l = cap_shown[1] ? 1 : 0;
+            if (!cap_shown[l]) {               /* tout est effacé : nouveau texte */
+                for (l = 0; l < 2; ++l) {
+                    cap_have[l] = cap_want[l];
+                    cap_len[l] = slen(cap_have[l]);
+                    cap_x[l] = (u8)((32 - cap_len[l]) >> 1);
+                    cap_shown[l] = 0;
+                }
+                cap_t = 0;
+                return;
+            }
+            --cap_shown[l];
+            cap_put(l, cap_shown[l], FONT_FIRST);
+        }
+        return;
+    }
+    if (++cap_t & 1) return;
+    l = cap_shown[0] < cap_len[0] ? 0 : 1;
+    if (cap_shown[l] < cap_len[l]) {
+        cap_put(l, cap_shown[l], font_map[(u8)(cap_have[l][cap_shown[l]] - 0x20)]);
+        ++cap_shown[l];
+    }
+}
+

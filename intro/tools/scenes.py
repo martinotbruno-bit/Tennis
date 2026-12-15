@@ -38,13 +38,24 @@ def stamp(cv, sx, sy, w, h, dx, dy):
     cv.px[dy:dy + h, dx:dx + w] = cv.px[sy:sy + h, sx:sx + w].copy()
 
 
+CART_H = 32                 # cartouche des légendes : rangées 0 à 3 (texte en 1 et 2)
+
+
+def cartouche(cv, x0=0):
+    """cartouche fixe des légendes, en haut : fond couleur 1 (noir partout),
+    double filet couleur 3 en bas ; le texte (rangées 1 et 2, colonnes 1 à 30) est
+    écrit lettre par lettre par le moteur"""
+    cv.rect(x0, 0, 256, CART_H, 1)
+    cv.hline(x0, CART_H - 6, 256, 3)            # double filet en bas (le haut et
+    cv.hline(x0, CART_H - 4, 256, 3)            # les bords tombent dans le surbalayage)
+
+
 def cloud(cv, x, y):
     """nuage de 32 x 16, aligné : recopié, il réutilise ses tuiles"""
     cv.ellipse(x + 10, y + 9, 9, 6, 3)
     cv.ellipse(x + 19, y + 7, 9, 7, 3)
     cv.ellipse(x + 25, y + 10, 6, 5, 3)
     cv.rect(x + 3, y + 11, 27, 4, 3)
-    cv.hline(x + 4, y + 14, 25, 2)
 
 
 # -------------------------------------------------------------------------
@@ -171,15 +182,14 @@ def bricks(cv, x, y, w, h):
 
 def draw_street():
     cv = Canvas()
-    # ciel et nuages (le même nuage, recopié)
-    cv.rect(0, 0, 256, 128, 1)
-    cloud(cv, 24, 8)
-    stamp(cv, 24, 8, 32, 16, 152, 0)
-    stamp(cv, 24, 8, 32, 16, 216, 32)
-    # Big Ben au loin, dans la brume (couleur 2)
-    cv.rect(200, 34, 10, 30, 2)
-    cv.poly([(199, 34), (205, 20), (211, 34)], 2)
-    cv.ellipse(205, 42, 3, 3, 1)
+    # ciel (couleur 2 : la couleur 1 est le noir du cartouche) et nuages
+    cv.rect(0, 32, 256, 96, 2)
+    cloud(cv, 24, 40)
+    stamp(cv, 24, 40, 32, 16, 216, 48)
+    # Big Ben au loin, en silhouette, cadran clair
+    cv.rect(200, 48, 10, 30, 1)
+    cv.poly([(199, 48), (205, 34), (211, 48)], 1)
+    cv.ellipse(205, 55, 3, 3, 3)
     # immeuble A (x 0-63)
     cv.rect(0, 56, 64, 8, 0)
     cv.rect(16, 40, 8, 16, 0)
@@ -189,13 +199,13 @@ def draw_street():
             window(cv, fx, fy)
     cv.rect(0, 64, 64, 2, 3)
     # immeuble de la boutique (x 64-191), plus haut
-    cv.rect(64, 24, 128, 8, 0)
-    cv.rect(88, 8, 8, 16, 0); cv.rect(160, 8, 8, 16, 0)
-    bricks(cv, 64, 32, 128, 88)
-    for fy in (48, 88):
+    cv.rect(64, 40, 128, 8, 0)
+    cv.rect(88, 32, 8, 8, 0); cv.rect(160, 32, 8, 8, 0)
+    bricks(cv, 64, 48, 128, 72)
+    for fy in (56, 88):
         for fx in (72, 104, 136, 168):
             window(cv, fx, fy)
-    cv.rect(64, 32, 128, 2, 3)
+    cv.rect(64, 48, 128, 2, 3)
     # devanture verte (palette 2)
     cv.rect(64, 120, 128, 56, 1)
     cv.rect(64, 120, 128, 2, 3); cv.rect(64, 142, 128, 2, 2)
@@ -265,9 +275,10 @@ def draw_street():
     cv.pal_rect(192, 80, 255, 175, 1)
     cv.pal_rect(192, 64, 255, 79, 0)
     cv.pal_rect(0, 176, 255, 239, 3)
-    pals = [0x0F, 0x21, 0x31, 0x30, 0x0F, 0x16, 0x06, 0x37, 0x0F, 0x1A, 0x28, 0x30, 0x0F, 0x2D, 0x00, 0x10]
-    storm = [0x0F, 0x00, 0x2D, 0x10, 0x0F, 0x06, 0x0F, 0x17, 0x0F, 0x0A, 0x18, 0x10, 0x0F, 0x0F, 0x2D, 0x00]
-    gloom = [0x0F, 0x10, 0x00, 0x30, 0x0F, 0x16, 0x06, 0x27, 0x0F, 0x1A, 0x28, 0x30, 0x0F, 0x2D, 0x00, 0x10]
+    cartouche(cv)
+    pals = [0x0F, 0x0F, 0x21, 0x30, 0x0F, 0x16, 0x06, 0x37, 0x0F, 0x1A, 0x28, 0x30, 0x0F, 0x2D, 0x00, 0x10]
+    storm = [0x0F, 0x0F, 0x00, 0x10, 0x0F, 0x06, 0x0F, 0x17, 0x0F, 0x0A, 0x18, 0x10, 0x0F, 0x0F, 0x2D, 0x00]
+    gloom = [0x0F, 0x0F, 0x10, 0x30, 0x0F, 0x16, 0x06, 0x27, 0x0F, 0x1A, 0x28, 0x30, 0x0F, 0x2D, 0x00, 0x10]
     return cv, pals, {'storm': storm, 'gloom': gloom}
 
 

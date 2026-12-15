@@ -141,9 +141,11 @@ H1 = ('G4.1 G4.1 G4.1 C5.3 r.1 G4.1 C5.1 E5.1 G5.2 r.2 E5.1 F5.1 '
       'G5.2 A5.2 G5.2 E5.2 C5.2 E5.2 D5.4 '
       'G4.1 G4.1 G4.1 C5.3 r.1 G4.1 C5.1 E5.1 G5.2 r.2 A5.1 B5.1 '
       'C6.2 B5.2 A5.2 G5.2 F5.2 D5.2 C5.4 ')
-bh, ch = march(['C', 'C', 'G', 'G', 'C', 'C', 'G7', 'C'], bo=2, co=4)
-SONGS.append(song(8, '@2,10,6 ' + H1, '@2,5,0 ' + ch, bh,
-                  '@0,6,2 ' + 'k.2 h.2 s.2 h.2 ' * 8))
+bh, ch = march(['C', 'C', 'G', 'G', 'C', 'C', 'G7', 'C'], bo=2, co=3)
+# (accompagnement une octave sous la mélodie, doux et qui s'éteint : plus de
+# battement entre les deux voies carrées ; batterie allégée)
+SONGS.append(song(8, '@2,9,5 ' + H1, '@1,3,3 ' + ch, bh,
+                  '@0,4,2 ' + 'k.2 r.2 s.2 r.2 ' * 8))
 
 # 4 — la grande chasse : galop en sol
 G1 = ('G5.2 B5.2 D6.2 B5.2 C6.2 A5.2 F#5.2 A5.2 G5.2 B5.2 D6.2 G6.2 F#6.2 D6.2 A5.4 '

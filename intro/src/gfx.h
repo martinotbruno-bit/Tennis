@@ -5,6 +5,18 @@
 extern const u8 font_chr[];
 extern const u8 font_map[];   /* code ASCII - $20 -> tuile */
 extern const u8 spr_chr[];
+extern const u8 m_ratg1[];
+extern const u8 m_ratg2[];
+extern const u8 m_star1[];
+extern const u8 m_star2[];
+extern const u8 m_excl[];
+extern const u8 m_sweat[];
+extern const u8 m_pups[];
+extern const u8 m_pupl[];
+extern const u8 m_conf[];
+extern const u8 m_swu[];
+extern const u8 m_swd[];
+extern const u8 m_swf[];
 extern const u8 m_gent1[];
 extern const u8 m_gent2[];
 extern const u8 m_gentp[];
@@ -12,6 +24,8 @@ extern const u8 m_gents[];
 extern const u8 m_lady1[];
 extern const u8 m_lady2[];
 extern const u8 m_ladyp[];
+extern const u8 m_bird1[];
+extern const u8 m_bird2[];
 extern const u8 m_rat1[];
 extern const u8 m_rat2[];
 extern const u8 m_ratb1[];
@@ -22,17 +36,9 @@ extern const u8 m_bruw2[];
 extern const u8 m_bruu[];
 extern const u8 m_bruh[];
 extern const u8 m_bruc[];
-extern const u8 m_star1[];
-extern const u8 m_star2[];
 extern const u8 m_racket[];
-extern const u8 m_excl[];
-extern const u8 m_conf[];
-extern const u8 m_sweat[];
-extern const u8 m_swu[];
-extern const u8 m_swd[];
-extern const u8 m_swf[];
-#define TILE_S0 0x4D
-#define SPR_TILES 78
+#define TILE_S0 0x00
+#define SPR_TILES 36   /* sprites gardés pendant un gros plan */
 #define TITLE_SPLIT 0
 extern const u8 title_chr[];
 extern const u8 title_nt0[];
@@ -50,24 +56,40 @@ extern const u8 street_gloom[];
 #define LAMP2_X 240
 #define BENCH_X 186
 #define BIN_X 4
+extern const u8 panic_a0[];
+extern const u8 panic_a1[];
+extern const u8 panic_a2[];
+#define PANIC_FRAMES 3
 extern const u8 panic_chr2[];
 #define PANIC_SPLIT 19
 extern const u8 panic_chr[];
 extern const u8 panic_nt0[];
 #define PANIC_BANK 0
 extern const u8 panic_pal[];
+#define EYE_LX 54
+#define EYE_LY 134
+#define EYE_GX 168
+#define EYE_GY 128
 extern const u8 hero_chr2[];
 #define HERO_SPLIT 18
 extern const u8 hero_chr[];
 extern const u8 hero_nt0[];
 #define HERO_BANK 0
 extern const u8 hero_pal[];
+extern const u8 mock_a0[];
+extern const u8 mock_a1[];
+extern const u8 mock_a2[];
+#define MOCK_FRAMES 3
 extern const u8 mock_chr2[];
 #define MOCK_SPLIT 20
 extern const u8 mock_chr[];
 extern const u8 mock_nt0[];
 #define MOCK_BANK 0
 extern const u8 mock_pal[];
+extern const u8 stun_a0[];
+extern const u8 stun_a1[];
+extern const u8 stun_a2[];
+#define STUN_FRAMES 3
 extern const u8 stun_chr2[];
 #define STUN_SPLIT 20
 extern const u8 stun_chr[];
@@ -85,6 +107,6 @@ extern const u8 throne_pal[];
 #define LOGO_SPLIT 0
 extern const u8 logo_chr[];
 extern const u8 logo_nt0[];
-#define LOGO_BANK 0
+#define LOGO_BANK 1
 extern const u8 logo_pal[];
 #endif

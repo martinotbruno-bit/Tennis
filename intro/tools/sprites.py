@@ -192,6 +192,38 @@ RAT1 = [
     "...2222222222...",
     "....1.1...1.1...",
 ]
+RATG1 = [               # rat des gros plans (vers la droite) : 1 brun foncé, 2 brun, 3 rose
+    "....................11..11......",
+    "...................1331131......",
+    "..........111111111133111.......",
+    "........11222222222211221111....",
+    "......112222222222222222221.11..",
+    ".....12222222222222222222221.1..",
+    "....122222222222222222222222113.",
+    "...1222222222222222222222222213.",
+    "...12222222222222222222222221...",
+    "..3122222222222222222222221.....",
+    ".3..11222222222222222221111.....",
+    "3.....1112111111112111..........",
+    "3......13.3.......3.13..........",
+    ".3....33..33.....33..33.........",
+]
+RATG2 = [
+    "....................11..11......",
+    "...................1331131......",
+    "..........111111111133111.......",
+    "........11222222222211221111....",
+    "......112222222222222222221.11..",
+    ".....12222222222222222222221.1..",
+    "....122222222222222222222222113.",
+    "...1222222222222222222222222213.",
+    "...12222222222222222222222221...",
+    "..3122222222222222222222221.....",
+    "..3.11222222222222222221111.....",
+    ".3....11121111111112111.........",
+    ".3.....3.13.......31.3..........",
+    "3.....33...33....33...33........",
+]
 RAT2 = [
     ".........11.....",
     "....2222.122....",
@@ -366,6 +398,28 @@ CONFETTI = [
     "33",
     "33",
 ]
+BIRD1 = [               # mouette (silhouette noire), ailes hautes
+    "1......1",
+    ".1....1.",
+    "..1..1..",
+    "...11...",
+]
+BIRD2 = [               # ailes basses
+    "........",
+    "...11...",
+    ".11..11.",
+    "1......1",
+]
+PUPIL_S = [            # pupilles des gros plans (noir de la palette 0)
+    "11",
+    "11",
+]
+PUPIL_L = [
+    ".11.",
+    "1111",
+    "1111",
+    ".11.",
+]
 SWEAT = [
     "..3.",
     ".33.",
@@ -411,6 +465,32 @@ def sword_rot(deg):
     return rows, -x0, -y0
 
 
+def double(rows):
+    """dessin agrandi x2 (rats des gros plans, à l'échelle des bustes)"""
+    out = []
+    for r in rows:
+        w = ''.join(c * 2 for c in r)
+        out += [w, w]
+    return out
+
+
+def build_closeup(ss):
+    """sprites des gros plans : en tête de la table, le reste de la table
+    ($1000) sert au bas du décor des gros plans"""
+    ss.meta('ratg1', RATG1, 2)
+    ss.meta('ratg2', RATG2, 2)
+    ss.meta('star1', STAR1, 3, ox=4, oy=4)
+    ss.meta('star2', STAR2, 3, ox=4, oy=4)
+    ss.meta('excl', EXCL, 3, ox=4, oy=8)
+    ss.meta('sweat', SWEAT, 3, ox=2, oy=2)
+    ss.meta('pups', double(PUPIL_S), 0, ox=2, oy=6)
+    ss.meta('pupl', double(PUPIL_L), 0, ox=4, oy=4)
+    ss.meta('conf', CONFETTI, 3, ox=0, oy=0)
+    for name, deg in (('swu', 0), ('swd', 40), ('swf', 70)):     # (70 : posée sur l'épaule)
+        rows, ox, oy = sword_rot(deg)
+        ss.meta(name, rows, 3, ox=ox, oy=oy)
+
+
 def build(ss):
     ss.meta('gent1', GENT_WALK1, 0)
     ss.meta('gent2', GENT_WALK2, 0)
@@ -419,6 +499,8 @@ def build(ss):
     ss.meta('lady1', LADY_WALK1, 1)
     ss.meta('lady2', LADY_WALK2, 1)
     ss.meta('ladyp', LADY_PANIC, 1)
+    ss.meta('bird1', BIRD1, 0, ox=4, oy=4)
+    ss.meta('bird2', BIRD2, 0, ox=4, oy=4)
     ss.meta('rat1', RAT1, 2)
     ss.meta('rat2', RAT2, 2)
     ss.meta('ratb1', RATBALL1, 2, ox=4, oy=4)
@@ -431,12 +513,4 @@ def build(ss):
     ss.meta('bruu', game_pose('wide', 'serve'), 3)
     ss.meta('bruh', game_pose('wide', 'serve_hit'), 3)
     ss.meta('bruc', game_pose('stand', 'cheer'), 3)
-    ss.meta('star1', STAR1, 3, ox=4, oy=4)
-    ss.meta('star2', STAR2, 3, ox=4, oy=4)
     ss.meta('racket', RACKET, 3, ox=4, oy=10)
-    ss.meta('excl', EXCL, 3, ox=4, oy=8)
-    ss.meta('conf', CONFETTI, 3, ox=0, oy=0)
-    ss.meta('sweat', SWEAT, 3, ox=2, oy=2)
-    for name, deg in (('swu', 0), ('swd', 40), ('swf', 70)):     # (70 : posée sur l'épaule)
-        rows, ox, oy = sword_rot(deg)
-        ss.meta(name, rows, 3, ox=ox, oy=oy)
