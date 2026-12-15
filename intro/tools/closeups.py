@@ -155,10 +155,10 @@ def lady_scream(v=0, pupils=True):
 
 
 def gent_cling(v=0, pupils=True):
-    """buste (v : image d'animation 0 à 2 : regard, bouche, moustache) ; il serre le réverbère (à droite) à deux bras. Palette 3 :
+    """buste (v : image d'animation 0 à 2 : regard, bouche, moustache) ; bras levés au ciel. Palette 3 :
     1 noir, 2 peau, 3 blanc"""
-    m = mini(52, 92)
-    cx = 22
+    m = mini(60, 92)
+    cx = 30
     # redingote (noire), épaules
     m.poly([(cx - 18, 92), (cx - 15, 60), (cx + 15, 58), (cx + 20, 92)], 1)
     # plastron, col cassé, nœud papillon
@@ -168,14 +168,15 @@ def gent_cling(v=0, pupils=True):
     for y in (70, 76, 82, 88):
         m.put(cx, y, 1)
     m.line(cx - 9, 62, cx - 5, 92, 3); m.line(cx + 9, 62, cx + 5, 92, 3)   # revers
-    # bras qui enserrent le poteau (x 44-49 du dessin)
-    m.poly([(cx + 10, 62), (cx + 16, 58), (49, 48), (49, 56), (cx + 18, 68)], 1)
-    m.poly([(cx + 12, 78), (cx + 18, 74), (49, 74), (49, 81), (cx + 16, 84)], 1)
-    m.line(cx + 16, 62, 44, 52, 3)                            # reflet de la manche
-    m.rect(41, 48, 3, 9, 3); m.rect(41, 73, 3, 9, 3)          # manchettes
-    m.ellipse(46, 50, 3.5, 4, 2); m.ellipse(46, 76, 3.5, 4, 2)   # mains (doigts sur le fût)
-    m.line(44, 48, 49, 48, 1); m.line(44, 51, 49, 51, 1)
-    m.line(44, 74, 49, 74, 1); m.line(44, 77, 49, 77, 1)
+    # bras levés au ciel (manches noires, mains ouvertes qui tremblent)
+    for s_ in (-1, 1):
+        m.poly([(cx + s_ * 11, 66), (cx + s_ * 20, 60), (cx + s_ * 26, 20), (cx + s_ * 19, 18)], 1)
+        m.line(cx + s_ * 14, 62, cx + s_ * 20, 22, 3)                               # reflet de la manche
+        m.ellipse(cx + s_ * 23, 12, 4, 5, 2)                                         # main ouverte
+        for k in range(4):
+            fx = cx + s_ * (20 + k * 2)
+            m.line(fx, 10, fx + s_ * (k - 1), 2 + abs(k - 1.5), 2)
+        m.line(cx + s_ * 19, 13, cx + s_ * 16, 9, 2)                                 # pouce
     # tête : crâne chauve, couronne de cheveux blancs, favoris blancs
     m.ellipse(cx, 36, 14, 16, 2)
     m.ellipse(cx - 13, 36, 4, 8, 3); m.ellipse(cx + 13, 36, 4, 8, 3)
@@ -252,13 +253,9 @@ def panic_img(v):
     h.hline(0, 104, 128, 1); h.hline(0, 105, 128, 1)
     for x in range(0, 128, 16):
         h.line(x, 106, x - 6, 119, 1)
-    # réverbère (noir) : fût, bague, au bord droit
-    h.rect(112, PY, 7, 100, 1)
-    h.vline(114, PY, 100, 0)
-    h.rect(110, 60, 11, 3, 1)
     # personnages (bustes) et le chapeau qui s'envole
     paste(h, lady_scream(v, False), 0, 24)
-    paste(h, gent_cling(v, False), 68, 28)
+    paste(h, gent_cling(v, False), 60, 28)
     frame_panel(h)
     # palettes : 0 décor (et bandeau), 1 tête de la dame, 2 sa robe, 3 le monsieur
     zone(h, 0, 0, 127, 119, 0)
