@@ -30,6 +30,7 @@ extern const u8 m_rat1[];
 extern const u8 m_rat2[];
 extern const u8 m_ratb1[];
 extern const u8 m_ratb2[];
+extern const u8 m_bin[];
 extern const u8 m_bru[];
 extern const u8 m_bruw[];
 extern const u8 m_bruw2[];
@@ -61,6 +62,9 @@ extern const u8 parade_chr[];
 extern const u8 parade_nt0[];
 #define PARADE_BANK 0
 extern const u8 parade_pal[];
+extern const u8 street_a0[];
+extern const u8 street_a1[];
+#define STREET_FRAMES 2
 #define STREET_SPLIT 0
 extern const u8 street_chr[];
 extern const u8 street_nt0[];
@@ -146,6 +150,6 @@ extern const u8 logo_pal[];
 #define EPILOG_SPLIT 0
 extern const u8 epilog_chr[];
 extern const u8 epilog_nt0[];
-#define EPILOG_BANK 0
+#define EPILOG_BANK 1
 extern const u8 epilog_pal[];
 #endif

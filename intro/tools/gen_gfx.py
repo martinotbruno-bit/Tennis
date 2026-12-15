@@ -93,7 +93,7 @@ def anim_patches(name, cvs, ts, ts2, split, fixed_s, hdr):
                 run = []
             if i == len(cells):
                 break
-            t = (ts2 if split and ty >= split else ts).add(blk(c, tx, ty))
+            t = (ts2 if split and ty >= split else ts).add(blk(c, tx, ty), bridge=bool(split) and ty == split - 1)
             run.append((tx, ty, t))
         out.append(0xFF)
         total = max(total, len(out))
@@ -101,6 +101,44 @@ def anim_patches(name, cvs, ts, ts2, split, fixed_s, hdr):
         hdr.append('extern const u8 %s_a%d[];' % (name, k))
     hdr.append('#define %s_FRAMES %d' % (name.upper(), len(cvs)))
     print('  %s : %d images, %d cases animées, %d octets au plus' % (name, len(cvs), len(cells), total))
+
+
+def build_scene(sc, cv, frames, split, fixed, SPR_N, name):
+    ts = TileSet(first=0, limit=FONT_FIRST, fixed=fixed)
+    ts2 = TileSet(first=SPR_N, limit=256 - SPR_N) if split else None
+    if split:
+        # rangée « pont » (split - 1) : mêmes tuiles aux mêmes numéros dans
+        # les deux tables, la bascule de table peut arriver une ligne tôt
+        # (seule la dernière ligne de pixels compte : une tuile du bas qui a
+        #  la même dernière ligne peut partager le numéro)
+        br, low = [], []
+        for c in [cv] + frames:
+            for k in range(sc.get('screens', 1)):
+                for ty in range(split - 1, 30):
+                    for tx in range(32):
+                        y, x = ty * 8, k * 256 + tx * 8
+                        b = tile_bytes(c.px[y:y + 8, x:x + 8])
+                        lst = br if ty == split - 1 else low
+                        if b not in lst:
+                            lst.append(b)
+        assert SPR_N + len(br) <= FONT_FIRST
+        used = set()
+        for i, b in enumerate(br):
+            last = (b[7], b[15])
+            m = next((l for l in low if l not in used and (l[7], l[15]) == last), None)
+            if m is None:
+                m = b if b not in low else bytes(7) + b[7:8] + bytes(7) + b[15:16]
+                assert m not in low or m in used
+            used.add(m)
+            ts.reserve(b, SPR_N + i)
+            ts2.reserve(m, SPR_N + i)
+    nts = []
+    for k in range(sc.get('screens', 1)):
+        nts.append(canvas_to_nt(cv, ts, x0=k * 256, ts2=ts2, split=split))
+    fs, hd = [], []
+    if frames:
+        anim_patches(name, [cv] + frames, ts, ts2, split, fs, hd)
+    return ts, ts2, nts, fs, hd
 
 
 DATA_BANKS = (0, 1)                      # (2 : le scénario ; 3 : banque fixe)
@@ -161,15 +199,21 @@ def main():
     for sc in scenes.ALL + closeups.ALL + bigart.ALL:
         cv, pals, alts = sc['draw']()
         frames = alts.pop('frames', [])     # images d'animation (toiles entières)
-        ts = TileSet(first=0, limit=FONT_FIRST, fixed=fixed)
-        split = sc.get('split', 0)          # rangée où le fond passe à la table $1000
-        ts2 = TileSet(first=SPR_N, limit=256 - SPR_N) if split else None
-        nts = []
-        for k in range(sc.get('screens', 1)):
-            nts.append(canvas_to_nt(cv, ts, x0=k * 256, ts2=ts2, split=split))
+        split0 = sc.get('split', 0)         # rangée où le fond passe à la table $1000
         name = sc['name']
-        if frames:
-            anim_patches(name, [cv] + frames, ts, ts2, split, fixed_s, hdr)
+        tries = [split0] + [split0 + d for d in (1, -1, 2, -2, 3, -3, 4, 5, 6) if split0] if split0 else [0]
+        for split in tries:
+            try:
+                ts, ts2, nts, fs, hd = build_scene(sc, cv, frames, split, fixed, SPR_N, name)
+                break
+            except AssertionError:
+                continue
+        else:
+            raise AssertionError('trop de tuiles : %s' % name)
+        if split != split0:
+            print('  %s : bascule déplacée en rangée %d (au lieu de %d)' % (name, split, split0))
+        fixed_s += fs
+        hdr += hd
         items = [('_%s_chr' % name, pack_tiles(ts.tiles))]
         if split:
             items.append(('_%s_chr2' % name, pack_tiles(ts2.tiles)))

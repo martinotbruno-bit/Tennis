@@ -427,6 +427,22 @@ SWEAT = [
 ]
 
 
+BIN = (["1111111111111111", "1222222222222221", ".11111111111111."] +
+       [".1" + ''.join('1' if (k % 3 == 2) else '2' for k in range(12)) + "1." if r not in (5, 12) else ".11111111111111." for r in range(17)] +
+       [".11111111111111."])          # poubelle de bois cerclée (palette des rats : bruns)
+
+
+def tall(rows):
+    """Bruno plus grand et imposant que les passants (24 -> 30 px) : buste et
+    jambes allongés, la tête reste celle du joueur"""
+    out = []
+    for k, r in enumerate(rows):
+        out.append(r)
+        if k in (9, 11, 13, 16, 18, 20):
+            out.append(r)
+    return out
+
+
 def game_pose(legs, arms):
     import gamepl
     c = gamepl.pose(legs, arms)
@@ -621,11 +637,12 @@ def build(ss):
     ss.meta('ratb2', RATBALL2, 2, ox=4, oy=4)
     # Bruno : le joueur du jeu (draw_person de tools/gen_assets.py, vue de
     # face), couleurs passées dans la palette 3 (1 blanc, 2 peau, 3 brun)
-    ss.meta('bru', game_pose('stand', 'ready'), 3)
-    ss.meta('bruw', game_pose('runA', 'ready'), 3)
-    ss.meta('bruw2', game_pose('runB', 'ready'), 3)
-    ss.meta('bruu', game_pose('wide', 'serve'), 3)
-    ss.meta('bruh', game_pose('wide', 'serve_hit'), 3)
+    ss.meta('bin', BIN, 2)
+    ss.meta('bru', tall(game_pose('stand', 'ready')), 3)
+    ss.meta('bruw', tall(game_pose('runA', 'ready')), 3)
+    ss.meta('bruw2', tall(game_pose('runB', 'ready')), 3)
+    ss.meta('bruu', tall(game_pose('wide', 'serve')), 3)
+    ss.meta('bruh', tall(game_pose('wide', 'serve_hit')), 3)
     ss.meta('bruc', game_pose('stand', 'cheer'), 3)
     ss.meta('pav0', bruno_pavois(0), 3, ox=20, oy=48)
     ss.meta('pav1', bruno_pavois(1), 3, ox=20, oy=48)

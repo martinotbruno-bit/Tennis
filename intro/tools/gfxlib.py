@@ -159,19 +159,37 @@ def attr_bytes(pal):
 
 
 class TileSet:
-    """tuiles du fond d'une scène (dédoublonnées), à partir de first"""
+    """tuiles du fond d'une scène (dédoublonnées), à partir de first ;
+    reserve() place une tuile à un numéro imposé (rangée « pont » du split)"""
     def __init__(self, first=0, limit=192, fixed=None):
         self.first, self.limit = first, limit
-        self.tiles, self.index = [], {}
+        self.slots, self.index = {}, {}
+        self.bridge = {}                   # octets -> numéro imposé
         self.fixed = fixed or {}           # octets -> numéro (police...)
+        self.next = 0
 
-    def add(self, b):
+    @property
+    def tiles(self):
+        n = max(self.slots) + 1 if self.slots else 0
+        return [self.slots.get(i, bytes(16)) for i in range(n)]
+
+    def reserve(self, b, num):
+        self.bridge[b] = num
+        if b not in self.index:
+            self.index[b] = num
+        self.slots[num - self.first] = b
+
+    def add(self, b, bridge=False):
+        if bridge and b in self.bridge:
+            return self.bridge[b]
         if b in self.fixed:
             return self.fixed[b]
         if b not in self.index:
-            assert len(self.tiles) < self.limit, 'trop de tuiles'
-            self.index[b] = self.first + len(self.tiles)
-            self.tiles.append(b)
+            while self.next in self.slots:
+                self.next += 1
+            assert self.next < self.limit, 'trop de tuiles'
+            self.index[b] = self.first + self.next
+            self.slots[self.next] = b
         return self.index[b]
 
 
@@ -184,7 +202,7 @@ def canvas_to_nt(cv, ts, x0=0, ts2=None, split=0):
         t = ts2 if (split and ty >= split) else ts
         for tx in range(32):
             blk = cv.px[ty * 8:ty * 8 + 8, x0 + tx * 8:x0 + tx * 8 + 8]
-            nt.append(t.add(tile_bytes(blk)))
+            nt.append(t.add(tile_bytes(blk), bridge=bool(split) and ty == split - 1))
     return bytes(nt) + attr_bytes(cv.pal[:, x0 // 16:x0 // 16 + 16])
 
 

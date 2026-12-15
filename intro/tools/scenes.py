@@ -180,7 +180,7 @@ def bricks(cv, x, y, w, h):
                 cv.put(xx, yy, 2)
 
 
-def draw_street():
+def draw_street(door=0):
     cv = Canvas()
     # ciel (couleur 2 : la couleur 1 est le noir du cartouche) et nuages
     cv.rect(0, 32, 256, 96, 2)
@@ -238,13 +238,23 @@ def draw_street():
                         cv.put(x, y, 1)
         cv.hline(x0 + 1, y0 + 1, 6, 3); cv.vline(x0 + 1, y0 + 1, 4, 3)     # éclat du coin
     glass(72, 146, 64, 26, ((92, 5), (104, 2), (134, 6)))
-    # porte vitrée : cadre vert, vitre à reflets, traverse, panneau bas doré
-    cv.rect(152, 144, 32, 32, 1)
-    cv.rect(155, 146, 26, 17, 0)
-    glass(155, 146, 26, 17, ((170, 4), (180, 2)))
-    cv.hline(152, 144, 32, 2)
-    cv.rect(155, 165, 26, 9, 1); cv.frame(156, 166, 24, 7, 2)
-    cv.rect(176, 160, 3, 3, 2); cv.put(177, 161, 3)                     # poignée
+    # porte vitrée, bien délimitée : chambranle doré cerné de noir ; fermée
+    # (vitre à reflets, panneau bas, poignée) ou ouverte (battant rabattu
+    # contre le gond, boutique éclairée au fond)
+    cv.rect(150, 143, 36, 33, 0)
+    cv.rect(151, 144, 34, 32, 2)
+    cv.rect(153, 146, 30, 30, 0)
+    if not door:
+        cv.rect(154, 146, 28, 30, 1)
+        cv.rect(156, 148, 24, 15, 0)
+        glass(156, 148, 24, 15, ((170, 4), (180, 2)))
+        cv.rect(156, 166, 24, 8, 1); cv.frame(157, 167, 22, 6, 2)
+        cv.rect(176, 160, 3, 3, 2); cv.put(177, 161, 3)                 # poignée
+    else:
+        cv.rect(156, 150, 24, 26, 0)
+        cv.hline(156, 173, 24, 2); cv.hline(160, 170, 16, 1)           # plancher éclairé
+        cv.rect(162, 152, 12, 3, 2); cv.put(167, 156, 3)                # lampe au fond
+        cv.rect(154, 146, 5, 30, 1); cv.vline(158, 146, 30, 2)          # battant ouvert
     # immeuble C (x 192-255)
     cv.rect(192, 72, 64, 8, 0)
     cv.rect(232, 56, 8, 16, 0)
@@ -283,14 +293,10 @@ def draw_street():
         cv.poly([(lx - 6, 98), (lx + 1, 92), (lx + 9, 98)], 0)
         cv.rect(lx - 3, 112, 9, 2, 0)
     # banc, contre la façade
-    cv.rect(BENCH_X, 170, 40, 3, 1); cv.rect(BENCH_X, 176, 40, 3, 1)
+    cv.rect(BENCH_X, 170, 40, 3, 3); cv.hline(BENCH_X, 172, 40, 0); cv.rect(BENCH_X, 176, 40, 3, 1)   # (dossier : couleur des fenêtres)
     cv.rect(BENCH_X + 2, 166, 2, 20, 0); cv.rect(BENCH_X + 36, 166, 2, 20, 0)
     cv.hline(BENCH_X, 179, 40, 0)
-    # poubelle
-    cv.rect(BIN_X, 178, 14, 19, 0)
-    cv.rect(BIN_X - 1, 176, 16, 3, 1)
-    for k in range(BIN_X + 2, BIN_X + 14, 3):
-        cv.vline(k, 180, 15, 1)
+    # (la poubelle est un sprite : les passants peuvent passer derrière)
     cv.pal_rect(0, 0, 255, 63, 0)
     cv.pal_rect(0, 64, 63, 175, 1)
     cv.pal_rect(64, 32, 191, 111, 1)
@@ -300,7 +306,7 @@ def draw_street():
     cv.pal_rect(0, 176, 255, 239, 3)
     cartouche(cv)
     pals = [0x0F, 0x0F, 0x21, 0x30, 0x0F, 0x16, 0x06, 0x37, 0x0F, 0x1A, 0x28, 0x30, 0x0F, 0x2D, 0x00, 0x10]
-    storm = [0x0F, 0x0F, 0x00, 0x10, 0x0F, 0x06, 0x0F, 0x17, 0x0F, 0x0A, 0x18, 0x10, 0x0F, 0x0F, 0x2D, 0x00]
+    storm = [0x0F, 0x0F, 0x00, 0x10, 0x0F, 0x06, 0x0F, 0x17, 0x0F, 0x0A, 0x18, 0x10, 0x0F, 0x10, 0x2D, 0x00]
     gloom = [0x0F, 0x0F, 0x10, 0x30, 0x0F, 0x16, 0x06, 0x27, 0x0F, 0x1A, 0x28, 0x30, 0x0F, 0x2D, 0x00, 0x10]
     return cv, pals, {'storm': storm, 'gloom': gloom}
 
@@ -401,5 +407,5 @@ def draw_parade():
 ALL = [
     {'name': 'title', 'draw': draw_title},
     {'name': 'parade', 'draw': draw_parade},
-    {'name': 'street', 'draw': draw_street, 'consts': {'GROUND_Y': GROUND_Y, 'LAMP1_X': LAMP_X[0], 'LAMP2_X': LAMP_X[1], 'BENCH_X': BENCH_X, 'BIN_X': BIN_X}},
+    {'name': 'street', 'draw': lambda: (lambda r: (r[0], r[1], dict(r[2], frames=[draw_street(1)[0]])))(draw_street()), 'consts': {'GROUND_Y': GROUND_Y, 'LAMP1_X': LAMP_X[0], 'LAMP2_X': LAMP_X[1], 'BENCH_X': BENCH_X, 'BIN_X': BIN_X}},
 ]

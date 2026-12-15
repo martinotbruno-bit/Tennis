@@ -21,6 +21,14 @@ static u8 smashing;                     /* tout le monde a une raquette */
 static u8 rat_rate;                     /* rats qui arrivent (0 : plus aucun) */
 static u8 tick;
 
+/* la porte de la boutique s'ouvre au passage puis se referme seule */
+static u8 door_t;
+static void door_open(void)
+{
+    if (!door_t) nt_patch(street_a1);
+    door_t = 18;
+}
+
 /* places : 0-7 personnages, 8-19 rats et projectiles, 20-23 effets */
 static u8 spawn(u8 k, s16 x, u8 y)
 {
@@ -152,6 +160,7 @@ static void update(void)
     u8 i, j;
     s16 nx;
     ++tick;
+    if (door_t && --door_t == 0) nt_patch(street_a0);
     if (rat_rate && (rand8() < rat_rate)) {
         /* couloirs : le trottoir (2 rats au plus : les passants y sont) et la chaussée */
         static const u8 rat_lane[8] = { 190, 206, 216, 226, 236, 190, 216, 226 };
@@ -167,7 +176,16 @@ static void update(void)
             ++a_t[i];
             switch (a_s[i]) {
             case S_WALK:
-                if ((a_t[i] & 1) == 0 || (smashing && ((i + 1) & 2))) a_x[i] += a_f[i] ? -1 : 1;
+                if (smashing) {
+                    if ((a_t[i] & 1) == 0 || ((i + 1) & 2)) a_x[i] += a_f[i] ? -1 : 1;
+                } else {                    /* flânerie : allure propre à chacun, arrêts, demi-tours */
+                    u8 sp = a_vy[i] ? (u8)a_vy[i] : 32, acc = (u8)(a_fx[i] + sp);
+                    if (acc >= 64) { acc -= 64; a_x[i] += a_f[i] ? -1 : 1; }
+                    a_fx[i] = acc;
+                    if (a_x[i] > 24 && a_x[i] < 232 && rand8() == 0) {
+                        a_s[i] = S_IDLE; a_fy[i] = (u8)(24 + (rand8() & 63));
+                    }
+                }
                 if (a_x[i] > 272) a_x[i] = -16;
                 if (a_x[i] < -16) a_x[i] = 272;
                 break;
@@ -179,6 +197,7 @@ static void update(void)
                 if (a_x[i] == tx) { a_s[i] = a_r[i] ? S_DOOR : S_CLIMB; a_t[i] = 0; }
                 break; }
             case S_DOOR:                    /* il monte jusqu'à la porte et entre */
+                if (a_y[i] < 186) door_open();  /* (la porte s'ouvre à son approche) */
                 if (a_y[i] > 178) --a_y[i];
                 else { a_s[i] = S_SHOP; a_t[i] = 0; }
                 break;
@@ -188,6 +207,13 @@ static void update(void)
                 a_x[i] += a_f[i] ? -1 : 1;
                 if (a_y[i] >= lane[i]) { a_y[i] = lane[i]; a_s[i] = S_WALK; a_t[i] = 0; }
                 break; }
+            case S_IDLE:                    /* arrêt de flâneur : il repart, parfois dans l'autre sens */
+                if (a_fy[i] && --a_fy[i] == 0) {
+                    a_s[i] = S_WALK;
+                    a_vy[i] = (s8)(20 + (rand8() & 31));
+                    if (rand8() < 64) a_f[i] ^= 1;
+                }
+                break;
             case S_CLIMB:
                 if (a_y[i] > perch_y[a_p[i]]) a_y[i] -= 2;
                 else { a_y[i] = perch_y[a_p[i]]; a_s[i] = S_PERCH; }
@@ -196,7 +222,7 @@ static void update(void)
                 break;
             case S_SHOP:                    /* dans la boutique : ressort armé, l'un après l'autre */
                 if (smashing && a_t[i] > 20 + i * 28) {
-                    a_s[i] = S_OUT; a_x[i] = 168; a_y[i] = 178; a_f[i] = (u8)(((i + 1) >> 1) & 1); a_t[i] = 0;
+                    a_s[i] = S_OUT; a_x[i] = 168; a_y[i] = 178; a_f[i] = (u8)(((i + 1) >> 1) & 1); a_t[i] = 0; door_open();
                 }
                 break;
             case S_HIT:
@@ -267,7 +293,7 @@ static void update(void)
                 a_t[i] = (u8)(rand8() & 15); a_p[i] ^= 1;
                 a_x[i] = (s16)(40 + (rand8() % 176)); a_y[i] = (u8)(60 + (rand8() & 31));
             }
-            if (a_t[i] == 24) { sfx(SFX_DING); pal_buf[2] = 0x12; pal_dirty = 1; }   /* l'éclair illumine le ciel */
+            if (a_t[i] == 24) { sfx(SFX_STEP); pal_buf[2] = 0x12; pal_dirty = 1; }   /* l'éclair illumine le ciel (claquement sur le bruit : la mélodie continue) */
             if (a_t[i] == 28) { pal_buf[2] = 0x01; pal_dirty = 1; }
             break;
         case K_CONF:
@@ -280,19 +306,27 @@ static void update(void)
     }
 }
 
+static u8 show_bin;                     /* la poubelle (sprite) est dans le décor */
+#define BIN_Y 197
+
 static void step(void)
 {
-    u8 i, k, best, by, done[NA];
+    u8 i, k, best, by, done[NA], bin = show_bin;
     update();
-    for (i = 0; i < NA; ++i) done[i] = 0;
+    for (i = 0; i < NA; ++i) {
+        done[i] = 0;
+        if (smashing && a_k[i] == K_BRUNO) { done[i] = 1; draw_actor(i); }   /* (jamais effacé par la limite de 8 sprites) */
+    }
     for (k = 0; k < NA; ++k) {              /* du premier plan au fond : le plus proche passe devant */
         best = 0xFF; by = 0;
         for (i = 0; i < NA; ++i)
             if (a_k[i] && !done[i] && a_y[i] >= by) { by = a_y[i]; best = i; }
         if (best == 0xFF) break;
+        if (bin && by < BIN_Y) { spr_x(m_bin, BIN_X + 7, BIN_Y, 0); bin = 0; }
         done[best] = 1;
         draw_actor(best);
     }
+    if (bin) spr_x(m_bin, BIN_X + 7, BIN_Y, 0);
     frame();
 }
 
@@ -316,6 +350,7 @@ static void street_back(void)
 {
     fade_out();
     load_scene(STREET_BANK, street_chr, street_nt0, 0, storm ? street_storm : street_pal);
+    show_bin = 1; door_t = 0;
     ppu_on();
     fade_in();
 }
@@ -402,7 +437,7 @@ static void vignette(u8 bank, const u8 *chr, const u8 *nt, const u8 *pal,
 static void title(void)
 {
     u16 n;
-    u8 t, k, c;
+    u8 t, k;
     static const u8 bx[3] = { 0, 90, 170 }, by[3] = { 84, 100, 70 };
     load_scene(TITLE_BANK, title_chr, title_nt0, 0, title_pal);
     ppu_on();
@@ -410,8 +445,8 @@ static void title(void)
     fade_in();
     for (n = 0; n < 330 && !skip; ++n) {
         t = (u8)n;
-        if ((t & 15) == 0) {                /* la Tamise scintille */
-            c = pal_buf[9]; pal_buf[9] = pal_buf[10]; pal_buf[10] = c; pal_dirty = 1;
+        if ((n % 24) == 0) {                /* la Tamise scintille doucement (deux bleus voisins) */
+            pal_buf[10] ^= (0x11 ^ 0x12); pal_dirty = 1;
         }
         for (k = 0; k < 3; ++k)             /* mouettes qui longent le ciel */
             spr_x(((t >> 3) + k) & 1 ? m_bird1 : m_bird2, (u8)(bx[k] + (t >> 1) + (t >> 2)),
@@ -431,9 +466,11 @@ static void street(void)
     static const s16 wx[NP] = { -10, 80, 150, 240 };
     clear_all();
     load_scene(STREET_BANK, street_chr, street_nt0, 0, street_pal);
+    show_bin = 1; door_t = 0;
     for (i = 0; i < NP; ++i) {               /* deux couloirs : vers la droite au fond, vers la gauche devant */
         j = spawn((i & 1) ? K_LADY : K_GENT, wx[i], (u8)((i >> 1) ? 200 : 184));
         a_f[j] = (u8)(i >> 1);
+        a_vy[j] = (s8)(20 + (rand8() & 31));
     }
     ppu_on();
     fade_in();
@@ -455,7 +492,7 @@ static void street(void)
     rat_rate = 110;
     for (i = 0; i < NA; ++i)
         if (a_k[i] == K_GENT || a_k[i] == K_LADY) {
-            a_s[i] = S_RUN; a_p[i] = (u8)(i % NP); a_r[i] = 0;
+            a_s[i] = S_RUN; a_p[i] = (u8)(i % NP); a_r[i] = 0; a_fy[i] = 0;
         }
     sfx(SFX_SCREAM);
     say("DES MILLIERS DE RATS", "ENVAHISSENT LES RUES !", 200);
@@ -477,6 +514,7 @@ static void hero(void)
     music_play(3);
     bruno = spawn(K_BRUNO, 168, 176);
     a_s[bruno] = S_WALK;
+    door_open(); door_t = 40;
     caption("UN BEL HOMME SORT", "DE SA BOUTIQUE...");
     for (i = 0; i < 24 && !skip; ++i) { if (i & 1) ++a_y[bruno]; step(); }
     a_y[bruno] = GROUND_Y;
@@ -580,6 +618,7 @@ static void triumph(void)
     storm = 0;
     fade_out();
     load_scene(PARADE_BANK, parade_chr, parade_nt0, 0, parade_pal);
+    show_bin = 0; door_t = 0;
     /* sprites : gerbes rouge-or (palette 1) et bleu-blanc (palette 2) */
     pal_buf[16 + 5] = 0x16; pal_buf[16 + 6] = 0x27; pal_buf[16 + 7] = 0x38;
     pal_buf[16 + 9] = 0x11; pal_buf[16 + 10] = 0x2C; pal_buf[16 + 11] = 0x30;

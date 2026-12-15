@@ -13,6 +13,8 @@ static const char *cap_want[2];         /* texte demandé (2 lignes) */
 static const char *cap_have[2];         /* texte affiché */
 static u8 cap_len[2], cap_shown[2], cap_x[2], cap_t;
 static void cap_step(void);
+static void patch_flush(void);
+static const u8 *pend;
 
 /* --- sprites -------------------------------------------------------- */
 static void spr_put(u8 y, u8 t, u8 a, u8 x)
@@ -117,6 +119,7 @@ void frame(void)
     if (split_y) {                      /* sprite 0 : 2 points sur la dernière ligne du haut, derrière le cadre */
         oam[0] = (u8)(split_y * 8 - 9); oam[1] = TILE_S0; oam[2] = 0x20; oam[3] = 247;
     }
+    patch_flush();
     cap_step();
     wait_frame();
     oi = split_y ? 1 : 0;
@@ -183,6 +186,8 @@ void load_scene(u8 bank, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *p
     split_y = 0;
     cap_want[0] = cap_want[1] = cap_have[0] = cap_have[1] = 0;
     cap_shown[0] = cap_shown[1] = 0;
+    cap_len[0] = cap_len[1] = 0;
+    pend = 0;            /* (sinon l'ancienne légende se « retape » depuis un pointeur nul) */
     set_bank(bank);
     vram_adr(0x0000);
     vram_tiles(chr);
@@ -225,15 +230,25 @@ void vb_text(u8 x, u8 y, const char *s)
 }
 
 /* image d'animation d'un décor : suites [adresse, n, tuiles], $FF à la fin */
-void nt_patch(const u8 *p)
+/* patch du décor : envoyé par morceaux à chaque image, dans la place libre
+   du tampon (jamais d'image vide de sprites au milieu d'un dessin) */
+static void patch_flush(void)
 {
     u8 n, i;
-    while (*p != 0xFF) {
-        n = p[2];
-        i = vb_open((u16)(((u16)p[0] << 8) | p[1]), n);
-        p += 3;
-        while (n--) vbuf[i++] = *p++;
+    while (pend) {
+        if (*pend == 0xFF) { pend = 0; break; }
+        n = pend[2];
+        if (vbuf_n + n + 3 > 72) break;
+        i = vb_open((u16)(((u16)pend[0] << 8) | pend[1]), n);
+        pend += 3;
+        while (n--) vbuf[i++] = *pend++;
     }
+}
+
+void nt_patch(const u8 *p)
+{
+    pend = p;
+    patch_flush();
 }
 
 void vb_row(u8 y, const u8 *p)
