@@ -917,8 +917,8 @@ def bruno_tennis_kneel():
     m.poly([(18, 52), (24, 52), (24, 57), (8, 58), (8, 53)], S)
     m.rect(4, 52, 5, 6, W); m.rect(0, 53, 5, 5, W); m.hline(0, 58, 9, N)   # chaussette, chaussure
     # short blanc et jambe avant : cuisse horizontale, tibia vertical
-    m.poly([(24, 34), (40, 34), (45, 36), (46, 43), (33, 43), (31, 41), (29, 48), (21, 48), (23, 40)], W)
     m.poly([(40, 36), (50, 38), (50, 44), (42, 44)], S)
+    m.poly([(24, 34), (40, 34), (45, 36), (46, 43), (33, 43), (31, 41), (29, 48), (21, 48), (23, 40)], W)
     m.poly([(45, 42), (51, 42), (51, 53), (46, 53)], S)
     m.rect(45, 50, 6, 4, W)
     m.poly([(44, 54), (54, 54), (55, 58), (44, 58)], W); m.hline(44, 59, 12, N)
@@ -926,11 +926,34 @@ def bruno_tennis_kneel():
     m.poly([(25, 17), (37, 16), (40, 35), (24, 36)], W)
     m.rect(23, 33, 18, 3, W)
     # bras avant : manche courte, avant-bras, main posée sur le genou
-    arm([('p', [(33, 16), (40, 17), (41, 23), (34, 24)], W),           # manche
-         ('p', [(35, 23), (41, 23), (42, 30), (36, 31)], S),           # bras le long du buste
-         ('p', [(37, 27), (42, 26), (48, 32), (44, 36)], S),           # avant-bras vers le genou
-         ('p', [(44, 30), (46, 31), (45, 35), (43, 34)], W),           # poignet éponge
-         ('e', (48, 36, 2.5, 2.5), S)])                                # main posée sur le genou
+    # bras avant, dessiné au pixel : manche, bras le long du buste, coude,
+    # avant-bras en diagonale, éponge au poignet, main posée sur le genou
+    farm = [".KKKKKK.............",
+            "KWWWWWWK............",
+            "KWWWWWWWK...........",
+            "KWWWWWWWK...........",
+            "KWWWWWWWK...........",
+            ".KWWWWWWK...........",
+            ".KKKKKKKK...........",
+            "..KSSSSK............",
+            "..KSSSSK............",
+            "..KSSSSSK...........",
+            "...KSSSSK...........",
+            "...KSSSSK...........",
+            "...KSSSSSK..........",
+            "....KSSSSKKK........",
+            "....KSSSSSSSKK......",
+            ".....KSSSSSSSSKK....",
+            "......KKSSSSSSSSK...",
+            "........KKWWSSSSSK..",
+            "..........KWWSSSSSK.",
+            "...........KKSSSSSSK",
+            ".............KSSSSK.",
+            "..............KKKK.."]
+    for j, r in enumerate(farm):
+        for i, ch in enumerate(r):
+            if ch != '.':
+                m.put(35 + i, 16 + j, {'K': K, 'W': W, 'S': S}[ch])
     # tête de profil, inclinée vers la reine (dessinée au pixel)
     head = ["........KKKKK.......",
             ".....KKKNNNNNKK.....",
