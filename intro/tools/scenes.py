@@ -1,0 +1,247 @@
+"""Londres 1903 — les scènes (fond). Chaque scène : draw() rend (toile,
+palettes (16 octets), {nom: palettes de rechange})."""
+import os
+from gfxlib import Canvas
+
+GAME = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_CHR = open(os.path.join(GAME, 'assets', 'tiles.chr'), 'rb').read()
+
+
+def glyph(ch):
+    """police du jeu : 8 x 8, 1 = trait (couleurs 1 ou 3 de la tuile)"""
+    t = _CHR[ord(ch) * 16:ord(ch) * 16 + 16]
+    return [[1 if ((((t[y] >> (7 - x)) & 1) | ((t[y + 8] >> (7 - x)) & 1)) and ((t[y + 8] >> (7 - x)) & 1)) else 0
+             for x in range(8)] for y in range(8)]
+
+
+def big_text(cv, x, y, s, c, outline=0, sx=2, sy=2, pitch=None):
+    """texte agrandi dessiné dans la toile, avec contour"""
+    pitch = pitch or 8 * sx - sx
+    pts = []
+    for k, ch in enumerate(s):
+        if ch == ' ':
+            continue
+        g = glyph(ch)
+        for j in range(8):
+            for i in range(8):
+                if g[j][i]:
+                    pts.append((x + k * pitch + i * sx, y + j * sy))
+    if outline is not None:
+        for (px, py) in pts:
+            cv.rect(px - 1, py - 1, sx + 2, sy + 2, outline)
+    for (px, py) in pts:
+        cv.rect(px, py, sx, sy, c)
+
+
+def stamp(cv, sx, sy, w, h, dx, dy):
+    """recopie un morceau de la toile (même tuiles si aligné sur 8 px)"""
+    cv.px[dy:dy + h, dx:dx + w] = cv.px[sy:sy + h, sx:sx + w].copy()
+
+
+def cloud(cv, x, y):
+    """nuage de 32 x 16, aligné : recopié, il réutilise ses tuiles"""
+    cv.ellipse(x + 10, y + 9, 9, 6, 3)
+    cv.ellipse(x + 19, y + 7, 9, 7, 3)
+    cv.ellipse(x + 25, y + 10, 6, 5, 3)
+    cv.rect(x + 3, y + 11, 27, 4, 3)
+    cv.hline(x + 4, y + 14, 25, 2)
+
+
+# -------------------------------------------------------------------------
+# 0. Image d'ouverture : Londres au lever du soleil, Big Ben et Westminster
+# -------------------------------------------------------------------------
+def draw_title():
+    cv = Canvas()
+    # ciel : dégradé en bandes de 8 px (rouge en haut, orange, crème à l'horizon)
+    cv.rect(0, 0, 256, 176, 1)
+    for y in range(0, 64):
+        if y < 32 or (y % 8) in (0, 1, 3, 6) and y < 48 or (y % 8) in (0, 4) and y < 64:
+            cv.hline(0, y, 256, 3)
+    for y in range(136, 176):
+        if y >= 160 or (y % 8) in (0, 4) or (y >= 148 and y % 2 == 0):
+            cv.hline(0, y, 256, 2)
+    # soleil levant
+    cv.ellipse(72, 120, 18, 18, 2)
+    # nuages fins (bandes alignées)
+    for (x, y, w) in ((16, 72, 64), (144, 56, 80), (96, 96, 48), (192, 104, 48)):
+        cv.hline(x, y, w, 2); cv.hline(x + 8, y + 1, w - 16, 2)
+    # Big Ben (x 184-207)
+    cv.rect(186, 52, 20, 124, 0)
+    cv.poly([(184, 52), (196, 22), (208, 52)], 0)
+    cv.rect(195, 8, 2, 16, 0)
+    cv.ellipse(196, 70, 7, 7, 2)
+    cv.line(196, 70, 196, 65, 0); cv.line(196, 70, 200, 70, 0)
+    # le Parlement : façade régulière (motif de 16 px), flèches
+    cv.rect(0, 128, 184, 48, 0)
+    cv.rect(208, 128, 48, 48, 0)
+    cv.rect(184, 128, 24, 48, 0)                # (pied de Big Ben : sans liseré de ciel)
+    for x in range(0, 184, 16):
+        cv.poly([(x + 4, 128), (x + 7, 116), (x + 10, 128)], 0)
+    for x in range(208, 256, 16):
+        cv.poly([(x + 4, 128), (x + 7, 116), (x + 10, 128)], 0)
+    cv.rect(120, 96, 24, 40, 0)                 # tour Victoria
+    cv.poly([(118, 96), (132, 80), (146, 96)], 0)
+    for y in (144, 160):
+        for x in range(0, 184, 16):
+            if not (112 <= x < 144):
+                cv.rect(x + 4, y, 3, 6, 1); cv.rect(x + 10, y, 3, 6, 1)
+        for x in range(208, 256, 16):
+            cv.rect(x + 4, y, 3, 6, 1)
+    # Tamise : vaguelettes régulières (motif de 32 x 8), reflet du soleil
+    cv.rect(0, 176, 256, 64, 1)
+    for y in range(176, 240, 4):
+        for x in range(0, 256, 32):
+            o = 8 if (y // 4) % 2 else 0
+            cv.hline(x + o + 2, y, 10, 2)
+    for k, y in enumerate(range(178, 236, 4)):
+        w = 32 - k * 2
+        if w > 2:
+            cv.hline(72 - w // 2, y, w, 3)
+    for y in range(178, 216, 4):
+        cv.hline(192, y, 8, 0); cv.hline(194, y + 1, 4, 0)    # reflet de Big Ben
+    # titre
+    big_text(cv, 16, 18, 'LONDRES', 2, outline=0, sx=2, sy=3, pitch=16)
+    big_text(cv, 56, 54, '1903', 2, outline=0, sx=2, sy=2, pitch=16)
+    cv.pal_rect(0, 0, 255, 127, 0)
+    cv.pal_rect(0, 128, 255, 175, 1)
+    cv.pal_rect(0, 176, 255, 239, 2)
+    pals = [0x0F, 0x27, 0x37, 0x16, 0x0F, 0x28, 0x37, 0x17, 0x0F, 0x01, 0x11, 0x37, 0x0F, 0x01, 0x11, 0x30]
+    return cv, pals, {}
+
+
+# -------------------------------------------------------------------------
+# 1. La rue : immeubles victoriens, la boutique RAQUETTES, réverbères
+# -------------------------------------------------------------------------
+GROUND_Y = 188              # pieds des passants sur le trottoir
+LAMP_X = (36, 220)
+BENCH_X = 176
+BIN_X = 8
+
+
+def window(cv, x, y, w=16, h=24):
+    """fenêtre à petits carreaux, alignée sur 8 px (tuiles partagées)"""
+    cv.rect(x, y, w, h, 3)
+    cv.rect(x + 2, y + 3, w - 4, h - 6, 0)
+    cv.vline(x + w // 2, y + 3, h - 6, 3)
+    cv.hline(x + 2, y + h // 2, w - 4, 3)
+    cv.rect(x, y, w, 2, 2)
+
+
+def bricks(cv, x, y, w, h):
+    cv.rect(x, y, w, h, 1)
+    for yy in range(y, y + h):
+        if (yy - y) % 4 == 3:
+            cv.hline(x, yy, w, 2)
+        else:
+            off = 0 if ((yy - y) // 4) % 2 == 0 else 4
+            for xx in range(x + off, x + w, 8):
+                cv.put(xx, yy, 2)
+
+
+def draw_street():
+    cv = Canvas()
+    # ciel et nuages (le même nuage, recopié)
+    cv.rect(0, 0, 256, 128, 1)
+    cloud(cv, 24, 8)
+    stamp(cv, 24, 8, 32, 16, 152, 0)
+    stamp(cv, 24, 8, 32, 16, 216, 32)
+    # Big Ben au loin, dans la brume (couleur 2)
+    cv.rect(200, 34, 10, 30, 2)
+    cv.poly([(199, 34), (205, 20), (211, 34)], 2)
+    cv.ellipse(205, 42, 3, 3, 1)
+    # immeuble A (x 0-63)
+    cv.rect(0, 56, 64, 8, 0)
+    cv.rect(16, 40, 8, 16, 0)
+    bricks(cv, 0, 64, 64, 112)
+    for fy in (80, 120):
+        for fx in (8, 40):
+            window(cv, fx, fy)
+    cv.rect(0, 64, 64, 2, 3)
+    # immeuble de la boutique (x 64-191), plus haut
+    cv.rect(64, 24, 128, 8, 0)
+    cv.rect(88, 8, 8, 16, 0); cv.rect(160, 8, 8, 16, 0)
+    bricks(cv, 64, 32, 128, 88)
+    for fy in (48, 88):
+        for fx in (72, 104, 136, 168):
+            window(cv, fx, fy)
+    cv.rect(64, 32, 128, 2, 3)
+    # devanture verte (palette 2)
+    cv.rect(64, 120, 128, 56, 1)
+    cv.rect(64, 120, 128, 2, 3); cv.rect(64, 142, 128, 2, 2)
+    big_text(cv, 66, 125, 'RAQUETTES', 2, outline=0, sx=2, sy=2, pitch=14)
+    cv.rect(72, 152, 64, 24, 0)                  # vitrine
+    cv.frame(72, 152, 64, 24, 2)
+    for rx in (80, 104):                         # raquettes exposées
+        cv.ellipse(rx + 8, 160, 5, 6, 3)
+        cv.ellipse(rx + 8, 160, 3, 4, 0)
+        cv.vline(rx + 8, 166, 8, 2)
+    cv.rect(152, 144, 32, 32, 0)                 # porte
+    cv.frame(152, 144, 32, 32, 2)
+    cv.rect(176, 160, 2, 2, 2)
+    # immeuble C (x 192-255)
+    cv.rect(192, 72, 64, 8, 0)
+    cv.rect(232, 56, 8, 16, 0)
+    bricks(cv, 192, 80, 64, 96)
+    for fy in (96, 136):
+        for fx in (200, 232):
+            window(cv, fx, fy)
+    cv.rect(192, 80, 64, 2, 3)
+    # trottoir (palette 3 : 1 sombre, 2 gris, 3 clair)
+    cv.rect(0, 176, 256, 16, 3)
+    for x in range(0, 256, 32):
+        cv.vline(x, 176, 16, 2)
+    cv.hline(0, 184, 256, 2)
+    cv.rect(0, 192, 256, 2, 1)
+    # pavés : motif de 8 x 8
+    cv.rect(0, 194, 256, 46, 2)
+    for y in range(194, 240):
+        r = (y - 194) % 8
+        if r == 7 or r == 3:
+            cv.hline(0, y, 256, 1)
+        else:
+            off = 0 if r < 3 else 4
+            for x in range(off, 256, 8):
+                cv.put(x, y, 1)
+            if r in (0, 4):
+                for x in range(off + 2, 256, 8):
+                    cv.put(x, y, 3)
+    # bouches d'égout (d'où sortent les rats), alignées
+    for gx in (56, 120, 200):
+        cv.rect(gx, 216, 16, 8, 0)
+        for k in range(1, 16, 3):
+            cv.vline(gx + k, 217, 6, 1)
+    # réverbères (noirs : couleur universelle)
+    for lx in LAMP_X:
+        cv.rect(lx, 112, 3, 78, 0)
+        cv.rect(lx - 2, 186, 7, 4, 0)
+        cv.rect(lx - 5, 98, 13, 3, 0)
+        cv.rect(lx - 4, 101, 11, 10, 3)
+        cv.frame(lx - 4, 101, 11, 10, 0)
+        cv.poly([(lx - 6, 98), (lx + 1, 92), (lx + 9, 98)], 0)
+        cv.rect(lx - 3, 112, 9, 2, 0)
+    # banc
+    cv.rect(BENCH_X, 172, 40, 3, 1); cv.rect(BENCH_X, 178, 40, 3, 1)
+    cv.rect(BENCH_X + 2, 168, 2, 20, 0); cv.rect(BENCH_X + 36, 168, 2, 20, 0)
+    cv.hline(BENCH_X, 181, 40, 0)
+    # poubelle
+    cv.rect(BIN_X, 170, 14, 19, 0)
+    cv.rect(BIN_X - 1, 168, 16, 3, 1)
+    for k in range(BIN_X + 2, BIN_X + 14, 3):
+        cv.vline(k, 172, 15, 1)
+    cv.pal_rect(0, 0, 255, 63, 0)
+    cv.pal_rect(0, 64, 63, 175, 1)
+    cv.pal_rect(64, 32, 191, 119, 1)
+    cv.pal_rect(64, 120, 191, 175, 2)
+    cv.pal_rect(192, 80, 255, 175, 1)
+    cv.pal_rect(192, 64, 255, 79, 0)
+    cv.pal_rect(0, 176, 255, 239, 3)
+    pals = [0x0F, 0x21, 0x31, 0x30, 0x0F, 0x16, 0x06, 0x37, 0x0F, 0x1A, 0x28, 0x30, 0x0F, 0x2D, 0x00, 0x10]
+    storm = [0x0F, 0x00, 0x2D, 0x10, 0x0F, 0x06, 0x0F, 0x17, 0x0F, 0x0A, 0x18, 0x10, 0x0F, 0x0F, 0x2D, 0x00]
+    gloom = [0x0F, 0x10, 0x00, 0x30, 0x0F, 0x16, 0x06, 0x27, 0x0F, 0x1A, 0x28, 0x30, 0x0F, 0x2D, 0x00, 0x10]
+    return cv, pals, {'storm': storm, 'gloom': gloom}
+
+
+ALL = [
+    {'name': 'title', 'draw': draw_title},
+    {'name': 'street', 'draw': draw_street, 'consts': {'GROUND_Y': GROUND_Y, 'LAMP1_X': LAMP_X[0], 'LAMP2_X': LAMP_X[1], 'BENCH_X': BENCH_X, 'BIN_X': BIN_X}},
+]
