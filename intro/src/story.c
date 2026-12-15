@@ -267,11 +267,13 @@ static void street_back(void)
 }
 
 /* gros plan : n images, petite animation en sprites selon la scène */
-enum { V_NONE, V_PANIC, V_HERO, V_LAUGH, V_STUN };
+enum { V_NONE, V_PANIC, V_HERO, V_LAUGH, V_STUN, V_RAT };
 static const u8 * const panic_fr[PANIC_FRAMES] = { panic_a0, panic_a1, panic_a2 };
 static const u8 * const mock_fr[4] = { mock_a0, mock_a1, mock_a0, mock_a2 };      /* « ha-ha » */
 static const u8 * const stun_fr[4] = { stun_a0, stun_a1, stun_a0, stun_a2 };      /* balancier */
 static s8 ex, ey, gx, gy;
+static const u8 * const ratmad_fr[RATMAD_FRAMES] = { ratmad_a0, ratmad_a1, ratmad_a2 };
+static const s8 circ[16] = { 0, 3, 5, 6, 7, 6, 5, 3, 0, -3, -5, -6, -7, -6, -5, -3 };
 
 static void vig_run(u16 n, u8 mode)
 {
@@ -295,6 +297,18 @@ static void vig_run(u16 n, u8 mode)
             if (k < 20) {
                 spr_x(m_sweat, 30 - (k >> 1), (u8)(92 + k), 0);
                 spr_x(m_sweat, 236 - (k >> 1), (u8)(100 + k), 0);
+            }
+            break;
+        case V_RAT:                         /* le rat fou : yeux qui tournent, gueule, bave */
+            if ((t & 3) == 0) nt_patch(ratmad_fr[rand8() % RATMAD_FRAMES]);
+            k = (u8)(t >> 1);
+            spr_x(m_pupl, (u8)(RM_EX1 + circ[k & 15]), (u8)(RM_EY + circ[(k + 4) & 15]), 0);
+            k = (u8)(t * 3 >> 1);
+            spr_x(m_pups, (u8)(RM_EX2 - circ[k & 15]), (u8)(RM_EY + 2 + circ[(k + 4) & 15]), 0);
+            k = (u8)(t & 31);
+            if (k < 24) {
+                spr_x(m_sweat, 104, (u8)(186 + k), 0);
+                spr_x(m_sweat, 152, (u8)(190 + (k >> 1)), 0);
             }
             break;
         case V_HERO:                        /* éclats sur le cadre de la raquette */
@@ -392,6 +406,9 @@ static void street(void)
     sfx(SFX_SCREAM);
     say("DES MILLIERS DE RATS", "ENVAHISSENT LES RUES !", 200);
     storm = 1;
+    scene_split(ratmad_chr2, RATMAD_SPLIT);
+    sfx(SFX_SQUEAK);
+    vignette(RATMAD_BANK, ratmad_chr, ratmad_nt0, ratmad_pal, "KIIIIIIK ! KIIIK !", "KIIIIIIIIIIK !!!", 150, V_RAT);
     scene_split(panic_chr2, PANIC_SPLIT);
     vignette(PANIC_BANK, panic_chr, panic_nt0, panic_pal, "AAAAAH ! AU SECOURS !", "DES RATS ! DES RATS PARTOUT !", 200, V_PANIC);
     street_back();

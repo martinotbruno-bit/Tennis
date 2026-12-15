@@ -250,6 +250,79 @@ def top_hat():
     return m
 
 
+# =========================================================================
+# 1b. Le rat fou : gros plan hystérique (pupilles en sprites qui tournent)
+# =========================================================================
+RATMAD_EYES = ((47, 58), (81, 58))          # centres des yeux (demi-toile)
+
+
+def ratmad_img(v):
+    import math
+    h = half()
+    # fond orange zébré de traits noirs qui rayonnent (choc)
+    for k in range(28):
+        a = k * math.pi / 14 + 0.05
+        r0 = 44 if k % 2 else 52
+        h.line(64 + math.cos(a) * r0, 70 + math.sin(a) * r0, 64 + math.cos(a) * 110, 70 + math.sin(a) * 110, 1)
+    h.rect(0, 0, 128, PY, 0)
+    m = mini(128, 100)
+    ox, oy = 0, 20                            # (coordonnées de la demi-toile : y - 20)
+    # oreilles (rose dedans), qui se dressent
+    for ex in (28, 100):
+        m.ellipse(ex, 31 - oy, 15, 15, 2)
+        m.ellipse(ex, 30 - oy, 9, 9, 3)
+    # tête et museau
+    m.ellipse(64, 70 - oy, 38, 30, 2)
+    m.ellipse(64, 86 - oy, 24, 18, 2)
+    # touffes de poil hérissé sur le front (traits noirs)
+    for k in range(-3, 4):
+        m.line(64 + k * 5, 44 - oy, 64 + k * 6, 38 - oy, 2)
+        m.line(64 + k * 5 + 1, 45 - oy, 64 + k * 6 + 1, 40 - oy, 1)
+    # yeux exorbités (blanc), sourcils froncés en V, veines (traits noirs)
+    for (ex, ey), s_ in zip(RATMAD_EYES, (-1, 1)):
+        m.ellipse(ex, ey - oy, 12, 13, 1)
+        m.ellipse(ex, ey - oy, 11, 12, 3)
+        m.line(ex - s_ * 12, ey - 15 - oy, ex + s_ * 4, ey - 11 - oy, 1)
+        m.line(ex - s_ * 12, ey - 14 - oy, ex + s_ * 4, ey - 10 - oy, 1)
+        for k in range(3):
+            m.line(ex + s_ * (10 - k), ey + 4 + k * 3 - oy, ex + s_ * (6 - k), ey + 3 + k * 2 - oy, 1)
+    # nez rose, moustaches blanches qui frémissent
+    m.ellipse(64, 76 - oy, 6, 4, 3)
+    m.line(62, 75 - oy, 63, 76 - oy, 1)
+    q = 0
+    for s_ in (-1, 1):
+        for k in range(3):
+            m.line(64 + s_ * 18, 82 + k * 4 - oy, 64 + s_ * 48, 76 + k * 7 + q * (k - 1) - oy, 3)
+    # gueule hurlante : deux grandes incisives, langue rose
+    mw, mh = ((14, 10), (11, 7), (15, 12))[v]
+    m.ellipse(64, 93 - oy, mw, mh, 1)
+    m.rect(58, 84 - oy, 5, 10, 3); m.rect(65, 84 - oy, 5, 10, 3)
+    m.vline(63, 84 - oy, 10, 1); m.vline(64, 84 - oy, 10, 1)
+    m.ellipse(64, 93 + mh - 3 - oy, mw - 6, 3, 3)
+    # petites pattes roses levées, griffes
+    for px in (24, 104):
+        m.ellipse(px, 106 - oy, 8, 7, 3)
+        for k in (-4, 0, 4):
+            m.line(px + k, 100 - oy, px + k, 96 - oy, 1)
+    outline(m)
+    paste(h, m, ox, oy)
+    frame_panel(h)
+    zone(h, 0, 0, 127, 119, 0)
+    zone(h, 8, 16, 119, 119, 1)              # tête : brun et rose
+    zone(h, 32, 40, 95, 71, 2)               # yeux : brun et blanc
+    zone(h, 8, 72, 55, 95, 2); zone(h, 72, 72, 119, 95, 2)    # moustaches
+    zone(h, 56, 80, 71, 95, 2)               # incisives
+    pals = [0x27, 0x0F, 0x16, 0x30,
+            0x27, 0x0F, 0x17, 0x25,
+            0x27, 0x0F, 0x17, 0x30,
+            0x27, 0x0F, 0x17, 0x30]
+    return up(h, pals)
+
+
+def draw_ratmad():
+    return with_frames(ratmad_img)
+
+
 def draw_panic():
     cv, pals, alts = panic_img(0)
     alts['frames'] = [panic_img(1)[0], panic_img(2)[0]]
@@ -716,6 +789,8 @@ def draw_throne():
 
 
 ALL = [
+    {'name': 'ratmad', 'draw': draw_ratmad, 'split': 18,
+     'consts': {'RM_EX1': RATMAD_EYES[0][0] * 2, 'RM_EX2': RATMAD_EYES[1][0] * 2, 'RM_EY': RATMAD_EYES[0][1] * 2}},
     {'name': 'panic', 'draw': draw_panic, 'split': 19,
      'consts': {'EYE_LX': 54, 'EYE_LY': 134, 'EYE_GX': 168, 'EYE_GY': 128}},
     {'name': 'hero', 'draw': draw_hero, 'split': 18},

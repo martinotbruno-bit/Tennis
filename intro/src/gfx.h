@@ -56,6 +56,19 @@ extern const u8 street_gloom[];
 #define LAMP2_X 240
 #define BENCH_X 186
 #define BIN_X 4
+extern const u8 ratmad_a0[];
+extern const u8 ratmad_a1[];
+extern const u8 ratmad_a2[];
+#define RATMAD_FRAMES 3
+extern const u8 ratmad_chr2[];
+#define RATMAD_SPLIT 18
+extern const u8 ratmad_chr[];
+extern const u8 ratmad_nt0[];
+#define RATMAD_BANK 0
+extern const u8 ratmad_pal[];
+#define RM_EX1 94
+#define RM_EX2 162
+#define RM_EY 116
 extern const u8 panic_a0[];
 extern const u8 panic_a1[];
 extern const u8 panic_a2[];
@@ -94,7 +107,7 @@ extern const u8 stun_chr2[];
 #define STUN_SPLIT 20
 extern const u8 stun_chr[];
 extern const u8 stun_nt0[];
-#define STUN_BANK 0
+#define STUN_BANK 1
 extern const u8 stun_pal[];
 extern const u8 throne_chr2[];
 #define THRONE_SPLIT 18
