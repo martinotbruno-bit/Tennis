@@ -94,7 +94,11 @@ s8 ai_err[4];                          /* erreur d'anticipation tirée à chaque
 static s16 ai_gx[4], ai_gy[4];         /* destination courante de l'IA (FP) */
 u8 ai_x2;   /* (3.47 : lu par home_a, aifast.s) */                       /* 1 : pas de déplacement doublé */
 u8 hit_stop;                           /* (3.65) gel de quelques trames après une frappe parfaite */
-static u8 hs_col;                      /* (3.69) couleur de la balle pendant le gel (rendue à la fin) */
+static u8 hs_col;
+#pragma bss-name(push, "WBSS")   /* (RAM interne pleine) */
+u8 dr_p;                         /* (3.70) phase des rebonds avant le service (poses.s) */
+static u8 dr_t, dr_n;
+#pragma bss-name(pop)                      /* (3.69) couleur de la balle pendant le gel (rendue à la fin) */
 /* (3.69) fin de l'effet du gel : écran à sa place, balle de sa couleur */
 /* écran descendu de 2 lignes (on) : défilement 238 de l'écran du dessous (le même, miroir vertical du match), le haut (score) n'est pas rogné */
 static void hs_shake(u8 on) { scroll_y = on ? 238 : 0; scroll_nt = on ? 2 : 0; }
@@ -531,6 +535,7 @@ static void place_for_serve(void)
     u8 ad = rules_ad_side();
     u8 left = (u8)((ss == 0) == (ad == 0));     /* carré visé à gauche ? */
     u8 i;
+    dr_t = 0; dr_n = (u8)(1 + (frame_cnt & 3));   /* (3.70) nombre de rebonds avant ce service */
     srv_stp = 0;
     bank_call(BANK_EXTRAS, ai_tactic);          /* tactique du CPU selon le score */
     plx[sp] = (left ? CENTER_X + 22 : CENTER_X - 22) * FP;
@@ -1197,6 +1202,13 @@ u8 match_tick(void)
     }
 
     if (hit_stop) { hs_shake((u8)(--hit_stop & 1)); if (!hit_stop) hs_end(); return 0; }   /* (3.65) arrêt sur image : la frappe parfaite « claque » */
+    /* (3.70) rebonds de la balle avant le service : 1 à 4 selon le point,
+       puis la balle reste en main une seconde, et il recommence (poses.s :
+       dr_p < 32 rebond, hauteur dr_p & 15, bruit à 8 et 24 ; 40 balle en main) */
+    if (ms == MS_SERVE) {
+        if (++dr_t >= (u8)((dr_n << 4) + 60)) { dr_t = 0; dr_n = (u8)(1 + (frame_cnt & 3)); }
+        dr_p = dr_t < (u8)(dr_n << 4) ? (u8)(dr_t & 31) : 40;
+    }
     hit_now = 0;
     ++ai_tick;
     /* fatigue (option) : au-delà de 10 frappes dans l'échange, tous les

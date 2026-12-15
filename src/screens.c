@@ -964,6 +964,8 @@ static void setbreak_screen(void)
     scr_state = SS_SETBREAK;
 }
 
+u16 __fastcall__ res_hide_f(u16 a);   /* (3.70, train.c) */
+u16 __fastcall__ res_show_f(u16 a);
 static void results_screen(void)
 {
     u8 w = sc_winner;
@@ -984,6 +986,7 @@ static void results_screen(void)
     far_call(BANK_TRAIN, (void *)inc_row, 23);   /* (3.40) avertissements et sanctions de l'arbitre */
     if (last_mode == MODE_COMP) txt_at(4, 25, "A : CONTINUER");
     else txt_at(4, 25, "A : REVANCHE   B : MENU");
+    far_call(BANK_TRAIN, (void *)res_hide_f, 0);   /* (3.70) le tableau se remplit ligne par ligne (train.c) */
     ppu_on();
     scr_state = SS_RESULTS;
 }
@@ -1115,6 +1118,9 @@ void screens_tick(void)
         }
         break;
     case SS_MENU:
+        /* (3.70) la ligne choisie pulse doucement : couleur 2 des palettes
+           0 à 2, celle du seul texte surligné (pal_menu_f, palbank.c) */
+        if (!(frame_cnt & 15)) { o = (u8)(frame_cnt & 32); pal_buf[2] = pal_buf[6] = (u8)(o ? 0x38 : 0x28); pal_buf[10] = (u8)(o ? 0x38 : 0x30); pal_dirty = 1; }
         if (pad1_new & PAD_UP)   { cursor = (u8)(cursor ? cursor - 1 : nvis - 1); sfx_menu_move(); }
         if (pad1_new & PAD_DOWN) { cursor = (u8)(cursor + 1 == nvis ? 0 : cursor + 1); sfx_menu_move(); }
         o = vis[cursor];
@@ -1266,6 +1272,7 @@ void screens_tick(void)
         }
         if ((pad1_new & PAD_B) && last_mode != MODE_COMP) { sfx_menu_back(); menu_screen(); break; }
         results_sprites();
+        far_call(BANK_TRAIN, (void *)res_show_f, 0);
         if (st_close && ((u8)frame_cnt & 127) == 0) far_call(BANK_PICK, (void *)res_alt_f, (u16)(((u8)frame_cnt >> 7) & 1));   /* (3.18c) échange le plus long / balle la plus serrée */
         break;
     case SS_TRAIN_RES:

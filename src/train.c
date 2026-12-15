@@ -703,3 +703,42 @@ u16 __fastcall__ fw_draw(u16 t16)
     return 0;
 }
 
+
+/* ---------------------------------------------------------------------- */
+/* (3.70) Résultats : le tableau se remplit ligne par ligne. res_hide_f,   */
+/* rendu coupé, juste avant ppu_on : relit les rangées 5 à 23 de l'écran  */
+/* (dans proj_ram, libre hors du match : les tables de perspective sont   */
+/* recopiées au début de chaque match) et les efface ; res_show_f, à      */
+/* chaque trame : en réécrit une toutes les 4 trames, avec un petit clic   */
+/* pour chaque rangée de texte.                                           */
+/* ---------------------------------------------------------------------- */
+#define RS_R0 5
+#define RS_R1 24
+#pragma bss-name(push, "SAVEDATA")
+static u8 rs_row, rs_t;
+#pragma bss-name(pop)
+u16 __fastcall__ res_hide_f(u16 a)
+{
+    u8 r, c, *p = proj_ram;
+    (void)a;
+    for (r = RS_R0; r < RS_R1; ++r) {
+        vram_adr(NTADR(0, r));
+        (void)*(volatile u8 *)0x2007;               /* (première lecture : tampon du PPU) */
+        for (c = 0; c < 32; ++c) *p++ = *(volatile u8 *)0x2007;
+    }
+    for (r = RS_R0; r < RS_R1; ++r) { vram_adr(NTADR(0, r)); for (c = 0; c < 32; ++c) *(volatile u8 *)0x2007 = 0; }
+    rs_row = RS_R0; rs_t = 0;
+    return 0;
+}
+u16 __fastcall__ res_show_f(u16 a)
+{
+    const u8 *p;
+    u8 c;
+    (void)a;
+    if (rs_row >= RS_R1 || (++rs_t & 3)) return 0;
+    p = proj_ram + (u16)(rs_row - RS_R0) * 32;
+    if (!vbuf_raw(NTADR(0, rs_row), p, 32)) { --rs_t; return 0; }   /* (tampon plein : à la trame suivante) */
+    for (c = 0; c < 32; ++c) if (p[c]) { sfx_menu_move(); break; }
+    ++rs_row;
+    return 0;
+}

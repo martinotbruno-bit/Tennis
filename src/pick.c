@@ -271,10 +271,12 @@ static void draw_court(void)
 }
 
 static void pk_music(void);
-static void draw(void)
+/* cut : même page (choix GAUCHE/DROITE) redessinée sans fondu ; changement
+   de page (A, B, entrée) : fondu au noir comme entre les autres écrans (3.70) */
+static void draw(u8 cut)
 {
     u8 st = pk_stage();
-    fade_skip = 1;
+    fade_skip = cut;
     if (st == PK_EV) draw_event();
     else if (st == PK_CRT) { draw_court(); pk_music(); }
     else { draw_players(st); pk_music(); }
@@ -312,7 +314,7 @@ u16 __fastcall__ pick_begin(u16 first)
     pk_ev = 0;
     for (e = 0; e < 7; ++e) if (ev_surf[e] == opt_val[O_SURF]) { pk_ev = e; break; }
     if (opt_val[O_ENV] == ENV_HALL && opt_val[O_SURF] == 3) pk_ev = 6;
-    draw();
+    draw(0);
     return 1;
 }
 
@@ -331,14 +333,14 @@ u16 __fastcall__ pick_tick(u16 pad)
         sfx_menu_ok();
         n = pk_list(l);
         if (++pk_i >= n) return leave(1);
-        draw();
+        draw(0);
         return 0;
     }
     if (p & PAD_B) {
         sfx_menu_back();
         if (!pk_i) return leave(2);
         --pk_i;
-        draw();
+        draw(0);
         return 0;
     }
     /* page du court : HAUT/BAS change de ligne (sans redessiner le court) */
@@ -376,7 +378,7 @@ u16 __fastcall__ pick_tick(u16 pad)
             while (v == opt_val[o == O_P1 ? O_P2 : O_P1] || (v == 16 && opt_val[O_ENV] == ENV_NUDE));
             opt_val[o] = v;
         }
-        draw();
+        draw(1);
         return 0;
     }
     /* animations de la page */

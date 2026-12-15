@@ -21,7 +21,7 @@
 .importzp _frame_cnt, tmp1, tmp2, ptr1, ptr2, _oam_i
 .import _hit_now, _hl_mode, _dr_xs, _dr_ys
 .import _oam_buf, _ball_base, _proj, _sl_ox, _sl_oy, _ice_tile
-.import _pose_set, _pose_fb, _swap_on, _pl_btn, _pose_force
+.import _pose_set, _pose_fb, _swap_on, _pl_btn, _pose_force, _dr_p
 .importzp _persp, _proj_x, _proj_y
 
 ; poses (gfx.h)
@@ -1210,7 +1210,7 @@ choose:
     bne @notserve
     cpx srv
     bne @recv
-    ; deux rebonds de la balle, puis elle reste dans la main
+    ; rebonds de la balle (1 à 4 selon le point, 3.70), puis elle reste dans la main
     lda #1
     sta _dr_on
     txa
@@ -1232,8 +1232,7 @@ choose:
     lda _proj_y
     sta _dr_y
     ldx pp
-:   lda _frame_cnt
-    and #63
+:   lda _dr_p               ; (3.70) phase tenue par game.c : 1 à 4 rebonds selon le point
     cmp #32
     bcc :+
     lda #10
