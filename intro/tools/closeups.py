@@ -918,7 +918,7 @@ def bruno_tennis_kneel():
     m.rect(4, 52, 5, 6, W); m.rect(0, 53, 5, 5, W); m.hline(0, 58, 9, N)   # chaussette, chaussure
     # short blanc et jambe avant : cuisse horizontale, tibia vertical
     m.poly([(40, 36), (50, 38), (50, 44), (42, 44)], S)
-    m.poly([(24, 34), (40, 34), (45, 36), (46, 43), (33, 43), (31, 41), (29, 48), (21, 48), (23, 40)], W)
+    m.poly([(24, 34), (40, 34), (43, 35), (43, 43), (33, 43), (31, 41), (29, 48), (21, 48), (23, 40)], W)
     m.poly([(45, 42), (51, 42), (51, 53), (46, 53)], S)
     m.rect(45, 50, 6, 4, W)
     m.poly([(44, 54), (54, 54), (55, 58), (44, 58)], W); m.hline(44, 59, 12, N)
@@ -983,7 +983,7 @@ def bruno_tennis_kneel():
     m.line(31, 19, 33, 22, K); m.line(35, 19, 33, 22, K)             # col du polo
     m.put(33, 24, K); m.put(33, 27, K)                               # boutons
     # contours intérieurs (membres blancs ou peau qui se touchent)
-    m.line(33, 43, 46, 43, K); m.line(46, 36, 46, 43, K)            # ourlet du short (jambe avant)
+    m.line(33, 43, 43, 43, K); m.line(43, 35, 43, 43, K)            # ourlet du short (jambe avant)
     m.line(21, 48, 29, 48, K); m.line(31, 41, 29, 48, K)            # jambe arrière, entrejambe
     m.line(24, 36, 40, 35, K)
     m.line(45, 42, 51, 42, K)
