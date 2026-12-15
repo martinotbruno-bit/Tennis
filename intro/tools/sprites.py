@@ -373,6 +373,44 @@ SWEAT = [
 ]
 
 
+def game_pose(legs, arms):
+    import gamepl
+    c = gamepl.pose(legs, arms)
+    m = {0: '.', 1: '2', 2: '1', 3: '3'}       # peau -> 2, tenue -> 1, cheveux et raquette -> 3
+    return [''.join(m[v] for v in r) for r in c]
+
+
+# épée de l'adoubement (palette 3 : 1 blanc, 2 or pâle, 3 brun : la lame est
+# bordée de brun pour se détacher sur la tenue blanche), pivot à la poignée ;
+# levée, en diagonale, puis posée sur l'épaule de Bruno
+SWORD = ["...3...", "..313..", "..313.."] + ["..313.."] * 25 + [
+    "2222222", ".22222.", "..333..", "..3.3..", "..333..", "..3.3..", "..222.."]
+SWORD_PIVOT = (3, 31)       # (colonne, ligne) de la main
+
+
+def sword_rot(deg):
+    """dessin de l'épée tourné (sens trigonométrique, plus proche voisin)
+    autour de la poignée ; renvoie (lignes, ox, oy)"""
+    import math
+    a = math.radians(deg)
+    ca, sa = math.cos(a), math.sin(a)
+    px, py = SWORD_PIVOT
+    pts = {}
+    R = 40
+    for y in range(-R, R + 1):
+        for x in range(-R, R + 1):
+            # point de l'écran (x, y) -> point du dessin d'origine
+            sx = ca * x - sa * y + px
+            sy = sa * x + ca * y + py
+            ix, iy = int(round(sx)), int(round(sy))
+            if 0 <= iy < len(SWORD) and 0 <= ix < 7 and SWORD[iy][ix] != '.':
+                pts[(x, y)] = SWORD[iy][ix]
+    x0 = min(x for x, _ in pts); x1 = max(x for x, _ in pts)
+    y0 = min(y for _, y in pts); y1 = max(y for _, y in pts)
+    rows = [''.join(pts.get((x, y), '.') for x in range(x0, x1 + 1)) for y in range(y0, y1 + 1)]
+    return rows, -x0, -y0
+
+
 def build(ss):
     ss.meta('gent1', GENT_WALK1, 0)
     ss.meta('gent2', GENT_WALK2, 0)
@@ -385,14 +423,20 @@ def build(ss):
     ss.meta('rat2', RAT2, 2)
     ss.meta('ratb1', RATBALL1, 2, ox=4, oy=4)
     ss.meta('ratb2', RATBALL2, 2, ox=4, oy=4)
-    ss.meta('bru', BRUNO_STAND, 3)
-    ss.meta('bruw', BRUNO_WALK, 3)
-    ss.meta('bruu', BRUNO_UP, 3)
-    ss.meta('bruh', BRUNO_HIT, 3)
-    ss.meta('bruc', BRUNO_CHEER, 3)
+    # Bruno : le joueur du jeu (draw_person de tools/gen_assets.py, vue de
+    # face), couleurs passées dans la palette 3 (1 blanc, 2 peau, 3 brun)
+    ss.meta('bru', game_pose('stand', 'ready'), 3)
+    ss.meta('bruw', game_pose('runA', 'ready'), 3)
+    ss.meta('bruw2', game_pose('runB', 'ready'), 3)
+    ss.meta('bruu', game_pose('wide', 'serve'), 3)
+    ss.meta('bruh', game_pose('wide', 'serve_hit'), 3)
+    ss.meta('bruc', game_pose('stand', 'cheer'), 3)
     ss.meta('star1', STAR1, 3, ox=4, oy=4)
     ss.meta('star2', STAR2, 3, ox=4, oy=4)
     ss.meta('racket', RACKET, 3, ox=4, oy=10)
     ss.meta('excl', EXCL, 3, ox=4, oy=8)
     ss.meta('conf', CONFETTI, 3, ox=0, oy=0)
     ss.meta('sweat', SWEAT, 3, ox=2, oy=2)
+    for name, deg in (('swu', 0), ('swd', 40), ('swf', 70)):     # (70 : posée sur l'épaule)
+        rows, ox, oy = sword_rot(deg)
+        ss.meta(name, rows, 3, ox=ox, oy=oy)

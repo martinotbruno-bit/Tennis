@@ -28,23 +28,53 @@ static void hold(u16 n, u8 cx, u8 cy)
     }
 }
 
+/* l'épée de la reine (sprite) : 0 levée, 1 en diagonale, 2 posée sur l'épaule */
+static u8 sword;
+static void hold_sw(u16 n)
+{
+    static const u8 *const sw[3] = { m_swu, m_swd, m_swf };
+    while (n-- && !skip) {
+        spr_x(sw[sword], HAND_X, HAND_Y, 0);
+        frame();
+    }
+}
+
+/* lever l'épée puis la poser sur l'épaule de Bruno, « ting » */
+static void dub(void)
+{
+    sword = 1; hold_sw(8);
+    sword = 0; hold_sw(30);
+    sword = 1; hold_sw(8);
+    sword = 2; sfx(SFX_SWORD); hold_sw(70);
+}
+
 void knight(void)
 {
     fade_out();
+    scene_split(throne_chr2, THRONE_SPLIT);
     load_scene(THRONE_BANK, throne_chr, throne_nt0, 0, throne_pal);
     ppu_on();
     music_play(5);
+    sword = 0;
     fade_in();
     caption("LA REINE ELISABETH II RECOIT", "LE HEROS DE LONDRES...");
-    hold(300, 0, 0);
+    hold_sw(300);
     caption("PAR CETTE EPEE, JE VOUS FAIS", "CHEVALIER DU ROYAUME !");
-    sfx(SFX_SWORD);
-    hold(120, 0, 0);
-    sfx(SFX_SWORD);
-    hold(180, 0, 0);
+    dub();
+    dub();
+    sword = 1; hold_sw(8);
+    sword = 0; hold_sw(60);
     caption("RELEVEZ-VOUS,", "SIR BRUNO MARTINOT !");
     sfx(SFX_DING);
-    hold(330, 56, 150);
+    {
+        u8 t = 0;
+        u16 n = 330;
+        while (n-- && !skip) {
+            spr_x(m_swu, HAND_X, HAND_Y, 0);
+            sparkles(104, 130, t++);
+            frame();
+        }
+    }
 }
 
 void finale(void)

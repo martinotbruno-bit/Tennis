@@ -175,13 +175,16 @@ class TileSet:
         return self.index[b]
 
 
-def canvas_to_nt(cv, ts, x0=0):
-    """écran de 32 x 30 tuiles depuis la colonne x0 (pixels) de la toile"""
+def canvas_to_nt(cv, ts, x0=0, ts2=None, split=0):
+    """écran de 32 x 30 tuiles depuis la colonne x0 (pixels) de la toile ;
+    avec split, les rangées à partir de split prennent leurs tuiles dans ts2
+    (table $1000, après les sprites)"""
     nt = bytearray()
     for ty in range(30):
+        t = ts2 if (split and ty >= split) else ts
         for tx in range(32):
             blk = cv.px[ty * 8:ty * 8 + 8, x0 + tx * 8:x0 + tx * 8 + 8]
-            nt.append(ts.add(tile_bytes(blk)))
+            nt.append(t.add(tile_bytes(blk)))
     return bytes(nt) + attr_bytes(cv.pal[:, x0 // 16:x0 // 16 + 16])
 
 

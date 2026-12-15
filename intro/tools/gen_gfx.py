@@ -3,6 +3,7 @@
 personnages (sprites), police (celle du jeu). Écrit src/gfx_data.s et
 src/gfx.h, et des aperçus PNG dans build/apercus."""
 import os
+import re
 import sys
 import numpy as np
 from PIL import Image
@@ -12,6 +13,7 @@ sys.path.insert(0, HERE)
 from gfxlib import Canvas, TileSet, SprSet, canvas_to_nt, tile_bytes, pack_tiles, rle, s_bytes
 import scenes
 import bigart
+import closeups
 import sprites
 
 ROOT = os.path.dirname(HERE)
@@ -32,12 +34,25 @@ NESPAL = [
     (204, 210, 120), (180, 222, 120), (168, 226, 144), (152, 226, 180), (160, 214, 228), (160, 162, 160), (0, 0, 0), (0, 0, 0),
 ]
 
-FONT_FIRST = 0xC0          # police : codes ASCII $20-$5F -> tuiles $C0-$FF
+def font_chars():
+    """caractères ($20-$5F) des textes du scénario, l'espace en tête : la
+    police n'occupe que les dernières tuiles, le reste va aux scènes"""
+    used = set()
+    for f in sorted(os.listdir(os.path.join(ROOT, 'src'))):
+        if f.endswith('.c'):
+            for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', open(os.path.join(ROOT, 'src', f)).read()):
+                used |= {c for c in m.group(1) if 0x20 <= ord(c) < 0x60}
+    used.discard(' ')
+    return [' '] + sorted(used)
+
+
+FONT = font_chars()
+FONT_FIRST = 256 - len(FONT)   # police : tuiles FONT_FIRST à $FF (table font_map)
 
 
 def font_tiles():
     chr_ = open(os.path.join(GAME, 'assets', 'tiles.chr'), 'rb').read()
-    return [chr_[c * 16:c * 16 + 16] for c in range(0x20, 0x60)]
+    return [chr_[ord(c) * 16:ord(c) * 16 + 16] for c in FONT]
 
 
 def preview(cv, pals, name):
@@ -52,39 +67,75 @@ def preview(cv, pals, name):
     img.resize((cv.w * 2, cv.h * 2), Image.NEAREST).save(os.path.join(PREV, name + '.png'))
 
 
+DATA_BANKS = (0, 1)                      # (2 : le scénario ; 3 : banque fixe)
+
+
 def main():
     font = font_tiles()
     fixed = {b: FONT_FIRST + i for i, b in enumerate(font)}
-    banks = {0: [], 1: [], 2: []}
-    used = {0: 0, 1: 0, 2: 0}
+    banks = {b: [] for b in DATA_BANKS}
+    used = {b: 0 for b in DATA_BANKS}
     hdr = ['/* généré par tools/gen_gfx.py : ne pas modifier */', '#ifndef GFX_H', '#define GFX_H',
            '#define FONT_FIRST 0x%02X' % FONT_FIRST]
     fixed_s = []
 
-    def place(label, data):
-        """dans la première banque où la donnée tient (la 2 : le scénario)"""
-        for b in (0, 1):
-            if used[b] + len(data) <= 0x3F00:
-                banks[b].append(s_bytes(label, data))
-                used[b] += len(data)
+    def place(items):
+        """[(étiquette, octets)] d'une scène, ensemble dans la première banque
+        de données où ils tiennent"""
+        n = sum(len(d) for _, d in items)
+        for b in DATA_BANKS:
+            if used[b] + n <= 0x3F00:
+                for label, data in items:
+                    banks[b].append(s_bytes(label, data))
+                used[b] += n
                 return b
-        raise SystemExit('plus de place pour ' + label)
+        raise SystemExit('plus de place pour ' + items[0][0])
 
     # police (banque fixe)
     fixed_s.append(s_bytes('_font_chr', pack_tiles(font)))
     hdr.append('extern const u8 font_chr[];')
+    fmap = bytes(FONT_FIRST + FONT.index(chr(c)) if chr(c) in FONT else FONT_FIRST for c in range(0x20, 0x60))
+    fixed_s.append(s_bytes('_font_map', fmap))
+    hdr.append('extern const u8 font_map[];   /* code ASCII - $20 -> tuile */')
+
+    # sprites
+    ss = SprSet()
+    sprites.build(ss)
+    t0, f0 = ss.tile([[1 if (j == 7 and i in (0, 7)) else 0 for i in range(8)] for j in range(8)])
+    assert f0 == 0
+    sprites.TILES['TILE_S0'] = t0         # sprite 0 de la coupure (deux points opaques en bas)
+    fixed_s.append(s_bytes('_spr_chr', pack_tiles(ss.tiles)))
+    hdr.append('extern const u8 spr_chr[];')
+    for name, parts in ss.metas.items():
+        data = bytearray([len(parts)])
+        for dx, dy, t, a in parts:
+            data += bytes([dx & 255, dy & 255, t, a])
+        fixed_s.append(s_bytes('_m_%s' % name, data))
+        hdr.append('extern const u8 m_%s[];' % name)
+    print('sprites    %3d tuiles, %d dessins' % (len(ss.tiles), len(ss.metas)))
+    for an, v in sprites.TILES.items():
+        hdr.append('#define %s 0x%02X' % (an, v))
+
+    SPR_N = len(ss.tiles)
+    hdr.append('#define SPR_TILES %d' % SPR_N)
 
     # scènes
-    for sc in scenes.ALL + bigart.ALL:
+    for sc in scenes.ALL + closeups.ALL + bigart.ALL:
         cv, pals, alts = sc['draw']()
-        ts = TileSet(first=0, limit=192, fixed=fixed)
+        ts = TileSet(first=0, limit=FONT_FIRST, fixed=fixed)
+        split = sc.get('split', 0)          # rangée où le fond passe à la table $1000
+        ts2 = TileSet(first=SPR_N, limit=256 - SPR_N) if split else None
         nts = []
         for k in range(sc.get('screens', 1)):
-            nts.append(canvas_to_nt(cv, ts, x0=k * 256))
+            nts.append(canvas_to_nt(cv, ts, x0=k * 256, ts2=ts2, split=split))
         name = sc['name']
-        b1 = place('_%s_chr' % name, pack_tiles(ts.tiles))
-        bn = [place('_%s_nt%d' % (name, k), rle(nt)) for k, nt in enumerate(nts)]
-        assert all(b == b1 for b in bn), 'scène sur deux banques : ' + name
+        items = [('_%s_chr' % name, pack_tiles(ts.tiles))]
+        if split:
+            items.append(('_%s_chr2' % name, pack_tiles(ts2.tiles)))
+            hdr.append('extern const u8 %s_chr2[];' % name)
+        items += [('_%s_nt%d' % (name, k), rle(nt)) for k, nt in enumerate(nts)]
+        b1 = place(items)
+        hdr.append('#define %s_SPLIT %d' % (name.upper(), split))
         hdr.append('extern const u8 %s_chr[];' % name)
         for k in range(len(nts)):
             hdr.append('extern const u8 %s_nt%d[];' % (name, k))
@@ -99,24 +150,9 @@ def main():
             sub.px[:, :] = cv.px[:, k * 256:k * 256 + 256]
             sub.pal[:, :] = cv.pal[:, k * 16:k * 16 + 16]
             preview(sub, pals, '%s_%d' % (name, k))
-        print('%-10s %3d tuiles, banque %d' % (name, len(ts.tiles), b1))
+        print('%-10s %3d tuiles%s, banque %d' % (name, len(ts.tiles), (' + %d (bas)' % len(ts2.tiles)) if split else '', b1))
         for an, v in sc.get('consts', {}).items():
             hdr.append('#define %s %d' % (an, v))
-
-    # sprites
-    ss = SprSet()
-    sprites.build(ss)
-    fixed_s.append(s_bytes('_spr_chr', pack_tiles(ss.tiles)))
-    hdr.append('extern const u8 spr_chr[];')
-    for name, parts in ss.metas.items():
-        data = bytearray([len(parts)])
-        for dx, dy, t, a in parts:
-            data += bytes([dx & 255, dy & 255, t, a])
-        fixed_s.append(s_bytes('_m_%s' % name, data))
-        hdr.append('extern const u8 m_%s[];' % name)
-    print('sprites    %3d tuiles, %d dessins' % (len(ss.tiles), len(ss.metas)))
-    for an, v in sprites.TILES.items():
-        hdr.append('#define %s 0x%02X' % (an, v))
 
     hdr.append('#endif')
     with open(OUT_H, 'w') as f:
@@ -128,7 +164,7 @@ def main():
             for blk in lst:
                 exports.append(blk.split(':')[0])
         f.write('.export ' + ', '.join(exports) + '\n')
-        for b in (0, 1, 2):
+        for b in DATA_BANKS:
             f.write('.segment "BANK%d"\n' % b)
             f.write(''.join(banks[b]))
         f.write('.segment "RODATA"\n')

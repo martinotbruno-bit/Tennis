@@ -1,4 +1,4 @@
-/* Londres 1903 — moteur : sprites (rotation anti-clignotement), textes,
+/* Londres 1903 — moteur : sprites (ordre fixe, sprite 0 de la coupure), textes,
    fondus, bruitages (écrits ici, la musique cède la voie : sfx_lock). */
 #include "lib.h"
 #include "gfx.h"
@@ -110,9 +110,12 @@ void frame(void)
 {
     u8 k;
     for (k = oi; k < 64; ++k) oam[(u8)((k + rot) & 63) << 2] = 0xF8;
+    if (split_y) {                      /* sprite 0 : 2 points sur la dernière ligne du haut, derrière le cadre */
+        oam[0] = (u8)(split_y * 8 - 9); oam[1] = TILE_S0; oam[2] = 0x20; oam[3] = 247;
+    }
     wait_frame();
-    oi = 0;
-    rot += 17;
+    oi = split_y ? 1 : 0;
+    /* (ordre fixe : tourner l'ordre faisait clignoter les personnages superposés) */
     if (sfx_n) sfx_tick();
     pad_read();
     if (pad_new & PAD_START) skip = 1;
@@ -161,6 +164,13 @@ void spr_pal(void)
     pal_dirty = 1;
 }
 
+static const u8 *nx_chr2;
+static u8 nx_split;
+void scene_split(const u8 *chr2, u8 row)
+{
+    nx_chr2 = chr2; nx_split = row;
+}
+
 void load_scene(u8 bank, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *pal)
 {
     ppu_off();
@@ -170,15 +180,20 @@ void load_scene(u8 bank, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *p
     set_bank(bank);
     vram_adr(0x0000);
     vram_tiles(chr);
-    vram_adr(0x0C00);
+    vram_adr((u16)FONT_FIRST << 4);
     vram_tiles(font_chr);
     vram_adr(0x1000);
     vram_tiles(spr_chr);
+    if (nx_split) { vram_adr(0x1000 + SPR_TILES * 16); vram_tiles(nx_chr2); }
     vram_adr(0x2000);
     vram_unrle(nt);
     if (nt1) { vram_adr(0x2400); vram_unrle(nt1); }   /* (2e écran : scroll_nt = 1) */
     save_rows(CAP_Y, 4);
     set_bank(CODE_BANK);
+    split_y = nx_split; nx_split = 0;
+    oi = split_y ? 1 : 0;
+    oam[0] = (u8)(split_y * 8 - 9); oam[1] = TILE_S0; oam[2] = 0x20; oam[3] = 247;   /* (prêt dès ppu_on) */
+    if (!split_y) oam[0] = 0xF8;
     set_pal(pal);
     spr_pal();
 }
@@ -201,7 +216,7 @@ void vb_text(u8 x, u8 y, const char *s)
     while (s[n]) ++n;
     if (!n) return;
     i = vb_open((u16)(0x2000 + (u16)y * 32 + x), n);
-    while (*s) vbuf[i++] = (u8)(*s++ + (FONT_FIRST - 0x20));
+    while (*s) vbuf[i++] = font_map[(u8)(*s++ - 0x20)];
 }
 
 void vb_row(u8 y, const u8 *p)

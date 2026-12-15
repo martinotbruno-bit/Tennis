@@ -17,7 +17,6 @@ static u8 a_k[NA], a_s[NA], a_t[NA], a_f[NA], a_y[NA], a_p[NA], a_r[NA];
 static s16 a_x[NA];
 static s8 a_vx[NA], a_vy[NA];
 static u8 a_fx[NA], a_fy[NA];           /* sous-pixels des projectiles */
-static u8 start;                        /* ordre de tracé tournant */
 static u8 smashing;                     /* tout le monde a une raquette */
 static u8 rat_rate;                     /* rats qui arrivent (0 : plus aucun) */
 static u8 tick;
@@ -26,7 +25,7 @@ static u8 tick;
 static u8 spawn(u8 k, s16 x, u8 y)
 {
     u8 i = 0, e = NA;
-    if (k == K_RAT) { i = 8; e = 20; }
+    if (k == K_RAT) { i = 8; e = 14; }   /* (6 rats au plus à la fois) */
     else if (k == K_STAR || k == K_EXCL || k == K_CONF) i = 8;
     for (; i < e; ++i)
         if (!a_k[i]) {
@@ -45,9 +44,11 @@ static void clear_all(void)
     smashing = rat_rate = 0;
 }
 
-/* perchoirs : poubelle, réverbère 1, banc, réverbère 2, rebord de vitrine */
-static const u8 perch_x[5] = { 15, LAMP1_X, 196, LAMP2_X, 92 };
-static const u8 perch_y[5] = { 171, 150, 177, 150, 158 };
+/* refuges (un par personne), jamais sur la façade : poubelle, les deux
+   bouts du banc, le pied du réverbère de droite */
+#define NP 4
+static const u8 perch_x[NP] = { BIN_X + 7, BENCH_X + 8, BENCH_X + 32, LAMP2_X - 8 };
+static const u8 perch_y[NP] = { 176, 175, 175, 198 };
 
 static const u8 *const walk_g[2] = { m_gent1, m_gent2 };
 static const u8 *const walk_l[2] = { m_lady1, m_lady2 };
@@ -85,13 +86,13 @@ static void draw_actor(u8 i)
         break;
     case K_BRUNO:
         spr_x(a_s[i] == S_HIT ? m_bruh : a_s[i] == S_IDLE ? (a_p[i] ? m_bruu : m_bru)
-              : ((a_t[i] >> 3) & 1 ? m_bruw : m_bru), x, y, fl);
+              : ((a_t[i] >> 3) & 1 ? m_bruw : m_bruw2), x, y, fl);
         break;
     case K_CARRY: {                         /* deux porteurs et Bruno sur leurs épaules */
         u8 ph = (u8)((tick >> 3) & 1);
         spr_x(walk_g[ph], x - 9, y, 0);
         spr_x(walk_g[ph ^ 1], x + 9, y, 0);
-        spr_x(m_bruc, x, (u8)(y - 24 - ph), 0);
+        spr_x(m_bruc, x, (u8)(y - 22 - ph), 0);   /* (debout sur les épaules : les jambes passent derrière les porteurs) */
         break; }
     case K_STAR:
         spr_x((a_t[i] >> 2) & 1 ? m_star1 : m_star2, x, y, 0);
@@ -130,10 +131,9 @@ static void update(void)
     s16 nx;
     ++tick;
     if (rat_rate && (rand8() < rat_rate)) {
-        static const u8 grate_x[3] = { 64, 128, 208 };
+        static const u8 rat_lane[4] = { 206, 216, 226, 236 };   /* (couloirs : peu de sprites par ligne) */
         u8 r = rand8();
-        if (r < 120) j = spawn(K_RAT, (r & 1) ? 262 : -6, (u8)(196 + (r & 31)));
-        else { j = spawn(K_RAT, grate_x[r % 3], 220); }
+        j = spawn(K_RAT, (r & 1) ? 262 : -6, rat_lane[(r >> 1) & 3]);
         if (j != 0xFF) { a_f[j] = (u8)(r & 1); a_vx[j] = (s8)((r & 1) ? -2 - (r >> 7) : 2 + (r >> 7)); }
     }
     for (i = 0; i < NA; ++i) {
@@ -162,7 +162,10 @@ static void update(void)
                 if (rand8() < 2) sfx(SFX_SCREAM);
                 break;
             case S_SHOP:                    /* dans la boutique : ressort armé */
-                if (a_t[i] > 30 + i * 22) { a_s[i] = S_WALK; a_y[i] = GROUND_Y; a_f[i] = (u8)(i & 1); a_t[i] = 0; }
+                if (a_t[i] > 30 + i * 22) {     /* couloirs de chasse : trottoir, bord, chaussée */
+                    static const u8 lane[NP] = { 182, 210, 236, 196 };
+                    a_s[i] = S_WALK; a_y[i] = lane[i]; a_f[i] = (u8)(i & 1); a_t[i] = 0;
+                }
                 break;
             case S_HIT:
                 if (a_t[i] > 12) { a_s[i] = smashing ? S_WALK : S_IDLE; a_t[i] = 0; }
@@ -225,15 +228,17 @@ static void update(void)
 
 static void step(void)
 {
-    u8 i, k;
+    u8 i, k, best, by, done[NA];
     update();
-    for (k = 0; k < NA; ++k) {
-        i = (u8)(start + k);
-        if (i >= NA) i -= NA;
-        if (a_k[i]) draw_actor(i);
+    for (i = 0; i < NA; ++i) done[i] = 0;
+    for (k = 0; k < NA; ++k) {              /* du premier plan au fond : le plus proche passe devant */
+        best = 0xFF; by = 0;
+        for (i = 0; i < NA; ++i)
+            if (a_k[i] && !done[i] && a_y[i] >= by) { by = a_y[i]; best = i; }
+        if (best == 0xFF) break;
+        done[best] = 1;
+        draw_actor(best);
     }
-    start = (u8)(start + 7);
-    if (start >= NA) start -= NA;
     frame();
 }
 
@@ -250,7 +255,6 @@ static void say(const char *a, const char *b, u16 n)
 
 /* --- gros plans ----------------------------------------------------- */
 static u8 storm;                        /* la rue revient sous l'orage */
-static u8 vig_nt;                       /* écran du gros plan (0 ou 1) */
 
 static void street_back(void)
 {
@@ -260,24 +264,48 @@ static void street_back(void)
     fade_in();
 }
 
-/* gros plan : n images, rats qui filent en bas (panique) */
-static void vignette(u8 bank, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *pal,
-                     const char *a, const char *b, u16 n, u8 rats)
+/* gros plan : n images, petite animation en sprites selon la scène */
+enum { V_NONE, V_PANIC, V_HERO, V_LAUGH, V_STUN };
+static void vignette(u8 bank, const u8 *chr, const u8 *nt, const u8 *pal,
+                     const char *a, const char *b, u16 n, u8 mode)
 {
-    u8 k;
+    u8 k, t;
     fade_out();
-    load_scene(bank, chr, nt, nt1, pal);
-    scroll_nt = vig_nt;
+    load_scene(bank, chr, nt, 0, pal);
     ppu_on();
     fade_in();
     caption(a, b);
     while (n-- && !skip) {
-        ++tick;
-        if (rats)
+        t = (u8)++tick;
+        switch (mode) {
+        case V_PANIC:                       /* rats qui filent en bas, gouttes de sueur */
             for (k = 0; k < 7; ++k) {
-                u8 x = (u8)(k * 37 + tick * (2 + (k & 1)));
-                spr_x(((tick >> 2) + k) & 1 ? m_rat1 : m_rat2, x, (u8)(226 + (k & 3) * 3), 1);
+                u8 x = (u8)(k * 37 + t * (2 + (k & 1)));
+                spr_x(((t >> 2) + k) & 1 ? m_rat1 : m_rat2, x, (u8)(226 + (k & 3) * 3), 1);
             }
+            k = (u8)(t & 31);
+            if (k < 20) {
+                spr_x(m_sweat, 30 - (k >> 1), (u8)(92 + k), 0);
+                spr_x(m_sweat, 112 + (k >> 1), (u8)(96 + k), 0);
+                spr_x(m_sweat, 236 - (k >> 1), (u8)(104 + k), 0);
+            }
+            break;
+        case V_HERO:                        /* éclats sur le cadre de la raquette */
+            spr_x((t >> 2) & 1 ? m_star1 : m_star2, 50 + ((t >> 4) & 3) * 12, (u8)(54 + ((t >> 5) & 1) * 30), 0);
+            spr_x((t >> 3) & 1 ? m_star2 : m_star1, 92, 60, 0);
+            break;
+        case V_LAUGH:                       /* larmes de rire */
+            k = (u8)(t & 15);
+            spr_x(m_sweat, 32, (u8)(160 + k), 0);
+            spr_x(m_sweat, 82, (u8)(152 + k), 0);
+            break;
+        case V_STUN:                        /* « ! » au-dessus des têtes */
+            if ((t & 16) == 0) {
+                spr_x(m_excl, 36, 88, 0); spr_x(m_excl, 98, 84, 0);
+                spr_x(m_excl, 160, 86, 0); spr_x(m_excl, 228, 84, 0);
+            }
+            break;
+        }
         frame();
     }
 }
@@ -298,12 +326,12 @@ static u8 bruno;
 static void street(void)
 {
     u8 i, j;
-    static const s16 wx[6] = { -10, 60, 120, 200, 250, 30 };
+    static const s16 wx[NP] = { -10, 80, 150, 240 };
     clear_all();
     load_scene(STREET_BANK, street_chr, street_nt0, 0, street_pal);
-    for (i = 0; i < 6; ++i) {
-        j = spawn((i & 1) ? K_LADY : K_GENT, wx[i], (u8)(GROUND_Y - (i % 3)));
-        a_f[j] = (u8)((i >> 1) & 1);
+    for (i = 0; i < NP; ++i) {               /* deux couloirs : vers la droite au fond, vers la gauche devant */
+        j = spawn((i & 1) ? K_LADY : K_GENT, wx[i], (u8)((i >> 1) ? 200 : 184));
+        a_f[j] = (u8)(i >> 1);
     }
     ppu_on();
     fade_in();
@@ -326,13 +354,14 @@ static void street(void)
     rat_rate = 110;
     for (i = 0; i < NA; ++i)
         if (a_k[i] == K_GENT || a_k[i] == K_LADY) {
-            a_s[i] = S_RUN; a_p[i] = (u8)(i % 5); a_r[i] = 0;
+            a_s[i] = S_RUN; a_p[i] = (u8)(i % NP); a_r[i] = 0;
         }
     sfx(SFX_SCREAM);
     say("DES MILLIERS DE RATS", "ENVAHISSENT LES RUES !", 200);
     storm = 1;
     sfx(SFX_SCREAM);
-    vignette(PANIC_BANK, panic_chr, panic_nt0, 0, panic_pal, "AAAAAH ! AU SECOURS !", "DES RATS ! DES RATS PARTOUT !", 200, 1);
+    scene_split(panic_chr2, PANIC_SPLIT);
+    vignette(PANIC_BANK, panic_chr, panic_nt0, panic_pal, "AAAAAH ! AU SECOURS !", "DES RATS ! DES RATS PARTOUT !", 200, V_PANIC);
     street_back();
     say("LA PANIQUE EST TOTALE...", 0, 100);
 }
@@ -351,10 +380,12 @@ static void hero(void)
     for (i = 0; i < 40 && !skip; ++i) { a_x[bruno] -= 1; a_f[bruno] = 1; step(); }
     a_s[bruno] = S_IDLE; a_p[bruno] = 1;
     say("UN JEUNE HOMME SORT", "DE LA BOUTIQUE...", 90);
-    vignette(HERO_BANK, hero_chr, hero_nt0, 0, hero_pal, "BRUNO MARTINOT : IL VA FALLOIR", "TOUS LES SMASHER !", 200, 0);
+    scene_split(hero_chr2, HERO_SPLIT);
+    vignette(HERO_BANK, hero_chr, hero_nt0, hero_pal, "BRUNO MARTINOT : IL VA FALLOIR", "TOUS LES SMASHER !", 200, V_HERO);
     music_stop();
     sfx(SFX_LAUGH);
-    vignette(MOCK_BANK, mock_chr, mock_nt0, mock_nt1, mock_pal, "HA ! HA ! HA ! AVEC UNE", "RAQUETTE DE TENNIS ?", 170, 0);
+    scene_split(mock_chr2, MOCK_SPLIT);
+    vignette(MOCK_BANK, mock_chr, mock_nt0, mock_pal, "HA ! HA ! HA ! AVEC UNE", "RAQUETTE DE TENNIS ?", 170, V_LAUGH);
     sfx(SFX_LAUGH);
     caption("QUEL PETIT RIGOLO !", 0);
     wait(90);
@@ -379,9 +410,8 @@ static void hero(void)
             if ((a_k[k] == K_GENT || a_k[k] == K_LADY) && rand8() < 160)
                 spawn(K_EXCL, a_x[k], (u8)(a_y[k] - 36));
         if (r == 0) {
-            vig_nt = 1;                     /* (2e écran : bouche bée) */
-            vignette(MOCK_BANK, mock_chr, mock_nt0, mock_nt1, mock_pal, "...!!!", "IL L'A ENVOYE DANS LA LUNE !", 170, 0);
-            vig_nt = 0;
+            scene_split(stun_chr2, STUN_SPLIT);
+            vignette(STUN_BANK, stun_chr, stun_nt0, stun_pal, "...!!!", "IL L'A ENVOYE DANS LA LUNE !", 170, V_STUN);
             street_back();
         }
         else if (r == 1) say("UN DEUXIEME !", 0, 60);
@@ -410,9 +440,9 @@ static void hunt(void)
     music_play(4);
     a_s[bruno] = S_WALK;
     run(60);
-    say("ET TOUT LONDRES", "SE MET A SMASHER !", 600);
+    say("ET TOUT LONDRES", "SE MET A SMASHER !", 330);
     rat_rate = 0;
-    run(240);
+    run(120);
 }
 
 static void triumph(void)

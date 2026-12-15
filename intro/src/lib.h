@@ -16,7 +16,7 @@ typedef signed short s16;
 #define PAD_LEFT   0x02
 #define PAD_RIGHT  0x01
 
-extern u8 frame_cnt, pal_dirty, fade, scroll_x, scroll_y, scroll_nt, vbuf_n, pad, pad_new, split_y, split_x;
+extern u8 frame_cnt, pal_dirty, fade, scroll_x, scroll_y, scroll_nt, vbuf_n, pad, pad_new, split_y;
 #pragma zpsym("frame_cnt")
 #pragma zpsym("pal_dirty")
 #pragma zpsym("fade")
@@ -27,7 +27,6 @@ extern u8 frame_cnt, pal_dirty, fade, scroll_x, scroll_y, scroll_nt, vbuf_n, pad
 #pragma zpsym("pad")
 #pragma zpsym("pad_new")
 #pragma zpsym("split_y")
-#pragma zpsym("split_x")
 extern u8 pal_buf[32];
 extern u8 vbuf[192];
 extern u8 oam[256];
@@ -57,6 +56,7 @@ void frame(void);                       /* fin d'image : sprites, sons, manette 
 void wait(u8 n);
 void fade_in(void);
 void fade_out(void);
+void scene_split(const u8 *chr2, u8 row);   /* (avant load_scene : fond coupé à la rangée row) */
 void load_scene(u8 bank, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *pal);
 void set_pal(const u8 *p);              /* 16 couleurs du fond */
 void spr_pal(void);

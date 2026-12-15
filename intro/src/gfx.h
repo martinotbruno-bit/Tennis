@@ -1,44 +1,9 @@
 /* généré par tools/gen_gfx.py : ne pas modifier */
 #ifndef GFX_H
 #define GFX_H
-#define FONT_FIRST 0xC0
+#define FONT_FIRST 0xDE
 extern const u8 font_chr[];
-extern const u8 title_chr[];
-extern const u8 title_nt0[];
-#define TITLE_BANK 0
-extern const u8 title_pal[];
-extern const u8 street_chr[];
-extern const u8 street_nt0[];
-#define STREET_BANK 0
-extern const u8 street_pal[];
-extern const u8 street_storm[];
-extern const u8 street_gloom[];
-#define GROUND_Y 188
-#define LAMP1_X 36
-#define LAMP2_X 220
-#define BENCH_X 176
-#define BIN_X 8
-extern const u8 panic_chr[];
-extern const u8 panic_nt0[];
-#define PANIC_BANK 0
-extern const u8 panic_pal[];
-extern const u8 mock_chr[];
-extern const u8 mock_nt0[];
-extern const u8 mock_nt1[];
-#define MOCK_BANK 0
-extern const u8 mock_pal[];
-extern const u8 hero_chr[];
-extern const u8 hero_nt0[];
-#define HERO_BANK 0
-extern const u8 hero_pal[];
-extern const u8 throne_chr[];
-extern const u8 throne_nt0[];
-#define THRONE_BANK 0
-extern const u8 throne_pal[];
-extern const u8 logo_chr[];
-extern const u8 logo_nt0[];
-#define LOGO_BANK 0
-extern const u8 logo_pal[];
+extern const u8 font_map[];   /* code ASCII - $20 -> tuile */
 extern const u8 spr_chr[];
 extern const u8 m_gent1[];
 extern const u8 m_gent2[];
@@ -53,6 +18,7 @@ extern const u8 m_ratb1[];
 extern const u8 m_ratb2[];
 extern const u8 m_bru[];
 extern const u8 m_bruw[];
+extern const u8 m_bruw2[];
 extern const u8 m_bruu[];
 extern const u8 m_bruh[];
 extern const u8 m_bruc[];
@@ -62,4 +28,63 @@ extern const u8 m_racket[];
 extern const u8 m_excl[];
 extern const u8 m_conf[];
 extern const u8 m_sweat[];
+extern const u8 m_swu[];
+extern const u8 m_swd[];
+extern const u8 m_swf[];
+#define TILE_S0 0x4D
+#define SPR_TILES 78
+#define TITLE_SPLIT 0
+extern const u8 title_chr[];
+extern const u8 title_nt0[];
+#define TITLE_BANK 0
+extern const u8 title_pal[];
+#define STREET_SPLIT 0
+extern const u8 street_chr[];
+extern const u8 street_nt0[];
+#define STREET_BANK 0
+extern const u8 street_pal[];
+extern const u8 street_storm[];
+extern const u8 street_gloom[];
+#define GROUND_Y 192
+#define LAMP1_X 44
+#define LAMP2_X 240
+#define BENCH_X 186
+#define BIN_X 4
+extern const u8 panic_chr2[];
+#define PANIC_SPLIT 19
+extern const u8 panic_chr[];
+extern const u8 panic_nt0[];
+#define PANIC_BANK 0
+extern const u8 panic_pal[];
+extern const u8 hero_chr2[];
+#define HERO_SPLIT 18
+extern const u8 hero_chr[];
+extern const u8 hero_nt0[];
+#define HERO_BANK 0
+extern const u8 hero_pal[];
+extern const u8 mock_chr2[];
+#define MOCK_SPLIT 20
+extern const u8 mock_chr[];
+extern const u8 mock_nt0[];
+#define MOCK_BANK 0
+extern const u8 mock_pal[];
+extern const u8 stun_chr2[];
+#define STUN_SPLIT 20
+extern const u8 stun_chr[];
+extern const u8 stun_nt0[];
+#define STUN_BANK 0
+extern const u8 stun_pal[];
+extern const u8 throne_chr2[];
+#define THRONE_SPLIT 18
+extern const u8 throne_chr[];
+extern const u8 throne_nt0[];
+#define THRONE_BANK 1
+extern const u8 throne_pal[];
+#define HAND_X 148
+#define HAND_Y 144
+#define LOGO_SPLIT 0
+extern const u8 logo_chr[];
+extern const u8 logo_nt0[];
+#define LOGO_BANK 0
+extern const u8 logo_pal[];
 #endif

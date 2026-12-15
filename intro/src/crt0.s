@@ -8,7 +8,7 @@
 .export _frame_cnt, _pal_buf, _pal_dirty, _fade, _scroll_x, _scroll_y, _scroll_nt
 .export _vbuf, _vbuf_n, _oam, _pad, _pad_new
 .export _wait_frame, _ppu_off, _ppu_on, _vram_adr, _vram_put, _vram_fill
-.export _set_bank, _vram_unrle, _vram_tiles, _rand8, _pad_read, _split_y, _split_x
+.export _set_bank, _vram_unrle, _vram_tiles, _rand8, _pad_read, _split_y
 .import _main, zerobss, copydata, _music_tick
 .import __CSTACK_START__, __CSTACK_SIZE__
 .importzp sp, ptr1, ptr2, tmp1, tmp2
@@ -51,15 +51,14 @@ _pad:       .res 1
 _pad_new:   .res 1
 ppu_mask:   .res 1
 seed:       .res 2
-_split_y:   .res 1              ; (0 : aucun) ligne du sprite 0 : au-dessous, défilement split_x
-_split_x:   .res 1
+_split_y:   .res 1              ; (0 : aucune) rangée où le fond passe à la table $1000 (sprite 0)
 ntmp:       .res 1              ; (NMI : jamais tmp1 du C)
 
 .segment "BSS"
 _pal_buf:   .res 32
 
 .segment "BANKTAB"
-banktab:    .byte 0, 1, 2, 3    ; (UxROM : conflit de bus, on écrit une valeur identique)
+banktab:    .byte 0, 1, 2, 3   ; (UxROM : conflit de bus, on écrit une valeur identique)
 
 .segment "STARTUP"
 reset:
@@ -205,6 +204,34 @@ nmi:
     lda #0
     sta nmi_ready
 @audio:
+    ; coupure : le haut de l'écran lit ses tuiles en $0000 (police comprise),
+    ; le bas en $1000 (après les sprites). Le sprite 0 touche le cadre noir
+    ; du gros plan (x 247-254) sur la dernière ligne du haut ; l'écriture de
+    ; PPUCTRL tombe alors dans le retour horizontal (points 278 à 310)
+    lda _split_y
+    beq @nos
+    lda ppu_mask
+    beq @nos
+    lda _scroll_nt
+    and #3
+    ora #CTRL_VAL
+    sta PPUCTRL                 ; (trame en retard : retour à la table $0000)
+    ora #$10
+    ldx #0
+    ldy #8                      ; (garde-fou, moins d'une trame : jamais de NMI imbriqué)
+:   bit PPUSTATUS               ; fin du sprite 0 de la trame précédente
+    bvs :-
+@s0:
+    bit PPUSTATUS
+    bvs @hit
+    dex
+    bne @s0
+    dey
+    bne @s0
+    beq @nos
+@hit:
+    sta PPUCTRL
+@nos:
     inc _frame_cnt
     jsr _music_tick
     pla
@@ -216,23 +243,11 @@ irq:
     rti
 
 ; void wait_frame(void) : attend la NMI (sprites, tampon, palette envoyés)
-; ; avec split_y : attend le sprite 0 puis change le défilement horizontal
 _wait_frame:
     lda #1
     sta nmi_ready
 :   lda nmi_ready
     bne :-
-    lda _split_y
-    beq @done
-:   bit PPUSTATUS               ; (fin du sprite 0 précédent)
-    bvs :-
-:   bit PPUSTATUS
-    bvc :-
-    lda _split_x
-    sta PPUSCROLL
-    lda #0
-    sta PPUSCROLL
-@done:
     rts
 
 ; void ppu_off(void)

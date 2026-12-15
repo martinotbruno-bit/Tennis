@@ -112,10 +112,41 @@ def draw_title():
 # -------------------------------------------------------------------------
 # 1. La rue : immeubles victoriens, la boutique RAQUETTES, réverbères
 # -------------------------------------------------------------------------
-GROUND_Y = 188              # pieds des passants sur le trottoir
-LAMP_X = (36, 220)
-BENCH_X = 176
-BIN_X = 8
+GROUND_Y = 192              # pieds des passants sur le trottoir (couloirs de 186 à 198)
+LAMP_X = (44, 240)
+BENCH_X = 186
+BIN_X = 4
+
+
+RACKET_ART = [                  # 15 x 26, symétrique (axe : colonne 7) : 2 bois, 3 cordage
+    ".....22222.....",
+    "...222222222...",
+    "..22333333322..",
+    ".22.3..3..3.22.",
+    ".22.3..3..3.22.",
+    ".2333333333332.",
+    "22..3..3..3..22",
+    "22..3..3..3..22",
+    "233333333333332",
+    "22..3..3..3..22",
+    "22..3..3..3..22",
+    ".2333333333332.",
+    ".22.3..3..3.22.",
+    ".22.3..3..3.22.",
+    "..22333333322..",
+    "...222222222...",
+    ".....22222.....",
+    ".....2...2.....",
+    "......2.2......",
+    "......222......",
+    "......232......",
+    "......222......",
+    "......232......",
+    "......222......",
+    "......232......",
+    ".....22222.....",
+]
+BALL_ART = [".333.", "32333", "33233", "33323", ".333."]
 
 
 def window(cv, x, y, w=16, h=24):
@@ -169,12 +200,15 @@ def draw_street():
     cv.rect(64, 120, 128, 56, 1)
     cv.rect(64, 120, 128, 2, 3); cv.rect(64, 142, 128, 2, 2)
     big_text(cv, 66, 125, 'RAQUETTES', 2, outline=0, sx=2, sy=2, pitch=14)
-    cv.rect(72, 152, 64, 24, 0)                  # vitrine
-    cv.frame(72, 152, 64, 24, 2)
-    for rx in (80, 104):                         # raquettes exposées
-        cv.ellipse(rx + 8, 160, 5, 6, 3)
-        cv.ellipse(rx + 8, 160, 3, 4, 0)
-        cv.vline(rx + 8, 166, 8, 2)
+    # vitrine : raquettes en bois de 1903 et pyramide de balles, sur une
+    # étagère ; grille de 16 px (raquettes identiques : tuiles partagées)
+    cv.rect(72, 146, 64, 30, 0)
+    cv.rect(70, 144, 68, 2, 2); cv.rect(70, 146, 2, 30, 2); cv.rect(136, 146, 2, 30, 2)
+    cv.rect(72, 172, 64, 4, 2); cv.hline(72, 172, 64, 3)
+    for rx in (72, 88, 120):
+        cv.art(rx + 1, 146, RACKET_ART)
+    for bx, by in ((105, 166), (111, 166), (108, 161)):
+        cv.art(bx, by, BALL_ART)
     cv.rect(152, 144, 32, 32, 0)                 # porte
     cv.frame(152, 144, 32, 32, 2)
     cv.rect(176, 160, 2, 2, 2)
@@ -186,48 +220,44 @@ def draw_street():
         for fx in (200, 232):
             window(cv, fx, fy)
     cv.rect(192, 80, 64, 2, 3)
-    # trottoir (palette 3 : 1 sombre, 2 gris, 3 clair)
-    cv.rect(0, 176, 256, 16, 3)
-    for x in range(0, 256, 32):
-        cv.vline(x, 176, 16, 2)
-    cv.hline(0, 184, 256, 2)
-    cv.rect(0, 192, 256, 2, 1)
-    # pavés : motif de 8 x 8
-    cv.rect(0, 194, 256, 46, 2)
-    for y in range(194, 240):
-        r = (y - 194) % 8
-        if r == 7 or r == 3:
-            cv.hline(0, y, 256, 1)
-        else:
-            off = 0 if r < 3 else 4
-            for x in range(off, 256, 8):
-                cv.put(x, y, 1)
-            if r in (0, 4):
-                for x in range(off + 2, 256, 8):
-                    cv.put(x, y, 3)
-    # bouches d'égout (d'où sortent les rats), alignées
-    for gx in (56, 120, 200):
-        cv.rect(gx, 216, 16, 8, 0)
-        for k in range(1, 16, 3):
-            cv.vline(gx + k, 217, 6, 1)
-    # réverbères (noirs : couleur universelle)
+    # trottoir en perspective (palette 3 : 1 sombre, 2 gris, 3 clair) :
+    # dalles dont les joints filent vers un point de fuite haut et central,
+    # rangées de plus en plus hautes vers l'avant
+    cv.rect(0, 176, 256, 28, 3)
+    cv.rect(0, 176, 256, 2, 2)                   # ombre au pied des façades
+    for y in (182, 189, 198):
+        cv.hline(0, y, 256, 2)
+    for x0 in range(-96, 352, 32):
+        cv.line(x0, 178, 128 + (x0 - 128) * 1.6, 203, 2)
+    # bordure : arête claire, face grise, caniveau sombre
+    cv.rect(0, 204, 256, 2, 3)
+    cv.rect(0, 206, 256, 4, 2)
+    cv.hline(0, 210, 256, 1)
+    # chaussée en terre battue (pas de pavés) : ornières des fiacres en
+    # traits de plus en plus longs et espacés vers l'avant
+    cv.rect(0, 211, 256, 29, 2)
+    for y, w, gap in ((214, 6, 10), (219, 10, 22), (226, 14, 18), (235, 20, 12)):   # (période 16 ou 32 : tuiles répétées)
+        for x in range((y // 3) % 8, 256, w + gap):
+            cv.hline(x, y, w, 1)
+            cv.hline(x + 2, y + 1, w - 4, 3)
+    # réverbères (noirs : couleur universelle), au bord du trottoir
     for lx in LAMP_X:
-        cv.rect(lx, 112, 3, 78, 0)
-        cv.rect(lx - 2, 186, 7, 4, 0)
+        cv.rect(lx, 112, 3, 92, 0)
+        cv.rect(lx - 2, 199, 7, 5, 0)
         cv.rect(lx - 5, 98, 13, 3, 0)
         cv.rect(lx - 4, 101, 11, 10, 3)
         cv.frame(lx - 4, 101, 11, 10, 0)
         cv.poly([(lx - 6, 98), (lx + 1, 92), (lx + 9, 98)], 0)
         cv.rect(lx - 3, 112, 9, 2, 0)
-    # banc
-    cv.rect(BENCH_X, 172, 40, 3, 1); cv.rect(BENCH_X, 178, 40, 3, 1)
-    cv.rect(BENCH_X + 2, 168, 2, 20, 0); cv.rect(BENCH_X + 36, 168, 2, 20, 0)
-    cv.hline(BENCH_X, 181, 40, 0)
+    # banc, contre la façade
+    cv.rect(BENCH_X, 170, 40, 3, 1); cv.rect(BENCH_X, 176, 40, 3, 1)
+    cv.rect(BENCH_X + 2, 166, 2, 20, 0); cv.rect(BENCH_X + 36, 166, 2, 20, 0)
+    cv.hline(BENCH_X, 179, 40, 0)
     # poubelle
-    cv.rect(BIN_X, 170, 14, 19, 0)
-    cv.rect(BIN_X - 1, 168, 16, 3, 1)
+    cv.rect(BIN_X, 178, 14, 19, 0)
+    cv.rect(BIN_X - 1, 176, 16, 3, 1)
     for k in range(BIN_X + 2, BIN_X + 14, 3):
-        cv.vline(k, 172, 15, 1)
+        cv.vline(k, 180, 15, 1)
     cv.pal_rect(0, 0, 255, 63, 0)
     cv.pal_rect(0, 64, 63, 175, 1)
     cv.pal_rect(64, 32, 191, 119, 1)
