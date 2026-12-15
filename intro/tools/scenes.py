@@ -206,12 +206,20 @@ def draw_street():
         for fx in (72, 104, 136, 168):
             window(cv, fx, fy)
     cv.rect(64, 48, 128, 2, 3)
-    # devanture verte (palette 2)
-    cv.rect(64, 120, 128, 56, 1)
-    cv.rect(64, 120, 128, 2, 3); cv.rect(64, 142, 128, 2, 2)
-    big_text(cv, 66, 125, 'RAQUETTES', 2, outline=0, sx=2, sy=2, pitch=14)
-    # vitrine : raquettes en bois de 1903 et pyramide de balles, sur une
-    # étagère ; grille de 16 px (raquettes identiques : tuiles partagées)
+    # devanture verte (palette 2 : 0 noir, 1 vert, 2 or, 3 blanc) :
+    # corniche dorée, enseigne en lettres hautes, pilastres, vitrine et porte vitrées
+    cv.rect(64, 112, 128, 64, 1)
+    cv.hline(64, 112, 128, 0); cv.rect(64, 113, 128, 2, 2)            # corniche (bloc de couleurs 112-127)
+    cv.hline(64, 118, 128, 2); cv.hline(64, 121, 128, 0)
+    cv.rect(64, 123, 128, 21, 0)                                       # bandeau de l'enseigne
+    cv.hline(64, 124, 128, 2)
+    big_text(cv, 65, 128, 'RAQUETTES', 2, outline=None, sx=1, sy=2, pitch=7)   # (rangées 16-17)
+    big_text(cv, 65 + 10 * 7, 128, 'MARTINOT', 3, outline=None, sx=1, sy=2, pitch=7)
+    for px in (64, 140, 186):                                          # pilastres à chapiteau doré
+        cv.rect(px, 143, 6 if px != 140 else 8, 33, 1)
+        cv.rect(px, 143, 6 if px != 140 else 8, 2, 2)
+        pass
+    # vitrine : derrière la vitre, les raquettes (inchangées) et les balles
     cv.rect(72, 146, 64, 30, 0)
     cv.rect(70, 144, 68, 2, 2); cv.rect(70, 146, 2, 30, 2); cv.rect(136, 146, 2, 30, 2)
     cv.rect(72, 172, 64, 4, 2); cv.hline(72, 172, 64, 3)
@@ -219,9 +227,24 @@ def draw_street():
         cv.art(rx + 1, 146, RACKET_ART)
     for bx, by in ((105, 166), (111, 166), (108, 161)):
         cv.art(bx, by, BALL_ART)
-    cv.rect(152, 144, 32, 32, 0)                 # porte
-    cv.frame(152, 144, 32, 32, 2)
-    cv.rect(176, 160, 2, 2, 2)
+
+    def glass(x0, y0, w, h, streaks):
+        """reflets sur une vitre : bandes obliques vertes (trame) et éclats
+        blancs, posés seulement sur le noir (les objets restent devant)"""
+        for (sx_, sw) in streaks:
+            for y in range(y0, y0 + h):
+                for x in range(sx_ - (y - y0) // 2, sx_ - (y - y0) // 2 + sw):
+                    if x0 <= x < x0 + w and cv.px[y, x] == 0 and (x + y) % 2 == 0:
+                        cv.put(x, y, 1)
+        cv.hline(x0 + 1, y0 + 1, 6, 3); cv.vline(x0 + 1, y0 + 1, 4, 3)     # éclat du coin
+    glass(72, 146, 64, 26, ((92, 5), (104, 2), (134, 6)))
+    # porte vitrée : cadre vert, vitre à reflets, traverse, panneau bas doré
+    cv.rect(152, 144, 32, 32, 1)
+    cv.rect(155, 146, 26, 17, 0)
+    glass(155, 146, 26, 17, ((170, 4), (180, 2)))
+    cv.hline(152, 144, 32, 2)
+    cv.rect(155, 165, 26, 9, 1); cv.frame(156, 166, 24, 7, 2)
+    cv.rect(176, 160, 3, 3, 2); cv.put(177, 161, 3)                     # poignée
     # immeuble C (x 192-255)
     cv.rect(192, 72, 64, 8, 0)
     cv.rect(232, 56, 8, 16, 0)
@@ -270,8 +293,8 @@ def draw_street():
         cv.vline(k, 180, 15, 1)
     cv.pal_rect(0, 0, 255, 63, 0)
     cv.pal_rect(0, 64, 63, 175, 1)
-    cv.pal_rect(64, 32, 191, 119, 1)
-    cv.pal_rect(64, 120, 191, 175, 2)
+    cv.pal_rect(64, 32, 191, 111, 1)
+    cv.pal_rect(64, 112, 191, 175, 2)
     cv.pal_rect(192, 80, 255, 175, 1)
     cv.pal_rect(192, 64, 255, 79, 0)
     cv.pal_rect(0, 176, 255, 239, 3)
