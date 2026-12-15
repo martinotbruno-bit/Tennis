@@ -373,18 +373,19 @@ STAR2 = [
     "..3.3...",
     ".3...3..",
 ]
-RACKET = [
-    "..333...",
-    ".31113..",
-    "3111113.",
-    "3131313.",
-    "3111113.",
-    ".31113..",
-    "..333...",
-    "...3....",
-    "...3....",
-    "...3....",
+RACKET = [                  # la raquette de Bruno (tamis brun tressé), pour tous
+    ".333.",
+    "3.3.3",
+    "33.33",
+    "3.3.3",
+    "33.33",
+    "3.3.3",
+    ".333.",
+    "..3..",
+    "..3..",
+    "..3..",
 ]
+POLE = ["111....."] * 8         # fût de réverbère (noir), repassé devant ceux qui sont derrière
 EXCL = [
     "..33..",
     "..33..",
@@ -652,4 +653,5 @@ def build(ss):
     ss.meta('spkb', SPARK2, 2, ox=2, oy=2)
     ss.meta('spk1', SPARK, 1, ox=0, oy=0)
     ss.meta('spk1b', SPARK, 2, ox=0, oy=0)
-    ss.meta('racket', RACKET, 3, ox=4, oy=10)
+    ss.meta('racket', RACKET, 3, ox=2, oy=10)
+    ss.meta('pole', POLE, 0, ox=0, oy=0)

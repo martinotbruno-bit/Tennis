@@ -498,21 +498,37 @@ def gent_head(laugh, v=0):
         m.line(cx - 4, 34, cx - 6, 30, 1); m.line(cx + 4, 34, cx + 6, 30, 1)   # (il saute)
     if laugh:
         # yeux plissés de rire (arcs), larmes, monocle autour de l'œil droit
-        for s_ in (-1, 1):
-            ex = cx + s_ * 7
-            m.line(ex - 4, 46, ex, 43, 1); m.line(ex, 43, ex + 4, 46, 1)
-            m.line(ex - 4, 40, ex + 3, 38 + (s_ > 0), 1)                     # sourcils
-        m.ellipse(cx + 7, 45, 6, 6.5, 1); m.ellipse(cx + 7, 45, 5, 5.5, 3)
-        m.line(cx + 3, 46, cx + 7, 43, 1); m.line(cx + 7, 43, cx + 11, 46, 1)
+        if laugh == 2:                                                       # décidé : grands yeux, sourcils froncés
+            for s_ in (-1, 1):
+                ex = cx + s_ * 7
+                m.ellipse(ex, 45, 4, 4.5, 1); m.ellipse(ex, 45, 3, 3.5, 3)
+                m.rect(ex - 1 + (v == 1), 44 - (v == 2), 2, 3, 1); m.put(ex + (v == 1), 44 - (v == 2), 3)
+                m.line(ex + 5 * s_, 36, ex - 4 * s_, 39, 1); m.line(ex + 5 * s_, 37, ex - 4 * s_, 40, 1)   # froncés vers le nez
+            m.ellipse(cx + 7, 45, 6, 6.5, 1); m.ellipse(cx + 7, 45, 5, 5.5, 3)
+            m.ellipse(cx + 7, 45, 3, 3.5, 1); m.rect(cx + 6 + (v == 1), 44 - (v == 2), 2, 2, 3)
+        else:
+            for s_ in (-1, 1):
+                ex = cx + s_ * 7
+                m.line(ex - 4, 46, ex, 43, 1); m.line(ex, 43, ex + 4, 46, 1)
+                m.line(ex - 4, 40, ex + 3, 38 + (s_ > 0), 1)                 # sourcils
+            m.ellipse(cx + 7, 45, 6, 6.5, 1); m.ellipse(cx + 7, 45, 5, 5.5, 3)
+            m.line(cx + 3, 46, cx + 7, 43, 1); m.line(cx + 7, 43, cx + 11, 46, 1)
         m.line(cx + 13, 48, cx + 14, 74, 1)                                  # cordon
-        for tx, ty in ((cx - 13, 48), (cx - 14, 53)):
+        for tx, ty in (((cx - 13, 48), (cx - 14, 53)) if laugh == 1 else ()):
             m.ellipse(tx, ty, 1.5, 2, 3)                                     # larmes
         # nez, moustache relevée, bouche grande ouverte qui rit, dents
         m.ellipse(cx, 52, 3, 2.5, 2); m.line(cx - 3, 54, cx + 3, 54, 1)
         m.poly([(cx - 2, 56), (cx + 2, 56), (cx + 12, 52), (cx + 14, 49), (cx + 13, 56), (cx + 3, 59), (cx - 3, 59),
                 (cx - 13, 56), (cx - 14, 49), (cx - 12, 52)], 3)
-        m.ellipse(cx, 63 + (0, -1, 1)[v], 8, (6, 4, 7)[v], 1)                # (« ha ! ha ! »)
-        m.rect(cx - 6, 59, 13, 2, 3)                                         # dents
+        if laugh == 2:                                                       # large sourire, dents serrées
+            for y in range(59, 67 + (v == 2)):                            # sourire en D, dents du haut
+                w = int(9 * (1 - ((y - 59) / (8.5 + (v == 2))) ** 2) ** 0.5)
+                m.hline(cx - w, y, 2 * w + 1, 1)
+            m.rect(cx - 7, 59, 15, 2, 3)
+            m.ellipse(cx, 65, 3.5, 1.5, 3) if False else None
+        else:
+            m.ellipse(cx, 63 + (0, -1, 1)[v], 8, (6, 4, 7)[v], 1)            # (« ha ! ha ! »)
+            m.rect(cx - 6, 59, 13, 2, 3)                                     # dents
         m.ellipse(cx, 67, 4, 2, 3) if False else None
         m.put(cx - 9, 66, 1); m.put(cx + 9, 66, 1)
     else:
@@ -561,28 +577,57 @@ def lady_head(laugh, v=0):
         m.ellipse(fx, fy + hy, 3, 3, 2); m.ellipse(fx, fy + hy, 1, 1, 1)
         for d in ((-3, 0), (3, 0), (0, -3), (0, 3)):
             m.put(fx + d[0], fy + hy + d[1], 1)
-    m.line(cx + 12, 18 + hy, cx + 24, 6 + hy, 1); m.line(cx + 24, 6 + hy, cx + 28, 10 + hy, 1)
+    for k in range(9):                                                      # plume rose qui retombe
+        t = k / 8.0
+        fx_ = cx + 11 + 16 * t
+        fy_ = 17 + hy - 13 * t + 9 * t * t
+        m.ellipse(fx_, fy_, 2.6 - 1.2 * t, 2.2 - t, 3)
+    for k in range(12):
+        t = k / 11.0
+        m.put(int(round(cx + 11 + 16 * t)), int(round(17 + hy - 13 * t + 9 * t * t)), 1)   # tuyau
     if not laugh:
         m.line(cx - 6, 34, cx - 8, 30, 1); m.line(cx + 6, 34, cx + 8, 30, 1)
     if laugh:
         for s_ in (-1, 1):
             ex = cx + s_ * 6
-            m.line(ex - 4, 47, ex, 44, 1); m.line(ex, 44, ex + 4, 47, 1)    # yeux rieurs
-            m.line(ex - 3, 40, ex + 3, 39, 1)
-            m.put(ex + s_ * 4, 45, 1)                                       # cils
+            if laugh == 2:                                                  # yeux brillants, décidés
+                m.ellipse(ex, 45, 3.5, 4, 1); m.ellipse(ex, 45, 2.5, 3, 2)
+                m.rect(ex - 1 + (v == 1), 44 - (v == 2), 2, 3, 1); m.put(ex + (v == 1), 44 - (v == 2), 2)
+                m.line(ex + 4 * s_, 37, ex - 3 * s_, 39, 1)                  # froncés, décidés
+                m.put(ex + s_ * 4, 42, 1)                                   # cils
+            else:
+                m.line(ex - 4, 47, ex, 44, 1); m.line(ex, 44, ex + 4, 47, 1)    # yeux rieurs
+                m.line(ex - 3, 40, ex + 3, 39, 1)
+                m.put(ex + s_ * 4, 45, 1)                                   # cils
         m.rect(cx - 12, 52, 4, 2, 3); m.rect(cx + 9, 52, 4, 2, 3)           # joues
         m.line(cx, 49, cx - 1, 54, 1)
-        m.ellipse(cx, 60, 6, (4, 3, 5)[v], 1)
-        m.rect(cx - 4, 57, 9, 1, 2)                                          # dents
-        m.ellipse(cx, 62, 3, 1.4, 3)                                         # langue
-        # éventail ouvert devant l'épaule gauche (pour nous), main gantée
-        fd = 0
-        for k in range(7):
-            m.line(cx - 22, 88, cx - 36 + k * 4 + fd, 66 + abs(k - 3), 1)
-        m.poly([(cx - 22, 88), (cx - 37 + fd, 68), (cx - 25 + fd, 64), (cx - 11 + fd, 68)], 3)
-        for k in range(7):
-            m.line(cx - 22, 88, cx - 36 + k * 4 + fd, 67 + abs(k - 3), 1)
-        m.ellipse(cx - 22, 89, 3.5, 3, 2)
+        if laugh == 2:                                                      # sourire ravi
+            m.ellipse(cx, 59, 6, 3 + (v == 2), 1); m.rect(cx - 4, 57, 9, 2, 2)
+        else:
+            m.ellipse(cx, 60, 6, (4, 3, 5)[v], 1)
+            m.rect(cx - 4, 57, 9, 1, 2)                                      # dents
+            m.ellipse(cx, 62, 3, 1.4, 3)                                     # langue
+        # éventail plié ouvert en demi-cercle depuis la main gantée : plis
+        # alternés rose / clair, baleines et bord noirs, rivure à la main
+        import math
+        px_, py_, R = cx - 13, 96, 17
+        a0, a1, NPL = math.radians(-168), math.radians(-48), 10
+        for y in range(py_ - R - 1, py_ + 1):
+            for x in range(px_ - R - 1, px_ + R + 2):
+                dx, dy = x - px_, y - py_
+                r = math.hypot(dx, dy)
+                if r > R + 0.5 or r < 2:
+                    continue
+                ang = math.atan2(dy, dx)
+                if not (a0 - 0.04 <= ang <= a1 + 0.04):
+                    continue
+                f = (ang - a0) / (a1 - a0) * NPL
+                k = min(NPL - 1, max(0, int(f)))
+                edge = r > R - 1.2 or ang < a0 + 0.06 or ang > a1 - 0.06
+                rib = abs(f - round(f)) < 0.09 * (R / max(r, 1)) and r > 5
+                m.put(x, y, 1 if edge or rib else (3 if k % 2 == 0 else 2))
+        m.ellipse(px_ + 1, py_ + 1, 3.5, 3, 2)                                 # main gantée
+        m.line(px_ - 2, py_ + 1, px_ + 3, py_ + 1, 1); m.put(px_, py_, 1)       # doigts, rivure
     else:
         for s_ in (-1, 1):
             ex = cx + s_ * 6
@@ -603,7 +648,7 @@ def lady_head(laugh, v=0):
 
 def draw_mock_any(laugh, v=0):
     h = half()
-    if laugh:
+    if laugh == 1:
         from scenes import big_text
         for j, y in enumerate(range(PY + 4, 116, 14)):
             for x in range(4 + (j % 2) * 16, 124, 32):
@@ -624,8 +669,8 @@ def draw_mock_any(laugh, v=0):
             0x21, 0x0F, 0x37, 0x30,
             0x21, 0x0F, 0x37, 0x25,
             0x21, 0x0F, 0x37, 0x30]
-    if not laugh:
-        pals = [0x2C if (i % 4 == 0) else v for i, v in enumerate(pals)]
+    if laugh != 1:                                            # (stupeur : cyan ; décidés : vert boutique)
+        pals = [(0x2C if not laugh else 0x2A) if (i % 4 == 0) else v for i, v in enumerate(pals)]
     return up(h, pals)
 
 
@@ -641,6 +686,10 @@ def draw_mock():
 
 def draw_stun():
     return with_frames(lambda v: draw_mock_any(False, v))
+
+
+def draw_eager():
+    return with_frames(lambda v: draw_mock_any(2, v))
 
 
 # =========================================================================
@@ -1003,5 +1052,6 @@ ALL = [
     {'name': 'hero', 'draw': draw_hero, 'split': 18},
     {'name': 'mock', 'draw': draw_mock, 'split': 20},
     {'name': 'stun', 'draw': draw_stun, 'split': 20},
+    {'name': 'eager', 'draw': draw_eager, 'split': 20},
     {'name': 'throne', 'draw': draw_throne, 'split': 18, 'consts': {'HAND_X': HAND[0] * 2, 'HAND_Y': HAND[1] * 2}},
 ]

@@ -46,6 +46,7 @@ extern const u8 m_spkb[];
 extern const u8 m_spk1[];
 extern const u8 m_spk1b[];
 extern const u8 m_racket[];
+extern const u8 m_pole[];
 #define TILE_S0 0x00
 #define SPR_TILES 35   /* sprites gardés pendant un gros plan */
 #define TITLE_SPLIT 0
@@ -130,6 +131,16 @@ extern const u8 stun_chr[];
 extern const u8 stun_nt0[];
 #define STUN_BANK 1
 extern const u8 stun_pal[];
+extern const u8 eager_a0[];
+extern const u8 eager_a1[];
+extern const u8 eager_a2[];
+#define EAGER_FRAMES 3
+extern const u8 eager_chr2[];
+#define EAGER_SPLIT 20
+extern const u8 eager_chr[];
+extern const u8 eager_nt0[];
+#define EAGER_BANK 1
+extern const u8 eager_pal[];
 extern const u8 throne_a0[];
 extern const u8 throne_a1[];
 extern const u8 throne_a2[];
