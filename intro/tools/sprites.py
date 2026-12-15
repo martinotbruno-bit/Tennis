@@ -474,6 +474,120 @@ def double(rows):
     return out
 
 
+class Grid:
+    """petite toile de caractères pour dessiner un sprite au trait"""
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.g = [['.'] * w for _ in range(h)]
+
+    def p(self, x, y, c):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            self.g[y][x] = str(c)
+
+    def r(self, x, y, w, h, c):
+        for j in range(y, y + h):
+            for i in range(x, x + w):
+                self.p(i, j, c)
+
+    def ell(self, cx, cy, rx, ry, c, ring=False):
+        for j in range(cy - ry - 1, cy + ry + 2):
+            for i in range(cx - rx - 1, cx + rx + 2):
+                d = ((i - cx) / (rx + .4)) ** 2 + ((j - cy) / (ry + .4)) ** 2
+                if d <= 1 and (not ring or ((i - cx) / (rx - .6)) ** 2 + ((j - cy) / (ry - .6)) ** 2 > 1):
+                    self.p(i, j, c)
+
+    def line(self, x0, y0, x1, y1, c, w=1):
+        n = max(abs(x1 - x0), abs(y1 - y0), 1)
+        for k in range(n + 1):
+            x = x0 + (x1 - x0) * k / n
+            y = y0 + (y1 - y0) * k / n
+            self.r(int(round(x - (w - 1) / 2)), int(round(y - (w - 1) / 2)), w, w, c)
+
+    def rows(self):
+        return [''.join(r) for r in self.g]
+
+
+def bruno_pavois(v):
+    """Bruno assis sur le pavois (planche de bois), bras levés, la raquette
+    entière brandie à droite ; palette 3 (1 blanc, 2 peau, 3 brun) ;
+    v : 0/1, le bras gauche salue ; origine : dessous de la planche"""
+    g = Grid(40, 52)
+    # planche : dessus clair (peau = bois clair), tranche brune, veinures
+    g.r(1, 41, 38, 1, 2); g.r(1, 42, 38, 2, 3)  # (le bas de la planche tombe sur une
+    for x in (6, 17, 29):                        #  limite de tuile : 8 sprites par ligne)
+        g.p(x, 41, 3)
+    # cuisses (short blanc) posées sur la planche, jambes pendantes
+    g.r(14, 37, 12, 5, 1)
+    for lx in (15, 23):
+        g.r(lx, 42, 3, 6, 2)                     # tibias
+        g.r(lx, 47, 3, 2, 1)                     # chaussettes
+        g.r(lx - 1, 49, 4, 2, 3)                 # chaussures
+    # torse : polo blanc, col ouvert, ourlet brun
+    g.r(14, 32, 12, 6, 1)
+    g.r(13, 33, 14, 4, 1)
+    g.p(19, 32, 2); g.p(20, 32, 2); g.p(20, 33, 2)
+    g.p(18, 32, 3); g.p(21, 32, 3)
+    g.r(14, 37, 12, 1, 3)
+    # cou et tête : cheveux bruns, visage, yeux, grand sourire
+    g.r(19, 30, 3, 2, 2)
+    g.ell(20, 25, 4, 5, 2)
+    g.ell(20, 21, 5, 2, 3)
+    g.r(15, 22, 2, 2, 3); g.r(24, 22, 2, 2, 3); g.p(19, 23, 3); g.p(21, 23, 3)   # mèches
+    g.p(15, 26, 2); g.p(25, 26, 2)               # oreilles
+    g.p(18, 25, 3); g.p(22, 25, 3)               # yeux
+    g.p(18, 28, 3); g.p(22, 28, 3); g.r(19, 29, 3, 1, 3)   # sourire
+    # bras droit levé : manche, avant-bras, poing sur le manche
+    g.r(26, 32, 2, 3, 1)
+    g.line(27, 31, 31, 23, 2, 2)
+    g.r(30, 19, 4, 4, 2)
+    # raquette entière : manche, gorge, tamis cordé
+    g.r(31, 13, 2, 7, 3)
+    g.r(31, 18, 2, 2, 1)                         # grip blanc entre les doigts
+    g.p(30, 13, 3); g.p(33, 13, 3)
+    g.ell(32, 6, 5, 6, 3, ring=True)
+    for j in range(1, 12):
+        for i in range(28, 37):
+            if g.g[j][i] == '.' and ((i - 32) / 4.4) ** 2 + ((j - 6) / 5.4) ** 2 < 1 and (i + j) % 2 == 0:
+                g.p(i, j, 1)
+    # bras gauche : salue (main ouverte, en haut ou de côté)
+    g.r(12, 32, 2, 3, 1)
+    if v == 0:
+        g.line(12, 31, 7, 23, 2, 2)
+        g.r(5, 18, 4, 5, 2); g.p(4, 20, 2); g.p(5, 17, 2); g.p(7, 17, 2)
+    else:
+        g.line(12, 31, 5, 26, 2, 2)
+        g.r(2, 20, 4, 5, 2); g.p(1, 22, 2); g.p(2, 19, 2); g.p(4, 19, 2)
+    return g.rows()
+
+
+def porteur(v):
+    """porteur vu de face, en bras de chemise et gilet noir, bras levés
+    pour tenir le pavois ; palette 0 (1 noir, 2 peau, 3 blanc) ; v : pas"""
+    g = Grid(16, 32)
+    g.r(2, 0, 3, 2, 2); g.r(11, 0, 3, 2, 2)      # mains sous la planche
+    g.r(2, 2, 3, 9, 3); g.r(11, 2, 3, 9, 3)      # manches de chemise
+    g.r(3, 11, 10, 2, 3)                          # épaules
+    g.ell(8, 7, 2, 3, 2)                          # tête (entre les bras)
+    g.r(6, 3, 5, 2, 1)                            # cheveux
+    g.p(7, 7, 1); g.p(9, 7, 1)                    # yeux
+    g.r(7, 9, 3, 1, 1)                            # moustache
+    g.r(4, 13, 8, 8, 1)                           # gilet
+    g.r(7, 13, 2, 3, 3)                           # col de chemise
+    g.p(8, 16, 3); g.p(8, 18, 3)                  # boutons
+    g.r(4, 21, 8, 1, 3)                           # bas de chemise
+    if v == 0:                                    # jambes : un pas, l'autre
+        g.r(4, 22, 3, 8, 1); g.r(9, 22, 3, 7, 1)
+        g.r(3, 30, 4, 2, 1); g.r(9, 29, 4, 2, 1)
+    else:
+        g.r(4, 22, 3, 7, 1); g.r(9, 22, 3, 8, 1)
+        g.r(3, 29, 4, 2, 1); g.r(9, 30, 4, 2, 1)
+    return g.rows()
+
+
+SPARK = ["22", "22"]                              # étincelles des feux d'artifice
+SPARK2 = ["..1..", "..2..", "12321", "..2..", "..1.."]
+
+
 def build_closeup(ss):
     """sprites des gros plans : en tête de la table, le reste de la table
     ($1000) sert au bas du décor des gros plans"""
@@ -513,4 +627,12 @@ def build(ss):
     ss.meta('bruu', game_pose('wide', 'serve'), 3)
     ss.meta('bruh', game_pose('wide', 'serve_hit'), 3)
     ss.meta('bruc', game_pose('stand', 'cheer'), 3)
+    ss.meta('pav0', bruno_pavois(0), 3, ox=20, oy=48)
+    ss.meta('pav1', bruno_pavois(1), 3, ox=20, oy=48)
+    ss.meta('port0', porteur(0), 0)
+    ss.meta('port1', porteur(1), 0)
+    ss.meta('spk', SPARK2, 1, ox=2, oy=2)
+    ss.meta('spkb', SPARK2, 2, ox=2, oy=2)
+    ss.meta('spk1', SPARK, 1, ox=0, oy=0)
+    ss.meta('spk1b', SPARK, 2, ox=0, oy=0)
     ss.meta('racket', RACKET, 3, ox=4, oy=10)

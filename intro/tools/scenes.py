@@ -305,7 +305,101 @@ def draw_street():
     return cv, pals, {'storm': storm, 'gloom': gloom}
 
 
+def crowd_person(cv, x0, kind, top, arm=0):
+    """passant vu de dos dans la foule du triomphe (palette 3 de nuit :
+    0 noir, 1 manteau sombre, 2 chaussée grise, 3 clair) ; cellule de 16 px,
+    sommet de la tête à « top » ; arm : 0 bras baissé, 1 bras levé (à droite),
+    2 chapeau brandi"""
+    cx = x0 + 8
+    # épaules arrondies et manteau, liseré clair (lumière des feux) sur le haut
+    sh = top + 18
+    cv.ellipse(cx, sh + 6, 8, 6, 1)
+    cv.rect(x0, sh + 6, 16, 240 - sh - 6, 1)
+    for x in range(x0 + 2, x0 + 14):
+        y = sh
+        while y < 240 and cv.px[y, x] != 1:
+            y += 1
+        cv.put(x, y, 3)
+    cv.vline(cx, sh + 8, 240 - sh - 8, 0)               # couture du dos
+    # nuque et tête (cheveux noirs)
+    cv.rect(cx - 2, top + 13, 5, 6, 0)
+    cv.ellipse(cx, top + 11, 4, 5, 0)
+    hat = kind if arm != 2 else 'bare'
+    if hat == 'top':                                     # haut-de-forme
+        cv.rect(cx - 4, top - 2, 9, 10, 0)
+        cv.hline(cx - 4, top + 5, 9, 1)
+        cv.rect(cx - 6, top + 7, 13, 2, 0)
+    elif hat == 'bowler':                                # melon
+        cv.ellipse(cx, top + 5, 5, 4, 0)
+        cv.rect(cx - 6, top + 7, 13, 2, 0)
+        cv.hline(cx - 3, top + 2, 4, 1)
+    elif hat == 'bonnet':                                # capote de dame, ruban
+        cv.ellipse(cx, top + 7, 6, 6, 3)
+        cv.rect(cx - 6, top + 7, 13, 3, 3)
+        cv.hline(cx - 6, top + 9, 13, 1)
+        cv.rect(cx - 2, top + 13, 5, 3, 0)               # chignon sous la capote
+        cv.put(cx + 4, top + 1, 1); cv.put(cx + 5, top + 0, 1); cv.put(cx + 3, top + 0, 1)   # plume
+    elif hat == 'cap':                                   # casquette
+        cv.ellipse(cx, top + 7, 5, 3, 1)
+        cv.hline(cx - 5, top + 9, 11, 0)
+    if arm:                                              # bras droit levé (manche, main claire)
+        ax = x0 + 12
+        cv.rect(ax, top - 4, 3, sh + 4 - top + 4, 1)
+        cv.rect(ax, top - 7, 3, 3, 3)
+        if arm == 2:                                     # au poing, le chapeau
+            cv.rect(ax - 1, top - 12, 5, 5, 0)
+            cv.rect(ax - 3, top - 8, 9, 1, 0)
+
+
+CROWD = [('top', 0), ('bonnet', 8), ('bowler', 0), ('cap', 8), ('top', 8), ('bonnet', 0),
+         ('bowler', 8), ('top', 0), ('cap', 0), ('bonnet', 8), ('top', 8), ('bowler', 0),
+         ('bonnet', 0), ('cap', 8), ('top', 0), ('bowler', 8)]
+CROWD_ARMS = {3: (1, 0, 2), 6: (0, 2, 1), 10: (2, 1, 0), 13: (1, 2, 0), 1: (0, 0, 1)}   # rang -> bras (images 0, 1, 2)
+
+
+def draw_parade():
+    """la rue, le soir du triomphe : nuit étoilée, lune, et au premier plan
+    la foule vue de dos (rangées 26-29) qui acclame ; trois images"""
+    def one(v):
+        cv, pals, alts = draw_street()
+        # nuit : nuages effacés, une lune, quelques étoiles (même place dans la tuile)
+        for (x, y) in ((24, 40), (216, 48)):
+            blk = cv.px[y:y + 16, x:x + 32]
+            blk[blk == 3] = 2
+        # trottoir simplifié (joints droits) ; banc et poubelle redessinés par-dessus
+        cv.rect(0, 178, 256, 26, 3)
+        for y in (182, 189, 198):
+            cv.hline(0, y, 256, 2)
+        for x in range(0, 256, 32):
+            cv.vline(x + 12, 183, 6, 2); cv.vline(x + 28, 190, 8, 2)
+        for lx in LAMP_X:
+            cv.rect(lx, 176, 3, 28, 0)
+            cv.rect(lx - 2, 199, 7, 5, 0)
+        cv.rect(BENCH_X, 176, 40, 3, 1); cv.hline(BENCH_X, 179, 40, 0)
+        cv.rect(BENCH_X + 2, 176, 2, 10, 0); cv.rect(BENCH_X + 36, 176, 2, 10, 0)
+        cv.rect(BIN_X, 178, 14, 19, 0)
+        cv.rect(BIN_X - 1, 176, 16, 3, 1)
+        for k in range(BIN_X + 2, BIN_X + 14, 3):
+            cv.vline(k, 180, 15, 1)
+        cv.ellipse(236, 44, 6, 6, 3)
+        cv.ellipse(239, 42, 5, 5, 2)
+        for (x, y) in ((8, 36), (72, 36), (136, 36), (184, 36), (120, 36), (32, 52)):
+            cv.put(x + 3, y + 2, 3)
+        # la foule
+        cv.rect(0, 210, 256, 30, 2)
+        for k, (kind, dy) in enumerate(CROWD):
+            arm = CROWD_ARMS.get(k, (0, 0, 0))[v]
+            crowd_person(cv, k * 16, kind, 214 + dy, arm)
+        cv.pal_rect(0, 208, 255, 239, 3)
+        cv.pal_rect(64, 32, 191, 47, 0)                  # ciel au-dessus de la boutique
+        return cv, pals
+    cv, pals = one(0)
+    night = [0x0F, 0x0F, 0x01, 0x30, 0x0F, 0x06, 0x0F, 0x38, 0x0F, 0x0A, 0x28, 0x30, 0x0F, 0x2D, 0x00, 0x10]
+    return cv, night, {'frames': [one(1)[0], one(2)[0]]}
+
+
 ALL = [
     {'name': 'title', 'draw': draw_title},
+    {'name': 'parade', 'draw': draw_parade},
     {'name': 'street', 'draw': draw_street, 'consts': {'GROUND_Y': GROUND_Y, 'LAMP1_X': LAMP_X[0], 'LAMP2_X': LAMP_X[1], 'BENCH_X': BENCH_X, 'BIN_X': BIN_X}},
 ]

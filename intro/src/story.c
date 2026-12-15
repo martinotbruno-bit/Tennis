@@ -10,7 +10,7 @@
 
 /* --- acteurs -------------------------------------------------------- */
 #define NA 24
-enum { K_NONE, K_GENT, K_LADY, K_RAT, K_FLY, K_BRUNO, K_STAR, K_EXCL, K_CONF, K_CARRY };
+enum { K_NONE, K_GENT, K_LADY, K_RAT, K_FLY, K_BRUNO, K_STAR, K_EXCL, K_CONF, K_CARRY, K_FW };
 enum { S_WALK, S_RUN, S_CLIMB, S_PERCH, S_IDLE, S_HIT, S_SHOP, S_GONE, S_DOOR, S_OUT };
 
 static u8 a_k[NA], a_s[NA], a_t[NA], a_f[NA], a_y[NA], a_p[NA], a_r[NA];
@@ -94,11 +94,27 @@ static void draw_actor(u8 i)
         spr_x(a_s[i] == S_HIT ? m_bruh : a_s[i] == S_IDLE ? (a_p[i] ? m_bruu : m_bru)
               : ((a_t[i] >> (smashing ? 2 : 3)) & 1 ? m_bruw : m_bruw2), x, y, fl);
         break;
-    case K_CARRY: {                         /* deux porteurs et Bruno sur leurs épaules */
+    case K_CARRY: {                         /* Bruno sur le pavois, porté à bout de bras */
         u8 ph = (u8)((tick >> 3) & 1);
-        spr_x(walk_g[ph], x - 9, y, 0);
-        spr_x(walk_g[ph ^ 1], x + 9, y, 0);
-        spr_x(m_bruc, x, (u8)(y - 22 - ph), 0);   /* (debout sur les épaules : les jambes passent derrière les porteurs) */
+        spr_x((tick >> 4) & 1 ? m_pav1 : m_pav0, x, (u8)(y - 32 - ph), 0);
+        spr_x(ph ? m_port1 : m_port0, x - 12, (u8)(y - ph), 0);
+        spr_x(ph ? m_port0 : m_port1, x + 12, (u8)(y - (ph ^ 1)), 0);
+        break; }
+    case K_FW: {                            /* feu d'artifice : fusée, puis gerbe de 8 étincelles */
+        static const s8 dx[8] = { 16, 11, 0, -11, -16, -11, 0, 11 };
+        static const s8 dy[8] = { 0, 11, 16, 11, 0, -11, -16, -11 };
+        u8 t = a_t[i], q, r, d;
+        const u8 *big = a_p[i] ? m_spkb : m_spk, *sm = a_p[i] ? m_spk1b : m_spk1;
+        if (t < 24) { spr_x(sm, x, (u8)(y + (24 - t) * 4), 0); break; }
+        t -= 24;
+        if (t > 40 && (tick & 1)) break;
+        r = (u8)(((u16)t * (100 - t) * 3) >> 8);
+        d = (u8)(((u16)t * t) >> 7);
+        for (q = 0; q < 8; ++q) {
+            spr_x(t < 30 ? big : sm, x + ((dx[q] * (s8)r) >> 4), (u8)(y + d + ((dy[q] * (s8)r) >> 4)), 0);
+            if (t > 4 && t < 34 && (q & 1))     /* (anneau intérieur, en retard) */
+                spr_x(sm, x + ((dy[q] * (s8)r) >> 5), (u8)(y + d + ((dx[q] * (s8)r) >> 5)), 0);
+        }
         break; }
     case K_STAR:
         spr_x((a_t[i] >> 2) & 1 ? m_star1 : m_star2, x, y, 0);
@@ -245,6 +261,14 @@ static void update(void)
             break;
         case K_EXCL:
             if (++a_t[i] > 40) a_k[i] = 0;
+            break;
+        case K_FW:                          /* la gerbe retombe et s'éteint : une autre part */
+            if (++a_t[i] > 74) {
+                a_t[i] = (u8)(rand8() & 15); a_p[i] ^= 1;
+                a_x[i] = (s16)(40 + (rand8() % 176)); a_y[i] = (u8)(60 + (rand8() & 31));
+            }
+            if (a_t[i] == 24) { sfx(SFX_DING); pal_buf[2] = 0x12; pal_dirty = 1; }   /* l'éclair illumine le ciel */
+            if (a_t[i] == 28) { pal_buf[2] = 0x01; pal_dirty = 1; }
             break;
         case K_CONF:
             ++a_t[i];
@@ -547,24 +571,32 @@ static void hunt(void)
     run(120);
 }
 
+static const u8 * const parade_fr[4] = { parade_a0, parade_a1, parade_a0, parade_a2 };
+
 static void triumph(void)
 {
-    u8 i, c;
+    u8 i, c, f;
     clear_all();
     storm = 0;
     fade_out();
-    street_back();
+    load_scene(PARADE_BANK, parade_chr, parade_nt0, 0, parade_pal);
+    /* sprites : gerbes rouge-or (palette 1) et bleu-blanc (palette 2) */
+    pal_buf[16 + 5] = 0x16; pal_buf[16 + 6] = 0x27; pal_buf[16 + 7] = 0x38;
+    pal_buf[16 + 9] = 0x11; pal_buf[16 + 10] = 0x2C; pal_buf[16 + 11] = 0x30;
+    ppu_on();
+    fade_in();
     c = spawn(K_CARRY, -24, GROUND_Y);
-    for (i = 0; i < 12; ++i) spawn(K_CONF, (s16)rand8(), (u8)(40 + (rand8() & 127)));
-    for (i = 0; i < 2; ++i) {                /* (peu de monde : 8 sprites par ligne) */
-        u8 j = spawn((i & 1) ? K_LADY : K_GENT, (s16)(60 + i * 140), (u8)(GROUND_Y - (i & 1)));
-        a_s[j] = S_IDLE;
+    for (i = 0; i < 2; ++i) {
+        f = spawn(K_FW, (s16)(64 + i * 120), (u8)(70 + i * 16));
+        a_p[f] = i; a_t[f] = (u8)(i * 40);
     }
     music_play(3);
     sfx(SFX_CHEER);
-    caption("BRUNO EST PORTE EN TRIOMPHE !", 0);
-    while (!skip && a_x[c] < 290) {
-        if (tick & 1) a_x[c] += 1;
+    caption("BRUNO EST PORTE EN TRIOMPHE !", "LONDRES FETE SON HEROS !");
+    f = 0;
+    while (!skip && a_x[c] < 284) {
+        ++a_x[c];
+        if ((tick & 7) == 0) nt_patch(parade_fr[f++ & 3]);
         step();
     }
     fade_out();
