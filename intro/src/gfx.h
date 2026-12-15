@@ -46,7 +46,7 @@ extern const u8 m_spk1[];
 extern const u8 m_spk1b[];
 extern const u8 m_racket[];
 #define TILE_S0 0x00
-#define SPR_TILES 36   /* sprites gardés pendant un gros plan */
+#define SPR_TILES 35   /* sprites gardés pendant un gros plan */
 #define TITLE_SPLIT 0
 extern const u8 title_chr[];
 extern const u8 title_nt0[];
@@ -126,6 +126,10 @@ extern const u8 stun_chr[];
 extern const u8 stun_nt0[];
 #define STUN_BANK 1
 extern const u8 stun_pal[];
+extern const u8 throne_a0[];
+extern const u8 throne_a1[];
+extern const u8 throne_a2[];
+#define THRONE_FRAMES 3
 extern const u8 throne_chr2[];
 #define THRONE_SPLIT 18
 extern const u8 throne_chr[];

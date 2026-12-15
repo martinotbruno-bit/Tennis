@@ -600,7 +600,7 @@ def build_closeup(ss):
     ss.meta('pups', double(PUPIL_S), 0, ox=2, oy=6)
     ss.meta('pupl', double(PUPIL_L), 0, ox=4, oy=4)
     ss.meta('conf', CONFETTI, 3, ox=0, oy=0)
-    for name, deg in (('swu', 0), ('swd', 40), ('swf', 70)):     # (70 : posée sur l'épaule)
+    for name, deg in (('swu', 0), ('swd', 40), ('swf', 82)):     # (82 : posée sur l'épaule)
         rows, ox, oy = sword_rot(deg)
         ss.meta(name, rows, 3, ox=ox, oy=oy)
 

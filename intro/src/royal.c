@@ -28,6 +28,22 @@ static void hold(u16 n, u8 cx, u8 cy)
     }
 }
 
+/* la salle vit : flammes du candélabre, éclats sur la couronne */
+static u8 at;
+static void throne_anim(void)
+{
+    static const u8 *const fr[3] = { throne_a0, throne_a1, throne_a2 };
+    static const u8 gx[4] = { 194, 210, 200, 186 };
+    static const u8 gy[4] = { 50, 56, 42, 58 };
+    u8 g;
+    ++at;
+    if ((at & 7) == 0) nt_patch(fr[(at >> 3) % 3]);
+    if ((at & 63) < 14) {
+        g = (at >> 6) & 3;
+        spr(((at >> 2) & 1) ? m_star1 : m_star2, gx[g], gy[g], 0);
+    }
+}
+
 /* l'épée de la reine (sprite) : 0 levée, 1 en diagonale, 2 posée sur l'épaule */
 static u8 sword;
 static void hold_sw(u16 n)
@@ -35,6 +51,7 @@ static void hold_sw(u16 n)
     static const u8 *const sw[3] = { m_swu, m_swd, m_swf };
     while (n-- && !skip) {
         spr_x(sw[sword], HAND_X, HAND_Y, 0);
+        throne_anim();
         frame();
     }
 }
@@ -71,7 +88,8 @@ void knight(void)
         u16 n = 330;
         while (n-- && !skip) {
             spr_x(m_swu, HAND_X, HAND_Y, 0);
-            sparkles(104, 130, t++);
+            sparkles(110, 120, t++);
+            throne_anim();
             frame();
         }
     }

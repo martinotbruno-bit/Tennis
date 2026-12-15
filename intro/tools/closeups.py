@@ -738,55 +738,205 @@ def bruno_kneel():
     return m
 
 
-def draw_throne():
-    h = half()
-    # salle : colonnes et voûte en traits noirs sur le fond pourpre
-    for x in (2, 56, 120):
-        h.rect(x, PY, 8, 84, 1); h.vline(x + 3, PY, 84, 0)
-        h.rect(x - 2, PY + 2, 12, 2, 1); h.rect(x - 2, 100, 12, 4, 1)
-    for x in range(10, 56, 12):
-        h.vline(x + 4, PY + 6, 70, 1) if False else None
-    # dallage en perspective
-    h.hline(0, 104, 128, 1)
+def draw_throne_v(v=0):
+    """salle du trône, dessinée en couleurs logiques puis convertie : chaque
+    bloc 8 x 8 prend la palette qui couvre le mieux ses couleurs (fond noir)"""
+    import math
+    import numpy as np
+    K, R, G, W, S, B, N = 1, 2, 3, 4, 5, 6, 7
+    L = half()
+    L.rect(0, PY, 128, 120 - PY, 0)
+    # tentures rouges en festons, frange d'or, glands
+    for x in range(128):
+        u = (x % 32) / 32.0
+        yb = 25 + int(round(7 * math.sin(math.pi * u)))
+        L.vline(x, PY, yb - PY, R)
+        L.put(x, yb, G); L.put(x, yb + 1, G if x % 2 else K)
+        if x % 32 in (6, 16, 26):
+            L.vline(x, PY + 1, yb - PY - 3, K)                      # plis
+    for x in (0, 32, 64, 96):
+        L.rect(x - 1, 24, 3, 8, G); L.ellipse(x, 33, 2, 2, G); L.vline(x, 35, 3, G)
+    # vitraux gothiques : cadre d'or, verre bleu, meneaux blancs, lune
+    for wx in (8, 36):
+        L.rect(wx, 44, 16, 14, G)
+        L.ellipse(wx + 7.5, 44, 7.5, 7, G)
+        L.rect(wx + 2, 44, 12, 12, B)
+        L.ellipse(wx + 7.5, 44, 5.5, 5, B)
+        L.vline(wx + 7, 39, 17, W); L.vline(wx + 8, 39, 17, W)
+        L.hline(wx + 2, 47, 12, W)
+        for k in range(3):
+            L.line(wx + 2, 50 + k * 2, wx + 6, 46 + k * 2, K) if False else None
+        L.rect(wx, 56, 16, 2, G)
+        L.put(wx + 4, 41, W); L.put(wx + 11, 42, W)                  # reflets
+    # dallage sombre, lignes d'or en perspective
+    L.hline(0, 104, 128, G)
     for y in (108, 113):
-        h.hline(0, y, 128, 1)
+        L.hline(0, y, 128, G)
     for x in range(-64, 192, 16):
-        h.line(64 + (x - 64) * 0.6, 104, x, 119, 1)
-    # tapis rouge vers le trône (palette 0 : 3 rouge)
-    h.poly([(82, 104), (118, 104), (127, 119), (80, 119)], 3)
-    h.line(82, 104, 80, 119, 2); h.line(118, 104, 127, 119, 2)
-    # trône : dossier d'or, velours rouge, couronnement
-    h.rect(80, 30, 44, 74, 1)
-    h.rect(82, 32, 40, 72, 2)
-    h.rect(86, 40, 32, 46, 3)
-    h.ellipse(102, 30, 22, 8, 1); h.ellipse(102, 30, 20, 6, 2)
-    h.ellipse(102, 22, 5, 5, 1); h.ellipse(102, 22, 4, 4, 3)
-    h.rect(80, 84, 44, 6, 1); h.rect(81, 85, 42, 4, 2)               # assise
-    h.rect(82, 90, 6, 14, 2); h.rect(116, 90, 6, 14, 2)              # pieds
-    for x in range(88, 118, 6):
-        h.put(x, 44, 2); h.put(x, 82, 2)                             # clous d'or
-    paste(h, queen_seated(), 70, 22)
-    paste(h, bruno_kneel(), 26, 52)
-    frame_panel(h)
-    # palettes : 0 salle, trône, couronne (2 or, 3 rouge) ; 1 visage de la reine ;
-    # 2 robe de la reine et tenue de Bruno (2 blanc, 3 bleu) ; 3 tête de Bruno
-    zone(h, 0, 0, 127, 119, 0)
-    zone(h, 88, 40, 111, 55, 1)              # visage de la reine (la couronne reste en 0)
-    zone(h, 88, 56, 111, 103, 2)             # sa robe (les bords pris dans le 0 : galon d'or)
-    zone(h, 72, 64, 87, 79, 2)               # son bras tendu
-    zone(h, 24, 64, 79, 111, 2)              # Bruno
-    zone(h, 48, 48, 71, 63, 3)               # sa tête
-    # (le bandeau des légendes écrit en couleur 3 : l'or y passe, le rouge en 2)
-    for y in range(120):
-        for x in range(128):
-            if h.palz[y // 8, x // 8] == 0 and h.px[y, x] in (2, 3):
-                h.px[y, x] = 5 - h.px[y, x]
-    pals = [0x03, 0x0F, 0x16, 0x28,
-            0x03, 0x0F, 0x37, 0x30,
-            0x03, 0x0F, 0x30, 0x12,
-            0x03, 0x0F, 0x37, 0x17]
+        L.line(64 + (x - 64) * 0.6, 104, x, 119, G)
+    # candélabre d'or à gauche : trois bougies blanches, flammes animées
+    L.rect(9, 76, 2, 28, G); L.rect(6, 100, 8, 4, G); L.rect(5, 103, 10, 1, G)
+    L.hline(3, 80, 15, G); L.vline(3, 76, 4, G); L.vline(16, 76, 4, G)
+    for k, cx in enumerate((4, 10, 16)):
+        top = 70 if cx != 10 else 68
+        L.rect(cx - 1, top, 2, 76 - top + 4 * (cx != 10), W)
+        h = (3, 5, 4)[(v + k) % 3]
+        dx = (0, 1, -1)[(v * 2 + k) % 3]
+        L.rect(cx - 1, top - h, 2, h, G)                             # flamme
+        L.put(cx - 1 + (dx > 0), top - h - 1, G)                      # pointe qui danse
+        L.put(cx - 1 + (k + v) % 2, top - 2, R)                       # cœur rouge
+    # trône : dossier d'or sculpté, velours rouge, cimier à la couronne
+    L.rect(78, 30, 48, 74, G)
+    L.rect(82, 36, 40, 50, R)
+    for x in range(84, 121, 6):
+        L.put(x, 38, G); L.put(x, 83, G)                           # clous d'or
+    L.ellipse(102, 30, 24, 9, G); L.ellipse(102, 30, 20, 6, R)
+    L.ellipse(102, 21, 6, 6, G); L.ellipse(102, 21, 3, 3, R)
+    for fx in (78, 125):
+        L.ellipse(fx, 29, 3, 3, G)
+    L.rect(78, 86, 48, 6, G); L.hline(78, 91, 48, K)               # assise
+    L.rect(80, 92, 6, 12, G); L.rect(118, 92, 6, 12, G)            # pieds
+    # estrade et tapis rouge
+    L.rect(70, 100, 58, 4, R); L.hline(70, 100, 58, G); L.hline(70, 103, 58, G)
+    L.poly([(84, 104), (127, 104), (127, 119), (92, 119)], R)
+    L.line(84, 104, 92, 119, G); L.line(85, 104, 93, 119, G)
+    # la reine (son dessin, régions de couleur traduites)
+    q = queen_seated()
+    for j in range(q.h):
+        for i in range(q.w):
+            c = int(q.px[j, i])
+            if c == T:
+                continue
+            if c in (2, 3):
+                if j < 15:
+                    c = (G, R)[c - 2]
+                elif j < 36:
+                    c = (S, W)[c - 2]
+                else:
+                    c = (W, B)[c - 2]
+            L.put(70 + i, 22 + j, c)
+    # Bruno à genoux, en tenue de tennis
+    b = bruno_tennis_kneel()
+    for j in range(b.h):
+        for i in range(b.w):
+            c = int(b.px[j, i])
+            if c != T:
+                L.put(BRU_X + i, BRU_Y + j, c)
+    frame_panel(L)
+    # conversion : palettes logiques, puis le meilleur choix par bloc
+    pal_log = [(K, R, G), (S, W, G), (W, B, G), (S, W, N)]
+    nes = {K: 0x0F, R: 0x16, G: 0x28, W: 0x30, S: 0x37, B: 0x12, N: 0x17}
+    rgb = {K: (0, 0, 0), R: (180, 40, 30), G: (240, 190, 60), W: (255, 255, 255),
+           S: (255, 210, 170), B: (60, 70, 240), N: (150, 80, 20)}
+    h = half()
+    for by in range(15):
+        for bx in range(16):
+            blk = L.px[by * 8:by * 8 + 8, bx * 8:bx * 8 + 8]
+            cols = [int(c) for c in blk.flatten() if c > 1]
+            if by < 3:
+                best = 0                                            # (cartouche : palette 0)
+            else:
+                best = min(range(4), key=lambda p: (sum(1 for c in cols if c not in pal_log[p]), p))
+            h.palz[by, bx] = best
+            for j in range(8):
+                for i in range(8):
+                    c = int(blk[j, i])
+                    if c <= 1:
+                        idx = 1 if best == 0 and c == 1 else 0
+                    elif c in pal_log[best]:
+                        idx = pal_log[best].index(c) + 1
+                    else:                                           # couleur absente : la plus proche
+                        cr = rgb[c]
+                        cand = [(sum((a - b_) ** 2 for a, b_ in zip(cr, rgb[x])), k + 1) for k, x in enumerate(pal_log[best])]
+                        cand.append((sum(a * a for a in cr), 0))
+                        idx = min(cand)[1]
+                    h.px[by * 8 + j, bx * 8 + i] = idx
+    pals = []
+    for p in pal_log:
+        pals += [0x0F] + [nes[c] for c in p]
     return up(h, pals)
 
+
+BRU_X, BRU_Y = 22, 50
+
+
+def bruno_tennis_kneel():
+    """Bruno en tenue de tennis (polo et short blancs), un genou à terre,
+    tête inclinée vers la reine, sa raquette tenue debout derrière lui.
+    Couleurs logiques : 1 noir, 4 blanc, 5 peau, 7 brun"""
+    K, W, S, N = 1, 4, 5, 7
+    m = mini(56, 62)
+    # la raquette (derrière lui) : posée sur la tête, manche dans la main
+    m.line(17, 31, 15, 40, N, w=2)
+    m.ellipse(13, 48, 5, 7, N); m.ellipse(13, 48, 3, 5, K)
+    for y in range(43, 54, 2):
+        for x in range(10, 17):
+            if ((x - 13) / 3.2) ** 2 + ((y - 48) / 5.2) ** 2 < 1:
+                m.put(x, y, W)
+    for x in range(11, 16, 2):
+        for y in range(43, 54):
+            if ((x - 13) / 3.2) ** 2 + ((y - 48) / 5.2) ** 2 < 1:
+                m.put(x, y, W)
+    # bras arrière : de l'épaule à la main sur le manche
+    m.line(27, 21, 19, 30, S, w=3)
+    m.rect(16, 29, 4, 4, S)
+    # jambe arrière : cuisse vers le genou au sol, tibia couché, pied
+    m.poly([(25, 38), (32, 40), (24, 57), (18, 56)], S)
+    m.poly([(18, 52), (24, 52), (24, 57), (8, 58), (8, 53)], S)
+    m.rect(4, 52, 5, 6, W); m.rect(0, 53, 5, 5, W); m.hline(0, 58, 9, N)   # chaussette, chaussure
+    # short blanc et jambe avant : cuisse horizontale, tibia vertical
+    m.poly([(24, 34), (40, 34), (44, 42), (26, 44)], W)
+    m.poly([(40, 36), (50, 38), (50, 44), (42, 44)], S)
+    m.poly([(45, 42), (51, 42), (51, 53), (46, 53)], S)
+    m.rect(45, 50, 6, 4, W)
+    m.poly([(44, 54), (54, 54), (55, 58), (44, 58)], W); m.hline(44, 59, 12, N)
+    # polo blanc, buste un peu penché, col et boutons
+    m.poly([(25, 17), (37, 16), (40, 35), (24, 36)], W)
+    m.rect(23, 33, 18, 3, W)
+    # bras avant : manche courte, avant-bras, main posée sur le genou
+    m.poly([(34, 17), (39, 19), (40, 25), (35, 26)], W)
+    m.poly([(36, 25), (40, 25), (47, 34), (43, 36)], S)
+    m.rect(38, 27, 4, 3, W)                                          # poignet éponge
+    m.ellipse(46, 36, 3, 2.5, S)
+    # tête de profil, inclinée vers la reine (dessinée au pixel)
+    head = ["........KKKKK.......",
+            ".....KKKNNNNNKK.....",
+            "....KNNNNNNNNNNK....",
+            "...KNNNNNNNNNNNNK...",
+            "..KNNNNNNNNNNNNNNK..",
+            "..KNNNNNNNNNNNNSSK..",
+            ".KNNNNNNNNNNNSSSSSK.",
+            ".KNNNNNNNNSSSNNNSSK.",
+            ".KNNNNNNNSSSSSSSSSK.",
+            ".KNNNNKKSSSSSKKKSSSK",
+            ".KNNNKSSKSSSSSSKSSSK",
+            ".KNNNKSKSSSSSSSSSSSK",
+            "..KNNKSSKSSSSSSSSSK.",
+            "..KNNNKKSSSSSSSSSK..",
+            "...KNNSSSSSSSKKSSK..",
+            "....KSSSSSSSSSSKK...",
+            ".....KSSSSSSSSK.....",
+            "......KKSSSSKK......",
+            "........KSSK........"]
+    code = {'K': K, 'N': N, 'S': S, 'W': W}
+    for j, r in enumerate(head):
+        for i, ch in enumerate(r):
+            if ch != '.':
+                m.put(23 + i, j, code[ch])
+    outline(m)
+    m.line(31, 19, 33, 22, K); m.line(35, 19, 33, 22, K)             # col du polo
+    m.put(33, 24, K); m.put(33, 27, K)                               # boutons
+    # contours intérieurs (membres blancs ou peau qui se touchent)
+    m.line(26, 44, 44, 42, K); m.line(42, 36, 42, 44, K)
+    m.line(24, 36, 40, 35, K)
+    m.line(45, 42, 51, 42, K)
+    return m
+
+
+def draw_throne():
+    cv, pals, alts = draw_throne_v(0)
+    alts['frames'] = [draw_throne_v(1)[0], draw_throne_v(2)[0]]
+    return cv, pals, alts
 
 ALL = [
     {'name': 'ratmad', 'draw': draw_ratmad, 'split': 18,
