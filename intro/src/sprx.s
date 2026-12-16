@@ -22,7 +22,7 @@ sx_a:    .res 1
 sx_i:    .res 1
 sx_pl:   .res 1
 
-.segment "CODE"
+.segment "CODE2"
 _spr_x:
     sta sx_flip
     ldy #0
@@ -146,7 +146,7 @@ _spr_x:
 rl_d:  .res 1
 rl_x:  .res 1
 rl_c:  .res 8
-.segment "CODE"
+.segment "CODE2"
 _row_load:
     sec
     sbc #1

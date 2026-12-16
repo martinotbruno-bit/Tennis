@@ -41,14 +41,13 @@ void __fastcall__ set_bank(u8 b);
 void __fastcall__ vram_unrle(const u8 *p);
 void __fastcall__ vram_tiles(const u8 *p);
 u8 rand8(void);
-void pad_read(void);
+void bail(void);                        /* START : fin immédiate de la séquence (crt0.s) */
 
 void __fastcall__ music_play(u8 n);
 void music_stop(void);
 extern u8 sfx_lock[4];
 extern u8 music_cur;
 
-#define CODE_BANK 2                     /* story.c, royal.c */
 
 /* moteur (lib.c) */
 extern u8 skip;                         /* START : la séquence est passée */
@@ -57,7 +56,7 @@ void wait(u8 n);
 void fade_in(void);
 void fade_out(void);
 void scene_split(const u8 *chr2, u8 row);   /* (avant load_scene : fond coupé à la rangée row) */
-void load_scene(u8 bank, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *pal);
+void load_scene(u8 sc, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *pal);
 void set_pal(const u8 *p);              /* 16 couleurs du fond */
 void spr_pal(void);
 extern u8 zl0, zr0, zl1, zr1;

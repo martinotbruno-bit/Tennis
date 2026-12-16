@@ -1,7 +1,7 @@
 /* généré par tools/gen_gfx.py : ne pas modifier */
 #ifndef GFX_H
 #define GFX_H
-#define FONT_FIRST 0xDB
+#define FONT_FIRST 0xD9
 extern const u8 font_chr[];
 extern const u8 font_map[];   /* code ASCII - $20 -> tuile */
 extern const u8 spr_chr[];
@@ -68,7 +68,7 @@ extern const u8 parade_a2[];
 #define PARADE_SPLIT 0
 extern const u8 parade_chr[];
 extern const u8 parade_nt0[];
-#define PARADE_BANK 0
+#define PARADE_BANK 1
 extern const u8 parade_pal[];
 extern const u8 street_a0[];
 extern const u8 street_a1[];
@@ -76,7 +76,7 @@ extern const u8 street_a1[];
 #define STREET_SPLIT 0
 extern const u8 street_chr[];
 extern const u8 street_nt0[];
-#define STREET_BANK 0
+#define STREET_BANK 2
 extern const u8 street_pal[];
 extern const u8 street_storm[];
 #define GROUND_Y 192
@@ -92,7 +92,7 @@ extern const u8 ratmad_chr2[];
 #define RATMAD_SPLIT 18
 extern const u8 ratmad_chr[];
 extern const u8 ratmad_nt0[];
-#define RATMAD_BANK 0
+#define RATMAD_BANK 3
 extern const u8 ratmad_pal[];
 #define RM_EX1 94
 #define RM_EX2 162
@@ -105,7 +105,7 @@ extern const u8 panic_chr2[];
 #define PANIC_SPLIT 19
 extern const u8 panic_chr[];
 extern const u8 panic_nt0[];
-#define PANIC_BANK 0
+#define PANIC_BANK 4
 extern const u8 panic_pal[];
 #define EYE_LX 54
 #define EYE_LY 134
@@ -115,7 +115,7 @@ extern const u8 hero_chr2[];
 #define HERO_SPLIT 18
 extern const u8 hero_chr[];
 extern const u8 hero_nt0[];
-#define HERO_BANK 0
+#define HERO_BANK 5
 extern const u8 hero_pal[];
 extern const u8 mock_a0[];
 extern const u8 mock_a1[];
@@ -125,7 +125,7 @@ extern const u8 mock_chr2[];
 #define MOCK_SPLIT 20
 extern const u8 mock_chr[];
 extern const u8 mock_nt0[];
-#define MOCK_BANK 1
+#define MOCK_BANK 6
 extern const u8 mock_pal[];
 extern const u8 stun_a0[];
 extern const u8 stun_a1[];
@@ -135,7 +135,7 @@ extern const u8 stun_chr2[];
 #define STUN_SPLIT 20
 extern const u8 stun_chr[];
 extern const u8 stun_nt0[];
-#define STUN_BANK 1
+#define STUN_BANK 7
 extern const u8 stun_pal[];
 extern const u8 eager_a0[];
 extern const u8 eager_a1[];
@@ -145,7 +145,7 @@ extern const u8 eager_chr2[];
 #define EAGER_SPLIT 20
 extern const u8 eager_chr[];
 extern const u8 eager_nt0[];
-#define EAGER_BANK 1
+#define EAGER_BANK 8
 extern const u8 eager_pal[];
 extern const u8 throne_a0[];
 extern const u8 throne_a1[];
@@ -155,18 +155,21 @@ extern const u8 throne_chr2[];
 #define THRONE_SPLIT 17
 extern const u8 throne_chr[];
 extern const u8 throne_nt0[];
-#define THRONE_BANK 1
+#define THRONE_BANK 9
 extern const u8 throne_pal[];
 #define HAND_X 148
 #define HAND_Y 134
 #define LOGO_SPLIT 0
 extern const u8 logo_chr[];
 extern const u8 logo_nt0[];
-#define LOGO_BANK 0
+#define LOGO_BANK 10
 extern const u8 logo_pal[];
 #define EPILOG_SPLIT 0
 extern const u8 epilog_chr[];
 extern const u8 epilog_nt0[];
-#define EPILOG_BANK 1
+#define EPILOG_BANK 11
 extern const u8 epilog_pal[];
+extern const u8 scene_bank[];   /* par scène : banques des tuiles, tuiles du bas, écrans 0 et 1 */
+#define FONT_BANK 28
+#define SPR_BANK 28
 #endif

@@ -15,6 +15,7 @@ import scenes
 import bigart
 import closeups
 import sprites
+import layout
 
 ROOT = os.path.dirname(HERE)
 GAME = os.path.dirname(ROOT)
@@ -147,29 +148,27 @@ DATA_BANKS = (0, 1)                      # (2 : le scénario ; 3 : banque fixe)
 def main():
     font = font_tiles()
     fixed = {b: FONT_FIRST + i for i, b in enumerate(font)}
-    banks = {b: [] for b in DATA_BANKS}
-    used = {b: 0 for b in DATA_BANKS}
+    # (intégration au jeu) chaque morceau (tuiles, tuiles du bas, écran) va
+    # seul dans une région de layout.py ; une table en RAM de cartouche donne,
+    # par scène, la banque de chacun
+    regs = [(n, b, e - a - layout.RESERVE.get(n, 0)) for n, b, a, e in layout.REGIONS]
+    pending = []                         # (étiquette, octets)
+    scene_ix = []                        # noms des scènes, dans l'ordre de la table
     hdr = ['/* généré par tools/gen_gfx.py : ne pas modifier */', '#ifndef GFX_H', '#define GFX_H',
            '#define FONT_FIRST 0x%02X' % FONT_FIRST]
     fixed_s = []
 
-    def place(items):
-        """[(étiquette, octets)] d'une scène, ensemble dans la première banque
-        de données où ils tiennent"""
-        n = sum(len(d) for _, d in items)
-        for b in DATA_BANKS:
-            if used[b] + n <= 0x3F00:
-                for label, data in items:
-                    banks[b].append(s_bytes(label, data))
-                used[b] += n
-                return b
-        raise SystemExit('plus de place pour ' + items[0][0])
+    # segments des petites données : wd (RAM de cartouche), s1 / s2 (récit, gros plans)
+    wd_s, s1_s, s2_s = [], [], []
+    meta_w = 0
+    S2_SCENES = ('title', 'throne', 'epilog', 'logo')                           # (palettes lues par la page de la banque 7)
+    S2_ANIMS = ('ratmad', 'panic', 'hero', 'mock', 'stun', 'eager', 'throne', 'title', 'epilog', 'logo')   # (images d'animation : vig.c, royal.c)
 
-    # police (banque fixe)
-    fixed_s.append(s_bytes('_font_chr', pack_tiles(font)))
+    # police
+    pending.append(('_font_chr', pack_tiles(font)))
     hdr.append('extern const u8 font_chr[];')
     fmap = bytes(FONT_FIRST + FONT.index(chr(c)) if chr(c) in FONT else FONT_FIRST for c in range(0x20, 0x60))
-    fixed_s.append(s_bytes('_font_map', fmap))
+    wd_s.append(s_bytes('_font_map', fmap))
     hdr.append('extern const u8 font_map[];   /* code ASCII - $20 -> tuile */')
 
     # sprites
@@ -180,13 +179,16 @@ def main():
     sprites.build_closeup(ss)
     CU_N = len(ss.tiles)                  # (gros plans : la table $1000 au-delà est au décor)
     sprites.build(ss)
-    fixed_s.append(s_bytes('_spr_chr', pack_tiles(ss.tiles)))
+    pending.append(('_spr_chr', pack_tiles(ss.tiles)))
     hdr.append('extern const u8 spr_chr[];')
     for name, parts in ss.metas.items():
         data = bytearray([len(parts)])
         for dx, dy, t, a in parts:
             data += bytes([dx & 255, dy & 255, t, a])
-        fixed_s.append(s_bytes('_m_%s' % name, data))
+        if meta_w + len(data) <= layout.W2_META:      # (lus hors des chargements : RAM de cartouche, sinon page basse du récit)
+            meta_w += len(data); wd_s.append(s_bytes('_m_%s' % name, data))
+        else:
+            s1_s.append(s_bytes('_m_%s' % name, data))
         hdr.append('extern const u8 m_%s[];' % name)
     print('sprites    %3d tuiles, %d dessins' % (len(ss.tiles), len(ss.metas)))
     for an, v in sprites.TILES.items():
@@ -212,49 +214,74 @@ def main():
             raise AssertionError('trop de tuiles : %s' % name)
         if split != split0:
             print('  %s : bascule déplacée en rangée %d (au lieu de %d)' % (name, split, split0))
-        fixed_s += fs
+        (s2_s if name in S2_ANIMS else s1_s).extend(fs)
         hdr += hd
         items = [('_%s_chr' % name, pack_tiles(ts.tiles))]
         if split:
             items.append(('_%s_chr2' % name, pack_tiles(ts2.tiles)))
             hdr.append('extern const u8 %s_chr2[];' % name)
         items += [('_%s_nt%d' % (name, k), rle(nt)) for k, nt in enumerate(nts)]
-        b1 = place(items)
+        pending.extend(items)
+        scene_ix.append((name, split, len(nts)))
+        b1 = len(scene_ix) - 1
         hdr.append('#define %s_SPLIT %d' % (name.upper(), split))
         hdr.append('extern const u8 %s_chr[];' % name)
         for k in range(len(nts)):
             hdr.append('extern const u8 %s_nt%d[];' % (name, k))
         hdr.append('#define %s_BANK %d' % (name.upper(), b1))
-        fixed_s.append(s_bytes('_%s_pal' % name, bytes(pals)))
+        dst = s2_s if name in S2_SCENES else s1_s
+        dst.append(s_bytes('_%s_pal' % name, bytes(pals)))
         hdr.append('extern const u8 %s_pal[];' % name)
         for an, ap in alts.items():
-            fixed_s.append(s_bytes('_%s_%s' % (name, an), bytes(ap)))
+            dst.append(s_bytes('_%s_%s' % (name, an), bytes(ap)))
             hdr.append('extern const u8 %s_%s[];' % (name, an))
         for k in range(sc.get('screens', 1)):
             sub = Canvas(256, 240)
             sub.px[:, :] = cv.px[:, k * 256:k * 256 + 256]
             sub.pal[:, :] = cv.pal[:, k * 16:k * 16 + 16]
             preview(sub, pals, '%s_%d' % (name, k))
-        print('%-10s %3d tuiles%s, banque %d' % (name, len(ts.tiles), (' + %d (bas)' % len(ts2.tiles)) if split else '', b1))
+        print('%-10s %3d tuiles%s' % (name, len(ts.tiles), (' + %d (bas)' % len(ts2.tiles)) if split else ''))
         for an, v in sc.get('consts', {}).items():
             hdr.append('#define %s %d' % (an, v))
 
+    # rangement : les plus gros morceaux d'abord, chacun dans la région qui
+    # en garde le moins après lui (au plus juste)
+    load = {n: 0 for n, _, _ in regs}
+    where = {}
+    by = {n: [] for n, _, _ in regs}
+    for label, data in sorted(pending, key=lambda t: -len(t[1])):
+        fit = [(cap - load[n] - len(data), n, b) for n, b, cap in regs if cap - load[n] >= len(data)]
+        if not fit:
+            raise SystemExit('plus de place pour %s (%d octets)' % (label, len(data)))
+        _, n, b = min(fit)
+        load[n] += len(data); where[label] = b; by[n].append(s_bytes(label, data))
+    bk = lambda l: where[l] if l in where else 0
+    tab = bytearray()
+    for name, split, nnt in scene_ix:
+        tab += bytes([bk('_%s_chr' % name), bk('_%s_chr2' % name), bk('_%s_nt0' % name), bk('_%s_nt1' % name)])
+    wd_s.append(s_bytes('_scene_bank', bytes(tab)))
+    hdr.append('extern const u8 scene_bank[];   /* par scène : banques des tuiles, tuiles du bas, écrans 0 et 1 */')
+    hdr.append('#define FONT_BANK %d' % where['_font_chr'])
+    hdr.append('#define SPR_BANK %d' % where['_spr_chr'])
     hdr.append('#endif')
     with open(OUT_H, 'w') as f:
         f.write('\n'.join(hdr) + '\n')
     with open(OUT_S, 'w') as f:
         f.write('; généré par tools/gen_gfx.py : ne pas modifier\n')
         exports = []
-        for lst in list(banks.values()) + [fixed_s]:
+        for lst in list(by.values()) + [wd_s, s1_s, s2_s]:
             for blk in lst:
                 exports.append(blk.split(':')[0])
         f.write('.export ' + ', '.join(exports) + '\n')
-        for b in DATA_BANKS:
-            f.write('.segment "BANK%d"\n' % b)
-            f.write(''.join(banks[b]))
-        f.write('.segment "RODATA"\n')
-        f.write(''.join(fixed_s))
-    print('banques : ' + ', '.join('%d: %d o' % (b, used[b]) for b in used))
+        for n, _, _ in regs:
+            f.write('.segment "G_%s"\n' % n)
+            f.write(''.join(by[n]))
+        for seg, lst in (('WDATA', wd_s), ('S1DATA', s1_s), ('S2DATA', s2_s)):
+            f.write('.segment "%s"\n' % seg)
+            f.write(''.join(lst))
+    print('régions : ' + ', '.join('%s %d/%d' % (n, load[n], cap) for n, _, cap in regs))
+    sz = lambda l: sum(b.count(',') + b.count('.byte') for b in l)
+    print('petites données (environ) : RAM de cartouche %d, récit %d, gros plans %d' % (sz(wd_s), sz(s1_s), sz(s2_s)))
 
 
 if __name__ == '__main__':

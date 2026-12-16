@@ -4,8 +4,8 @@
 #include "gfx.h"
 #include "story.h"
 
-#pragma code-name("CODE")    /* (banque fixe : place pour le récit en banque 2) */
-#pragma rodata-name("BANK2D")
+#pragma code-name("S2CODE")   /* (page haute de la banque 7, avec les gros plans) */
+#pragma rodata-name("S2DATA")
 
 /* étincelles autour d'un point */
 static void sparkles(u8 cx, u8 cy, u8 t)

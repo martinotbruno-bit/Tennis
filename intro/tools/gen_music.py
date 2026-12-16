@@ -181,7 +181,7 @@ def main():
     lo, hi = note_tables()
     L = ['; généré par tools/gen_music.py : ne pas modifier',
          '.export note_lo, note_hi, song_tab',
-         '.segment "RODATA"',
+         '.segment "MUSIC"',
          'note_lo: .byte ' + ','.join('$%02X' % v for v in lo),
          'note_hi: .byte ' + ','.join('$%02X' % v for v in hi),
          'song_tab:',

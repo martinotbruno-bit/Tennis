@@ -144,8 +144,8 @@ void frame(void)
     oi = split_y ? 1 : 0;
     /* (ordre fixe : tourner l'ordre faisait clignoter les personnages superposés) */
     if (sfx_n) sfx_tick();
-    pad_read();
-    if (pad_new & PAD_START) skip = 1;
+    if (pad_new & PAD_START) bail();     /* (manette lue par la NMI) : retour au jeu tout de suite */
+    pad_new = 0;
 }
 
 void wait(u8 n)
@@ -198,8 +198,16 @@ void scene_split(const u8 *chr2, u8 row)
     nx_chr2 = chr2; nx_split = row;
 }
 
-void load_scene(u8 bank, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *pal)
+/* (crt0.s) pages en place : rétablies après un chargement */
+extern u8 sh6, sh7;
+#pragma zpsym("sh6")
+#pragma zpsym("sh7")
+void __fastcall__ map_pages(u16 p);
+
+void load_scene(u8 sc, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *pal)
 {
+    const u8 *sb = scene_bank + (sc << 2);   /* banques des tuiles, tuiles du bas, écrans */
+    u16 keep = sh6 | (sh7 << 8);
     ppu_off();
     scroll_x = scroll_y = scroll_nt = 0;
     split_y = 0;
@@ -207,18 +215,21 @@ void load_scene(u8 bank, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *p
     cap_shown[0] = cap_shown[1] = 0;
     cap_len[0] = cap_len[1] = 0;
     pend = 0;            /* (sinon l'ancienne légende se « retape » depuis un pointeur nul) */
-    set_bank(bank);
+    set_bank(sb[0]);
     vram_adr(0x0000);
     vram_tiles(chr);
+    set_bank(FONT_BANK);
     vram_adr((u16)FONT_FIRST << 4);
     vram_tiles(font_chr);
+    set_bank(SPR_BANK);
     vram_adr(0x1000);
     vram_tiles(spr_chr);
-    if (nx_split) { vram_adr(0x1000 + SPR_TILES * 16); vram_tiles(nx_chr2); }
+    if (nx_split) { set_bank(sb[1]); vram_adr(0x1000 + SPR_TILES * 16); vram_tiles(nx_chr2); }
+    set_bank(sb[2]);
     vram_adr(0x2000);
     vram_unrle(nt);
-    if (nt1) { vram_adr(0x2400); vram_unrle(nt1); }   /* (2e écran : scroll_nt = 1) */
-    set_bank(CODE_BANK);
+    if (nt1) { set_bank(sb[3]); vram_adr(0x2400); vram_unrle(nt1); }   /* (2e écran : scroll_nt = 1) */
+    map_pages(keep);
     split_y = nx_split; nx_split = 0;
     oi = split_y ? 1 : 0;
     oam[0] = (u8)(split_y * 8 - 9); oam[1] = TILE_S0; oam[2] = 0x20; oam[3] = 247;   /* (prêt dès ppu_on) */

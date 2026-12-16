@@ -1,18 +1,29 @@
 ; =========================================================================
-; Londres 1903 (séquence d'ouverture de Royal Martinot, ROM autonome) :
-; démarrage, NMI et primitives matérielles. UxROM (mapper 2), CHR-RAM.
+; Londres 1903 (séquence d'ouverture de Royal Martinot) : amorce, NMI et
+; primitives matérielles. MMC3 (dans la ROM du jeu, voir tools/layout.py).
+; Le jeu, à l'allumage, place la banque 7 et appelle $A000 (BOOT) : on copie
+; le moteur en RAM de cartouche ($6000, NMI en tête ; $7B00), on joue
+; l'histoire puis on rend la main (rts) au démarrage du jeu, qui efface tout.
+; Pendant l'intro, $0100 bit 7 détourne la NMI du jeu vers $6000.
 ; Fonctions « _nom » appelables en C (fastcall cc65 : dernier argument A/X).
 ; =========================================================================
 
 .export __STARTUP__ : absolute = 1
+.export _sh6, _sh7, _map_pages, map6, map7
+.export _title_f, _vig_run_f, _vignette_f, _knight_f, _finale_f
+.import _title, _vig_run, _vignette, _knight, _finale
+.include "layout.inc"
 .export _frame_cnt, _pal_buf, _pal_dirty, _fade, _scroll_x, _scroll_y, _scroll_nt
 .export _vbuf, _vbuf_n, _oam, _pad, _pad_new
 .export _wait_frame, _ppu_off, _ppu_on, _vram_adr, _vram_put, _vram_fill
-.export _set_bank, _vram_unrle, _vram_tiles, _rand8, _pad_read, _split_y
-.import _main, zerobss, copydata, _music_tick
+.export _set_bank, _vram_unrle, _vram_tiles, _rand8, _bail, _split_y
+.import _main, zerobss, copydata, _music_tick, _music_stop
 .import __CSTACK_START__, __CSTACK_SIZE__
 .importzp sp, ptr1, ptr2, tmp1, tmp2
 
+MMC3_SEL  = $8000
+MMC3_DATA = $8001
+INTRO_ON  = $0100               ; (fond de la pile : jamais atteint) bit 7 : la NMI du jeu saute en $6000
 PPUCTRL   = $2000
 PPUMASK   = $2001
 PPUSTATUS = $2002
@@ -24,14 +35,6 @@ OAMDMA    = $4014
 JOY1      = $4016
 
 CTRL_VAL  = %10001000          ; NMI, sprites en $1000, fond en $0000
-
-.segment "HEADER"
-    .byte "NES", $1A
-    .byte 4                     ; 4 x 16 Ko PRG
-    .byte 0                     ; CHR-RAM
-    .byte $21                   ; mapper 2 (UxROM), miroir vertical (défilement horizontal)
-    .byte $00
-    .res 8, 0
 
 .segment "OAM"
 _oam:       .res 256
@@ -53,31 +56,94 @@ ppu_mask:   .res 1
 seed:       .res 2
 _split_y:   .res 1              ; (0 : aucune) rangée où le fond passe à la table $1000 (sprite 0)
 ntmp:       .res 1              ; (NMI : jamais tmp1 du C)
+saved_s:    .res 1              ; pile matérielle à l'appel de main (bail)
+_sh6:       .res 1              ; pages de 8 Ko en $8000 (R6) et $A000 (R7)
+_sh7:       .res 1
+sel_sh:     .res 1              ; dernier registre choisi (la NMI le rétablit)
 
 .segment "BSS"
 _pal_buf:   .res 32
 
-.segment "BANKTAB"
-banktab:    .byte 0, 1, 2, 3   ; (UxROM : conflit de bus, on écrit une valeur identique)
-
-.segment "STARTUP"
-reset:
-    sei
-    cld
+.segment "BOOT"
+; (page haute de la banque 7, appelée à l'allumage par le jeu ou par le talon
+; autonome, la page 15 en $A000 : rien d'autre n'est prêt)
+boot:
     ldx #$40
-    stx $4017
-    ldx #$FF
-    txs
-    inx
+    stx $4017                   ; pas d'IRQ de trame
+    ldx #0
     stx PPUCTRL
     stx PPUMASK
     stx $4010
-:   bit PPUSTATUS
+    stx $4015
+    bit PPUSTATUS
+:   bit PPUSTATUS               ; (1re image : la 2e est attendue par wstart)
     bpl :-
+    stx $A000                   ; MMC3 : miroir vertical, PRG-RAM, IRQ coupée, CHR à l'identité
+    lda #$80
+    sta $A001
+    sta $E000
+@chr:
+    stx MMC3_SEL
+    lda chr_regs,x
+    sta MMC3_DATA
+    inx
+    cpx #6
+    bne @chr
+    ldy #0
+@chunk:
+    lda wcopy,y                 ; page de 8 Ko en $8000, source, destination, longueur
+    beq @go
+    ldx #6
+    stx MMC3_SEL
+    sta MMC3_DATA
+    lda wcopy+1,y
+    sta ptr1
+    lda wcopy+2,y
+    sta ptr1+1
+    lda wcopy+3,y
+    sta ptr2
+    lda wcopy+4,y
+    sta ptr2+1
+    lda wcopy+5,y
+    sta tmp1
+    lda wcopy+6,y
+    sta tmp2
+    tya
+    pha
+    ldy #0
+@cp:
+    lda (ptr1),y
+    sta (ptr2),y
+    iny
+    bne :+
+    inc ptr1+1
+    inc ptr2+1
+:   lda tmp1
+    bne :+
+    dec tmp2
+:   dec tmp1
+    lda tmp1
+    ora tmp2
+    bne @cp
+    pla
+    clc
+    adc #7
+    tay
+    bne @chunk
+@go:
+    jmp wstart
+chr_regs:
+    .byte 0, 2, 4, 5, 6, 7
+wcopy:
+    WCOPY_TABLE
+    .byte 0
+
+.segment "CODE"
+wstart:
+    ldx #0
     txa
 @clr:
-    sta $00,x
-    sta $0100,x
+    sta $00,x                   ; (pas la page $01 : la pile du jeu, l'adresse de retour)
     sta $0300,x
     sta $0400,x
     sta $0500,x
@@ -113,11 +179,98 @@ reset:
     sta seed
     lda #4
     sta _fade
+    lda #S1_PAGE
+    jsr map6
+    lda #S1_PAGE+1
+    jsr map7
+    lda #$80
+    sta INTRO_ON
     lda #CTRL_VAL
     sta PPUCTRL
-    jmp _main
+    tsx
+    stx saved_s
+    jsr _main
+wend:
+    jsr _music_stop
+    lda #4
+    sta _fade
+    sta _pal_dirty
+    jsr _wait_frame
+    jsr _ppu_off
+    lda #0                      ; fin : NMI coupée, son coupé, rien ne reste
+    sta PPUCTRL
+    sta PPUMASK
+    sta INTRO_ON
+    sta $4015
+    tax
+:   sta $7B00,x                 ; (tampons du jeu, non sauvegardés : laissés à zéro)
+    sta $7C00,x
+    sta $7D00,x
+    sta $7E00,x
+    inx
+    bne :-
+:   sta $7F00,x
+    inx
+    bpl :-
+    rts
 
-; -------------------------------------------------------------------------
+; void bail(void) : START, on quitte tout de suite (pile de l'appel de main)
+_bail:
+    ldx saved_s
+    txs
+    jmp wend
+
+; map6 / map7 : page de 8 Ko A en $8000 / $A000 (X et Y conservés)
+map6:
+    sta _sh6
+    lda #6
+    sta sel_sh
+    sta MMC3_SEL
+    lda _sh6
+    sta MMC3_DATA
+    rts
+map7:
+    sta _sh7
+    lda #7
+    sta sel_sh
+    sta MMC3_SEL
+    lda _sh7
+    sta MMC3_DATA
+    rts
+
+; void __fastcall__ map_pages(u16 p) : p & $FF en $8000, p >> 8 en $A000
+_map_pages:
+    jsr map6
+    txa
+    jmp map7
+
+; void __fastcall__ set_bank(u8 b) : banque de 16 Ko b en $8000-$BFFF
+_set_bank:
+    asl a
+    jsr map6
+    lda _sh6
+    clc
+    adc #1
+    jmp map7
+
+; relais : le récit (banque 17) appelle les gros plans (page haute de la banque 7)
+.macro relay name, fn
+name:
+    pha
+    lda #S2_PAGE
+    jsr map7
+    pla
+    jsr fn
+    lda #S1_PAGE+1
+    jmp map7
+.endmacro
+    relay _title_f, _title
+    relay _vig_run_f, _vig_run
+    relay _vignette_f, _vignette
+    relay _knight_f, _knight
+    relay _finale_f, _finale
+
+.segment "NMI"
 nmi:
     pha
     txa
@@ -248,8 +401,37 @@ nmi:
 @hit:
     sta PPUCTRL
 @nos:
+    ; manette lue ici, à chaque trame (aucun appui perdu, même si une image
+    ; du récit prend plus d'une trame) : pad_new cumule les nouveaux appuis
+    lda #1
+    sta JOY1
+    lda #0
+    sta JOY1
+    ldx #8
+:   lda JOY1
+    lsr a
+    rol ntmp
+    dex
+    bne :-
+    lda ntmp
+    tax
+    eor _pad
+    and ntmp
+    ora _pad_new
+    sta _pad_new
+    stx _pad
     inc _frame_cnt
+    lda #6                      ; musique : page basse de la banque 28 en $8000
+    sta MMC3_SEL
+    lda #MUS_PAGE
+    sta MMC3_DATA
     jsr _music_tick
+    lda #6
+    sta MMC3_SEL
+    lda _sh6
+    sta MMC3_DATA
+    lda sel_sh
+    sta MMC3_SEL
     pla
     tay
     pla
@@ -329,12 +511,6 @@ _vram_fill:
     bne @pg
     jmp @hi
 @end:
-    rts
-
-; void __fastcall__ set_bank(u8 b)
-_set_bank:
-    tax
-    sta banktab,x
     rts
 
 ; void __fastcall__ vram_unrle(const u8 *p) : RLE (octet de contrôle :
@@ -454,25 +630,4 @@ _rand8:
     ldx #0
     rts
 
-; void pad_read(void) : pad et pad_new (nouveaux appuis)
-_pad_read:
-    lda #1
-    sta JOY1
-    lda #0
-    sta JOY1
-    ldx #8
-:   lda JOY1
-    lsr a
-    rol tmp1
-    dex
-    bne :-
-    lda tmp1
-    tax
-    eor _pad
-    and tmp1
-    sta _pad_new
-    stx _pad
-    rts
 
-.segment "VECTORS"
-    .word nmi, reset, irq

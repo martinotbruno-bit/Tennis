@@ -1438,7 +1438,7 @@ _rand8:
     nop
     nop
     jmp boot
-    .word nmi, boot, irq
+    .word nmi_sw, boot, irq
 
 ; Amorçage MMC3 : à la mise sous tension, seuls les 8 derniers Ko ($E000)
 ; sont sûrs ; on fixe le mode 0 (dernières banques en $C000-$FFFF) et la
@@ -1455,11 +1455,18 @@ boot:
     sta MMC3_DATA
     lda #7
     sta MMC3_SEL
-    lda #1
-    sta MMC3_DATA
+    lda #15             ; page haute de la banque 7 : la séquence d'ouverture « Londres 1903 »
+    sta MMC3_DATA       ; (intro/ : elle prépare la machine, joue, coupe sa NMI et rend la main)
+    jsr $A000
     lda #0
     sta _cur_bank       ; (la RAM est quelconque à l'allumage : set_bank compare avec elle)
     jmp reset
+; NMI : pendant la séquence d'ouverture ($0100 bit 7), la sienne, en RAM de cartouche
+nmi_sw:
+    bit $0100
+    bmi :+
+    jmp nmi
+:   jmp $6000
 ; registres CHR R0-R5 : 2 Ko $0000, 2 Ko $0800, 1 Ko $1000 à $1C00 (identité)
 chr_regs: .byte 0, 2, 4, 5, 6, 7
 

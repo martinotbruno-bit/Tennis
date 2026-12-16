@@ -14,7 +14,9 @@
 ; =========================================================================
 
 .export _music_tick, _music_play, _music_stop, _sfx_lock, _music_cur
-.import note_lo, note_hi, song_tab
+.import note_lo, note_hi, song_tab, map6
+.importzp _sh6
+.include "layout.inc"
 
 .segment "ZEROPAGE"
 mp:         .res 2              ; pointeur de flux en cours
@@ -42,7 +44,18 @@ mtmp:       .res 1
 .segment "CODE"
 
 ; void __fastcall__ music_play(u8 n) : morceau n (song_tab), depuis le début
+; (la musique est en page basse de la banque 28 : placée le temps de lire)
 _music_play:
+    tax
+    lda _sh6
+    pha
+    lda #MUS_PAGE
+    jsr map6
+    txa
+    jsr mplay
+    pla
+    jmp map6
+mplay:
     sta _music_cur
     asl a
     asl a

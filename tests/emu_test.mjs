@@ -41,8 +41,8 @@ const O = { MODE: 1, TYPE: 2, P1: 3, P2: 4, LEVEL: 5, SURF: 6, ENV: 7, COND: 8, 
 const MODE = { P1: 0, P2: 1, TEAM: 2, COMP: 3, TRAIN: 4, DEMO: 5 };
 const CFG = { CTRL: 2, LEVEL: 10, GAMES: 17, REPLAYS: 19 };
 
-// démarrage : le générique de lancement est passé avec START, puis écran titre
-function boot(render = false) { const e = new Emu(rom); e.setRender(render); seedHook(e); e.run(40); e.tap('START', 1, 1, 0); e.run(4); e.tap('START', 1, 1, 0); e.run(40); e.poke('opt_val', 0, 24); return e; }   /* (3.58 : perspective par défaut ; les tests fixent VUE eux-mêmes, à plat sauf mention) */
+// démarrage : la séquence d'ouverture est passée avec START, puis écran titre
+function boot(render = false) { const e = new Emu(rom); e.setRender(render); seedHook(e); e.run(40); e.tap('START', 1, 1, 0); e.run(45); e.poke('opt_val', 0, 24); return e; }   /* (3.58 : perspective par défaut ; les tests fixent VUE eux-mêmes, à plat sauf mention) */
 // Le hasard du jeu (tirage au sort, trajectoires de l'ordinateur) dépend des
 // trames : la moindre trame de plus dans un menu changeait les matchs des
 // tests. La graine est donc fixée à l'appui qui lance le match (A sur la
@@ -302,58 +302,30 @@ const oamTiles = (e) => { const t = new Set(); for (let i = 0; i < 64; i++) { co
 
 const msgText = (e) => { let t = ''; for (let i = 0; i < 14; i++) t += String.fromCharCode(e.peek('msg1', i)); return t.trim(); };
 
-if (sec('Générique de lancement')) {
-console.log('Générique de lancement');
+if (sec("Séquence d'ouverture (Londres 1903)")) {
+console.log("Séquence d'ouverture (Londres 1903)");
 {
-  const e = new Emu(rom); e.run(100);
-  const tx = (x, y, n) => e.text(x, y, n).replace(/\0/g, ' ');
-  check(e.peek('app_state') === 3 && e.peek('music_cur') === 1 && tx(9, 11, 14) === 'BRUNO MARTINOT', 'générique : BRUNO MARTINOT PRESENTS, Marche des Turcs');
-  let seen = new Set();
-  const ok = runUntil(e, () => {
-    if (tx(7, 12, 17) === 'AUGUSTIN MARTINOT') seen.add('augustin');
-    if (tx(13, 14, 3) === '117') seen.add('117 %');
-    if (tx(10, 7, 11) === 'MAGNIFIQUE.') seen.add('critique');
-    if (tx(6, 10, 20) === 'RATED A FOR AUGUSTIN') seen.add('mentions');
-    if (tx(13, 16, 6) === '*CLAP*') seen.add('clap');
-    if (tx(10, 26, 12) === 'OOPS. SORRY.') seen.add('stagiaire');
-    if (tx(6, 26, 19) === '(PRESTIGE RESTORED)') seen.add('restauré');
-    return e.peek('app_state') === 0;
-  }, 2400);
-  e.run(30);
-  check(ok && seen.size === 7 && e.peek('scr_state') === 0 && e.text(10, 16, 5) === 'JOUER', `générique complet (${[...seen].join(', ')}) puis écran titre`);
-  // le N de MARTINOT revient bien à sa place (colonne 18) : même tuile que dans le logo de l'écran titre
-  check(e.nes.ppu.vramMem[0x2000 + 4 * 32 + 18] === e.peek('logo_tiles', 11 * 4), 'logo complet après le générique');
-  // bouton « passer » vexé : demande de confirmation, puis « FINE. » au second appui
-  const f = new Emu(rom); f.run(60); f.tap('B', 1, 1, 2);
-  const asked = f.text(5, 26, 21) === 'ARE YOU SURE? THIS IS' && f.peek('app_state') === 3;
-  f.tap('A', 1, 1, 0);
-  let n = 0; while (f.peek('app_state') !== 0 && n < 40) { f.run(1); n++; }
-  check(asked && f.peek('app_state') === 0 && n < 25, `passer : « ARE YOU SURE? » puis « FINE. » (${n + 1} trames)`);
+  // à l'allumage, l'amorce MMC3 appelle la séquence (page haute de la banque 7) :
+  // moteur copié en RAM de cartouche (sa NMI en $6000, la nôtre y est
+  // aiguillée tant que $0100 bit 7 est levé)
+  const e = new Emu(rom), m = e.nes.cpu.mem; e.run(100);
+  check((m[0x100] & 0x80) !== 0 && m[0x6000] === 0x48 && e.nes.ppu.f_nmiOnVblank, "à l'allumage : la séquence d'ouverture tourne (moteur en RAM de cartouche, NMI aiguillée)");
+  // sans appui : jusqu'au bout, puis le jeu démarre (RAM remise à zéro) et l'écran titre
+  let fr = 100; while ((m[0x100] & 0x80) && fr < 12000) { e.run(1); fr++; }
+  runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.TITLE && e.text(10, 16, 5) === 'JOUER', 300);
+  let z = 0; for (let i = 0x7B00; i < 0x7F80; i++) z |= m[i];
+  check(fr > 3000 && fr < 12000 && e.text(10, 16, 5) === 'JOUER' && m[0x100] === 0 && z === 0, `séquence complète (${fr} trames) puis écran titre, rien ne reste (tampons $7B00-$7F7F à zéro)`);
 }
-
 {
-  // (3.67) la Marche des Turcs démarre dès l'allumage (générique de lancement)
-  // et continue sans reprise jusqu'à l'écran titre : chaque note commence
-  // exactement à sa trame (la musique avance dans la NMI, même pendant la
-  // construction des scènes et le passage au titre)
-  const e = new Emu(rom), m = e.nes.cpu.mem, mm = e.nes.mmap, w = mm.write.bind(mm);
-  let fr = 0; const on = { 0x4006: [], 0x400b: [] }; const vol = new Set(); let w7 = 0;
-  mm.write = (a, v) => { if (a === 0x4006 || a === 0x400b) on[a].push(fr); if (a === 0x4004) vol.add(v); if (a === 0x4007) w7++; return w(a, v); };
-  let curI = -1, ti = -1;
-  for (; fr < 2600; fr++) { e.run(1); if (fr === 60) curI = e.peek('music_cur'); if (ti === -1 && e.peek('app_state') === 3) ti = -2; if (ti === -2 && e.peek('app_state') === 0) ti = fr; }
-  // partitions : banque 10 (copiées en RAM de cartouche par music_play)
-  const b10 = e.nes.rom.rom[10];
-  const score = (sym) => { let a = e.addr(sym) - 0x8000, out = [], t = 0; while (b10[a] !== 0xFF) { if (b10[a] !== 0xFE) out.push(t); t += b10[a + 1]; a += 2; } return out; };
-  let worst = 0, cnt = 0;
-  for (const [reg, sym] of [[0x4006, 'mus_title_mel'], [0x400b, 'mus_title_bass']]) {
-    // la marche reboucle (l'ensemble dure plus qu'un tour) : partition déroulée deux fois
-    const one = score(sym), len = (() => { let a = e.addr(sym) - 0x8000, t = 0; while (b10[a] !== 0xFF) { t += b10[a + 1]; a += 2; } return t; })();
-    const got = on[reg], exp = [...one, ...one.map((t) => t + len)].filter((t) => t < 2600 - 80);
-    cnt += got.length >= exp.length ? 0 : 1;
-    for (let i = 0; i < exp.length && i < got.length; i++) worst = Math.max(worst, Math.abs(got[i] - got[0] - exp[i]));
+  // START : sortie immédiate, à tout moment (manette lue par la NMI : un appui d'une trame suffit)
+  let worst = 0, title = true;
+  for (const at of [40, 700, 1600, 2700, 4200, 6000]) {
+    const e = new Emu(rom), m = e.nes.cpu.mem; e.run(at); e.tap('START', 1, 1, 0);
+    let n = 0; while ((m[0x100] & 0x80) && n < 30) { e.run(1); n++; }
+    worst = Math.max(worst, n);
+    title = title && runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.TITLE && e.text(10, 16, 5) === 'JOUER', 120);
   }
-  check(curI === 1 && ti > 0 && ti < 2500, `générique : la marche démarre dès l'allumage (musique ${curI}) et le titre arrive à la trame ${ti}, avant la fin du relevé`);
-  check(cnt === 0 && worst === 0, `générique puis titre : les notes de la marche (mélodie et basse) tombent à la trame près, sans reprise au titre (écart max ${worst})`);
+  check(worst < 8 && title, `START : la séquence s'arrête tout de suite (${worst} trames au plus) et le titre arrive`);
 }
 
 {
@@ -367,10 +339,10 @@ console.log('Générique de lancement');
     if (a === 0x2007) { if (adr >= 0x3F00 && ppu.scanline >= 21 && ppu.scanline <= 260) bad++; adr = (adr + 1) & 0x3FFF; }
     return w(a, v);
   };
-  e.run(1300); e.tap('START'); e.run(40); e.tap('DOWN'); e.run(3);
+  e.run(1300); e.tap('START'); e.run(60); e.tap('START'); e.run(40); e.tap('DOWN'); e.run(3);
   for (let i = 0; i < 6; i++) { e.tap('RIGHT'); e.run(12); }
   e.tap('UP'); e.run(3); e.tap('START'); e.run(100); e.tap('A'); e.run(200);
-  check(bad === 0, `générique, menus, transitions : palette toujours écrite hors de l'affichage (${bad} écriture(s) fautive(s))`);
+  check(bad === 0, `séquence d'ouverture, menus, transitions : palette toujours écrite hors de l'affichage (${bad} écriture(s) fautive(s))`);
 }
 
 }
@@ -2555,7 +2527,7 @@ console.log('Son sur console réelle : balayage des carrés');
       return w(a, v); };
     return bad; };
   const e = new Emu(rom); const bad = watch(e);
-  e.run(40); e.tap('START', 1, 1, 0); e.run(4); e.tap('START', 1, 1, 0); e.run(60);   // « ARE YOU SURE? » (bourdon grave)
+  e.run(1200); e.tap('START', 1, 1, 0); e.run(65);   // (séquence d'ouverture : 1200 trames de sa musique)
   toMenu(e); e.tap('START'); e.run(30); e.tap('A');
   runUntil(e, () => app(e) === AS.MATCH, 300); allCpu(e); e.run(1500);
   e.poke('sc_winner', 0); e.poke('ms_timer', 160); e.poke('ms', 4); e.poke('hl_fin', 1); e.run(170);   // feux d'artifice
@@ -2921,35 +2893,14 @@ for (const type of [5, 6]) {
   check(ok && rowOf(m, O.FMT) < 0, `${type === 5 ? 'Grand Martinot' : 'Martinworld Tour'} : 3 sets, finales en 5 sets, FORMAT imposé (${seen.join(' ')})`);
 }
 }
-if (sec('Bande-annonce du Grand Martinot et du Martinworld Tour')) {
-console.log('Bande-annonce du Grand Martinot et du Martinworld Tour');
+if (sec('Lancement du Grand Martinot et du Martinworld Tour')) {
+console.log('Lancement du Grand Martinot et du Martinworld Tour');
 for (const type of [5, 6]) {
-  // au lancement : 4 plans en gros plan, puis le titre, sur le riff de rock ;
-  // environ 7 secondes (titre tenu une seconde de plus) ; puis l'écran de la compétition
+  // (bande-annonce retirée : la séquence d'ouverture « Londres 1903 » a pris sa place en ROM)
   const e = boot(); e.cerSkip = false; toMenu(e); setOpts(e, { MODE: MODE.COMP, COMP: type, FMT: 3 }); e.tap('START'); passCustom(e);
-  runUntil(e, () => scr(e) === 11, 120);
-  const t0 = e.frames, cuts = new Set(); let rock = false, big = 0, cam = false, title = '', dur = 0;
-  runUntil(e, () => {
-    if (scr(e) !== 11) return true;
-    const c = e.peek('ts_cut');
-    cuts.add(c);
-    if (e.peek('music_cur') === 19) rock = true;
-    if (e.peek('scroll_x') !== 0) cam = true;                                // travellings
-    if (c < 7 && e.peek('ts_t') === 12) {                                    // image en haute définition
-      const t = new Set(); for (let i = 0; i < 28 * 32; i++) t.add(e.nes.ppu.vramMem[0x2000 + i]);
-      big = Math.max(big, t.size);
-    }
-    if (!title && c === 7 && e.peek('ts_t') > 120) title = e.text(0, 21, 32).trim();
-    if (!dur && e.peek('teaser_done')) dur = (e.frames - t0) / 60;
-    return false;
-  }, 700);
-  runUntil(e, () => scr(e) === SS.COMP && litScr(e), 120);
+  const seen = new Set(); runUntil(e, () => { seen.add(scr(e)); return scr(e) === SS.COMP && litScr(e); }, 240);
   const name = type === 5 ? 'Grand Martinot' : 'Martinworld Tour';
-  check(cuts.size === 8 && rock && big > 140 && cam && dur > 6.5 && dur < 8 && title.includes('TOURNOIS') && scr(e) === SS.COMP,
-    `${name} : bande-annonce (7 plans en haute définition jusqu'à ${big} tuiles, travellings, riff de rock, ${dur.toFixed(1)} s, titre tenu une seconde de plus, « ${title} »), puis l'écran de la compétition`);
-  const a = boot(); a.cerSkip = false; toMenu(a); setOpts(a, { MODE: MODE.COMP, COMP: type, FMT: 3 }); a.tap('START'); passCustom(a);
-  runUntil(a, () => scr(a) === 11, 120); a.run(20); a.tap('A'); runUntil(a, () => scr(a) === SS.COMP, 60);
-  check(scr(a) === SS.COMP, `${name} : A passe la bande-annonce`);
+  check(scr(e) === SS.COMP && !seen.has(11), `${name} : écran de la compétition dès le lancement`);
 }
 }
 if (sec('Cérémonies de fin de compétition')) {
@@ -5350,10 +5301,10 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
     return { e, seen, font, mus };
   };
   const { e } = open(-1);
-  const names = ['SURVOL', 'AFFICHE', 'PODIUM', 'CHAMPION', 'TEASER GM', 'PODIUM GM', 'HONNEUR', 'PARADE', 'JOURNAL', 'GENERIQUE'];
+  const names = ['SURVOL', 'AFFICHE', 'PODIUM', 'CHAMPION', 'INTRO', 'PODIUM GM', 'HONNEUR', 'PARADE', 'JOURNAL', 'GENERIQUE'];
   check(scr(e) === 18 && e.text(8, 5, 9) === 'SEQUENCES' && names.every((n, i) => e.text(8, 7 + 2 * i, n.length) === n), 'titre : SEQUENCES liste les 10 séquences');
   const want = [12, SS.PRESENT, SS.PODW, SS.CHAMP, 11, SS.COMP_END];
-  const ops = want.map((w, k) => open(k)), got = ops.map((o, k) => o.seen.has(want[k]));
+  const ops = want.map((w, k) => open(k)), got = ops.map((o, k) => k === 4 ? (o.e.nes.cpu.mem[0x100] & 0x80) !== 0 : o.seen.has(want[k]));   /* (INTRO : la séquence d'ouverture tourne) */
   // (3.67) musique de chaque séquence comme dans le jeu : le survol précède la
   // finale (Sarabande, affiche « FINALE ») ; le champion, la remise des médailles
   { const sv = ops[0], ch = ops[3];
@@ -5387,7 +5338,7 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
     let f = 0; while (scr(e) === 12 && f < 400) { e.run(1); f++; }
     p.writeReg = ow;
     check(nz === 0 && f > 200, `survol : Sarabande seule, aucun bruit de foule (${nz} écriture(s) du canal de bruit en ${f} trames)`); }
-  check(got.every(x => x), `chaque séquence ouvre son écran (survol, affiche, podium, champion, bande-annonce, podium GM)${got.every(x => x) ? '' : ' : ' + got.join(',')}`);
+  check(got.every(x => x), `chaque séquence ouvre son écran (survol, affiche, podium, champion, séquence d'ouverture, podium GM)${got.every(x => x) ? '' : ' : ' + got.join(',')}`);
   // (3.55) HONNEUR, PARADE, JOURNAL : après le podium du Grand Martinot
   const sq = [6, 7, 8].map(k => { const o = open(k), x = o.e; return { st: x.peek('gm_st'), fontOk: Array.from(x.nes.ppu.vramMem.slice(0x410, 0x5B0)).every((b, i) => b === o.font[i]), t3: x.text(0, 3, 32).trim(), t4: x.text(0, 4, 32) }; });
   check(sq[0].st === 4 && sq[0].t3.includes("- TOUR D'HONNEUR -") && sq[1].st === 5 && sq[2].st === 6 && sq[2].t4.includes('EDITION SPECIALE') && sq.every(q => q.fontOk),
@@ -5538,7 +5489,7 @@ console.log('Version 3.58 : vue en perspective par défaut');
 {
   // cartouche neuve (sans réglages retenus) : la VUE vaut PERSPECTIVE et le
   // premier match se joue en perspective, sans rien toucher au menu
-  const e = new Emu(rom); seedHook(e); e.run(40); e.tap('START', 1, 1, 0); e.run(4); e.tap('START', 1, 1, 0); e.run(40);
+  const e = new Emu(rom); seedHook(e); e.run(40); e.tap('START', 1, 1, 0); e.run(45);
   const v0 = e.peek('opt_val', O.VIEW);
   startWith(e, { FMT: 3 }); allCpu(e); e.run(60);
   check(v0 === 1 && e.peek('persp') === 1 && app(e) === AS.MATCH, `perspective par défaut : réglage VUE ${v0}, match lancé en perspective (${e.peek('persp')})`);
