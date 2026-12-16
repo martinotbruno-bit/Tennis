@@ -55,9 +55,9 @@ FLAG = ["33333333", "01111100", "01111100", "00111000", "00111000", "00010000", 
 # public du fond (rangée 16, défilée) : deux têtes par tuile
 C_BACK = ["02200220", "03300330", "03300330", "11111111", "11111111", "11111111", "11111111", "11111111"]
 # rangée 17, animée (motif de 8 px décalé de 0 à 7 : 8 versions)
-# (3.71) autour des têtes : le jaune du mur (avant : le fond bleu nuit, une bande sombre
+# (3.71) autour des têtes : le jaune du mur, visages cernés de sombre pour ressortir (avant : le fond bleu nuit, une bande sombre
 # à hauteur du toit du bus, décalée à chaque cahot)
-C_FRONT = ["11222211", "12333321", "11333311", "11133111", "11111111", "11111111", "11111111", "11111111"]
+C_FRONT = ["11222211", "12222221", "12333321", "12333321", "12333321", "11233211", "11122111", "11111111"]
 # rue : tirets, bordure (0 bitume = fond, 1 rouge, 2 gris, 3 blanc)
 R_DASH = ["00000000", "00000000", "00000000", "33333333", "33333333", "00000000", "00000000", "00000000"]
 R_KR = ["33333333", "11111111", "11111111", "11111111", "11111111", "11111111", "22222222", "22222222"]
