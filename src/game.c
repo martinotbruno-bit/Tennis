@@ -152,7 +152,7 @@ const u8 ai_speed[4]  = { 74, 86, 110, 132 };
 static const u8 ai_react[4]  = { 22, 16, 6, 2 };
 static const u8 ai_spread[4] = { 38, 26, 19, 12 };   /* (3.71 : Normal 30 -> 26, mieux séparé de Facile) */
 static const u8 ai_margin[4] = { 28, 22, 11, 8 };
-static const u8 ai_power[4]  = { 0, 4, 17, 20 };   /* (3.71 : Expert 14 -> 17, il conclut plus) */
+static const u8 ai_power[4]  = { 0, 4, 14, 20 };
 /* (3.32) ai_guess : imprécision d'anticipation, dans aifast.s (ai_guess_t) */
 #define AI_SAFE_M 8                     /* (3.46) marge ajoutée en difficulté */
 #define AI_ATK_M 5                      /* marge retirée, bien placé */
@@ -920,6 +920,7 @@ static void ai_update(u8 p)
             {
                 s8 v = (s8)((s8)ai_margin[lv] + sty_margin[sty] + tac_margin[t]);
                 if (pres) v += AI_SAFE_M; else if (lv) v -= AI_ATK_M;
+                if (lv == 2 && rally_hits >= 6) v += 6;   /* (3.71) Expert : patient dans les longs échanges, il ne force plus la faute */
                 hit_margin = (u8)(v < 0 ? 0 : v);
                 v = (s8)((s8)ai_power[lv] + sty_pow[sty] + tac_pow[t]);
                 if (pres) v >>= 1; else if (lv) v += AI_ATK_P;

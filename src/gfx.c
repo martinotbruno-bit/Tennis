@@ -135,8 +135,8 @@ u16 __fastcall__ team_label_f(u16 ab);
 /* 9e style, FANTAISIE (Margaux) : varie tout, adore l'amortie et le lob,
    monte volontiers au filet */
 const s8 sty_pow[9]    = { 0, -2, 16, 0, -6, 6, 0, -2, 2 };          /* (3.47 : puissance 10 -> 16, défensif -4 -> -6) */
-const s8 sty_margin[9] = { 0, 2, 2, 0, 7, -3, 0, -4, 0 };           /* (3.47 : puissance 0 -> 2, défensif 8 -> 7 : plus de lobs et de profondeur mais moins infaillible) */
-const s8 sty_spread[9] = { 0, -1, 4, 0, -5, 2, 0, -5, 0 };   /* (3.71 : régulier -3 -> -1, marge 4 -> 2 : il dominait à niveau égal) */
+const s8 sty_margin[9] = { 0, 1, 2, 0, 7, -3, 0, -4, 0 };           /* (3.47 : puissance 0 -> 2, défensif 8 -> 7 : plus de lobs et de profondeur mais moins infaillible) */
+const s8 sty_spread[9] = { 0, 0, 4, 0, -5, 2, 0, -5, 0 };   /* (3.71 : régulier -3 -> 0, marge 4 -> 1 : il dominait à niveau égal) */
 const u8 sty_net[9]    = { 40, 0, 8, 255, 0, 110, 60, 40, 120 };   /* montée au filet /256 (3.47 : puissance 30 -> 8, reste au fond ; filet 220 -> 255, service-volée à chaque première balle) */
 const u8 sty_lob[9]    = { 64, 48, 16, 32, 176, 32, 144, 48, 160 }; /* lob contre volleyeur (3.47 : défensif 128 -> 176) */
 const u8 sty_drop[9]   = { 24, 16, 0, 16, 0, 40, 96, 40, 128 };     /* amortie */
