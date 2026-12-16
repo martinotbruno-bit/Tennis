@@ -3375,6 +3375,7 @@ console.log('Version 2.77 : château au crépuscule, victoire sans bandeau');
   let band = 0, done = false, cur = 0;
   for (let f = 0; f < 60 * 60 * 6 && !done; f++) {
     if (e.peek('ms') === 0 && e.peek('sc_points', 0) < 3) { e.poke('sc_points', 3, 0); e.poke('sc_points', 0, 1); }
+    if (e.peek('ms') === 0) e.poke('sc_crit', 5);   /* (3.71) balle de match de l'équipe 1, comme le jeu la calcule à la fin de chaque point (score forcé : sinon périmée au premier point) */
     e.run(1);
     /* (3.42 : bandeau à l'écran compté sur le point en cours, retenu seulement si ce point finit le match ; sc_crit décrit déjà le point suivant : un avantage gagné passait pour la balle de match) */
     if (e.peek('ms') === 3 && e.peek('band_vis') === 3) cur++;   /* (à l'écran : état 3 ; 1 et 2 préparent ses rangées hors de l'image) */
@@ -4041,11 +4042,13 @@ console.log('Version 3.14 : double fluide, animations, logique indépendante');
   // images sautées (rattrapage) pendant l'attente : le service suivant vient
   // après le même nombre de trames logiques
   const waitTicks = (skip) => {
-    const g = boot(); startWith(g, { FMT: 3 }); allCpu(g);
+    const g = boot(); startWith(g, { FMT: 3, REPLAY: 0 }); allCpu(g);   /* (3.71 : sans ralenti, dont le retour repasse par la fin du point) */
     const cpu = g.nes.cpu, em0 = cpu.emulate.bind(cpu), lt = g.addr('logic_tick'); let ticks = 0;
     cpu.emulate = function () { if (cpu.REG_PC + 1 === lt) ticks++; return em0(); };
     for (let k = 0; k < 2; k++) { runUntil(g, () => g.peek('ms') === 3, 6000); runUntil(g, () => g.peek('ms') !== 3, 6000); }
-    runUntil(g, () => g.peek('ms') === 3, 6000);          // fin du 3e point (bandeau du score affiché ; 3.27 : jamais un changement de côté, qui ne vient qu'après un jeu d'au moins 4 points)
+    runUntil(g, () => g.peek('ms') === 3, 6000);
+    while (g.peek('end_reason') !== 2 && app(g) === AS.MATCH) { runUntil(g, () => g.peek('ms') !== 3, 6000); runUntil(g, () => g.peek('ms') === 3, 6000); }   /* (3.71) un vrai point, pas une première balle faute (pas de bandeau : second service en attente) */
+    // fin du 3e point (bandeau du score affiché ; 3.27 : jamais un changement de côté, qui ne vient qu'après un jeu d'au moins 4 points)
     const t0 = ticks; let n = 0, held = 0;
     while (g.peek('ms') !== 1 && n < 2000 && app(g) === AS.MATCH) {   // jusqu'au lancer du service suivant (MS_TOSS)
       if (g.peek('band_hold') === 1) { held++; if (skip && (n % 2) === 0) g.poke('fc_last', (g.peek('frame_cnt') - 1) & 255); }
