@@ -732,21 +732,30 @@ def queen_seated():
     3 blanc) ; robe en 2 (2 blanc, 3 bleu)"""
     m = mini(52, 86)
     cx = 30
-    # robe blanche, assise : buste, genoux, traîne jusqu'au sol
-    m.poly([(cx - 10, 38), (cx + 10, 38), (cx + 12, 56), (cx + 18, 60), (cx + 20, 86), (cx - 22, 86), (cx - 20, 60), (cx - 12, 56)], 2)
-    m.line(cx - 12, 56, cx - 18, 86, 1); m.line(cx + 2, 60, cx, 86, 1)           # plis
-    m.line(cx - 6, 64, cx - 8, 86, 1)
-    m.poly([(cx + 8, 38), (cx + 11, 40), (cx - 8, 58), (cx - 11, 55)], 3)          # grand cordon bleu
-    m.ellipse(cx - 8, 56, 3, 3, 3); m.put(cx - 8, 56, 1)                          # insigne
-    for k in range(-6, 7, 2):
-        m.put(cx + k, 40 + abs(k) // 3, 3) if False else None
+    # robe, assise : jupe ample (genoux, puis plis jusqu'au sol), corsage
+    # ajusté en pointe à la taille, épaules bouffantes
+    m.poly([(cx - 9, 52), (cx + 9, 52), (cx + 17, 58), (cx + 18, 64), (cx + 21, 86),
+            (cx - 23, 86), (cx - 19, 64), (cx - 17, 58)], 2)
+    m.line(cx - 18, 63, cx - 2, 65, 1); m.line(cx - 1, 65, cx + 18, 63, 1)   # genoux
+    for x0, x1 in ((cx - 12, cx - 15), (cx - 5, cx - 6), (cx + 4, cx + 5), (cx + 12, cx + 15)):
+        m.line(x0, 66, x1, 86, 1)                                             # plis de la jupe
+    m.line(cx - 14, 58, cx - 9, 62, 1); m.line(cx + 14, 58, cx + 9, 62, 1)   # (plis du giron)
+    m.poly([(cx - 10, 37), (cx + 10, 37), (cx + 12, 41), (cx + 11, 46), (cx + 8, 53),
+            (cx, 58), (cx - 8, 53), (cx - 11, 46), (cx - 12, 41)], 2)        # corsage
+    m.line(cx - 8, 53, cx, 58, 1); m.line(cx, 58, cx + 8, 53, 1)             # (pointe du corsage)
+    m.poly([(cx + 7, 37), (cx + 10, 39), (cx - 6, 56), (cx - 9, 53)], 3)    # grand cordon d'or
+    m.ellipse(cx - 7, 54, 2.5, 2.5, 3); m.put(cx - 7, 54, 1)                 # insigne
     # bras droit (pour nous à gauche) tendu vers Bruno, gant blanc
     m.poly([(cx - 10, 40), (cx - 6, 44), (cx - 22, 52), (cx - 25, 48)], 2)
     m.ellipse(cx - 26, 50, 3, 3, 2)                                               # main gantée
     m.line(cx - 22, 52, cx - 25, 48, 1) if False else None
-    # bras gauche sur l'accoudoir
-    m.poly([(cx + 10, 40), (cx + 14, 44), (cx + 18, 56), (cx + 14, 58)], 2)
-    m.ellipse(cx + 17, 58, 3, 2.5, 2)
+    # bras gauche : le long du corps, la main posée sur le giron tient l'orbe
+    # (dessiné par la salle du trône, devant la main)
+    m.poly([(cx + 10, 39), (cx + 15, 41), (cx + 18, 53), (cx + 16, 60), (cx + 11, 60), (cx + 12, 50)], 2)
+    m.line(cx + 12, 46, cx + 12, 52, 1)                                       # (dessous du bras)
+    for sx in (-1, 1):                                                        # épaules bouffantes
+        m.ellipse(cx + sx * 12, 40, 4, 3.5, 2)
+        m.put(cx + sx * 9, 44, 1); m.put(cx + sx * 10, 45, 1)                 # (pli sous l'épaule)
     # cou, collier de perles (rangée 32-39 : palette 2 -> le cou est blanc ; il
     # est caché par le col montant)
     m.rect(cx - 4, 30, 9, 8, 2)
@@ -913,52 +922,17 @@ def draw_throne_v(v=0):
                 else:
                     c = (B, G)[c - 2]                              # robe fuchsia, écharpe d'or
             L.put(70 + i, ty, c)
-    # bras gauche de la reine (à droite pour nous) : manche fuchsia de l'épaule
-    # au coude, l'avant-bras revient sous l'orbe, manchette d'or, main gantée
-    # qui tient le globe par-dessous ; silhouette redessinée d'un seul trait
-    def xr(y):
-        if y < 62:
-            return (110, 112, 114, 116, 117, 118)[y - 56]
-        if y < 67:
-            return 119
-        if y < 82:
-            return 120
-        return 119
-    for y in range(56, 104):
-        e = xr(y)
-        for x in range(104, 122):
-            c = L.px[y, x]
-            if x < e:
-                if c in (R, K) and not (y >= 85 and x < 112):
-                    L.put(x, y, B)                  # (l'ancien bord de la robe s'efface)
-            elif x == e:
-                L.put(x, y, K)
-            elif c in (B, K):
-                L.put(x, y, R)
-    L.line(111, 59, 109, 64, K)                     # (dessous du bras, contre le buste)
-    L.line(107, 86, 119, 82, K)                     # dessous de l'avant-bras
-    L.put(120, 81, B); L.put(119, 81, K); L.put(120, 80, K)   # (coude arrondi)
-    for y in range(80, 86):                         # manchette d'or (la main tient le globe par-derrière)
-        x = 109 + (85 - y) // 3
-        for dx in (0, 1):
-            if L.px[y, x + dx] == B:
-                L.put(x + dx, y, G)
-    # taille marquée : ceinture d'or sous le corsage (la jupe plissée part dessous)
-    for x in range(80, 105):
-        for y, c in ((75, G), (76, K)):
-            if L.px[y, x] == B:
-                L.put(x, y, c)
     # main gauche sur l'accoudoir : elle tient l'orbe royal (globe d'or cerclé de rouge, croix)
     # (grand : 13 px, cerclé de noir, bandeau et méridien rouges, croix d'or cerclée de noir)
     L.ellipse(114, 73, 6.5, 6.5, K); L.ellipse(114, 73, 5.5, 5.5, G)
     L.hline(108, 73, 13, R); L.hline(108, 74, 13, R)
     L.vline(114, 67, 7, R)
-    L.rect(113, 59, 3, 9, K); L.rect(110, 61, 9, 3, K)      # (contour fin de la croix : 1 pixel)
+    for y in range(59, 68):                                 # contour fin de la croix : sur le fond
+        for x in range(110, 119):                           #  rouge seulement (rien sur la robe)
+            if (113 <= x <= 115 or 61 <= y <= 63) and L.px[y, x] == R:
+                L.put(x, y, K)
     L.vline(114, 60, 7, G); L.hline(111, 62, 7, G)          # croix
     L.put(112, 70, G); L.put(111, 71, G)                    # (reflet : rondeur du globe)
-    for y in range(64, 67):                                 # à gauche du pied : pas de bande noire
-        L.put(112, y, B); L.put(113, y, B); L.put(115, y, B); L.put(116, y, B)   # pied sur la manche
-    L.put(110, 59, B)                                       # (pixel noir isolé dans la robe)
     # col de dentelle blanche : le haut de la robe tombe dans les blocs du visage (sans fuchsia)
     for y in range(48, 56):
         for x in range(84, 124):
