@@ -887,16 +887,18 @@ def draw_throne_v(v=0):
         L.put(cx - 1 + (dx > 0), top - h - 1, G)                      # pointe qui danse
         L.put(cx - 1 + (k + v) % 2, top - 2, R)                       # cœur rouge
     # trône : dossier d'or sculpté, velours rouge, cimier à la couronne
-    L.rect(80, 30, 46, 74, G)                                     # (bord gauche à x 80 : la main de la reine,
-    L.rect(84, 36, 38, 50, R)                                     #  devant, garde un bloc sans or)
-    for x in range(84, 121, 6):
+    # (centré sur la reine, x 100 : bord gauche à x 80, la main de la reine,
+    #  devant, garde un bloc sans or ; bord droit à x 120)
+    L.rect(80, 30, 41, 74, G)
+    L.rect(84, 36, 33, 50, R)
+    for x in range(84, 117, 6):
         L.put(x, 38, G); L.put(x, 83, G)                           # clous d'or
-    L.ellipse(102, 30, 24, 9, G); L.ellipse(102, 30, 20, 6, R)
-    L.ellipse(102, 21, 6, 6, G); L.ellipse(102, 21, 3, 3, R)
-    for fx in (80, 125):
+    L.ellipse(100, 30, 22, 9, G); L.ellipse(100, 30, 18, 6, R)
+    L.ellipse(100, 21, 6, 6, G); L.ellipse(100, 21, 3, 3, R)
+    for fx in (80, 120):
         L.ellipse(fx, 29, 3, 3, G)
-    L.rect(80, 86, 46, 6, G); L.hline(80, 91, 46, K)               # assise
-    L.rect(82, 92, 6, 12, G); L.rect(118, 92, 6, 12, G)            # pieds
+    L.rect(80, 86, 41, 6, G); L.hline(80, 91, 41, K)               # assise
+    L.rect(82, 92, 6, 12, G); L.rect(113, 92, 6, 12, G)            # pieds
     # estrade et tapis rouge
     L.rect(70, 104, 58, 4, R); L.hline(70, 104, 58, G); L.hline(70, 107, 58, G)   # (estrade sur une limite de bloc :
     L.poly([(86, 108), (127, 108), (127, 119), (92, 119)], R)                   #  la robe garde ses couleurs)

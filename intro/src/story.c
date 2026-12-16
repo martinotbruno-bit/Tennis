@@ -182,12 +182,13 @@ static void launch(u8 i, s8 vx, s8 vy)
     sfx(SFX_SMASH);
 }
 
-static u8 near_rat(s16 x, u8 d)
+static u8 near_rat(s16 x, u8 d, u8 y)
 {
     u8 i;
     s16 dx;
     for (i = 0; i < NA; ++i)
-        if (a_k[i] == K_RAT) {
+        if (a_k[i] == K_RAT && (u8)(a_y[i] - y + 10) < 24) {   /* (à portée de raquette, en hauteur aussi :
+                                                          jamais un rat de la chaussée frappé depuis le trottoir) */
             dx = a_x[i] - x;
             if (dx > -(s16)d && dx < (s16)d) return i;
         }
@@ -227,7 +228,8 @@ static void update(void)
         j = n < ((ly == 190 && crowd) || (ly == 206 && fly >= 3) ? 1 : 2) ? spawn(K_RAT, (r & 1) ? 262 : -6, ly) : 0xFF;
         if (j != 0xFF) {
             a_f[j] = (u8)(r & 1); a_vx[j] = (s8)((r & 1) ? -2 - (r >> 7) : 2 + (r >> 7));
-            if (!fly && !crowd && ly >= 216 && (rand8() & 3) == 0) {   /* il arrive en bondissant, puis court (un seul à la fois, couloirs du bas, trottoir peu chargé) */
+            if (!smashing && !fly && !crowd && ly >= 216 && (rand8() & 3) == 0) {   /* (pendant la chasse, un rat ne vole que frappé) */
+                  /* il arrive en bondissant, puis court (un seul à la fois, couloirs du bas, trottoir peu chargé) */
                 a_k[j] = K_FLY; a_p[j] = 1; a_r[j] = ly; a_vy[j] = -3;
             }
         }
@@ -245,7 +247,7 @@ static void update(void)
                     for (j = 0; j < i; ++j)
                         if ((a_k[j] == K_GENT || a_k[j] == K_LADY) && a_s[j] == S_WALK && a_f[j] == a_f[i] &&
                             a_x[j] - a_x[i] > -20 && a_x[j] - a_x[i] < 20) slow = 1;
-                    if (slow ? (a_t[i] & 3) == 0 : ((a_t[i] & 1) == 0 || ((i + 1) & 2))) a_x[i] += a_f[i] ? -1 : 1;
+                    if (slow ? (a_t[i] & 1) == 0 : ((a_t[i] & 1) == 0 || ((i + 1) & 2))) a_x[i] += a_f[i] ? -1 : 1;
                 } else {                    /* flânerie : allure propre à chacun, arrêts, demi-tours */
                     u8 sp = a_vy[i] ? (u8)a_vy[i] : 32, acc = (u8)(a_fx[i] + sp);
                     if (acc >= 64) { acc -= 64; a_x[i] += a_f[i] ? -1 : 1; }
@@ -322,7 +324,7 @@ static void update(void)
                 if (nx > -40 && nx < 40 && a_x[i] > 16 && a_x[i] < 240) a_f[i] = (u8)(nx < 0);
             }
             if (smashing && a_s[i] == S_WALK && a_x[i] > 8 && a_x[i] < 248) {   /* (jamais hors de l'écran) */
-                j = near_rat(a_x[i] + (a_f[i] ? -10 : 10), 9);
+                j = near_rat(a_x[i] + (a_f[i] ? -10 : 10), 9, a_y[i]);
                 if (j != 0xFF) {
                     u8 r = rand8();
                     a_s[i] = S_HIT; a_t[i] = 0;
@@ -556,9 +558,10 @@ static void vig_run(u16 n, u8 mode)
             spr_x(m_pupl, (u8)(EYE_GX + gx), (u8)(EYE_GY + gy), 0);
             spr_x(m_pupl, (u8)(EYE_GX + 24 + gx), (u8)(EYE_GY + gy), 0);
             k = (u8)((t >> 2) & 1);
-            /* sur le trottoir, au premier plan : entièrement devant les personnages
-               (derrière eux, tuile par tuile, ils semblaient les transpercer) */
-            zl0 = 255; zr0 = 0; zl1 = 255; zr1 = 0;
+            /* sur le trottoir, derrière les personnages : toute tuile qui touche un
+               buste (dame x 32-99, monsieur x 144-219 à hauteur des rats) passe derrière,
+               plus aucune ne recouvre un bord du costume */
+            zl0 = 29; zr0 = 103; zl1 = 141; zr1 = 223;
             spr_zone(k ? m_ratg1 : m_ratg2, (u8)(t * 3), 226, 0);
             spr_zone(k ? m_ratg2 : m_ratg1, (u8)(200 - t * 2), 226, 1);
             k = (u8)(t & 31);
