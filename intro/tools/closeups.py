@@ -356,8 +356,10 @@ def panic_img(v):
     def on_fig(x, y):
         return any(0 <= x - fx < m.w and 0 <= y - fy < m.h and int(m.px[y - fy, x - fx]) != T
                    for m, fx, fy in figs)
+    # (seulement la bande de 4 px au bord des bustes, que peut déborder une tuile de rat
+    #  passée derrière : ailleurs, les joints restent et les rats passent dessus)
     for y in range(106, 113):                       # (sous la bordure du trottoir, 104-105, gardée)
-        for x in list(range(12, 56)) + list(range(68, 116)):
+        for x in list(range(12, 16)) + list(range(49, 54)) + list(range(68, 73)) + list(range(108, 114)):
             if h.px[y, x] == 1 and not on_fig(x, y):
                 h.put(x, y, 0)
     frame_panel(h)
