@@ -699,7 +699,8 @@ static void hero(void)
     caption("UN BEL HOMME SORT", "DE SA BOUTIQUE...");
     for (i = 0; i < 24 && !skip; ++i) { if (i & 1) ++a_y[bruno]; step(); }
     a_y[bruno] = GROUND_Y;
-    for (i = 0; i < 40 && !skip; ++i) { a_x[bruno] -= 1; a_f[bruno] = 1; step(); }
+    for (i = 0; i < 40 && !skip; ++i) { a_x[bruno] -= 1; a_f[bruno] = 0; step(); }   /* (vu de face : pas de miroir,
+                                                                                    la raquette reste dans la même main) */
     a_s[bruno] = S_IDLE; a_p[bruno] = 1;
     while (caption_busy() && !skip) step();
     run(40);
