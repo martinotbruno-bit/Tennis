@@ -547,7 +547,7 @@ void rp_start(void)
     }
     rp_pos = (u8)(rp_head >= rp_left ? rp_head - rp_left : rp_head + RP_LEN - rp_left);
     rp_slow = 0;
-    far_call(28, (void *)rp_mark_f, 0);
+    far_call(29, (void *)rp_mark_f, 0);
     rp_done = (u8)(rp_left == 0);
     bank_call(BANK_HL, hl_check);   /* repères dans les trames rejouées (banque 15) */
 }
@@ -583,7 +583,7 @@ void rp_play(void)
     bank_call(BANK_SWAP, slot_tick);
     for (i = 0; i < npl; ++i) rp_person(e, ord[i]);
     ump_draw();                      /* l'arbitre reste sur sa chaise pendant le ralenti */
-    far_call(28, (void *)rp_mark_f, (u16)e);   /* (3.49b) trace au sol */
+    far_call(29, (void *)rp_mark_f, (u16)e);   /* (3.49b) trace au sol */
     spr_end();
     /* demi-vitesse : chaque trame enregistrée est montrée deux fois */
     rp_slow ^= 1;

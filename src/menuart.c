@@ -223,7 +223,7 @@ void palmares_build(void)
             txt_at(3, (u8)(6 + i), ex_name[i]);
             u16_at(20, (u8)(6 + i), i == 8 ? sw_rec[10] : sv.best_train[i]);
         }
-        bank_call(21, rec_rows);                 /* (3.47) records de match (records.c, banque 21) */
+        bank_call(18, rec_rows);                 /* (3.47) records de match (records.c, banque 18 depuis la 3.71) */
         bank_call(BANK_CAR, car_pal_text);       /* carrière (career.c) */
     }
     {   /* médailles (sprites, palmares_sprites) : or, argent, bronze */

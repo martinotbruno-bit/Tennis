@@ -1033,15 +1033,14 @@ FIXED_FEMALE = {'ballkid': 2, 'crowd': 0}
 
 # plans : (nom, pose, échelle, (x, y) de base visé au centre ; None : pieds au sol)
 # zoom : True si le visage est assez grand pour sa palette (peau, sombre, blanc)
+# (3.71) plus de bande-annonce : la glissade zoomée et la colère (en pied, zoomée), qu'elle seule
+# montrait, sont retirées ; les banques 17, 21 et 28 vont à la séquence d'ouverture (intro/)
 SHOTS = [
     ('impact', 'impact', 1.4, (54.3, 102), False),     # gros plan : buste, raquette à l'impact  # (2.76 : décalé de +6 px, blocs de couleurs mieux placés)
     ('slide', 'slide', 1.12, (88.2, None), False),           # glissade, en pied  # (2.76 : décalé de -2 px, blocs de couleurs mieux placés)
-    ('slide_z', 'slide', 1.3, (101.5, None), False),   # zoom : la chaussure qui glisse  # (2.76 : décalé de +2 px, blocs de couleurs mieux placés)
     ('victory', 'victory', 1.0, (82, None), False),        # bras levés, en pied
     ('victory_z', 'victory', 2.0, (83, 62), True),   # zoom : buste et visage  # (2.76 : décalé de +6 px, blocs de couleurs mieux placés)
     ('defeat', 'defeat', 1.5, (85, 154), False),       # défaite : à genoux, abattu, plan rapproché (2.76 ; 3.69 : décalée de (-3, +4), bas du polo sur une limite des blocs 16 x 16 : ceux qui mêlaient bras, polo et short peignaient le bras en blanc)
-    ('angry', 'angry', 1.12, (91.8, None), False),           # raquette au sol, en pied  # (2.76 : décalé de +2 px, blocs de couleurs mieux placés)
-    ('angry_z', 'angry', 3.4, (84.8, 70), True),       # zoom : le visage qui crie  # (2.76 : décalé de +6 px, blocs de couleurs mieux placés)
     ('smash', 'smash', 0.86, (87.3, None), False),  # (2.76 : décalé de -4 px, blocs de couleurs mieux placés)
     ('smash_air', 'smash_air', 0.86, (90, 104), False),   # smash en plein vol (ralenti du smash, 2.75)
     ('backhand', 'backhand', 1.4, (148.6, 102), False),   # revers à deux mains, gros plan (ralenti, 2.68)      # smash et service, en pied (ralenti, 2.68)  # (2.76 : décalé de -2 px, blocs de couleurs mieux placés)
@@ -1334,19 +1333,19 @@ def main():
 # banques libres (octets disponibles, marge comprise)
 # (2.79) banques des images sans vêtements du club nudiste (place libre, marge déduite)
 # (3.49b : banques 10 et 27 réduites de 420 et 340 octets, code des joueurs de la caméra x 2, trk.s)
-NZ_BANKS = [(2, 4390), (6, 4320), (7, 4830), (9, 4670), (11, 4720), (16, 4840), (17, 4510), (18, 5710), (19, 5210),
-            (21, 4780), (23, 4600), (24, 2440), (25, 2440), (27, 3900), (28, 5170), (10, 2900), (12, 3290), (26, 1360), (14, 0)]
+NZ_BANKS = [(2, 4390), (6, 4320), (7, 4830), (9, 4670), (11, 4720), (16, 4840), (18, 5710), (19, 5210),
+            (23, 4600), (24, 2440), (25, 2440), (27, 3900), (10, 2900), (12, 3290), (26, 1360), (14, 0)]
 # (3.49b) place réelle de chaque banque pour les images HD (habillées et sans
 # vêtements ensemble) : 16368 octets moins le reste de la banque, relevé dans
 # le .map. Les deux listes ci-dessus ne disaient que la place de chacune ; une
 # image plus lourde les faisait déborder ensemble. Marge 16 octets ; les
 # bustes sans vêtements de l'affiche (NZ_VS, environ 830 octets) en plus.
-CAP = {2: 6596, 4: 8370, 6: 7834, 7: 6008, 9: 14762, 10: 4278, 11: 3769, 12: 8545, 14: 4749, 16: 12543, 17: 15453,
-       18: 13568, 19: 4178, 20: 3200, 21: 15320, 23: 4700, 24: 471, 25: 656, 26: 2717, 27: 2899, 28: 15372}   # (3.69) recalées sur le .map après la compression des cartes et des affiches ; 14 : place libérée par les affiches (gen_gm.py) ; 23 à 26 : après les couchers de soleil (gen_sun.py) ; tools : générer, lier, mesurer jusqu'à point fixe
+CAP = {2: 6596, 4: 8370, 6: 7834, 7: 6008, 9: 13831, 10: 4278, 11: 3769, 12: 8545, 14: 4380, 16: 12094,
+       18: 12937, 19: 4178, 20: 2362, 23: 4700, 24: 471, 25: 656, 26: 2717, 27: 2899}   # (3.71 : 9, 16 et 18 réduites de rain3.c, trk.s et records.c, venus des banques 17, 21 et 28) (3.69) recalées sur le .map après la compression des cartes et des affiches ; 14 : place libérée par les affiches (gen_gm.py) ; 23 à 26 : après les couchers de soleil (gen_sun.py) ; tools : générer, lier, mesurer jusqu'à point fixe
 CAPL = {}
 PLACE = {}
 NZ_VS = {(0, 0): 2, (0, 1): 6, (1, 0): 27, (1, 1): 10}     # bustes sans vêtements de l'affiche (banques avec ~1,4 Ko libres après les images HD)
-BANKS = [(9, 13400), (12, 11500), (4, 12200), (10, 7050), (2, 7754), (7, 6800), (6, 5800), (17, 16000), (18, 13300), (20, 9000), (21, 15500), (16, 12500), (28, 15000), (14, 0)]
+BANKS = [(9, 13400), (12, 11500), (4, 12200), (10, 7050), (2, 7754), (7, 6800), (6, 5800), (18, 13300), (20, 9000), (16, 12500), (14, 0)]
 
 
 def pack(chr_):

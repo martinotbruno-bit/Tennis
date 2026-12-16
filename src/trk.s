@@ -258,7 +258,7 @@ _trk_build_f:
         jsr _bank_call
         pla
         sta _cfg+CFG_VIEW
-@flat:  lda #21                 ; attributs, tuiles unies : banque 21 (trk_attr) ; bande : banque 2
+@flat:  lda #16                 ; attributs, tuiles unies : banque 16 (trk_attr) ; bande : banque 2
         jsr pusha
         lda #<trk_attr
         ldx #>trk_attr
@@ -494,7 +494,7 @@ trk_rows:
         cmp #16
         beq :+
         jmp @tile
-:       lda #21                 ; rangées agrandies : banque 21 (trk_out)
+:       lda #16                 ; rangées agrandies : banque 16 (trk_out)
         jsr pusha
         lda #<trk_out
         ldx #>trk_out
@@ -518,7 +518,7 @@ trk_rows:
 @rows_end:
         rts
 
-.segment "BANK21"
+.segment "BANK16"                       ; (3.71 : banque 21 -> 16)
 trk_attr:
         ; attributs du court
         lda #$C0

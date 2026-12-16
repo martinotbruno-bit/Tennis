@@ -276,7 +276,7 @@ void point_over(u8 winner, u8 reason)   /* (3.43 : aussi appelé par ball_update
     }
     /* (3.43) la suite (arbitre, statistiques, annonces, ralenti, contestation) :
        banque 28 (ptover.c), pour libérer la banque du moteur */
-    far_call(28, (void *)point_tail_f, (u16)(winner | ((u16)reason << 8)));
+    far_call(29, (void *)point_tail_f, (u16)(winner | ((u16)reason << 8)));
 }
 
 /* (3.38) point de pénalité (abus de raquette répété), joué avant le service */
