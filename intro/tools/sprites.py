@@ -385,6 +385,21 @@ RACKET = [                  # la raquette de Bruno (tamis brun tressé), pour to
     "..3..",
     "..3..",
 ]
+BIG_RACKET = [              # raquette brandie pour frapper : plus grande (13 px, 40 % de Bruno)
+    ".33333.",
+    "3.3.3.3",
+    "33.3.33",
+    "3.3.3.3",
+    "33.3.33",
+    "3.3.3.3",
+    "33.3.33",
+    ".33333.",
+    "...3...",
+    "...3...",
+    "...3...",
+    "...3...",
+    "...3...",
+]
 POLE = ["111....."] * 8         # fût de réverbère (noir), repassé devant ceux qui sont derrière
 EXCL = [
     "..33..",
@@ -564,6 +579,28 @@ def bruno_raised(both=False):
     return g.rows()
 
 
+def bruno_hit():
+    """Bruno qui frappe : bras droit tendu en avant vers le haut, sa raquette
+    (5 x 10, celle de tous) au bout du bras ; 24 x 40, origine x = 8"""
+    body = tall(game_pose('stand', 'ready'))
+    g = Grid(24, 40)
+    for j, r in enumerate(body):
+        for i, c in enumerate(r):
+            if c == '.':
+                continue
+            if j >= 9 and ((i >= 11 and j < 28) or (j >= 17 and i >= 12)):
+                continue                        # (bras droit et raquette d'origine retirés)
+            g.p(i, 10 + j, c)
+    for j, r in enumerate(BIG_RACKET):          # raquette brandie devant lui
+        for i, c in enumerate(r):
+            if c != '.':
+                g.p(15 + i, j, c)
+    for y in range(12, 20):                     # bras tendu, de l'épaule vers l'avant
+        g.r(12 + (19 - y) * 5 // 7, y, 2, 1, 2)
+    g.r(17, 9, 3, 3, 2)                         # main sur le manche
+    return g.rows()
+
+
 def bruno_pavois(v):
     """Bruno assis sur le pavois (planche de bois) : le même dessin que dans la
     rue (petite tête, cheveux bruns, polo blanc, short brun, jambes nues,
@@ -656,9 +693,24 @@ def fit24(rows, n=24):
     return rows
 
 
+def nocane(rows):
+    """le monsieur armé de ses raquettes : la canne lâchée"""
+    out = []
+    for j, r in enumerate(rows):
+        r = list(r)
+        if j >= 14:
+            if j == 14 or (r[13] == '1' and r[12] != '1'):
+                r[13] = '.'
+            r[14] = '.'
+        out.append(''.join(r))
+    return out
+
+
 def build(ss):
     ss.meta('gent1', fit24(GENT_WALK1), 0)
     ss.meta('gent2', fit24(GENT_WALK2), 0)
+    ss.meta('gentn1', nocane(fit24(GENT_WALK1)), 0)
+    ss.meta('gentn2', nocane(fit24(GENT_WALK2)), 0)
     ss.meta('gentp', fit24(GENT_PANIC), 0)
     ss.meta('gents', fit24(GENT_SMASH), 0)
     ss.meta('lady1', fit24(LADY_WALK1), 1)
@@ -673,11 +725,12 @@ def build(ss):
     # Bruno : le joueur du jeu (draw_person de tools/gen_assets.py, vue de
     # face), couleurs passées dans la palette 3 (1 blanc, 2 peau, 3 brun)
     ss.meta('bin', BIN, 2)
+    ss.meta('binp', ["1" * 16] * 21, 0)   # (masque de la poubelle du défilé)
     ss.meta('bru', tall(game_pose('stand', 'ready')), 3)
     ss.meta('bruw', tall(game_pose('runA', 'ready')), 3)
     ss.meta('bruw2', tall(game_pose('runB', 'ready')), 3)
     ss.meta('bruu', bruno_raised(), 3)
-    ss.meta('bruh', tall(game_pose('wide', 'serve_hit')), 3)
+    ss.meta('bruh', bruno_hit(), 3, ox=8)
     ss.meta('bruc', game_pose('stand', 'cheer'), 3)
     ss.meta('pav0', bruno_pavois(0), 3, ox=20, oy=48)
     ss.meta('pav1', bruno_pavois(1), 3, ox=20, oy=48)

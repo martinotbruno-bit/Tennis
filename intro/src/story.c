@@ -62,11 +62,12 @@ static void clear_all(void)
 #define LANE_LS 180                     /* dames armées : au-dessus de la poubelle et des raquettes */
 #define LANE_G 204
 #define BIN_Y 204                       /* poubelle au bord du trottoir (188-203) */
-static const u8 perch_x[NP] = { BIN_X + 7, BENCH_X + 24, LAMP1_X + 1, LAMP2_X + 1 };
+static const u8 perch_x[NP] = { BIN_X + 7, BENCH_X + 24, LAMP1_X + 8, LAMP2_X - 6 };   /* (messieurs : derrière le poteau, le corps à côté) */
 static const u8 perch_y[NP] = { BIN_Y - 16, 168, 144, 144 };   /* (couvercle, assise, haut des réverbères : chaque perché sur ses lignes) */
 
 static const u8 *const walk_g[2] = { m_gent1, m_gent2 };
 static const u8 *const walk_l[2] = { m_lady1, m_lady2 };
+static const u8 *const walk_n[2] = { m_gentn1, m_gentn2 };   /* (armé : sans canne) */
 
 static void draw_actor(u8 i)
 {
@@ -83,7 +84,7 @@ static void draw_actor(u8 i)
             spr_x(k == K_GENT ? m_gents : m_ladyp, x, y, fl);
             if (k == K_LADY) spr_x(m_racket, x + (fl ? -8 : 8), (u8)(y - 30), 0);
         } else if (a_s[i] == S_IDLE) {
-            spr_x(k == K_GENT ? m_gent1 : m_lady1, x, y, fl);
+            spr_x(k == K_GENT ? (smashing ? m_gentn1 : m_gent1) : m_lady1, x, y, fl);
             if (smashing) spr_x(m_racket, x + (fl ? -7 : 7), (u8)(y - 14), 0);
             if (a_p[i]) spr_x(m_excl, x + (fl ? -10 : 10), (u8)(y - 34), 0);
         } else {
@@ -91,7 +92,7 @@ static void draw_actor(u8 i)
             u8 ph = (u8)(((a_t[i] >> (a_s[i] == S_WALK ? 3 : 2)) + i) & 1);
             u8 hop = (u8)(out ? ((a_t[i] >> 2) & 1) * 3 : 0);       /* (il sautille de joie) */
             u8 ry = (u8)(y - 14 - hop - out * 8);                   /* (raquette brandie en sortant) */
-            spr_x(k == K_GENT ? walk_g[ph] : walk_l[ph], x, (u8)(y - hop), fl);
+            spr_x(k == K_GENT ? (smashing ? walk_n[ph] : walk_g[ph]) : walk_l[ph], x, (u8)(y - hop), fl);
             if (smashing) {
                 spr_x(m_racket, x + (fl ? -7 : 7), ry, 0);
                 if (i == 2) spr_x(m_racket, x + (fl ? 7 : -7), ry, 1);   /* une dans chaque main (seul sur son couloir) */
@@ -111,7 +112,7 @@ static void draw_actor(u8 i)
         break;
     case K_CARRY: {                         /* Bruno sur le pavois, porté à bout de bras */
         u8 ph = (u8)((tick >> 3) & 1);
-        spr_x((tick >> 4) & 1 ? m_pav1 : m_pav0, x, (u8)(y - 32 - ph), 0);
+        spr_x(m_pav0, x, (u8)(y - 32 - ph), 0);   /* (une seule pose : plus de bras qui clignote) */
         spr_x(ph ? m_port1 : m_port0, x - 12, (u8)(y - ph), 0);
         spr_x(ph ? m_port0 : m_port1, x + 12, (u8)(y - (ph ^ 1)), 0);
         break; }
@@ -173,7 +174,10 @@ static void update(void)
         static const u8 rat_lane[8] = { 190, 206, 216, 226, 236, 190, 216, 226 };
         u8 r = rand8(), ly = rat_lane[(r >> 1) & 7], n = 0;   /* (contre-attaque : les passants armés tiennent le trottoir, rats sur la chaussée) */
         u8 fly = 0;
-        if (smashing && ly == 190) ly = 216;
+        if (ly == 190)                      /* (trottoir déjà chargé : passants qui courent, grimpent ou sortent) */
+            for (i = 0; i < 8; ++i)
+                if ((a_k[i] == K_GENT || a_k[i] == K_LADY) &&
+                    (smashing || a_s[i] == S_RUN || a_s[i] == S_CLIMB || a_s[i] == S_DOOR || a_s[i] == S_OUT)) { ly = 216; break; }
         for (i = 0; i < NA; ++i) {
             if (a_k[i] == K_RAT && a_y[i] == ly) ++n;
             if (a_k[i] == K_FLY && a_p[i]) { ++fly; if (a_r[i] == ly) ++n; }   /* (bondissant : compte sur son couloir) */
@@ -339,13 +343,28 @@ static void update(void)
 }
 
 static u8 show_bin;                     /* la poubelle (sprite) est dans le décor */
+static u8 night_bin;                    /* triomphe : n° du pavois, porteurs derrière la poubelle du décor */
 /* (BIN_Y : en tête du fichier) */
+
+static u8 bin;
+static void draw_bin(u8 *done)
+{
+    u8 i;
+    for (i = 8; i < NA; ++i)                /* rats plus près que la poubelle : devant elle */
+        if ((a_k[i] == K_RAT || a_k[i] == K_FLY) && a_y[i] > BIN_Y) { done[i] = 1; draw_actor(i); }
+    spr_x(m_bin, BIN_X + 7, BIN_Y, 0);
+    bin = 0;
+}
 
 static void step(void)
 {
-    u8 i, k, best, by, done[NA], bin = show_bin;
+    u8 i, k, best, by, done[NA];
+    bin = show_bin;
     update();
-    if (show_bin) {                         /* réverbères : ceux qui passent derrière y disparaissent */
+    if (night_bin && a_x[night_bin - 1] < 72)   /* (triomphe : masque derrière le décor à la forme de la poubelle :
+                                               ses lattes passent devant les porteurs) */
+        spr_x(m_binp, BIN_X + 7, 197, 2);
+    if (show_bin || night_bin) {            /* réverbères : ceux qui passent derrière y disparaissent */
         static const u8 lamp_x[2] = { LAMP1_X, LAMP2_X };
         u8 l, top, bot, t;
         s16 dx;
@@ -353,11 +372,12 @@ static void step(void)
             top = 255; bot = 0;
             for (i = 0; i < NA; ++i) {
                 k = a_k[i];
-                if (!(k == K_GENT || k == K_LADY || k == K_BRUNO || k == K_RAT || (k == K_FLY && a_p[i])) || a_y[i] >= 199) continue;   /* (rats du trottoir aussi) */
-                if (k != K_BRUNO && (a_s[i] == S_SHOP || a_s[i] == S_PERCH || a_s[i] == S_CLIMB || (k == K_GENT && a_s[i] == S_RUN))) continue;   /* (perché : agrippé côté rue, devant le poteau) */
+                if (!(k == K_GENT || k == K_LADY || k == K_BRUNO || k == K_RAT || k == K_CARRY || (k == K_FLY && a_p[i])) || a_y[i] >= 199) continue;   /* (rats du trottoir et porteurs aussi) */
+                if ((k == K_GENT || k == K_LADY) && a_s[i] == S_SHOP) continue;
                 dx = a_x[i] - lamp_x[l] - 1;
-                if (dx <= -15 || dx >= 15) continue;
-                t = (u8)(a_y[i] - (k == K_RAT || k == K_FLY ? 10 : 42));
+                if (k == K_CARRY) { if (dx <= -30 || dx >= 30) continue; }   /* (pavois : 40 px, porteurs de part et d'autre) */
+                else if (dx <= -15 || dx >= 15) continue;
+                t = (u8)(a_y[i] - (k == K_RAT || k == K_FLY ? 10 : k == K_CARRY ? 90 : 42));
                 if (t < top) top = t;
                 if (a_y[i] > bot) bot = a_y[i];
             }
@@ -381,11 +401,11 @@ static void step(void)
         for (i = 0; i < NA; ++i)
             if (a_k[i] && !done[i] && a_y[i] >= by && i < 8) { by = a_y[i]; best = i; }
         if (best == 0xFF) break;
-        if (bin && by < BIN_Y) { spr_x(m_bin, BIN_X + 7, BIN_Y, 0); bin = 0; }
+        if (bin && by < BIN_Y) draw_bin(done);   /* (la poubelle et les rats plus près passent avant ceux du fond) */
         done[best] = 1;
         draw_actor(best);
     }
-    if (bin) spr_x(m_bin, BIN_X + 7, BIN_Y, 0);
+    if (bin) draw_bin(done);
     /* rats et effets : l'ordre tourne à chaque image, si une ligne déborde
        ce n'est jamais le même qui s'efface (bref scintillement) */
     k = (u8)(tick % (NA - 8));
@@ -417,7 +437,7 @@ static void street_back(void)
 {
     fade_out();
     load_scene(STREET_BANK, street_chr, street_nt0, 0, storm ? street_storm : street_pal);
-    show_bin = 1; door_t = 0;
+    show_bin = 1; night_bin = 0; door_t = 0;
     ppu_on();
     fade_in();
 }
@@ -448,8 +468,8 @@ static void vig_run(u16 n, u8 mode)
             spr_x(m_pupl, (u8)(EYE_GX + 24 + gx), (u8)(EYE_GY + gy), 0);
             k = (u8)((t >> 2) & 1);
             /* sur le trottoir, derrière les personnages */
-            spr_x(k ? m_ratg1 : m_ratg2, (u8)(t * 3), 222, 2);
-            spr_x(k ? m_ratg2 : m_ratg1, (u8)(200 - t * 2), 222, 1 | 2);
+            spr_x(k ? m_ratg1 : m_ratg2, (u8)(t * 3), 234, 2);
+            spr_x(k ? m_ratg2 : m_ratg1, (u8)(200 - t * 2), 234, 1 | 2);
             k = (u8)(t & 31);
             if (k < 20) {
                 spr_x(m_sweat, 30 - (k >> 1), (u8)(92 + k), 0);
@@ -537,7 +557,7 @@ static void street(void)
     static const s16 wx[NP] = { 96, 200, 150, 240 };
     clear_all();
     load_scene(STREET_BANK, street_chr, street_nt0, 0, street_pal);
-    show_bin = 1; door_t = 0;
+    show_bin = 1; night_bin = 0; door_t = 0;
     for (i = 0; i < NP; ++i) {               /* deux couloirs : vers la droite au fond, vers la gauche devant */
         j = spawn((i >> 1) ? K_GENT : K_LADY, wx[i], (u8)((i >> 1) ? LANE_G : LANE_L));   /* (couloirs écartés : 8 sprites par ligne au plus) */   /* (habits noirs : jamais devant la vitrine noire) */
         a_f[j] = (u8)(i >> 1);
@@ -701,6 +721,7 @@ static void triumph(void)
     ppu_on();
     fade_in();
     c = spawn(K_CARRY, -24, GROUND_Y);
+    night_bin = (u8)(c + 1);
     for (i = 0; i < 2; ++i) {
         f = spawn(K_FW, (s16)(64 + i * 120), (u8)(70 + i * 16));
         a_p[f] = i; a_t[f] = (u8)(i * 40);
@@ -714,6 +735,7 @@ static void triumph(void)
         if ((tick & 7) == 0) nt_patch(parade_fr[f++ & 3]);
         step();
     }
+    night_bin = 0;
     fade_out();
 }
 
