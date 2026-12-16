@@ -14,7 +14,7 @@
 ; =========================================================================
 
 .export _music_tick, _music_play, _music_stop, _sfx_lock, _music_cur
-.import note_lo, note_hi, song_tab, map6
+.import note_lo, note_hi, song_tab, map6, _snd_mode
 .importzp _sh6
 .include "layout.inc"
 
@@ -46,7 +46,10 @@ mtmp:       .res 1
 ; void __fastcall__ music_play(u8 n) : morceau n (song_tab), depuis le début
 ; (la musique est en page basse de la banque 28 : placée le temps de lire)
 _music_play:
-    tax
+    ldy _snd_mode               ; (réglage SON du jeu : bruitages seuls ou aucun, pas de musique)
+    beq :+
+    rts
+:   tax
     lda _sh6
     pha
     lda #MUS_PAGE

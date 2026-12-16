@@ -48,7 +48,7 @@ sq_names:
         .byte "AFFICHE", 0, 0, 0                ; affiche du match
         .byte "PODIUM", 0, 0, 0, 0              ; remise des prix (plan large, gros plan)
         .byte "CHAMPION", 0, 0                  ; le champion brandit la coupe (HD)
-        .byte "INTRO", 0, 0, 0, 0, 0            ; séquence d'ouverture « Londres 1903 » (redémarrage)
+        .byte "TEASER GM", 0                    ; bande-annonce du Grand Martinot
         .byte "PODIUM GM", 0                    ; remise du trophée du Grand Martinot
         .byte "HONNEUR", 0, 0, 0                ; (3.55) tour d'honneur du Grand Martinot
         .byte "PARADE", 0, 0, 0, 0              ; parade en ville
@@ -159,12 +159,7 @@ _seq_tick:
 
 ; u16 __fastcall__ seq_go(u16 k) — k = 1 à NSEQ
 _seq_go:
-        cmp #5
-        bne :+
-        lda #0                  ; INTRO : la séquence d'ouverture, comme à l'allumage
-        sta $2000               ; (NMI coupée : l'amorce la prépare elle-même)
-        jmp ($FFFC)             ; (puis le jeu redémarre : la sauvegarde est gardée)
-:       ldx #MODE_COMP
+        ldx #MODE_COMP
         stx _opt_val+O_MODE
         stx _last_mode
         ldx #CT_KO

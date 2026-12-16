@@ -70,8 +70,10 @@ void spr(const u8 *m, u8 x, u8 y, u8 flip)
 static u8 sfx_n, sfx_t;
 static u16 sfx_p;
 
+extern u8 snd_mode;                     /* (crt0.s) réglage SON du jeu : 2, aucun son */
 void sfx(u8 n)
 {
+    if (snd_mode == 2) return;
     sfx_n = n; sfx_t = 0;
 }
 
@@ -204,6 +206,19 @@ extern u8 sh6, sh7;
 #pragma zpsym("sh7")
 void __fastcall__ map_pages(u16 p);
 
+/* suite d'un morceau coupé en deux (gen_gfx : scene_cont), dans sa banque */
+static void more(u8 key, u8 tiles)
+{
+    const u8 *t;
+    for (t = scene_cont; *t != 0xFF; t += 4)
+        if (*t == key) {
+            set_bank(t[1]);
+            if (tiles) vram_tiles(*(const u8 * const *)(t + 2));
+            else vram_unrle(*(const u8 * const *)(t + 2));
+            return;
+        }
+}
+
 void load_scene(u8 sc, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *pal)
 {
     const u8 *sb = scene_bank + (sc << 2);   /* banques des tuiles, tuiles du bas, écrans */
@@ -218,17 +233,20 @@ void load_scene(u8 sc, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *pal
     set_bank(sb[0]);
     vram_adr(0x0000);
     vram_tiles(chr);
+    sc <<= 2;
+    more(sc, 1);
     set_bank(FONT_BANK);
     vram_adr((u16)FONT_FIRST << 4);
     vram_tiles(font_chr);
     set_bank(SPR_BANK);
     vram_adr(0x1000);
     vram_tiles(spr_chr);
-    if (nx_split) { set_bank(sb[1]); vram_adr(0x1000 + SPR_TILES * 16); vram_tiles(nx_chr2); }
+    if (nx_split) { set_bank(sb[1]); vram_adr(0x1000 + SPR_TILES * 16); vram_tiles(nx_chr2); more(sc + 1, 1); }
     set_bank(sb[2]);
     vram_adr(0x2000);
     vram_unrle(nt);
-    if (nt1) { set_bank(sb[3]); vram_adr(0x2400); vram_unrle(nt1); }   /* (2e écran : scroll_nt = 1) */
+    more(sc + 2, 0);
+    if (nt1) { set_bank(sb[3]); vram_adr(0x2400); vram_unrle(nt1); more(sc + 3, 0); }   /* (2e écran : scroll_nt = 1) */
     map_pages(keep);
     split_y = nx_split; nx_split = 0;
     oi = split_y ? 1 : 0;

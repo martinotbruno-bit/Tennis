@@ -1,6 +1,7 @@
 """Londres 1903 — place de la séquence d'ouverture dans la ROM du jeu (MMC3).
 
-Le jeu lui laisse les banques 17, 21 et 28 entières, la fin de la banque 7
+Le jeu lui laisse les banques 17 et 28 entières, la banque 21 après la
+bande-annonce du Grand Martinot, la fin de la banque 7
 (sa moitié haute comprise) et la fin de quelques autres banques. Ces régions
 sont décrites ici une seule fois : gen_gfx.py y range les graphismes,
 gen_cfg.py en tire la configuration de l'éditeur de liens de l'intro (ROM
@@ -25,7 +26,7 @@ REGIONS = [
     ('R17', 17, 0x8000, 0xBFF0),        # récit : textes d'abord (page basse), puis le code
     ('R7H', 7, 0xA000, 0xBFF0),         # démarrage en $A000, gros plans, la reine
     ('R7L', 7, 0x9780, 0xA000),         # (le jeu : banque 7 jusqu'à $977F)
-    ('R21', 21, 0x8000, 0xBFF0),
+    ('R21', 21, 0x90C0, 0xBFF0),        # (le jeu : bande-annonce du Grand Martinot, teaser.c, jusqu'à $90BF)
     ('R28', 28, 0x8000, 0xBFF0),        # musique d'abord (page basse), images du moteur
     # fins de banques du jeu (place libre moins une marge d'environ 64 octets)
     ('T24', 24, 0xBFF0 - 1008, 0xBFF0),
@@ -34,15 +35,28 @@ REGIONS = [
     ('T14', 14, 0xBFF0 - 912, 0xBFF0),
     ('T19', 19, 0xBFF0 - 912, 0xBFF0),
     ('T11', 11, 0xBFF0 - 560, 0xBFF0),
+    ('T20', 20, 0xBFF0 - 592, 0xBFF0),
+    ('T25', 25, 0xBFF0 - 592, 0xBFF0),
+    ('T22', 22, 0xBFF0 - 528, 0xBFF0),
+    ('T10', 10, 0xBFF0 - 400, 0xBFF0),
+    ('T29', 29, 0xBFF0 - 352, 0xBFF0),
+    ('T2', 2, 0xBFF0 - 272, 0xBFF0),
 ]
+
+# réglages sauvegardés du jeu (stats.h : SaveOpts so, 'P' 'O', 24 réglages,
+# somme) : l'intro y lit le réglage SON (n° 22 : 0 tout, 1 bruitages seuls,
+# 2 aucun) ; adresse vérifiée par les tests du jeu
+GAME_SO = 0x7855
+GAME_NOPT = 24
+GAME_OPT_SOUND = 22
 
 # bloc de la banque 28 : musique (page basse, lue par la NMI en $8000), puis
 # les images du moteur copiées en RAM de cartouche, puis des graphismes
-MUS_SIZE = 0x0C00
+MUS_SIZE = 0x0BC0
 W1_SIZE = 0x1800        # moteur : $6000-$77FF
 W2_SIZE = 0x0480        # $7B00-$7F7F
-W2_META = 700           # dessins des sprites gardés en RAM de cartouche (le reste : page basse du récit)
+W2_META = 670           # dessins des sprites gardés en RAM de cartouche (le reste : page basse du récit)
 
 # octets pris par le code et les données fixes de chaque région, avant les
 # graphismes (vérifié par l'éditeur de liens : ajuster si une région déborde)
-RESERVE = {'R17': 16368, 'R7H': 5400, 'R28': 3000 + 7400}
+RESERVE = {'R17': 15950, 'R7H': 5000, 'R28': MUS_SIZE + W1_SIZE + W2_SIZE}

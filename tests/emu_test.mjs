@@ -311,10 +311,10 @@ console.log("Séquence d'ouverture (Londres 1903)");
   const e = new Emu(rom), m = e.nes.cpu.mem; e.run(100);
   check((m[0x100] & 0x80) !== 0 && m[0x6000] === 0x48 && e.nes.ppu.f_nmiOnVblank, "à l'allumage : la séquence d'ouverture tourne (moteur en RAM de cartouche, NMI aiguillée)");
   // sans appui : jusqu'au bout, puis le jeu démarre (RAM remise à zéro) et l'écran titre
-  let fr = 100; while ((m[0x100] & 0x80) && fr < 12000) { e.run(1); fr++; }
+  let fr = 100; while ((m[0x100] & 0x80) && fr < 13000) { e.run(1); fr++; }
+  let z = 0; for (let i = 0x7B00; i < 0x7F80; i++) z |= m[i];   /* (à la sortie : le menu du titre s'en sert ensuite) */
   runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.TITLE && e.text(10, 16, 5) === 'JOUER', 300);
-  let z = 0; for (let i = 0x7B00; i < 0x7F80; i++) z |= m[i];
-  check(fr > 3000 && fr < 12000 && e.text(10, 16, 5) === 'JOUER' && m[0x100] === 0 && z === 0, `séquence complète (${fr} trames) puis écran titre, rien ne reste (tampons $7B00-$7F7F à zéro)`);
+  check(fr > 3000 && fr < 13000 && e.text(10, 16, 5) === 'JOUER' && m[0x100] === 0 && z === 0, `séquence complète (${fr} trames) puis écran titre, rien ne reste (tampons $7B00-$7F7F à zéro)`);
 }
 {
   // START : sortie immédiate, à tout moment (manette lue par la NMI : un appui d'une trame suffit)
@@ -2893,14 +2893,36 @@ for (const type of [5, 6]) {
   check(ok && rowOf(m, O.FMT) < 0, `${type === 5 ? 'Grand Martinot' : 'Martinworld Tour'} : 3 sets, finales en 5 sets, FORMAT imposé (${seen.join(' ')})`);
 }
 }
-if (sec('Lancement du Grand Martinot et du Martinworld Tour')) {
-console.log('Lancement du Grand Martinot et du Martinworld Tour');
+if (sec('Bande-annonce du Grand Martinot et du Martinworld Tour')) {
+console.log('Bande-annonce du Grand Martinot et du Martinworld Tour');
 for (const type of [5, 6]) {
-  // (bande-annonce retirée : la séquence d'ouverture « Londres 1903 » a pris sa place en ROM)
+  // au lancement : 4 plans en gros plan, puis le titre, sur le riff de rock ;
+  // (3.71 : version courte) environ 5,5 secondes (titre tenu une seconde de
+  // plus) ; puis l'écran de la compétition
   const e = boot(); e.cerSkip = false; toMenu(e); setOpts(e, { MODE: MODE.COMP, COMP: type, FMT: 3 }); e.tap('START'); passCustom(e);
-  const seen = new Set(); runUntil(e, () => { seen.add(scr(e)); return scr(e) === SS.COMP && litScr(e); }, 240);
+  runUntil(e, () => scr(e) === 11, 120);
+  const t0 = e.frames, cuts = new Set(); let rock = false, big = 0, cam = false, title = '', dur = 0;
+  runUntil(e, () => {
+    if (scr(e) !== 11) return true;
+    const c = e.peek('ts_cut');
+    cuts.add(c);
+    if (e.peek('music_cur') === 19) rock = true;
+    if (e.peek('scroll_x') !== 0) cam = true;                                // travellings
+    if (c < 4 && e.peek('ts_t') === 12) {                                    // image en haute définition
+      const t = new Set(); for (let i = 0; i < 28 * 32; i++) t.add(e.nes.ppu.vramMem[0x2000 + i]);
+      big = Math.max(big, t.size);
+    }
+    if (!title && c === 4 && e.peek('ts_t') > 120) title = e.text(0, 21, 32).trim();
+    if (!dur && e.peek('teaser_done')) dur = (e.frames - t0) / 60;
+    return false;
+  }, 700);
+  runUntil(e, () => scr(e) === SS.COMP && litScr(e), 120);
   const name = type === 5 ? 'Grand Martinot' : 'Martinworld Tour';
-  check(scr(e) === SS.COMP && !seen.has(11), `${name} : écran de la compétition dès le lancement`);
+  check(cuts.size === 5 && rock && big > 140 && cam && dur > 5 && dur < 6.5 && title.includes('TOURNOIS') && scr(e) === SS.COMP,
+    `${name} : bande-annonce courte (4 plans en haute définition jusqu'à ${big} tuiles, travellings, riff de rock, ${dur.toFixed(1)} s, titre tenu une seconde de plus, « ${title} »), puis l'écran de la compétition`);
+  const a = boot(); a.cerSkip = false; toMenu(a); setOpts(a, { MODE: MODE.COMP, COMP: type, FMT: 3 }); a.tap('START'); passCustom(a);
+  runUntil(a, () => scr(a) === 11, 120); a.run(20); a.tap('A'); runUntil(a, () => scr(a) === SS.COMP, 60);
+  check(scr(a) === SS.COMP, `${name} : A passe la bande-annonce`);
 }
 }
 if (sec('Cérémonies de fin de compétition')) {
@@ -5301,10 +5323,10 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
     return { e, seen, font, mus };
   };
   const { e } = open(-1);
-  const names = ['SURVOL', 'AFFICHE', 'PODIUM', 'CHAMPION', 'INTRO', 'PODIUM GM', 'HONNEUR', 'PARADE', 'JOURNAL', 'GENERIQUE'];
+  const names = ['SURVOL', 'AFFICHE', 'PODIUM', 'CHAMPION', 'TEASER GM', 'PODIUM GM', 'HONNEUR', 'PARADE', 'JOURNAL', 'GENERIQUE'];
   check(scr(e) === 18 && e.text(8, 5, 9) === 'SEQUENCES' && names.every((n, i) => e.text(8, 7 + 2 * i, n.length) === n), 'titre : SEQUENCES liste les 10 séquences');
   const want = [12, SS.PRESENT, SS.PODW, SS.CHAMP, 11, SS.COMP_END];
-  const ops = want.map((w, k) => open(k)), got = ops.map((o, k) => k === 4 ? (o.e.nes.cpu.mem[0x100] & 0x80) !== 0 : o.seen.has(want[k]));   /* (INTRO : la séquence d'ouverture tourne) */
+  const ops = want.map((w, k) => open(k)), got = ops.map((o, k) => o.seen.has(want[k]));
   // (3.67) musique de chaque séquence comme dans le jeu : le survol précède la
   // finale (Sarabande, affiche « FINALE ») ; le champion, la remise des médailles
   { const sv = ops[0], ch = ops[3];
@@ -5338,7 +5360,7 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
     let f = 0; while (scr(e) === 12 && f < 400) { e.run(1); f++; }
     p.writeReg = ow;
     check(nz === 0 && f > 200, `survol : Sarabande seule, aucun bruit de foule (${nz} écriture(s) du canal de bruit en ${f} trames)`); }
-  check(got.every(x => x), `chaque séquence ouvre son écran (survol, affiche, podium, champion, séquence d'ouverture, podium GM)${got.every(x => x) ? '' : ' : ' + got.join(',')}`);
+  check(got.every(x => x), `chaque séquence ouvre son écran (survol, affiche, podium, champion, bande-annonce, podium GM)${got.every(x => x) ? '' : ' : ' + got.join(',')}`);
   // (3.55) HONNEUR, PARADE, JOURNAL : après le podium du Grand Martinot
   const sq = [6, 7, 8].map(k => { const o = open(k), x = o.e; return { st: x.peek('gm_st'), fontOk: Array.from(x.nes.ppu.vramMem.slice(0x410, 0x5B0)).every((b, i) => b === o.font[i]), t3: x.text(0, 3, 32).trim(), t4: x.text(0, 4, 32) }; });
   check(sq[0].st === 4 && sq[0].t3.includes("- TOUR D'HONNEUR -") && sq[1].st === 5 && sq[2].st === 6 && sq[2].t4.includes('EDITION SPECIALE') && sq.every(q => q.fontOk),

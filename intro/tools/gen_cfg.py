@@ -69,6 +69,7 @@ def main():
             rom += k; dst += k; n -= k
     inc = ['; généré par tools/gen_cfg.py (d\'après tools/layout.py) : ne pas modifier',
            'S1_PAGE = %d' % (L.S1_BANK * 2), 'S2_PAGE = %d' % L.S2_PAGE, 'MUS_PAGE = %d' % (L.MUS_BANK * 2),
+           'GAME_SO = $%04X' % L.GAME_SO, 'GAME_NOPT = %d' % L.GAME_NOPT, 'GAME_OPT_SOUND = %d' % L.GAME_OPT_SOUND,
            '.macro WCOPY_TABLE'] + ['    ' + r for r in rows] + ['.endmacro']
     with open(os.path.join(HERE, '..', 'src', 'layout.inc'), 'w') as f:
         f.write('\n'.join(inc) + '\n')

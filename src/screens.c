@@ -42,6 +42,9 @@ u16 __fastcall__ cust_build(u16 arg);   /* joueur personnalisé (career.c, banqu
 u16 __fastcall__ cust_tick(u16 pad);
 void cust_page(void);
 void cust_apply(void);
+void teaser_build(void); void teaser_tick(void);
+extern u8 teaser_done;
+#define BANK_TEASER 21   /* bande-annonce du Grand Martinot (teaser.c) */
 #define SS_SETBREAK  9
 u8 scr_state;
 /* (déplacées de la banque fixe, appelées seulement ici) */
@@ -799,7 +802,14 @@ void start_comp(void)
     far_call(BANK_PICK, (void *)comp_opts_f, 0);   /* (réglages -> compétition : pick.c, banque 29, banque 1 pleine) */
     COMP(comp_new, 0);
     bank_call(BANK_CAR, cust_apply);    /* joueur personnalisé (après comp_new, qui place les joueurs humains) */
-    comp_next();                        /* (3.71 : plus de bande-annonce avant le Grand Martinot) */
+    if (c_type >= CT_GRAND) {
+        /* Grand Martinot, Martinworld Tour : bande-annonce (banque 21) */
+        screen_begin();
+        bank_call(BANK_TEASER, teaser_build);
+        scr_state = SS_TEASER;
+        return;
+    }
+    comp_next();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1176,6 +1186,10 @@ void screens_tick(void)
         if (opt_val[O_MODE] == MODE_COMP) { if (v == 1) start_comp(); else if (v == 2) cust_screen(1); break; }   /* (retour à TON JOUEUR) */
         if (v == 1) menu_go();
         else if (v == 2) menu_screen();
+        break;
+    case SS_TEASER:
+        bank_call(BANK_TEASER, teaser_tick);
+        if (teaser_done) { ppu_off(); chr_reload(); comp_next(); }   /* tuiles d'origine, puis l'écran de la compétition */
         break;
     case SS_GMI:
         bank_call(BANK_GMI, gm_intro_tick);

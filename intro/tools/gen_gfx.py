@@ -245,21 +245,77 @@ def main():
             hdr.append('#define %s %d' % (an, v))
 
     # rangement : les plus gros morceaux d'abord, chacun dans la région qui
-    # en garde le moins après lui (au plus juste)
+    # en garde le moins après lui (au plus juste) ; un écran (RLE) qui ne
+    # tient nulle part est coupé en deux à une frontière de bloc : le début
+    # (fini par $FF) dans la région la plus libre, la suite ailleurs
+    # (scene_cont : load_scene enchaîne les deux)
     load = {n: 0 for n, _, _ in regs}
     where = {}
+    miss = []
     by = {n: [] for n, _, _ in regs}
+    cont = {}                                    # étiquette -> (banque, étiquette de la suite)
+
+    def best(n_bytes):
+        fit = [(cap - load[n] - n_bytes, n, b) for n, b, cap in regs if cap - load[n] >= n_bytes]
+        return min(fit) if fit else None
+
+    def put(label, data, n, b):
+        load[n] += len(data); by[n].append(s_bytes(label, data))
+        return b
+
+    def unpack_tiles(data):
+        n, i, last, out = data[0] | (data[1] << 8), 2, 0, []
+        for _ in range(n):
+            m = (data[i] << 8) | data[i + 1]; i += 2
+            t = []
+            for j in range(16):
+                if not m & (1 << (15 - j)):
+                    last = data[i]; i += 1
+                t.append(last)
+            out.append(t)
+        assert pack_tiles(out) == bytes(data)
+        return out
+
+    def rle_cuts(data):
+        i, out = 0, []
+        while data[i] != 0xFF:
+            out.append(i)
+            i += data[i] + 2 if data[i] < 0x80 else 2
+        return out
+
     for label, data in sorted(pending, key=lambda t: -len(t[1])):
-        fit = [(cap - load[n] - len(data), n, b) for n, b, cap in regs if cap - load[n] >= len(data)]
-        if not fit:
-            raise SystemExit('plus de place pour %s (%d octets)' % (label, len(data)))
-        _, n, b = min(fit)
-        load[n] += len(data); where[label] = b; by[n].append(s_bytes(label, data))
+        f = best(len(data))
+        if f:
+            where[label] = put(label, data, f[1], f[2])
+            continue
+        # coupe : la région la plus libre prend le plus grand début possible
+        room, n, b = max((cap - load[n], n, b) for n, b, cap in regs)
+        if '_nt' in label:
+            cut = max(c for c in rle_cuts(data) if c + 1 <= room)
+            head, tail = bytes(data[:cut]) + b'\xFF', bytes(data[cut:])
+        else:                                    # tuiles : deux flux complets (chacun repart de zéro)
+            tl = unpack_tiles(data)
+            k = max(k for k in range(1, len(tl)) if len(pack_tiles(tl[:k])) <= room)
+            head, tail = pack_tiles(tl[:k]), pack_tiles(tl[k:])
+        f2 = best(len(tail))
+        if not f2:
+            miss.append((label, len(data)))
+            continue
+        where[label] = put(label, head, n, b)
+        cont[label] = put(label + '_b', tail, f2[1], f2[2])
+    if miss:
+        raise SystemExit('plus de place pour %s ; libre : %s' % (miss, [(n, cap - load[n]) for n, _, cap in regs]))
     bk = lambda l: where[l] if l in where else 0
     tab = bytearray()
     for name, split, nnt in scene_ix:
         tab += bytes([bk('_%s_chr' % name), bk('_%s_chr2' % name), bk('_%s_nt0' % name), bk('_%s_nt1' % name)])
     wd_s.append(s_bytes('_scene_bank', bytes(tab)))
+    slots = ('chr', 'chr2', 'nt0', 'nt1')
+    wd_s.append('_scene_cont:\n' + ''.join(
+        '    .byte $%02X, $%02X\n    .word _%s_%s_b\n' % (k * 4 + j, cont['_%s_%s' % (nm, sl)], nm, sl)
+        for k, (nm, _, _) in enumerate(scene_ix) for j, sl in enumerate(slots) if '_%s_%s' % (nm, sl) in cont)
+        + '    .byte $FF\n')
+    hdr.append('extern const u8 scene_cont[];   /* suites d\'écrans coupés : (scène x 4 + morceau, banque, adresse), $FF */')
     hdr.append('extern const u8 scene_bank[];   /* par scène : banques des tuiles, tuiles du bas, écrans 0 et 1 */')
     hdr.append('#define FONT_BANK %d' % where['_font_chr'])
     hdr.append('#define SPR_BANK %d' % where['_spr_chr'])

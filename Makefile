@@ -29,7 +29,7 @@ BANK17 =
 BANK18 = rules assets_tz18 assets_nz18 zbox rain2 records
 BANK19 = career angry assets_nz19
 BANK20 = fly assets_tz20 train mkset
-BANK21 =
+BANK21 = teaser
 BANK22 = sunset mdraw assets_sun gmnews2 aiweak
 BANK23 = assets_sun23 assets_nz23 rain4 chalj gmtour defis2 gmsky3 gmparpal gmskyb23 ptmsg aisig parx newsart credits sardyn
 BANK24 = assets_sun24 assets_nz24 chal ubub gmskyb24
@@ -143,10 +143,10 @@ $(BUILD)/podfx.o: src/podfx.s | $(BUILD)
 $(BUILD)/s2x.o: src/s2x.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/s2x.s
 # Londres 1903 (séquence d'ouverture, intro/) : morceaux binaires à leur place
-.PHONY: intro_blobs
-intro_blobs:
+.PHONY: intro_force
+intro_force:
+intro/build/blobs.stamp: intro_force
 	@$(MAKE) -s -C intro build/blobs.stamp
-intro/build/blobs.stamp: intro_blobs
 $(BUILD)/intro_blobs.o: src/intro_blobs.s intro/build/blobs.stamp | $(BUILD)
 	$(CA65) -t nes -o $@ src/intro_blobs.s
 

@@ -9,7 +9,7 @@
 ; =========================================================================
 
 .export __STARTUP__ : absolute = 1
-.export _sh6, _sh7, _map_pages, map6, map7
+.export _sh6, _sh7, _map_pages, map6, map7, _snd_mode
 .export _title_f, _vig_run_f, _vignette_f, _knight_f, _finale_f
 .import _title, _vig_run, _vignette, _knight, _finale
 .include "layout.inc"
@@ -63,6 +63,7 @@ sel_sh:     .res 1              ; dernier registre choisi (la NMI le rétablit)
 
 .segment "BSS"
 _pal_buf:   .res 32
+_snd_mode:  .res 1              ; réglage SON du jeu : 0 tout, 1 bruitages seuls, 2 aucun
 
 .segment "BOOT"
 ; (page haute de la banque 7, appelée à l'allumage par le jeu ou par le talon
@@ -173,6 +174,30 @@ wstart:
     sta sp+1
     jsr zerobss
     jsr copydata
+    ; réglage SON des réglages sauvegardés du jeu, s'ils sont valides (même
+    ; contrôle que so_load, stats.c : « PO », somme tournante depuis $5A)
+    lda GAME_SO
+    cmp #'P'
+    bne @snd
+    lda GAME_SO+1
+    cmp #'O'
+    bne @snd
+    lda #$5A
+    ldx #0
+@sum:
+    asl a                       ; (s << 1) | (s >> 7)
+    adc #0
+    eor GAME_SO+2,x
+    inx
+    cpx #GAME_NOPT
+    bne @sum
+    cmp GAME_SO+2+GAME_NOPT
+    bne @snd
+    lda GAME_SO+2+GAME_OPT_SOUND
+    cmp #3
+    bcs @snd
+    sta _snd_mode
+@snd:
     lda #$FF
     sta _vbuf
     lda #$5A
