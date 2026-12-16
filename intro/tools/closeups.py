@@ -756,6 +756,9 @@ def queen_seated():
     for sx in (-1, 1):                                                        # épaules bouffantes
         m.ellipse(cx + sx * 12, 40, 4, 3.5, 2)
         m.put(cx + sx * 9, 44, 1); m.put(cx + sx * 10, 45, 1)                 # (pli sous l'épaule)
+        for dx, y in ((9, 38), (8, 39), (8, 40), (8, 41), (9, 42), (9, 43)):    # couture d'emmanchure
+            m.put(cx + sx * dx, y, 1)                                          #  (relief de la manche bouffante)
+        m.put(cx + sx * 12, 38, 1); m.put(cx + sx * 13, 39, 1)                # (pli sur le dessus)
     # cou, collier de perles (rangée 32-39 : palette 2 -> le cou est blanc ; il
     # est caché par le col montant)
     m.rect(cx - 4, 30, 9, 8, 2)
