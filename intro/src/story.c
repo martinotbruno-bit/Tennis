@@ -228,10 +228,7 @@ static void update(void)
         j = n < ((ly == 190 && crowd) || (ly == 206 && fly >= 3) ? 1 : 2) ? spawn(K_RAT, (r & 1) ? 262 : -6, ly) : 0xFF;
         if (j != 0xFF) {
             a_f[j] = (u8)(r & 1); a_vx[j] = (s8)((r & 1) ? -2 - (r >> 7) : 2 + (r >> 7));
-            if (!smashing && !fly && !crowd && ly >= 216 && (rand8() & 3) == 0) {   /* (pendant la chasse, un rat ne vole que frappé) */
-                  /* il arrive en bondissant, puis court (un seul à la fois, couloirs du bas, trottoir peu chargé) */
-                a_k[j] = K_FLY; a_p[j] = 1; a_r[j] = ly; a_vy[j] = -3;
-            }
+            /* (tous les rats entrent dans l'image au sol, en courant : plus de bonds) */
         }
     }
     for (i = 0; i < NA; ++i) {

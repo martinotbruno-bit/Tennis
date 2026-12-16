@@ -599,7 +599,7 @@ def bruno_raised(both=False):
     bras : 16 x 40 ; both : les deux bras en V (triomphe), sinon le bras gauche
     lancé vers le haut (smash)"""
     body = tall(game_pose('stand', 'ready'))
-    g = Grid(16, 40)
+    g = Grid(24, 40)                            # (24 de large : la place d'un coude)
     for j, r in enumerate(body):
         for i, c in enumerate(r):
             if c == '.':
@@ -609,15 +609,17 @@ def bruno_raised(both=False):
             if j >= 9 and j < 17 and (i == 4 and c == '2'):
                 continue
             g.p(i, 10 + j, c)
-    # bras droit : de l'épaule (11, 18) à la main (13, 9), raquette au-dessus
+    # bras droit levé, naturel : manche du polo à l'épaule, bras qui s'écarte
+    # jusqu'au coude (15, 14), avant-bras qui monte à la main sous le manche
     for j, r in enumerate(BIG_RACKET):          # (la grande raquette, comme pour frapper)
         for i, c in enumerate(r):
             if c != '.':
-                g.p(9 + i, j, c)
-    g.p(12, 12, '.')                            # (reste brun du dessin d'origine, collé au bras)
-    for y in range(12, 20):                     # (bras droit en diagonale régulière, de l'épaule
-        g.r(11 + (19 - y) * 2 // 7, y, 2, 1, 2) #  vers le manche : incliné, sans coude)
-    g.r(11, 9, 3, 3, 2)
+                g.p(12 + i, j, c)
+    for y in range(14, 17):
+        g.r(11 + (19 - y) * 4 // 5, y, 2, 1, 2)  # bras : de la manche au coude
+    g.r(15, 10, 2, 4, 2)                        # avant-bras
+    g.r(14, 9, 3, 3, 2)                         # main sur le manche
+    g.r(11, 17, 2, 2, 1); g.p(13, 17, 1)        # manche courte du polo
     # bras gauche : en V (triomphe), plus bas (salut) ou tendu vers le haut (smash)
     if both == 2:
         for y in range(15, 20):
@@ -792,7 +794,7 @@ def build(ss):
     ss.meta('bru', tall(game_pose('stand', 'ready')), 3)
     ss.meta('bruw', tall(game_pose('runA', 'ready')), 3)
     ss.meta('bruw2', tall(game_pose('runB', 'ready')), 3)
-    ss.meta('bruu', bruno_raised(), 3)
+    ss.meta('bruu', bruno_raised(), 3, ox=8)   # (24 de large : le corps reste sur x)
     ss.meta('bruh', bruno_hit(), 3, ox=8)
     ss.meta('bruc', game_pose('stand', 'cheer'), 3)
     ss.meta('pav0', bruno_pavois(0), 3, ox=20, oy=48)
