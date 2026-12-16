@@ -284,7 +284,7 @@ def draw_court(env=0):
             # STADE : tribunes pleines de spectateurs
             for row in range(4, 30):
                 for col in range(4):
-                    pat = random.choice(CROWD)
+                    pat = CROWD[random.choice(SIDE_POS[side])]   # (3.71c : de profil, tournés vers le court)
                     for yy in range(8):
                         for xx in range(8):
                             b[row*8+yy][x0+col*8+xx] = pat[yy][xx]
@@ -307,7 +307,7 @@ def draw_court(env=0):
             # sur la verdure)
             for row in CLUB_ROWS:
                 for col in range(4):
-                    pat = CROWDB[(row * 3 + col + side) % 6]
+                    pat = CROWDB[SIDE_POS[side][(row * 3 + col + side) % 3]]
                     for yy in range(8):
                         for xx in range(8):
                             b[row*8+yy][x0+col*8+xx] = pat[yy][xx]
@@ -356,7 +356,7 @@ def draw_court(env=0):
             # balcons : spectateurs (palette 3, comme au club)
             for row in CASTLE_ROWS:
                 for col in range(4):
-                    pat = CROWDB[(row * 3 + col + side) % 6]
+                    pat = CROWDB[SIDE_POS[side][(row * 3 + col + side) % 3]]
                     for yy in range(8):
                         for xx in range(8):
                             b[row*8+yy][x0+col*8+xx] = pat[yy][xx]
@@ -400,7 +400,7 @@ def draw_court(env=0):
                             b[y][x] = 3
             for row in range(4, 30):
                 for col in range(2):
-                    pat = CROWDB[(row * 5 + col * 2 + side) % 6]
+                    pat = CROWDB[SIDE_POS[side][(row * 5 + col * 2 + side) % 3]]
                     for yy in range(8):
                         for xx in range(8):
                             b[row*8+yy][xo+col*8+xx] = pat[yy][xx]
@@ -430,67 +430,64 @@ def draw_court(env=0):
 # couleur des abords. Jeu B (club, salle, château, parc ; palette 3 : 1 noir,
 # 2 peau, 3 blanc) : fond 0 (abords), cheveux noirs, maillots blancs ou noirs.
 DESIGNS = 4
+SIDE_POS = {0: (0, 1, 4), 1: (2, 3, 5)}   # (3.71c) places d'ORDER par tribune : à gauche les dessins 0, 1 (tournés vers la droite), à droite 2, 3 (vers la gauche)
 def spectator(d, view, b=False, size='big'):
-    # (3.71) silhouette lisible : siège (fond) au-dessus de la tête et à la
-    # hauteur du cou, tête nette (cheveux, visage, yeux), épaules arrondies ;
-    # maillots alternés clair / foncé, jamais collés au visage
+    # (3.71c) spectateurs de profil, tournés vers le court, en silhouettes
+    # simples : tête ronde (cheveux à l'arrière, visage et nez vers le court),
+    # cou dégagé, épaules larges qui touchent celles du voisin (pas de vide
+    # entre eux, même au fond) ; un par case à toutes les tailles. Regard
+    # vers le haut : le nez monte d'une rangée. Dessins 2-3 : miroir (vers la
+    # gauche, tribune de droite).
     bg, skin, hair = (0, 2, 1) if b else (2, 1, 3)
-    light = 3 if b else 1          # maillot clair (blanc au jeu B, crème au jeu A)
-    dark = 1 if b else 3           # maillot foncé (noir)
+    light = 3 if b else 1
+    dark = 1 if b else 3
     t = [[bg] * 8 for _ in range(8)]
     def px(x, y, v):
         if 0 <= x < 8 and 0 <= y < 8: t[y][x] = v
-    if size == 'tiny':
+    if size == 'tiny':                                     # (inutilisé en jeu ; 4 dessins distincts)
         for k, (ox, oy) in enumerate(((0, 0), (4, 0), (2, 4), (6, 4))):
             dd = (d + k) % DESIGNS
-            sh = light if dd < 2 else dark                 # (motif L L F F : 4 rotations distinctes)
             px(ox + 1, oy, hair); px(ox + 2, oy, hair)
-            if view != 'up': px(ox + 1, oy + 1, skin); px(ox + 2, oy + 1, skin)
-            else: px(ox + 1, oy + 1, hair); px(ox + 2, oy + 1, hair)
-            for x in range(ox, ox + 4):
-                if x != ox + 3: px(x, oy + 3, sh)
+            px(ox + 1, oy + 1, hair if view == 'up' else skin); px(ox + 2, oy + 1, hair if view == 'up' else skin)
+            for x in range(ox, ox + 3): px(x, oy + 3, light if dd < 2 else dark)
             if view == 'cheer': px(ox, oy, skin); px(ox + 3, oy, skin)
         return t
-    ox = (2, 1, 2, 2)[d]
+    longh = d in (1, 3)
+    cap = d == 2
     shirt = (dark, light, light, dark)[d]
-    # tailles : (largeur de tête, haut de la tête, rangées de visage, largeur d'épaules)
-    hw, top, fh, bw = {'big': (4, 1, 3, 6), 'med': (4, 2, 2, 6), 'small': (3, 3, 1, 5)}[size]
-    hx0 = ox if hw == 4 else ox + 1 - (1 if size == 'small' else 0)
-    # cheveux (rangée du haut) puis visage
-    for xx in range(hw): px(hx0 + xx, top, hair)
+    up = view == 'up'
+    if size == 'big':
+        hx, top, hw = 2, 1, 4          # tête x 2-5 (4 x 4)
+    elif size == 'med':
+        hx, top, hw = 2, 2, 4          # tête x 2-5 (4 x 3)
+    else:
+        hx, top, hw = 2, 3, 3          # tête x 2-4 (3 x 2)
+    fh = {'big': 3, 'med': 2, 'small': 1}[size]
+    for xx in range(hw): px(hx + xx, top, hair)                    # crâne
+    if cap:
+        px(hx + hw, top, dark if not b else hair)                  # visière vers le court
     for k in range(fh):
-        for xx in range(hw):
-            x, y = hx0 + xx, top + 1 + k
-            # (3.71) regard vers le haut : le visage reste visible (tribunes
-            # sur les côtés), les yeux remontent d'une rangée ; avant, vus de
-            # dos, un bloc de cheveux noirs comme un chapeau
-            ek = 0 if view == 'up' else min(1, fh - 1)
-            if size == 'small' and view == 'up':
-                ek = -1                                    # (petits : regard levé, yeux cachés)
-            if k == ek and ((hw == 4 and xx in (1, 2)) or (hw == 3 and xx in (0, 2))):
-                v = hair                                   # yeux
-            else:
-                v = skin
-            if size != 'small' and k == fh - 1 and xx in (0, hw - 1):
-                v = bg                                     # menton arrondi
-            px(x, y, v)
-    if d == 1:                                             # cheveux longs (sur les côtés)
-        for k in range(fh + 1):
-            px(hx0 - 1, top + k, hair); px(hx0 + hw, top + k, hair)
-    if d == 2:                                             # casquette (visière)
-        for xx in range(-1, hw + 1): px(hx0 + xx, top, dark if not b else hair)
-    if d == 3:                                             # chauve à couronne : crâne clair, tempes sombres
-        for xx in range(1, hw - 1): px(hx0 + xx, top, skin)
-    # cou : rangée de siège (séparation nette), puis épaules arrondies
-    sy = top + 1 + fh + 1
-    cx = hx0 + hw / 2
+        y = top + 1 + k
+        px(hx, y, hair)                                            # nuque
+        for xx in range(1, hw): px(hx + xx, y, skin)
+    if size == 'big':
+        px(hx + 1, top + 1, hair)                                  # cheveux sur la tempe
+        px(hx, top + 3, skin if not longh else hair)               # nuque dégagée
+        px(hx + 3, top + 3, bg)                                    # menton arrondi
+    if longh:
+        for y in range(top + 1, top + fh + 2): px(hx - 1, y, hair)
+    ny = top + (1 if up else min(2, fh))
+    if size == 'small': ny = top if up else top + 1
+    px(hx + hw, ny, skin)                                          # nez
+    sy = top + fh + 2                                              # (cou : une rangée de siège)
     for y in range(sy, 8):
-        w_ = bw if y > sy else bw - 2
-        x0 = int(round(cx - w_ / 2))
-        for x in range(x0, x0 + w_): px(x, y, shirt)
-    if view == 'cheer':                                    # bras levés
-        for y in range(top - 1, top + fh + 1):
-            px(hx0 - 1, y, skin); px(hx0 + hw, y, skin)
+        x0, x1 = (1, 7) if y == sy else (0, 8)
+        for x in range(x0, x1): px(x, y, shirt)
+    if view == 'cheer':                                            # bras levés
+        for y in range(max(0, top - 1), top + 2):
+            px(hx + hw + 1, y, skin); px(hx - 1, y, skin)
+    if d >= 2:
+        t = [r[::-1] for r in t]
     return t
 
 ORDER = (0, 1, 2, 3, 1, 2)       # 6 places, 4 dessins (ola_row : tuiles 5-8 et 13-16)
@@ -2051,11 +2048,11 @@ def persp_sides(e, bmp, w):
             def ext(k):
                 col = 3 + k                               # colonne « virtuelle » du décor à plat
                 if e == 0:
-                    return [r[:] for r in CROWD[rng.randrange(6)]]
+                    return [r[:] for r in CROWD[SIDE_POS[side][rng.randrange(3)]]]
                 if e == 2:                                # salle : gradins prolongés (côté extérieur)
-                    return [r[:] for r in CROWDB[(ty * 5 + col * 2 + side) % 6]]
+                    return [r[:] for r in CROWDB[SIDE_POS[side][(ty * 5 + col * 2 + side) % 3]]]
                 if e in (1, 5) and crowd_row:
-                    return [r[:] for r in CROWDB[(ty * 3 + col + side) % 6]]
+                    return [r[:] for r in CROWDB[SIDE_POS[side][(ty * 3 + col + side) % 3]]]
                 if e == 4:
                     kk = (ty + col * 3 + side * 3) % 6
                     if kk % 2 == 0:
@@ -2078,7 +2075,7 @@ def persp_sides(e, bmp, w):
                 if ty in HALL_BAND:
                     seq = [[r[:] for r in (BAND_T if ty % 2 == 0 else BAND_B)] for _ in range(n_)]
                 else:
-                    seq = [[r[:] for r in CROWDB[(ty * 5 + k * 2 + side) % 6]] for k in range(n_)]
+                    seq = [[r[:] for r in CROWDB[SIDE_POS[side][(ty * 5 + k * 2 + side) % 3]]] for k in range(n_)]
             elif shift and nins == 0 and xr == (31 if side == 0 else 225):
                 seq = outer[:]                            # comme à plat
                 nins = -1
@@ -2128,7 +2125,7 @@ def persp_sides(e, bmp, w):
                 # (3.70) salle, rangées de la chaise : la rambarde recule d'une
                 # colonne ; celle-ci garde le public (l'allée sombre y faisait
                 # un trou noir derrière la chaise)
-                hall_half = [r[:] for r in CROWDB[(ty * 5 + ce * 2 + side) % 6]]
+                hall_half = [r[:] for r in CROWDB[SIDE_POS[side][(ty * 5 + ce * 2 + side) % 3]]]
             for y in range(8):
                 for x in range(8):
                     X = ce * 8 + x

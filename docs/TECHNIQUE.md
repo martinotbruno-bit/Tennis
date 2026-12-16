@@ -1153,7 +1153,7 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
 - Tests : « la marche reboucle » attend 2000 trames (boucle de 1680).
 
 **Version 3.71, public** :
-- gen_assets.py spectator : silhouette refaite (siège au-dessus de la tête et à hauteur du cou, cheveux puis visage, épaules arrondies, maillots alternés clair / foncé ; plus de trait noir de marche en haut de chaque case ni de maillot couleur peau collé au visage). Regard vers le haut : visage gardé, yeux remontés d'une rangée (avant : vus de dos). Minuscules : motif de maillots L L F F (4 rotations distinctes).
+- gen_assets.py spectator (3.71c) : de profil, tournés vers le court (dessins 0-1 vers la droite à gauche, 2-3 en miroir à droite : SIDE_POS choisit les places d'ORDER par tribune, sans tuile de plus) ; silhouettes simples, un par case, épaules qui touchent le voisin. Avant (3.71) : silhouette refaite (siège au-dessus de la tête et à hauteur du cou, cheveux puis visage, épaules arrondies, maillots alternés clair / foncé ; plus de trait noir de marche en haut de chaque case ni de maillot couleur peau collé au visage). Regard vers le haut : visage gardé, yeux remontés d'une rangée (avant : vus de dos). Minuscules : motif de maillots L L F F (4 rotations distinctes).
 - size_of_row (perspective) : grands si l'échelle de la rangée >= 0,95, moyens >= 0,88, petits au-delà ; la taille « tiny » (demi-taille, 4 têtes par case) n'est plus employée : le court ne rétrécit qu'à 0,84 au fond.
 - persp_sides, salle : la case coupée par la rambarde est peinte en couleur 0 (fond des gradins) au lieu de l'allée noire, bande en escalier de 0 à 7 px qui n'existait que d'un côté.
 - gen_teaser.py CAP[11] 3769 -> 3050 : assets_persp.c (banque 11) a grandi avec le nouveau dessin.
