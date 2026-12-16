@@ -191,14 +191,19 @@ static void update(void)
         u8 r = rand8(), ly = rat_lane[(r >> 1) & 7], n = 0;   /* (contre-attaque : les passants armés tiennent le trottoir, rats sur la chaussée) */
         u8 fly = 0;
         if (ly < 216 && busy) ly = 216;    /* (trottoir déjà chargé : passants qui courent, grimpent ou sortent) */
+        for (i = 0; i < 8; ++i)             /* (passants à l'écran sur les lignes des têtes des messieurs et des
+                                               pieds des dames : à trois ou plus, ni couloir du haut ni bond) */
+            if ((a_k[i] == K_GENT || a_k[i] == K_LADY) && a_s[i] != S_SHOP &&
+                a_y[i] > 182 && a_y[i] < 214 && a_x[i] > -8 && a_x[i] < 264) ++fly;
+        if (fly >= 3) { if (ly == 190) ly = 206; } else fly = 0;
         for (i = 0; i < NA; ++i) {
-            if (a_k[i] == K_RAT && a_y[i] == ly) ++n;
+            if (a_k[i] == K_RAT && a_y[i] == ly) { ++n; if (((r & 1) ? a_x[i] > 230 : a_x[i] < 26)) n = 9; }   /* (pas deux rats l'un sur l'autre) */
             if (a_k[i] == K_FLY && a_p[i]) { ++fly; if (a_r[i] == ly) ++n; }   /* (bondissant : compte sur son couloir) */
         }
-        j = n < (ly == 190 && crowd ? 1 : 2) ? spawn(K_RAT, (r & 1) ? 262 : -6, ly) : 0xFF;
+        j = n < ((ly == 190 && crowd) || (ly == 206 && fly >= 3) ? 1 : 2) ? spawn(K_RAT, (r & 1) ? 262 : -6, ly) : 0xFF;
         if (j != 0xFF) {
             a_f[j] = (u8)(r & 1); a_vx[j] = (s8)((r & 1) ? -2 - (r >> 7) : 2 + (r >> 7));
-            if (!fly && !crowd && (rand8() & 3) == 0) {  /* (pas quand le trottoir est chargé : son bond monte dans ses lignes) il arrive en bondissant, puis court (un seul à la fois) */
+            if (!fly && !crowd && ly >= 216 && (rand8() & 3) == 0) {   /* il arrive en bondissant, puis court (un seul à la fois, couloirs du bas, trottoir peu chargé) */
                 a_k[j] = K_FLY; a_p[j] = 1; a_r[j] = ly; a_vy[j] = -3;
             }
         }
@@ -334,15 +339,17 @@ static void update(void)
                    de couloir ; au bord de l'écran, demi-tour */
                 u8 best = 0xFF, bd = 255, d;
                 for (j = 8; j < 14; ++j)
-                    if (a_k[j] == K_RAT) {
+                    if (a_k[j] == K_RAT && a_y[j] >= 222) {   /* (les rats du couloir 216 : aux messieurs) */
                         nx = a_x[j] - a_x[i];
                         if (a_f[i]) nx = -nx;
                         if (nx > 0 && nx < 200) { d = (u8)nx; if (d < bd) { bd = d; best = j; } }
                     }
                 a_x[i] += a_f[i] ? -3 : 3;
-                if (best != 0xFF) {
-                    if (a_y[i] < a_y[best]) ++a_y[i];
-                    else if (a_y[i] > a_y[best]) --a_y[i];
+                {                           /* (jamais plus haut que 228 : sa tête quitterait les lignes de la
+                                               poubelle et des raquettes des messieurs, 8 sprites par ligne) */
+                    u8 ty = best != 0xFF && a_y[best] > 228 ? a_y[best] : 228;
+                    if (a_y[i] < ty) ++a_y[i];
+                    else if (a_y[i] > ty) --a_y[i];
                 }
                 if (a_x[i] < 16) a_f[i] = 0;
                 if (a_x[i] > 240) a_f[i] = 1;
@@ -430,7 +437,15 @@ static void step(void)
         }
     }
     for (i = 0; i < NA; ++i) done[i] = 0;
-    if (bin) {                              /* personne devant elle ne la croise : la poubelle d'abord, avant
+    if (bin) {                              /* personne derrière elle : la poubelle (et ses rats) après les
+                                               passants, un passant n'est jamais effacé à sa place */
+        u8 back = 0;
+        for (i = 0; i < 8; ++i)
+            if ((a_k[i] == K_GENT || a_k[i] == K_LADY || a_k[i] == K_BRUNO) && a_s[i] != S_SHOP &&
+                a_y[i] < BIN_Y && a_x[i] > BIN_X - 10 && a_x[i] < BIN_X + 24) back = 1;
+        if (!back) bin = 2;
+    }
+    if (bin == 1) {                              /* personne devant elle ne la croise : la poubelle d'abord, avant
                                                même Bruno (derrière elle quand il smashe à côté) ; la limite
                                                de 8 sprites par ligne ne l'efface plus */
         for (i = 0; i < 8; ++i)             /* (ceux qui la croisent par devant d'abord) */
@@ -449,7 +464,7 @@ static void step(void)
         for (i = 0; i < NA; ++i)
             if (a_k[i] && !done[i] && a_y[i] >= by && i < 8) { by = a_y[i]; best = i; }
         if (best == 0xFF) break;
-        if (bin && by < BIN_Y) draw_bin(done);   /* (la poubelle et les rats plus près passent avant ceux du fond) */
+        if (bin == 1 && by < BIN_Y) draw_bin(done);   /* (la poubelle et les rats plus près passent avant ceux du fond) */
         done[best] = 1;
         draw_actor(best);
     }

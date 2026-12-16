@@ -913,6 +913,41 @@ def draw_throne_v(v=0):
                 else:
                     c = (B, G)[c - 2]                              # robe fuchsia, écharpe d'or
             L.put(70 + i, ty, c)
+    # bras gauche de la reine (à droite pour nous) : manche fuchsia de l'épaule
+    # au coude, l'avant-bras revient sous l'orbe, manchette d'or, main gantée
+    # qui tient le globe par-dessous ; silhouette redessinée d'un seul trait
+    def xr(y):
+        if y < 62:
+            return (110, 112, 114, 116, 117, 118)[y - 56]
+        if y < 67:
+            return 119
+        if y < 82:
+            return 120
+        return 119
+    for y in range(56, 104):
+        e = xr(y)
+        for x in range(104, 122):
+            c = L.px[y, x]
+            if x < e:
+                if c in (R, K) and not (y >= 85 and x < 112):
+                    L.put(x, y, B)                  # (l'ancien bord de la robe s'efface)
+            elif x == e:
+                L.put(x, y, K)
+            elif c in (B, K):
+                L.put(x, y, R)
+    L.line(111, 59, 109, 64, K)                     # (dessous du bras, contre le buste)
+    L.line(107, 86, 119, 82, K)                     # dessous de l'avant-bras
+    L.put(120, 81, B); L.put(119, 81, K); L.put(120, 80, K)   # (coude arrondi)
+    for y in range(80, 86):                         # manchette d'or (la main tient le globe par-derrière)
+        x = 109 + (85 - y) // 3
+        for dx in (0, 1):
+            if L.px[y, x + dx] == B:
+                L.put(x + dx, y, G)
+    # taille marquée : ceinture d'or sous le corsage (la jupe plissée part dessous)
+    for x in range(80, 105):
+        for y, c in ((75, G), (76, K)):
+            if L.px[y, x] == B:
+                L.put(x, y, c)
     # main gauche sur l'accoudoir : elle tient l'orbe royal (globe d'or cerclé de rouge, croix)
     # (grand : 13 px, cerclé de noir, bandeau et méridien rouges, croix d'or cerclée de noir)
     L.ellipse(114, 73, 6.5, 6.5, K); L.ellipse(114, 73, 5.5, 5.5, G)
@@ -922,7 +957,7 @@ def draw_throne_v(v=0):
     L.vline(114, 60, 7, G); L.hline(111, 62, 7, G)          # croix
     L.put(112, 70, G); L.put(111, 71, G)                    # (reflet : rondeur du globe)
     for y in range(64, 67):                                 # à gauche du pied : pas de bande noire
-        L.put(112, y, R); L.put(113, y, R); L.put(115, y, R); L.put(116, y, R)   # pied sur fond rouge
+        L.put(112, y, B); L.put(113, y, B); L.put(115, y, B); L.put(116, y, B)   # pied sur la manche
     L.put(110, 59, B)                                       # (pixel noir isolé dans la robe)
     # col de dentelle blanche : le haut de la robe tombe dans les blocs du visage (sans fuchsia)
     for y in range(48, 56):
@@ -949,16 +984,6 @@ def draw_throne_v(v=0):
         for x in range(96, 104):
             if y > 53 and L.px[y, x] == W:
                 L.put(x, y, S)
-    # relief du buste : la lumière vient de la gauche, le flanc droit est dans
-    # l'ombre (bande rouge sombre le long du bord, plus large en haut et en bas)
-    for y in range(58, 80):
-        xs = [x for x in range(104, 114) if L.px[y, x] == B]
-        if xs:
-            xe = xs[-1]
-            n = 2 if y < 61 or y > 66 else 1
-            for x in range(xe - n + 1, xe + 1):
-                if L.px[y, x] == B:
-                    L.put(x, y, R)
     # retouches : contour des cheveux irrégulier (mèches)
     L.put(109, 55, K)
     for y in range(34, 46):
