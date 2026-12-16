@@ -912,6 +912,7 @@ static void ai_update(u8 p)
             lobp = ai_fault[lv];                /* (lobp : libre ici, sans RAM de plus) */
             if (tac_err[t]) { lobp = (u8)((lobp << 1) | 1); if (lv >= 2) lobp = (u8)((lobp << 1) | 1); }
             if (lv == 2 && rally_hits >= 8) lobp = (u8)((lobp << 1) | 1);   /* (3.71) Expert : 2 fois moins de fautes directes dans les longs échanges */
+            if (lv == 2 && rally_hits >= 6) spread -= 7;   /* (3.71) Expert : plus précis dans les longs échanges (ses fautes étaient des balles trop croisées) */
             if ((rand8() & lobp) == 0) spread += 20;
             /* puissance et marge bornées à 0 : en FACILE (puissance 0),
                un style ou une tactique négatifs (balle de set à sauver : -2)
