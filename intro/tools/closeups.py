@@ -416,7 +416,7 @@ def bruno_bust():
     m.line(x0 - 1, 46, x0 - 1, 53, 1); m.line(x1 + 1, 45, x1 + 1, 52, 1)
     m.line(x0 + 1, 55, x1 - 2, 55, 1)
     m.line(x0 + 2, 47, x1 - 4, 46, 1)                                  # pouce : son bord inférieur
-    m.rect(x1 - 4, 44, 2, 2, 2)                                        # (ongle du pouce)
+    m.put(x1 - 3, 44, 1)                                               # (bout du pouce, sans ongle blanc)
     m.line(x1 - 3, 46, x1 - 2, 47, 1)
     for y in (49, 51, 53):                                             # plis entre les doigts
         m.line(x1 - 5, y, x1, y, 1)                                    # (côté des bouts de doigts)
