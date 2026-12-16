@@ -525,6 +525,45 @@ class Grid:
         return [''.join(r) for r in self.g]
 
 
+def bruno_raised(both=False):
+    """Bruno bras levés, sa raquette (celle de tous, 5 x 10) brandie à bout de
+    bras : 16 x 40 ; both : les deux bras en V (triomphe), sinon le bras gauche
+    lancé vers le haut (smash)"""
+    body = tall(game_pose('stand', 'ready'))
+    g = Grid(16, 40)
+    for j, r in enumerate(body):
+        for i, c in enumerate(r):
+            if c == '.':
+                continue
+            if j >= 9 and (i <= 3 or (i >= 11 and j < 28) or (j >= 17 and i >= 12)):
+                continue                        # (bras et raquette du dessin d'origine retirés)
+            if j >= 9 and j < 17 and (i == 4 and c == '2'):
+                continue
+            g.p(i, 10 + j, c)
+    # bras droit : de l'épaule (11, 18) à la main (13, 9), raquette au-dessus
+    for j, r in enumerate(RACKET):
+        for i, c in enumerate(r):
+            if c != '.':
+                g.p(11 + i, j, c)
+    for y in range(11, 20):
+        g.r(12 + (19 - y) // 5, y, 2, 1, 2)     # (bras droit au pixel : régulier)
+    g.r(12, 8, 3, 3, 2)
+    # bras gauche : en V (triomphe), plus bas (salut) ou tendu vers le haut (smash)
+    if both == 2:
+        for y in range(15, 20):
+            g.r(2 - (19 - y) // 2, y, 2, 1, 2)
+        g.r(0, 12, 2, 3, 2)
+    elif both:
+        for y in range(11, 20):
+            g.r(2 - (19 - y) // 3, y, 2, 1, 2)
+        g.r(0, 8, 3, 3, 2)
+    else:
+        for y in range(10, 20):
+            g.r(2 - (19 - y) // 4, y, 2, 1, 2)
+        g.r(0, 7, 3, 3, 2)
+    return g.rows()
+
+
 def bruno_pavois(v):
     """Bruno assis sur le pavois (planche de bois) : le même dessin que dans la
     rue (petite tête, cheveux bruns, polo blanc, short brun, jambes nues,
@@ -536,31 +575,23 @@ def bruno_pavois(v):
     g.r(1, 41, 38, 1, 2); g.r(1, 42, 38, 2, 3)  # (le bas de la planche tombe sur une
     for x in (6, 17, 29):                        #  limite de tuile : 8 sprites par ligne)
         g.p(x, 41, 3)
-    # buste et bras levés : le joueur « victoire » de la rue, raquette retirée
-    rows = tall(game_pose('stand', 'cheer'))
-    top = next(k for k in range(10, len(rows)) if rows[k][5:11] == '333333')
+    # buste et bras levés : le Bruno de la rue, raquette brandie à bout de bras
+    rows = bruno_raised(both=2 if v else True)
+    top = next(k for k in range(20, len(rows)) if rows[k][5:11] == '333333')
     X, Y = 12, 37 - top
     for j in range(top):
         for i, c in enumerate(rows[j]):
-            if c != '.' and not (j < 5 and i >= 11):
-                g.p(X + i, Y + j, c)
-    if v:                                        # le bras gauche salue : main plus bas, de côté
-        for j in range(0, 5):
-            for i in range(0, 5):
-                g.p(X + i, Y + j, '.')
-        g.r(X + 1, Y + 6, 2, 2, 2); g.r(X - 1, Y + 3, 2, 3, 2); g.p(X, Y + 5, 2)
-        g.p(X - 2, Y + 2, 2); g.p(X, Y + 2, 2)
-    # short brun : cuisses posées sur la planche, vues de face
-    g.r(X + 4, 37, 8, 4, 3)
-    # jambes pendantes, chaussures brunes
-    for lx in (X + 5, X + 9):
-        g.r(lx, 44, 2, 5, 2)
-        g.r(lx - 1, 49, 3, 2, 3)
-    # la raquette de Bruno, manche dans la main droite
-    for j, r in enumerate(RACKET):
-        for i, c in enumerate(r):
             if c != '.':
-                g.p(X + 12 + i, Y + 6 - len(RACKET) + j, c)
+                g.p(X + i, Y + j, c)
+    # assis : short élargi posé sur la planche (cuisses vues de face), genoux
+    # écartés, tibias qui pendent devant la tranche, pieds en dehors
+    g.r(X + 4, 36, 8, 4, 3)
+    g.r(X + 3, 38, 1, 2, 3); g.r(X + 12, 38, 1, 2, 3)
+    for kx in (X + 3, X + 10):
+        g.r(kx, 40, 3, 2, 2)                     # genoux
+    for lx in (X + 4, X + 10):
+        g.r(lx, 42, 2, 7, 2)                     # tibias, devant la planche
+    g.r(X + 2, 49, 4, 2, 3); g.r(X + 10, 49, 4, 2, 3)   # chaussures
     return g.rows()
 
 
@@ -645,7 +676,7 @@ def build(ss):
     ss.meta('bru', tall(game_pose('stand', 'ready')), 3)
     ss.meta('bruw', tall(game_pose('runA', 'ready')), 3)
     ss.meta('bruw2', tall(game_pose('runB', 'ready')), 3)
-    ss.meta('bruu', tall(game_pose('wide', 'serve')), 3)
+    ss.meta('bruu', bruno_raised(), 3)
     ss.meta('bruh', tall(game_pose('wide', 'serve_hit')), 3)
     ss.meta('bruc', game_pose('stand', 'cheer'), 3)
     ss.meta('pav0', bruno_pavois(0), 3, ox=20, oy=48)

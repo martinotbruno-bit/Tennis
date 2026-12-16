@@ -353,11 +353,11 @@ static void step(void)
             top = 255; bot = 0;
             for (i = 0; i < NA; ++i) {
                 k = a_k[i];
-                if (!(k == K_GENT || k == K_LADY || k == K_BRUNO) || a_y[i] >= 199) continue;
+                if (!(k == K_GENT || k == K_LADY || k == K_BRUNO || k == K_RAT || (k == K_FLY && a_p[i])) || a_y[i] >= 199) continue;   /* (rats du trottoir aussi) */
                 if (k != K_BRUNO && (a_s[i] == S_SHOP || a_s[i] == S_PERCH || a_s[i] == S_CLIMB || (k == K_GENT && a_s[i] == S_RUN))) continue;   /* (perché : agrippé côté rue, devant le poteau) */
                 dx = a_x[i] - lamp_x[l] - 1;
                 if (dx <= -15 || dx >= 15) continue;
-                t = (u8)(a_y[i] - 42);
+                t = (u8)(a_y[i] - (k == K_RAT || k == K_FLY ? 10 : 42));
                 if (t < top) top = t;
                 if (a_y[i] > bot) bot = a_y[i];
             }
