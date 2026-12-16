@@ -20,7 +20,7 @@ def tile(rows):
     return p0 + p1
 
 def emit(name, data, f):
-    st = '' if name in ('n_chr', 'n_spin') else 'static '
+    st = '' if name in ('n_chr', 'n_spin', 't_tiles') else 'static '
     f.write('%sconst u8 %s[%d] = {\n' % (st, name, len(data)))
     for i in range(0, len(data), 16):
         f.write('    ' + ','.join('0x%02X' % v for v in data[i:i + 16]) + ',\n')
@@ -32,6 +32,9 @@ FAN_A = ["00111100", "01222210", "00222200", "00022000", "03333330", "33333333",
 FAN_B = ["00333300", "03222230", "00222200", "00022000", "01111110", "11111111", "11111111", "33333333"]
 UP_A = ["20111102", "21222212", "30222203", "30022003", "33333333", "03333330", "03333330", "11111111"]
 UP_B = ["20333302", "23222232", "10222201", "10022001", "11111111", "01111110", "01111110", "33333333"]
+# (3.71) ola : crête de la vague, debout, les deux bras tendus en V au-dessus de la tête
+ARM_A = ["20000002", "02000020", "02111120", "00222200", "00222200", "03333330", "33333333", "11111111"]
+ARM_B = [r.replace('1', 'x').replace('3', '1').replace('x', '3') for r in ARM_A]
 FLASH = ["00010000", "00010000", "00111000", "11111110", "00111000", "00010000", "00010000", "00000000"]
 
 # --- parade : tuiles du décor à partir de $80 (couleurs : voir gmpar.c) ---
@@ -617,11 +620,18 @@ def news(f):
 
 
 def main():
+    # (3.71) les tuiles du tour d'honneur en banque 16 (src/gmtourt.c, la
+    # banque 23 est pleine) : gmtour.c les copie par chr_copy
+    tt = tile(FAN_A) + tile(FAN_B) + tile(UP_A) + tile(UP_B) + tile(ARM_A) + tile(ARM_B) + tile(FLASH)
     with open(os.path.join(SRC, 'gmtour_chr.h'), 'w') as f:
         f.write('/* généré par tools/gen_gmfin.py : ne pas modifier */\n')
-        emit('t_fan', tile(FAN_A) + tile(FAN_B), f)
-        emit('t_up', tile(UP_A) + tile(UP_B), f)
-        emit('t_flash', tile(FLASH), f)
+        f.write('#define TOUR_BANK 16\n#define TOUR_NBG 6     /* public : assis (2), debout (2), bras tendus (2) */\n')
+        f.write('extern const u8 t_tiles[%d];   /* (fond, puis l\'éclat des flashs : sprite) */\n' % len(tt))
+    with open(os.path.join(SRC, 'gmtourt.c'), 'w') as g:
+        g.write('/* généré par tools/gen_gmfin.py : ne pas modifier. (3.71) tuiles du tour\n'
+                '   d\'honneur (gmtour.c, banque 23, les copie par chr_copy). Banque 16. */\n'
+                'typedef unsigned char u8;\n')
+        emit('t_tiles', tt, g)
     with open(os.path.join(SRC, 'gmpar_chr.h'), 'w') as f:
         f.write('/* généré par tools/gen_gmfin.py : ne pas modifier */\n')
         parade(f)

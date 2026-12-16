@@ -6,9 +6,10 @@
    dans le bandeau. Le champion (en double : les deux) fait le tour du court
    en courant, la coupe brandie au-dessus de la tête : le long du bas, vers
    la droite, remonte le virage droit, longe le haut vers la gauche, descend
-   le virage gauche et revient au milieu. La caméra le suit ; le public se
-   lève sur son passage (tuiles bras levés) et reste debout ; flashs des
-   photographes. Arrivé au milieu : bras levés, clameur, feu d'artifice.
+   le virage gauche et revient au milieu. La caméra le suit ; (3.71) une ola
+   fait le tour des tribunes (debout, bras tendus, debout, puis rassis :
+   avant, le public se levait sur son passage et restait debout, à peine
+   visible) ; flashs des photographes. Arrivé au milieu : bras levés, clameur, feu d'artifice.
    Fin (ou A après 30 trames) : la parade en ville (gmpar.c, banque 27). */
 #include "app.h"
 #include "gfx.h"
@@ -38,7 +39,9 @@ void news_build(void);
 #define BANK_NEWS 8
 
 #define T_FANA  0xC0
-#define T_UP    0xD1            /* public debout (A, B) */
+#define T_UP    0xD2            /* public debout (A, B) ; (3.71 : avant $D1, devenu un coin du court du survol) */
+#define T_ARM   0xD4            /* (3.71) ola : bras tendus (A, B) */
+#define OLA_N   164             /* (3.71) tranches du tour des tribunes */
 #define S_FLASH 0x39            /* (tuile des médailles, inutilisée ici) */
 
 /* le parcours : 5 côtés ; départ et arrivée au milieu du bas */
@@ -66,7 +69,7 @@ typedef struct {
     u16 x;          /* pieds du champion (monde) */
     u8 y, dir;      /* dir : 0 droite, 1 haut, 2 gauche, 3 bas */
     u16 cam;
-    u8 key;         /* dernière colonne / rangée du public levée */
+    u8 key;         /* (3.71) ola : tranche de tête */
     u8 hold;        /* (3.62) trames d'arrêt restantes au coin */
     u8 buf[8];
 } TS;
@@ -106,21 +109,33 @@ static u16 nt(u8 c, u8 r)
     return (u16)((c < 32 ? 0x2000 : 0x2400) + (u16)r * 32 + (c & 31));
 }
 
-/* le public se lève : colonne c des tribunes du haut (rangées 6-9) ou du
-   bas (28-29), ou rangée r d'un virage (colonnes 0-5 ou 58-63) */
-static void stand_col(u8 c, u8 r0, u8 r1)
+/* le public (tuiles b : T_FANA assis, T_UP debout, T_ARM bras tendus) :
+   colonne c des tribunes du haut (rangées 6-9) ou du bas (28-29), ou
+   rangée r d'un virage (colonnes 0-5 ou 58-63) */
+static void stand_col(u8 c, u8 r0, u8 r1, u8 b)
 {
     u8 r;
     for (r = r0; r <= r1; ++r) {
-        G->buf[0] = (u8)(T_UP + ((c ^ r) & 1));
+        G->buf[0] = (u8)(b + ((c ^ r) & 1));
         vbuf_raw(nt(c, r), G->buf, 1);
     }
 }
-static void stand_row(u8 r, u8 c0, u8 f)
+static void stand_row(u8 r, u8 c0, u8 f, u8 b)
 {
     u8 c;
-    for (c = 0; c < 6; ++c) G->buf[c] = (u8)(T_UP + (((c0 + c) ^ r ^ f) & 1));
+    for (c = 0; c < 6; ++c) G->buf[c] = (u8)(b + (((c0 + c) ^ r ^ f) & 1));
     vbuf_raw(nt(c0, r), G->buf, 6);
+}
+/* (3.71) ola : tranche u du tour des tribunes, dans le sens du champion :
+   0-63 le bas de gauche à droite, 64-81 le virage droit vers le haut,
+   82-145 le haut de droite à gauche, 146-163 le virage gauche vers le bas */
+static void ola_set(u8 u, u8 b)
+{
+    if (u >= OLA_N) u = (u8)(u + OLA_N);      /* (u - 1, u - 3... sous 0 : modulo) */
+    if (u < 64) stand_col(u, 28, 29, b);
+    else if (u < 82) stand_row((u8)(91 - u), 58, 0, b);
+    else if (u < 146) stand_col((u8)(145 - u), 6, 9, b);
+    else stand_row((u8)(u - 136), 0, 0, b);
 }
 
 static void txt_mid(u8 y, const char *s)
@@ -132,16 +147,13 @@ static void txt_mid(u8 y, const char *s)
 
 void tour_build(void)
 {
-    const u8 *p;
     fin_reset();
     bank_call(BANK_FLY, fly_build);     /* le stade (rendu rallumé, interruptions) */
     fade_skip = 1; ppu_off();           /* (sans fondu ; coupe aussi l'interruption) */
-    vram_adr((u16)T_FANA << 4);         /* (3.55) public redessiné : têtes, maillots */
-    for (p = t_fan; p != t_fan + sizeof t_fan; ++p) vram_put(*p);
-    vram_adr((u16)T_UP << 4);
-    for (p = t_up; p != t_up + sizeof t_up; ++p) vram_put(*p);
-    vram_adr(0x1000 + ((u16)S_FLASH << 4));
-    for (p = t_flash; p != t_flash + sizeof t_flash; ++p) vram_put(*p);
+    /* (3.55) public redessiné : têtes, maillots ; (3.71) tuiles en banque 16 */
+    chr_copy(TOUR_BANK, t_tiles, (u16)T_FANA << 4, 32);
+    chr_copy(TOUR_BANK, t_tiles + 32, (u16)T_UP << 4, 64);
+    chr_copy(TOUR_BANK, t_tiles + 96, 0x1000 + ((u16)S_FLASH << 4), 16);
     /* poses du jeu F (course de victoire poings levés, victoire à genoux) à
        la place du jeu C : rechargé par la scène suivante (chr_reload) */
     chr_copy(BANK_SWAP, swap_nude ? swap_nudeF : swap_chrF, 0x1000 + ((u16)SWAP_BASE << 4), 29 << 4);
@@ -153,7 +165,7 @@ void tour_build(void)
     pal_buf[25] = 0x28; pal_buf[26] = 0x10; pal_buf[27] = 0x17;
     pal_buf[29] = 0x30; pal_buf[30] = 0x38; pal_buf[31] = 0x28;
     pal_dirty = 1;
-    G->s = 0; G->key = 0xFF; G->hold = 0;
+    G->s = 0; G->key = 24; G->hold = 0;   /* (3.71 : la vague part près du champion) */
     fw_o2 = 0;
     gm_st = 4; pod_t = 0;
     if (music_cur != MUS_ANTHEM) music_play(MUS_ANTHEM);   /* (3.67 : l'hymne du gros plan continue ; avant, MUS_VICTORY) */
@@ -216,28 +228,27 @@ void tour_tick(void)
     fly_x[0] = fly_x[1] = (u8)w;
     fly_n[0] = fly_n[1] = (u8)(w >> 8);
 
-    /* le public se lève devant lui */
-    if (t >= T_RUN) {
-        if (d == 0 || d == 2) {
-            k = (u8)((x >> 3) + (d == 0 ? 2 : -2));
-            if (k != G->key && k < 64) {
-                G->key = k;
-                if (y == LANE_B) stand_col(k, 28, 29);
-                else stand_col(k, 6, 9);
-            }
+    /* (3.71) ola : une tranche par 2 trames (un tour en 328 trames, plus
+       vite que le champion) ; trame paire : la tête se lève, la suivante
+       tend les bras ; trame impaire : la queue baisse les bras, la dernière
+       se rassoit. Vague : debout, bras tendus (3 tranches), debout */
+    if (t >= 2) {
+        k = G->key;
+        if (!((u8)t & 1)) {
+            if (++k >= OLA_N) k = 0;
+            G->key = k;
+            ola_set(k, T_UP);
+            ola_set((u8)(k - 1), T_ARM);
         } else {
-            k = (u8)((y >> 3) + (d == 3 ? 2 : -2));
-            if (k != G->key && k >= 10 && k < 28) {
-                G->key = k;
-                stand_row(k, (u8)(d == 1 ? 58 : 0), 0);
-            }
+            ola_set((u8)(k - 4), T_UP);
+            ola_set((u8)(k - 5), T_FANA);
         }
     }
 
     /* (3.62) le virage salué répond : ses rangées debout ondulent (une
        rangée toutes les 2 trames, motif inversé toutes les 8 trames) */
     k = (u8)(G->hold >> 1);
-    if ((G->hold & 1) && k < 18) stand_row((u8)(10 + k), (u8)(x > 256 ? 58 : 0), (u8)((G->hold >> 3) & 1));
+    if ((G->hold & 1) && k < 18) stand_row((u8)(10 + k), (u8)(x > 256 ? 58 : 0), (u8)((G->hold >> 3) & 1), T_UP);
 
     spr_begin();
     a = (u8)t;

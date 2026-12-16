@@ -3001,14 +3001,14 @@ for (const type of [5, 6]) {
   // (3.55) tour d'honneur : le stade du survol, le champion court autour du
   // court (jeu de poses F), la caméra le suit, le public se lève
   e.tap('A'); runUntil(e, () => e.peek('gm_st') === 4 && e.peek16('pod_t') > 5, 120);
-  const banT = e.text(0, 3, 32).trim(), fanUp = () => { let n = 0; for (let c = 0; c < 32; c++) for (const r of [6, 7, 8, 9, 28, 29]) { const t = vm[0x2000 + r * 32 + c], u = vm[0x2400 + r * 32 + c]; if (t === 0xD1 || t === 0xD2) n++; if (u === 0xD1 || u === 0xD2) n++; } return n; };
+  const banT = e.text(0, 3, 32).trim(), fanUp = () => { let n = 0; for (let c = 0; c < 32; c++) for (const r of [6, 7, 8, 9, 28, 29]) { const t = vm[0x2000 + r * 32 + c], u = vm[0x2400 + r * 32 + c]; if (t >= 0xD2 && t <= 0xD5) n++; if (u >= 0xD2 && u <= 0xD5) n++;   /* (3.71 : ola, tuiles $D2-$D5) */ } return n; };
   check(e.peek('split_on') === 4 && banT.includes("- TOUR D'HONNEUR -") && e.peek('pod_busy') === 1,
     `${name} : A (coupe brandie) : tour d'honneur dans le stade (« ${banT} », coupure ${e.peek('split_on')}, ${e.peek('pod_busy')})`);
   const camA = e.peek('fly_x', 0) | (e.peek('fly_n', 0) << 8);
   runUntil(e, () => e.peek16('pod_t') >= 250, 300);
   const camB = e.peek('fly_x', 0) | (e.peek('fly_n', 0) << 8), up = fanUp();
   const nT = sprN();
-  check(camB > camA && up >= 20 && nT >= 8, `${name} : le champion court, coupe brandie, la caméra le suit (${camA} -> ${camB}), le public se lève (${up} tuiles debout, ${nT} sprites)`);
+  check(camB > camA && up >= 8 && nT >= 8, `${name} : le champion court, coupe brandie, la caméra le suit (${camA} -> ${camB}), une ola fait le tour des tribunes (${up} tuiles debout, ${nT} sprites)`);
   // parade : trois bandes (immeubles, bus fixe, rue), nom sur le bus
   // (3.61 : en tuiles de banderole $E0-$F0, lettres rouges sur fond blanc)
   e.tap('A'); runUntil(e, () => e.peek('gm_st') === 5 && e.peek16('pod_t') > 40, 160);
