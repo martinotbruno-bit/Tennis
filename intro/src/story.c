@@ -662,8 +662,7 @@ static void street(void)
     caption_off();
     run(30);
     music_play(2);
-    set_pal(street_gloom); spr_pal();
-    run(40);
+    run(40);                                /* (plein jour jusqu'à l'éclair : la façade change d'un coup) */
     sfx(SFX_THUNDER); flash(3);
     set_pal(street_storm); spr_pal();
     say("SOUDAIN, LE CIEL S'ASSOMBRIT", 0, 90);

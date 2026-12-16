@@ -78,7 +78,6 @@ extern const u8 street_nt0[];
 #define STREET_BANK 0
 extern const u8 street_pal[];
 extern const u8 street_storm[];
-extern const u8 street_gloom[];
 #define GROUND_Y 192
 #define LAMP1_X 44
 #define LAMP2_X 240
