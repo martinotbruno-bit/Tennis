@@ -165,17 +165,20 @@ static u8 near_rat(s16 x, u8 d)
     return 0xFF;
 }
 
-static u8 busy;                         /* passants qui courent : le trottoir est à eux */
+static u8 busy, crowd;                         /* passants qui courent : le trottoir est à eux */
 static void update(void)
 {
     u8 i, j;
     s16 nx;
     ++tick;
     if (door_t && --door_t == 0) nt_patch(street_a0);
-    busy = 0;
-    for (i = 0; i < 8; ++i)
+    busy = 0; crowd = 0;
+    for (i = 0; i < 8; ++i) {
         if ((a_k[i] == K_GENT || a_k[i] == K_LADY) &&
             (smashing || a_s[i] == S_RUN || a_s[i] == S_CLIMB || a_s[i] == S_DOOR || a_s[i] == S_OUT)) busy = 1;
+        if (a_k[i] == K_BRUNO || (a_s[i] == S_PERCH && a_p[i] == 0)) crowd = 1;   /* (Bruno, ou une dame sur la poubelle :
+                                                                     leurs lignes croisent celles du trottoir) */
+    }
     if (rat_rate && (rand8() < rat_rate)) {
         /* couloirs : le trottoir (2 rats au plus : les passants y sont) et la chaussée */
         static const u8 rat_lane[8] = { 190, 206, 216, 226, 236, 190, 216, 226 };
@@ -186,10 +189,10 @@ static void update(void)
             if (a_k[i] == K_RAT && a_y[i] == ly) ++n;
             if (a_k[i] == K_FLY && a_p[i]) { ++fly; if (a_r[i] == ly) ++n; }   /* (bondissant : compte sur son couloir) */
         }
-        j = n < 2 ? spawn(K_RAT, (r & 1) ? 262 : -6, ly) : 0xFF;
+        j = n < (ly == 190 && crowd ? 1 : 2) ? spawn(K_RAT, (r & 1) ? 262 : -6, ly) : 0xFF;
         if (j != 0xFF) {
             a_f[j] = (u8)(r & 1); a_vx[j] = (s8)((r & 1) ? -2 - (r >> 7) : 2 + (r >> 7));
-            if (!fly && (rand8() & 3) == 0) {  /* il arrive en bondissant, puis court (un seul à la fois) */
+            if (!fly && !crowd && (rand8() & 3) == 0) {  /* (pas quand le trottoir est chargé : son bond monte dans ses lignes) il arrive en bondissant, puis court (un seul à la fois) */
                 a_k[j] = K_FLY; a_p[j] = 1; a_r[j] = ly; a_vy[j] = -3;
             }
         }
@@ -491,7 +494,8 @@ static void vig_run(u16 n, u8 mode)
             spr_x(m_pupl, (u8)(EYE_GX + 24 + gx), (u8)(EYE_GY + gy), 0);
             k = (u8)((t >> 2) & 1);
             /* sur le trottoir, derrière les personnages */
-            zl0 = 32; zr0 = 99; zl1 = 144; zr1 = 217;   /* (bustes de la dame et du monsieur) */
+            zl0 = 36; zr0 = 95; zl1 = 148; zr1 = 213;   /* (bustes de la dame et du monsieur, resserrés de 4 : seules les tuiles
+                                                           entièrement sur eux passent derrière le décor) */
             spr_zone(k ? m_ratg1 : m_ratg2, (u8)(t * 3), 226, 0);
             spr_zone(k ? m_ratg2 : m_ratg1, (u8)(200 - t * 2), 226, 1);
             k = (u8)(t & 31);

@@ -398,17 +398,31 @@ def bruno_bust():
     m.line(cx + 22, 82, cx + 25, 100, 1); m.line(cx - 22, 88, cx - 24, 100, 1)   # plis
     # bras levé, coude écarté : avant-bras, coude, puis la manche par-dessus
     m.ellipse(cx - 45, 84, 7, 6, 3)                                    # coude
-    m.poly([(cx - 52, 84), (cx - 39, 84), (cx - 40, 57), (cx - 53, 57)], 3)   # avant-bras
+    m.poly([(cx - 52, 84), (cx - 39, 84), (cx - 40, 59), (cx - 53, 59)], 3)   # avant-bras
     m.line(cx - 42, 76, cx - 41, 66, 1)                                # muscle
     m.poly([(cx - 20, 65), (cx - 31, 68), (cx - 41, 75), (cx - 39, 92), (cx - 26, 88)], 2)   # manche
     m.line(cx - 41, 75, cx - 39, 92, 1); m.line(cx - 39, 92, cx - 26, 88, 1)
     m.line(cx - 20, 66, cx - 25, 88, 1)                                # couture d'emmanchure
     m.line(cx - 34, 76, cx - 31, 84, 1)                                # pli de la manche
-    m.rect(cx - 55, 52, 17, 5, 2)                                      # poignet éponge
-    m.line(cx - 55, 52, cx - 39, 52, 1); m.line(cx - 55, 56, cx - 39, 56, 1)
-    m.ellipse(cx - 47, 47, 8, 5, 3)                                    # poing serré
-    for k in range(4):
-        m.line(cx - 53 + k * 4, 45, cx - 53 + k * 4, 49, 1)
+    m.rect(cx - 55, 55, 17, 5, 2)                                      # poignet éponge
+    m.line(cx - 55, 55, cx - 39, 55, 1); m.line(cx - 55, 59, cx - 39, 59, 1)
+    # poing serré sur le manche (tout entier dans les blocs de la peau) : le
+    # pouce enroulé par-dessus, quatre doigts repliés l'un sous l'autre, le
+    # bout du manche qui dépasse sous le petit doigt
+    x0, x1 = cx - 54, cx - 40
+    m.rect(x0 + 1, 44, x1 - x0 - 1, 11, 3)
+    m.rect(x0, 46, 1, 8, 3); m.rect(x1, 45, 1, 8, 3)
+    m.line(x0 + 1, 43, x1 - 1, 43, 1); m.line(x0, 44, x0, 45, 1); m.line(x1, 44, x1, 44, 1)
+    m.line(x0 - 1, 46, x0 - 1, 53, 1); m.line(x1 + 1, 45, x1 + 1, 52, 1)
+    m.line(x0 + 1, 55, x1 - 2, 55, 1)
+    m.line(x0 + 2, 47, x1 - 4, 46, 1)                                  # pouce : son bord inférieur
+    m.rect(x1 - 4, 44, 2, 2, 2)                                        # (ongle du pouce)
+    m.line(x1 - 3, 46, x1 - 2, 47, 1)
+    for y in (49, 51, 53):                                             # plis entre les doigts
+        m.line(x1 - 5, y, x1, y, 1)                                    # (côté des bouts de doigts)
+        m.put(x0, y, 1)                                                # (encoches des jointures)
+    m.line(x1 - 1, 54, x1, 53, 1)
+    m.rect(x0 + 4, 55, 4, 2, 1)                                        # bout du manche, sous le petit doigt
     # raquette (palette 3 : 2 bois, 3 cordage), manche dans le poing
     m.rect(cx - 49, 30, 5, 14, 2)
     m.line(cx - 49, 33, cx - 45, 35, 1); m.line(cx - 49, 38, cx - 45, 40, 1)
