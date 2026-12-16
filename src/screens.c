@@ -303,6 +303,7 @@ static void draw_logo(u8 y)
 /* ---------------------------------------------------------------------- */
 /* Titre                                                                   */
 u8 title_cur;
+static u8 seq_from;   /* (3.71) 1 : on vient des séquences cachées */
 static const char * const title_items[4] = { "JOUER", "MODE D'EMPLOI", "PALMARES", "CODE DE REPRISE" };   /* (3.71 : à nouveau, à la place de l'onglet SEQUENCES ; aussi sur SELECT) */
 
 u16 __fastcall__ msave_ok(u16 unused); void msave_load_cfg(void); void __fastcall__ msave_mode(u8 m);   /* career.c */
@@ -312,7 +313,7 @@ void title_screen(void)
 {
     u8 i;
     SV(sv_check);
-    if (title_cur > 3) title_cur = 0;   /* (3.71) retour des séquences cachées : leur curseur partageait title_cur */
+    if (seq_from) { seq_from = 0; title_cur = 0; }   /* (3.71) retour des séquences cachées : leur curseur partageait title_cur */
     if (sv.nude) nude_unlocked = 1;
     if (!opts_loaded) {
         /* derniers réglages du menu (cartouche à pile), bornés par sécurité */
@@ -1101,7 +1102,7 @@ void screens_tick(void)
         }
         /* (3.71) revoir les séquences (seq.s) : START de la manette 2, caché
            (contrôle des cérémonies sans jouer une compétition entière) */
-        if (pad2_new & PAD_START) { sfx_menu_ok(); screen_begin(); bank_call(26, seq_build); break; }
+        if (pad2_new & PAD_START) { seq_from = 1; sfx_menu_ok(); screen_begin(); bank_call(26, seq_build); break; }
         spr_begin();
         spr1(64, (u8)((16 + title_cur * 2) * 8 - 1 - ((frame_cnt >> 3) & 1)), (u8)(ball_base + 8), 3);   /* balle qui sautille */
         spr_end();
