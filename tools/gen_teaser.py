@@ -1340,8 +1340,8 @@ NZ_BANKS = [(2, 4390), (6, 4320), (7, 4830), (9, 4670), (11, 4720), (16, 4840), 
 # le .map. Les deux listes ci-dessus ne disaient que la place de chacune ; une
 # image plus lourde les faisait déborder ensemble. Marge 16 octets ; les
 # bustes sans vêtements de l'affiche (NZ_VS, environ 830 octets) en plus.
-CAP = {2: 6596, 4: 8370, 6: 7834, 7: 6008, 9: 13831, 10: 4278, 11: 3050, 12: 8545, 14: 4380, 16: 12094,
-       18: 12937, 19: 4178, 20: 2362, 23: 4700, 24: 471, 25: 656, 26: 2717, 27: 2899}   # (3.71 : 11 réduite pour le nouveau public, assets_persp.c ; 9, 16 et 18 réduites de rain3.c, trk.s et records.c, venus des banques 17, 21 et 28) (3.69) recalées sur le .map après la compression des cartes et des affiches ; 14 : place libérée par les affiches (gen_gm.py) ; 23 à 26 : après les couchers de soleil (gen_sun.py) ; tools : générer, lier, mesurer jusqu'à point fixe
+CAP = {2: 6596, 4: 8370, 6: 7834, 7: 6008, 9: 13831, 10: 4278, 11: 3769, 12: 8545, 14: 4380, 16: 12094,
+       18: 12937, 19: 4178, 20: 2362, 23: 4700, 24: 471, 25: 656, 26: 2717, 27: 2899}   # (3.71 : 9, 16 et 18 réduites de rain3.c, trk.s et records.c, venus des banques 17, 21 et 28) (3.69) recalées sur le .map après la compression des cartes et des affiches ; 14 : place libérée par les affiches (gen_gm.py) ; 23 à 26 : après les couchers de soleil (gen_sun.py) ; tools : générer, lier, mesurer jusqu'à point fixe
 CAPL = {}
 PLACE = {}
 NZ_VS = {(0, 0): 2, (0, 1): 6, (1, 0): 27, (1, 1): 10}     # bustes sans vêtements de l'affiche (banques avec ~1,4 Ko libres après les images HD)

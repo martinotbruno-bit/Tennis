@@ -431,66 +431,66 @@ def draw_court(env=0):
 # 2 peau, 3 blanc) : fond 0 (abords), cheveux noirs, maillots blancs ou noirs.
 DESIGNS = 4
 def spectator(d, view, b=False, size='big'):
-    # (3.71) silhouette lisible : siège (fond) au-dessus de la tête et à la
-    # hauteur du cou, tête nette (cheveux, visage, yeux), épaules arrondies ;
-    # maillots alternés clair / foncé, jamais collés au visage
     bg, skin, hair = (0, 2, 1) if b else (2, 1, 3)
-    light = 3 if b else 1          # maillot clair (blanc au jeu B, crème au jeu A)
-    dark = 1 if b else 3           # maillot foncé (noir)
+    eye = hair
+    shirts = (3, 1, 3, 3) if b else (3, 1, 3, 1)       # (3.70 : jeu A, plus de maillot en couleur 0 : il prenait la couleur des abords du court, comme un trou dans la tribune)
+    shirt = shirts[d]
     t = [[bg] * 8 for _ in range(8)]
     def px(x, y, v):
         if 0 <= x < 8 and 0 <= y < 8: t[y][x] = v
+    if not b and size != 'tiny':
+        for x in range(8): t[0][x] = 3                  # marche du gradin (3.70 : noire ; la couleur 0, celle des abords du court, zébrait le public de bleu ou de vert)
     if size == 'tiny':
+        # deux rangées de deux petites têtes (2 x 2) et bustes (3 x 2)
         for k, (ox, oy) in enumerate(((0, 0), (4, 0), (2, 4), (6, 4))):
             dd = (d + k) % DESIGNS
-            sh = light if dd < 2 else dark                 # (motif L L F F : 4 rotations distinctes)
-            px(ox + 1, oy, hair); px(ox + 2, oy, hair)
-            if view != 'up': px(ox + 1, oy + 1, skin); px(ox + 2, oy + 1, skin)
-            else: px(ox + 1, oy + 1, hair); px(ox + 2, oy + 1, hair)
-            for x in range(ox, ox + 4):
-                if x != ox + 3: px(x, oy + 3, sh)
-            if view == 'cheer': px(ox, oy, skin); px(ox + 3, oy, skin)
+            sh = 3 if b else (1 if dd != 2 else 3)        # foule lointaine : maillots clairs, peu de noir
+            hc = (3 if b else 2) if dd == 3 else hair       # cheveux clairs (blancs au jeu B)
+            if view == 'up':
+                px(ox + 1, oy, hc); px(ox + 2, oy, hc); px(ox + 1, oy + 1, hc); px(ox + 2, oy + 1, hc)
+            else:
+                px(ox + 1, oy, hc); px(ox + 2, oy, hc); px(ox + 1, oy + 1, skin); px(ox + 2, oy + 1, skin)
+            for x in range(ox, ox + 4 if ox + 4 <= 8 else 8):
+                if x != ox + 3: px(x, oy + 2, sh); px(x, oy + 3, sh)
+            if view == 'cheer':
+                px(ox, oy, skin); px(ox + 3, oy, skin)
         return t
-    ox = (2, 1, 2, 2)[d]
-    shirt = (dark, light, light, dark)[d]
-    # tailles : (largeur de tête, haut de la tête, rangées de visage, largeur d'épaules)
-    hw, top, fh, bw = {'big': (4, 1, 3, 6), 'med': (4, 2, 2, 6), 'small': (3, 3, 1, 5)}[size]
-    hx0 = ox if hw == 4 else ox + 1 - (1 if size == 'small' else 0)
-    # cheveux (rangée du haut) puis visage
-    for xx in range(hw): px(hx0 + xx, top, hair)
-    for k in range(fh):
+    ox = (2, 1, 3, 2)[d]
+    hw, top, hh, bw = {'big': (4, 1, 4, 6), 'med': (4, 2, 3, 5), 'small': (3, 3, 3, 5)}[size]
+    hc = skin if (not b and d == 3) else hair             # modèle 3 : cheveux clairs (couleur de peau)
+    if b and d == 3: hc = 3                               # jeu B : cheveux blancs
+    # tête
+    for k in range(hh):
         for xx in range(hw):
-            x, y = hx0 + xx, top + 1 + k
-            # (3.71) regard vers le haut : le visage reste visible (tribunes
-            # sur les côtés), les yeux remontent d'une rangée ; avant, vus de
-            # dos, un bloc de cheveux noirs comme un chapeau
-            ek = 0 if view == 'up' else min(1, fh - 1)
-            if size == 'small' and view == 'up':
-                ek = -1                                    # (petits : regard levé, yeux cachés)
-            if k == ek and ((hw == 4 and xx in (1, 2)) or (hw == 3 and xx in (0, 2))):
-                v = hair                                   # yeux
+            x, y = ox + xx, top + k
+            if view == 'up':
+                v = hc if k < hh - 1 else skin            # nuque
+            elif k == 0:
+                v = hc
+            elif k == 1 and xx in (1, hw - 2) and hw == 4:
+                v = eye                                    # yeux
+            elif k == 1 and hw == 3 and xx == 1:
+                v = eye
             else:
                 v = skin
-            if size != 'small' and k == fh - 1 and xx in (0, hw - 1):
+            if size == 'big' and k == hh - 1 and xx in (0, hw - 1) and view != 'up':
                 v = bg                                     # menton arrondi
             px(x, y, v)
-    if d == 1:                                             # cheveux longs (sur les côtés)
-        for k in range(fh + 1):
-            px(hx0 - 1, top + k, hair); px(hx0 + hw, top + k, hair)
-    if d == 2:                                             # casquette (visière)
-        for xx in range(-1, hw + 1): px(hx0 + xx, top, dark if not b else hair)
-    if d == 3:                                             # chauve à couronne : crâne clair, tempes sombres
-        for xx in range(1, hw - 1): px(hx0 + xx, top, skin)
-    # cou : rangée de siège (séparation nette), puis épaules arrondies
-    sy = top + 1 + fh + 1
-    cx = hx0 + hw / 2
-    for y in range(sy, 8):
-        w_ = bw if y > sy else bw - 2
-        x0 = int(round(cx - w_ / 2))
-        for x in range(x0, x0 + w_): px(x, y, shirt)
+    if d == 1 and view != 'up':                            # cheveux longs
+        for k in range(1, hh):
+            px(ox - 1, top + k, hc); px(ox + hw, top + k, hc)
+    if d == 2:                                             # casquette (couleur du maillot)
+        cap = 3 if not b else 1
+        for xx in range(-1, hw + (1 if view != 'up' else 0)):
+            px(ox + xx, top, cap)
+    # épaules et buste
+    by0 = top + hh
+    for y in range(by0, 8):
+        for xx in range(-(bw - hw) // 2 - (1 if bw - hw == 2 else 0), hw + (bw - hw + 1) // 2 - (1 if bw - hw == 2 else 0)):
+            px(ox + xx, y, shirt)
     if view == 'cheer':                                    # bras levés
-        for y in range(top - 1, top + fh + 1):
-            px(hx0 - 1, y, skin); px(hx0 + hw, y, skin)
+        for y in range(top - 1, top + hh):
+            px(ox - 1, y, skin); px(ox + hw, y, skin)
     return t
 
 ORDER = (0, 1, 2, 3, 1, 2)       # 6 places, 4 dessins (ola_row : tuiles 5-8 et 13-16)
@@ -1965,14 +1965,10 @@ SMALL = {fam: {sz: {v: [spectator(d, v, fam == 'B', sz) for d in range(DESIGNS)]
 def size_of_row(ty):
     """taille des spectateurs selon l'échelle de la rangée (perspective)"""
     sc = persp_row_scale(ty)
-    # (3.71) tailles calées sur l'échelle du court (0,84 au fond, 1 devant) :
-    # grands (1), moyens (tête 4 x 3, environ 0,85), petits (tête 3 x 3,
-    # environ 0,75) ; plus de « tiny » (4 têtes de 2 px par case, demi-taille :
-    # le fond des tribunes paraissait deux fois plus loin que le court, en
-    # gribouillis, avec un saut brusque vers la taille suivante)
-    if sc >= 0.95: return None           # premier plan : taille normale
-    if sc >= 0.88: return 0              # 'med'
-    return 1                             # 'small' : fond des tribunes
+    if sc >= 0.965: return None          # premier plan : taille normale
+    if sc >= 0.93: return 0              # 'med'
+    if sc >= 0.895: return 1             # 'small'
+    return 2                             # 'tiny' : foule lointaine
 PERSP_FAM = {0: 'A', 1: 'B', 2: 'B', 5: 'B'}   # lieux avec du public animé
 PERSP_NOTXT = {ord(c) for c in '"$&[\\]^#%();<='}   # signes jamais écrits pendant un match (vérifié ci-dessous)
 def _persp_check_texts():
@@ -2136,9 +2132,7 @@ def persp_sides(e, bmp, w):
                     if x == off:
                         v = 3                                     # (3.70 : club nudiste aussi en trait plein ; le pointillé hachait le bord de l'herbe)
                     elif inside:
-                        if hall_half: v = hall_half[y][x]
-                        elif hall: v = 0                          # (3.71) salle : fond des gradins (celui des spectateurs) et non l'allée noire, une bande en escalier de 0 à 7 px, large d'un côté, absente de l'autre
-                        else: v = filler(X, ty * 8 + y)
+                        v = hall_half[y][x] if hall_half else filler(X, ty * 8 + y)
                     else:
                         v = 0
                     edge[y][x] = v

@@ -16,6 +16,6 @@ const unsigned char * const persp_ps[7] = { persp_ps0, persp_ps1, persp_ps2, per
 extern const unsigned char ump_persp0[], ump_persp1[], ump_persp2[], ump_persp3[], ump_persp4[], ump_persp5[];
 /* (3.47) option CAMERA FIXE : chaise d'arbitre à droite, vue en perspective (banque 11) */
 const unsigned char * const ump_persp[7] = { ump_persp0, ump_persp1, ump_persp2, ump_persp3, ump_persp4, ump_persp5, ump_persp1 };
-const unsigned char persp_ntile[7] = { 145, 151, 156, 119, 119, 147, 151 };
+const unsigned char persp_ntile[7] = { 145, 151, 162, 119, 119, 147, 151 };
 /* tuiles libérées : 1 panneaux 1, 2 panneaux 2, 4 public du stade, 8 public du club et de la salle (à ne pas charger) */
-const unsigned char persp_flags[7] = { 11, 5, 7, 0, 0, 7, 5 };
+const unsigned char persp_flags[7] = { 11, 5, 7, 0, 0, 15, 5 };

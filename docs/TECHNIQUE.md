@@ -1152,13 +1152,6 @@ Test : section 3.56 (avancée de plus de 20 px et décalage latéral pendant l'a
 - Lecteur (sprp.s) : sortie immédiate quand les quatre pointeurs de voix sont nuls (toujours en match : environ 50 cycles gagnés par trame) ; l'arpège du 3e violon, inutilisé, est retiré (place rendue à la banque fixe).
 - Tests : « la marche reboucle » attend 2000 trames (boucle de 1680).
 
-**Version 3.71, public** :
-- gen_assets.py spectator : silhouette refaite (siège au-dessus de la tête et à hauteur du cou, cheveux puis visage, épaules arrondies, maillots alternés clair / foncé ; plus de trait noir de marche en haut de chaque case ni de maillot couleur peau collé au visage). Regard vers le haut : visage gardé, yeux remontés d'une rangée (avant : vus de dos). Minuscules : motif de maillots L L F F (4 rotations distinctes).
-- size_of_row (perspective) : grands si l'échelle de la rangée >= 0,95, moyens >= 0,88, petits au-delà ; la taille « tiny » (demi-taille, 4 têtes par case) n'est plus employée : le court ne rétrécit qu'à 0,84 au fond.
-- persp_sides, salle : la case coupée par la rambarde est peinte en couleur 0 (fond des gradins) au lieu de l'allée noire, bande en escalier de 0 à 7 px qui n'existait que d'un côté.
-- gen_teaser.py CAP[11] 3769 -> 3050 : assets_persp.c (banque 11) a grandi avec le nouveau dessin.
-- tests/emu.mjs run : aucune écriture d'office pendant l'intro ($0100 bit 7) : pk_off ($7792) tombait dans la division de la bibliothèque C copiée en RAM de cartouche.
-
 **Version 3.70** :
 - cfg/mmc3.cfg : segment SAVEWK (après SAVEHL, non sauvegardé) pour rs_row, rs_t, pk_cev ; SAVEREC reste en $7A3F et SAVEHL en $7A4B.
 - train.c : res_hide_f lit les rangées RS_R0 (5) à RS_R1 - 1 (23) dans proj_ram (lecture à vide par affectation : cc65 supprime « (void) » sur une lecture volatile), les efface ; res_show_f les réécrit par vbuf_raw, une toutes les 4 trames.
