@@ -928,19 +928,14 @@ def draw_throne_v(v=0):
             L.put(70 + i, ty, c)
     # main gauche sur l'accoudoir : elle tient l'orbe royal (globe d'or cerclé de rouge, croix)
     # (grand : 13 px, cerclé de noir, bandeau et méridien rouges, croix d'or cerclée de noir)
-    L.ellipse(114, 73, 6.5, 6.5, K); L.ellipse(114, 73, 5.5, 5.5, G)
-    L.hline(108, 73, 13, R); L.hline(108, 74, 13, R)
-    L.vline(114, 67, 7, R)
-    for y in range(58, 68):                                 # derrière la croix : la manche, unie
+    for y in range(58, 66):                                 # derrière la croix : la manche, unie
         for x in range(110, 117):                           #  (plus de traits du bras mêlés au pied)
             if L.px[y, x] in (K, R):
                 L.put(x, y, B)
-    for y in range(59, 68):                                 # liseré noir d'un pixel, collé à la croix
-        for x in range(110, 119):
-            if (113 <= x <= 115 or 61 <= y <= 63) and L.px[y, x] in (R, B):
-                L.put(x, y, K)
-    L.vline(114, 60, 7, G); L.hline(111, 62, 7, G)          # croix
-    L.put(112, 70, G); L.put(111, 71, G)                    # (reflet : rondeur du globe)
+    Lb = L.px.copy()                                        # (le décor sans l'orbe : repris en pleine
+                                                            #  résolution autour de son liseré fin)
+    L.ellipse(114, 73, 6.5, 6.5, K); L.ellipse(114, 73, 5.5, 5.5, G)
+    L.vline(114, 60, 7, G); L.hline(111, 62, 7, G)          # (l'orbe en demi-pixels : choix des palettes)
     # col de dentelle blanche : le haut de la robe tombe dans les blocs du visage (sans fuchsia)
     for y in range(48, 56):
         for x in range(84, 124):
@@ -1015,7 +1010,42 @@ def draw_throne_v(v=0):
     pals = []
     for p in pal_log:
         pals += [0x0F] + [nes[c] for c in p]
-    return up(h, pals)
+    cv, pals, extra = up(h, pals)
+    # l'orbe redessiné en pleine résolution : sphère d'or, bandeau et méridien
+    # rouges, croix d'or, et un liseré noir d'un seul pixel d'écran tout autour
+    def idx(fx, fy, c):
+        p = int(cv.pal[fy // 16, fx // 16])
+        if c <= 1:
+            return 1 if (p == 0 and c == K) else 0
+        return pal_log[p].index(c) + 1 if c in pal_log[p] else 0
+    ox, oy = 229.0, 147.0
+    def col(fx, fy):
+        u, v = fx + 0.5 - ox, fy + 0.5 - oy
+        d2 = u * u + v * v
+        if d2 <= 12.6 ** 2:
+            bow = int(round(2 * (1 - (u / 12.6) ** 2)))     # (bandeau courbe : le globe a du volume)
+            if 146 + bow <= fy <= 148 + bow:
+                return R                                    # bandeau, d'un bord à l'autre
+            if 228 <= fx <= 229 and fy < 146 + bow:
+                return R                                    # méridien, du haut au bandeau
+            return G
+        if 228 <= fx <= 229 and 118 <= fy <= 135:
+            return G                                        # pied de la croix
+        if 222 <= fx <= 235 and 124 <= fy <= 125:
+            return G                                        # traverse
+        return None
+    for fy in range(112, 166):
+        for fx in range(212, 248):
+            c = col(fx, fy)
+            if c is None:
+                if any(col(fx + a_, fy + b_) is not None for a_ in (-1, 0, 1) for b_ in (-1, 0, 1)):
+                    c = K                                   # liseré d'un pixel
+                else:
+                    c = int(Lb[fy // 2, fx // 2])          # le décor derrière
+                    if c == R and fx < 229 and (fx - ox) ** 2 + (fy - oy) ** 2 < 17 ** 2:
+                        c = B                               # (à gauche : la robe, pas de vide rouge)
+            cv.px[fy, fx] = idx(fx, fy, c)
+    return cv, pals, extra
 
 
 BRU_X, BRU_Y = 22, 50

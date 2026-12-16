@@ -69,6 +69,8 @@ static const u8 *const walk_g[2] = { m_gent1, m_gent2 };
 static const u8 *const walk_l[2] = { m_lady1, m_lady2 };
 static const u8 *const walk_n[2] = { m_gentn1, m_gentn2 };   /* (armé : sans canne) */
 
+static u8 pole0, pole1;                 /* sprites des bouts de réverbère (posés en premier) */
+
 static void draw_actor(u8 i)
 {
     u8 k = a_k[i], fl = a_f[i], y = a_y[i];
@@ -109,7 +111,24 @@ static void draw_actor(u8 i)
         break;
     case K_FLY:
         if (a_p[i]) spr_x((a_t[i] >> 2) & 1 ? m_rat1 : m_rat2, x, y, fl);   /* bond : pattes écartées */
-        else spr_x((a_t[i] >> 2) & 1 ? m_ratb1 : m_ratb2, x, y, 0);
+        else {                              /* rat smashé qui vole : si sa rangée est pleine, le bout de
+                                               réverbère posé sur un passant y cède sa place (le passant
+                                               passe devant le poteau quelques images, le rat ne
+                                               disparaît plus) */
+            if (row_load((u8)(y - 4)) >= 8) {
+                u8 q, d, yy = (u8)(y - 5);
+                for (q = pole0; q < pole1; ++q) {
+                    d = (u8)(oam[q << 2] - yy);
+                    if (d < 8 || d > 248) oam[q << 2] = 0xF0;
+                }
+                if (row_load((u8)(y - 4)) >= 8) {   /* (pas de poteau : une rangée plus haut ou plus bas) */
+                    if (row_load((u8)(y - 12)) < 8) y -= 8;
+                    else if (row_load((u8)(y + 4)) < 8) y += 8;
+                    else if (row_load((u8)(y - 20)) < 8) y -= 16;
+                }
+            }
+            spr_x((a_t[i] >> 2) & 1 ? m_ratb1 : m_ratb2, x, y, 0);
+        }
         break;
     case K_BRUNO:
         spr_x(a_s[i] == S_HIT ? m_bruh : a_s[i] == S_IDLE ? (a_p[i] ? m_bruu : m_bru)
@@ -408,6 +427,7 @@ static void step(void)
     if (night_bin && a_x[night_bin - 1] < 72)   /* (triomphe : masque derrière le décor à la forme de la poubelle :
                                                ses lattes passent devant les porteurs) */
         spr_x(m_binp, BIN_X + 7, 197, 2);
+    pole0 = spr_n();
     if (show_bin || night_bin) {            /* réverbères : ceux qui passent derrière y disparaissent */
         static const u8 lamp_x[2] = { LAMP1_X, LAMP2_X };
         u8 l, top, bot, t;
@@ -436,6 +456,7 @@ static void step(void)
             }
         }
     }
+    pole1 = spr_n();
     for (i = 0; i < NA; ++i) done[i] = 0;
     if (bin) {                              /* personne derrière elle : la poubelle (et ses rats) après les
                                                passants, un passant n'est jamais effacé à sa place */

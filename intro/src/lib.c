@@ -44,6 +44,28 @@ void spr_x(const u8 *m, s16 x, u8 y, u8 flip)
     }
 }
 
+/* nombre de sprites déjà posés, et ceux qui touchent la rangée de 8 lignes
+   commençant en y (la NES efface la 9e tuile d'une ligne) */
+u8 spr_n(void)
+{
+    return oi;
+}
+
+static u8 line_n(u8 l)                  /* sprites déjà posés qui couvrent la ligne l */
+{
+    u8 i, n = 0;
+    for (i = 0; i < oi; ++i)
+        if ((u8)(l - oam[i << 2] - 1) < 8) ++n;
+    return n;
+}
+
+u8 row_load(u8 y)                       /* le plus chargé des lignes y, y + 3, y + 7 */
+{
+    u8 a = line_n(y), b = line_n((u8)(y + 3)), c = line_n((u8)(y + 7));
+    if (b > a) a = b;
+    return c > a ? c : a;
+}
+
 /* comme spr_x, mais derrière le décor seulement pour les tuiles qui
    touchent les colonnes [zl0, zr0] ou [zl1, zr1] (les personnages des gros
    plans) : ailleurs, devant le décor (les joints du trottoir) */
