@@ -296,7 +296,9 @@ def draw_street(door=0):
         cv.rect(lx - 3, 112, 9, 2, 0)
     # banc, contre la façade
     # (de x 192 à 227 : tout entier dans les blocs de couleurs de la brique, pas dans ceux de la devanture)
-    cv.rect(BENCH_X + 6, 162, 36, 3, 3); cv.hline(BENCH_X + 6, 164, 36, 0); cv.rect(BENCH_X + 6, 168, 36, 3, 3)   # (bois : couleur des fenêtres)
+    cv.rect(BENCH_X + 6, 161, 36, 5, 0); cv.rect(BENCH_X + 6, 167, 36, 5, 0)   # (bois sombre cerné de noir : les visages
+    cv.hline(BENCH_X + 7, 162, 34, 2); cv.hline(BENCH_X + 7, 163, 34, 2)       #  crème des dames ressortent devant)
+    cv.hline(BENCH_X + 7, 168, 34, 2); cv.hline(BENCH_X + 7, 169, 34, 2); cv.hline(BENCH_X + 7, 170, 34, 2)
     cv.rect(BENCH_X + 8, 158, 2, 20, 0); cv.rect(BENCH_X + 38, 158, 2, 20, 0)   # (pieds à 178 : les dames
     cv.hline(BENCH_X + 6, 171, 36, 0)                                          #  passent devant)
     # (la poubelle est un sprite : les passants peuvent passer derrière)

@@ -62,7 +62,7 @@ static void clear_all(void)
 #define LANE_LS 180                     /* dames armées : au-dessus de la poubelle et des raquettes */
 #define LANE_G 204
 #define BIN_Y 204                       /* poubelle au bord du trottoir (188-203) */
-static const u8 perch_x[NP] = { BIN_X + 7, BENCH_X + 24, LAMP1_X + 8, LAMP2_X - 6 };   /* (messieurs : derrière le poteau, le corps à côté) */
+static const u8 perch_x[NP] = { BIN_X + 7, BENCH_X + 24, LAMP1_X + 6, LAMP2_X - 3 };   /* (messieurs : le fût entre leurs mains, le corps à côté) */
 static const u8 perch_y[NP] = { BIN_Y - 16, 168, 144, 144 };   /* (couvercle, assise, haut des réverbères : chaque perché sur ses lignes) */
 
 static const u8 *const walk_g[2] = { m_gent1, m_gent2 };
@@ -79,9 +79,14 @@ static void draw_actor(u8 i)
     case K_GENT:
     case K_LADY:
         if (a_s[i] == S_SHOP) break;
-        if (a_s[i] == S_PERCH || a_s[i] == S_CLIMB) {
+        if (k == K_GENT && (a_s[i] == S_PERCH || a_s[i] == S_CLIMB || (a_s[i] == S_RUN && a_r[i] && y < LANE_G))) {
+            /* (agrippé au réverbère : mains de part et d'autre du fût, qui passe devant ;
+                en grimpant ou en glissant, les mains alternent tous les 6 px) */
+            u8 up = (u8)(a_s[i] != S_PERCH);
+            spr_x(up && (y / 6) & 1 ? m_gentc2 : m_gentc1, x, (u8)(y + (!up && ((tick + i * 5) & 16) ? 1 : 0)), (u8)(a_p[i] == 3));
+        } else if (a_s[i] == S_PERCH || a_s[i] == S_CLIMB) {
             u8 sh = (u8)((tick + i * 3) & 4 ? 1 : 0);
-            spr_x(k == K_GENT ? m_gentp : m_ladyp, x + sh, y, fl);
+            spr_x(m_ladyp, x + sh, y, fl);
         } else if (a_s[i] == S_HIT) {
             spr_x(k == K_GENT ? (smashing ? m_gentsn : m_gents) : m_ladyp, x, y, fl);
             if (k == K_LADY) spr_x(m_racket, x + (fl ? -8 : 8), (u8)(y - 30), 0);
@@ -101,7 +106,7 @@ static void draw_actor(u8 i)
             spr_x(k == K_GENT ? (smashing ? walk_n[ph] : walk_g[ph]) : walk_l[ph], x, (u8)(y - hop), fl);
             if (smashing) {
                 spr_x(m_racket, x + (fl ? -7 : 7), ry, 0);
-                if (i == 2) spr_x(m_racket, x + (fl ? 7 : -7), (u8)(ry + 8), 1);   /* une dans chaque main, l'autre bras balancé plus bas
+                if (i == 2) spr_x(m_racket, x + (fl ? 7 : -7), (u8)ry, 1);   /* une dans chaque main, à la même hauteur
                                                                             (8 px d'écart : jamais deux raquettes sur une même ligne) */
             }
         }
@@ -262,7 +267,7 @@ static void update(void)
                     u8 gy = a_k[i] == K_GENT ? LANE_G : LANE_LS;
                     if (a_y[i] < gy && a_k[i] == K_GENT && a_t[i] < (i == 2 ? 80 : 112)) break;   /* (et l'un après l'autre) */   /* (les messieurs attendent que les dames soient entrées :
                                                                                     8 sprites par ligne) */
-                    if (a_y[i] < gy) { a_y[i] += 4; if (a_y[i] > gy) a_y[i] = gy; break; }   /* (glissade rapide)*/
+                    if (a_y[i] < gy) { a_y[i] += 2; if (a_y[i] > gy) a_y[i] = gy; break; }   /* (glissade le long du fût)*/
                 }
                 else if (a_k[i] == K_LADY && a_y[i] > LANE_LS) a_y[i] -= 2;   /* (en fuyant, les dames reculent vers la façade :
                                                                          leurs pieds quittent les lignes des têtes des messieurs) */
@@ -295,8 +300,8 @@ static void update(void)
                 }
                 break;
             case S_CLIMB:
-                if (a_y[i] > perch_y[a_p[i]] + 1) a_y[i] -= 2;
-                else if (a_y[i] + 1 < perch_y[a_p[i]]) a_y[i] += 2;
+                if (a_y[i] > perch_y[a_p[i]]) --a_y[i];             /* (1 px par image : montée régulière) */
+                else if (a_y[i] < perch_y[a_p[i]]) ++a_y[i];
                 else { a_y[i] = perch_y[a_p[i]]; a_s[i] = S_PERCH; }
                 break;
             case S_PERCH:
@@ -444,7 +449,7 @@ static void step(void)
                 t = (u8)(a_y[i] - (k == K_RAT || k == K_FLY ? 10 : k == K_CARRY ? 90 : 42));
                 if (t < top) top = t;
                 t = a_y[i];
-                if (k == K_GENT && (a_s[i] == S_PERCH || a_s[i] == S_CLIMB || a_s[i] == S_RUN)) t -= 8;   /* (agrippé à côté du poteau :
+                if (k == K_GENT && (a_s[i] == S_PERCH || a_s[i] == S_CLIMB || a_s[i] == S_RUN)) t -= a_s[i] == S_RUN ? 16 : 8;   /* (en glissant : bas du fût laissé au décor) */   /* (agrippé à côté du poteau :
                                                     ses jambes ne le touchent pas ; une ligne de 8 sprites de moins près de la poubelle) */
                 if (t > bot) bot = t;
             }
@@ -551,9 +556,9 @@ static void vig_run(u16 n, u8 mode)
             spr_x(m_pupl, (u8)(EYE_GX + gx), (u8)(EYE_GY + gy), 0);
             spr_x(m_pupl, (u8)(EYE_GX + 24 + gx), (u8)(EYE_GY + gy), 0);
             k = (u8)((t >> 2) & 1);
-            /* sur le trottoir, derrière les personnages */
-            zl0 = 36; zr0 = 95; zl1 = 148; zr1 = 213;   /* (bustes de la dame et du monsieur, resserrés de 4 : seules les tuiles
-                                                           entièrement sur eux passent derrière le décor) */
+            /* sur le trottoir, au premier plan : entièrement devant les personnages
+               (derrière eux, tuile par tuile, ils semblaient les transpercer) */
+            zl0 = 255; zr0 = 0; zl1 = 255; zr1 = 0;
             spr_zone(k ? m_ratg1 : m_ratg2, (u8)(t * 3), 226, 0);
             spr_zone(k ? m_ratg2 : m_ratg1, (u8)(200 - t * 2), 226, 1);
             k = (u8)(t & 31);

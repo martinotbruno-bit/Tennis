@@ -22,6 +22,8 @@ extern const u8 m_gent2[];
 extern const u8 m_gentn1[];
 extern const u8 m_gentn2[];
 extern const u8 m_gentp[];
+extern const u8 m_gentc1[];
+extern const u8 m_gentc2[];
 extern const u8 m_gents[];
 extern const u8 m_gentsn[];
 extern const u8 m_lady1[];

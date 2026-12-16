@@ -353,7 +353,8 @@ def panic_img(v):
     # palettes : 0 décor (et bandeau), 1 tête de la dame, 2 sa robe, 3 le monsieur
     zone(h, 0, 0, 127, 119, 0)
     zone(h, 0, 24, 71, 87, 1)                # tête et bras de la dame
-    zone(h, 8, 88, 63, 119, 2)               # son corsage
+    zone(h, 0, 88, 63, 119, 2)               # son corsage (jusqu'au bord : l'épaule bouffante y déborde ;
+                                             #  le mur n'y a que du noir et le fond)
     zone(h, 72, 16, 127, 119, 3)             # le monsieur et son chapeau
     zone(h, 64, 16, 71, 87, 3)
     pals = [0x00, 0x0F, 0x10, 0x30,
@@ -778,15 +779,18 @@ def queen_seated():
     m.line(cx, 24, cx - 1, 28, 1)
     m.line(cx - 3, 30, cx + 3, 30, 1); m.put(cx - 4, 29, 1); m.put(cx + 4, 29, 1)  # sourire
     m.put(cx - 6, 27, 3) if False else None
-    # couronne (palette 0 : 2 or, 3 rouge), au-dessus de la rangée 16
-    m.rect(cx - 9, 10, 19, 5, 2)
-    for k in range(5):
-        x = cx - 9 + k * 4 + 1
-        m.poly([(x - 2, 10), (x, 3), (x + 2, 10)], 2)
-        m.put(x, 2, 2)
-    m.ellipse(cx, 2, 2, 2, 2); m.vline(cx, -2, 4, 2)
+    # couronne (palette 0 : 2 or, 3 rouge) : bandeau à pierres, calotte de
+    # velours rouge, arceaux d'or bas qui se rejoignent au milieu,
+    # fleurons aux côtés ; tout sous le cadre de la scène
+    m.rect(cx - 9, 10, 19, 4, 2)                     # (couronne basse : rien au-dessus de la rangée 7,
+    m.poly([(cx - 8, 10), (cx - 5, 8), (cx, 7), (cx + 5, 8), (cx + 8, 10)], 3)   #  le haut du décor)
+    for x0, x1 in ((cx - 8, cx - 5), (cx + 8, cx + 5)):
+        m.line(x0, 10, x1, 8, 2); m.line(x1, 8, cx, 7, 2)                        # arceaux
+    m.line(cx, 7, cx, 10, 2)                                                     # arceau du milieu
+    for x in (cx - 9, cx + 9):
+        m.poly([(x - 1, 10), (x, 8), (x + 1, 10)], 2)                            # fleurons
     for k in range(4):
-        m.put(cx - 7 + k * 5, 12, 3)
+        m.put(cx - 7 + k * 5, 12, 3)                                            # pierres
     m.hline(cx - 9, 14, 19, 1)
     outline(m)
     return m
@@ -848,7 +852,7 @@ def draw_throne_v(v=0):
     for x in (0, 32, 64, 96):
         L.rect(x - 1, 24, 3, 8, G); L.ellipse(x, 33, 2, 2, G); L.vline(x, 35, 3, G)
     # vitraux gothiques : cadre d'or, verre bleu, meneaux blancs, lune
-    for wx in (8, 36):
+    for wx in (8, 32):                      # (la 2e s'arrête avant le bloc de la tête de Bruno, sans or)
         L.rect(wx, 44, 16, 14, G)
         L.ellipse(wx + 7.5, 44, 7.5, 7, G)
         L.rect(wx + 2, 44, 12, 12, B)
