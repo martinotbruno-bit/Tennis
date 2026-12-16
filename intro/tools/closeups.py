@@ -740,8 +740,9 @@ def queen_seated():
     for x0, x1 in ((cx - 12, cx - 15), (cx - 5, cx - 6), (cx + 4, cx + 5), (cx + 12, cx + 15)):
         m.line(x0, 66, x1, 86, 1)                                             # plis de la jupe
     m.line(cx - 14, 58, cx - 9, 62, 1); m.line(cx + 14, 58, cx + 9, 62, 1)   # (plis du giron)
-    m.poly([(cx - 10, 37), (cx + 10, 37), (cx + 12, 41), (cx + 11, 46), (cx + 8, 53),
-            (cx, 58), (cx - 8, 53), (cx - 11, 46), (cx - 12, 41)], 2)        # corsage
+    m.poly([(cx - 5, 36), (cx + 5, 36), (cx + 9, 38), (cx + 12, 42), (cx + 11, 46), (cx + 8, 53),
+            (cx, 58), (cx - 8, 53), (cx - 11, 46), (cx - 12, 42), (cx - 9, 38)], 2)   # corsage (épaules
+                                                                                  #  en pente depuis le cou)
     m.line(cx - 8, 53, cx, 58, 1); m.line(cx, 58, cx + 8, 53, 1)             # (pointe du corsage)
     m.poly([(cx + 7, 37), (cx + 10, 39), (cx - 6, 56), (cx - 9, 53)], 3)    # grand cordon d'or
     m.ellipse(cx - 7, 54, 2.5, 2.5, 3); m.put(cx - 7, 54, 1)                 # insigne
@@ -754,11 +755,11 @@ def queen_seated():
     m.poly([(cx + 10, 39), (cx + 15, 41), (cx + 18, 53), (cx + 16, 60), (cx + 11, 60), (cx + 12, 50)], 2)
     m.line(cx + 12, 46, cx + 12, 52, 1)                                       # (dessous du bras)
     for sx in (-1, 1):                                                        # épaules bouffantes
-        m.ellipse(cx + sx * 12, 40, 4, 3.5, 2)
-        m.put(cx + sx * 9, 44, 1); m.put(cx + sx * 10, 45, 1)                 # (pli sous l'épaule)
-        for dx, y in ((9, 38), (8, 39), (8, 40), (8, 41), (9, 42), (9, 43)):    # couture d'emmanchure
+        m.ellipse(cx + sx * 12, 42, 4, 3.5, 2)
+        m.put(cx + sx * 9, 45, 1); m.put(cx + sx * 10, 46, 1)                 # (pli sous l'épaule)
+        for dx, y in ((9, 39), (8, 40), (8, 41), (8, 42), (9, 43), (9, 44)):    # couture d'emmanchure
             m.put(cx + sx * dx, y, 1)                                          #  (relief de la manche bouffante)
-        m.put(cx + sx * 12, 38, 1); m.put(cx + sx * 13, 39, 1)                # (pli sur le dessus)
+        m.put(cx + sx * 12, 39, 1); m.put(cx + sx * 13, 40, 1)                # (pli sur le dessus)
     # cou, collier de perles (rangée 32-39 : palette 2 -> le cou est blanc ; il
     # est caché par le col montant)
     m.rect(cx - 4, 30, 9, 8, 2)
