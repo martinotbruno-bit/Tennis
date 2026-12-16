@@ -150,9 +150,9 @@ static const u8 surf_fric[6] = { 200, 244, 226, 236, 170, 253 };
 /* (3.16) 4e niveau, CHAMPION : plus rapide, plus précis, quasiment sans faute directe */
 const u8 ai_speed[4]  = { 74, 86, 110, 132 };
 static const u8 ai_react[4]  = { 22, 16, 6, 2 };
-static const u8 ai_spread[4] = { 38, 30, 19, 12 };
+static const u8 ai_spread[4] = { 38, 26, 19, 12 };   /* (3.71 : Normal 30 -> 26, mieux séparé de Facile) */
 static const u8 ai_margin[4] = { 28, 22, 11, 8 };
-static const u8 ai_power[4]  = { 0, 4, 14, 20 };
+static const u8 ai_power[4]  = { 0, 4, 17, 20 };   /* (3.71 : Expert 14 -> 17, il conclut plus) */
 /* (3.32) ai_guess : imprécision d'anticipation, dans aifast.s (ai_guess_t) */
 #define AI_SAFE_M 8                     /* (3.46) marge ajoutée en difficulté */
 #define AI_ATK_M 5                      /* marge retirée, bien placé */
@@ -911,6 +911,7 @@ static void ai_update(u8 p)
                au-delà de Normal) */
             lobp = ai_fault[lv];                /* (lobp : libre ici, sans RAM de plus) */
             if (tac_err[t]) { lobp = (u8)((lobp << 1) | 1); if (lv >= 2) lobp = (u8)((lobp << 1) | 1); }
+            if (lv == 2 && rally_hits >= 8) lobp = (u8)((lobp << 1) | 1);   /* (3.71) Expert : 2 fois moins de fautes directes dans les longs échanges */
             if ((rand8() & lobp) == 0) spread += 20;
             /* puissance et marge bornées à 0 : en FACILE (puissance 0),
                un style ou une tactique négatifs (balle de set à sauver : -2)
