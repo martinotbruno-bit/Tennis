@@ -343,8 +343,8 @@ def panic_img(v):
     # trottoir
     h.rect(0, 104, 128, 16, 0)
     h.hline(0, 104, 128, 1); h.hline(0, 105, 128, 1)
-    for x in range(0, 128, 16):
-        h.line(x, 106, x - 6, 119, 1)                       # (joints entiers : les rats passent dessus,
+    for x in range(10, 128, 16):                            # (décalés : hors des bandes effacées au bord
+        h.line(x, 106, x - 6, 119, 1)                       #  des bustes, un joint entier de chaque côté)                       # (joints entiers : les rats passent dessus,
                                                             #  et derrière les personnages seulement)
     # personnages (bustes) et le chapeau qui s'envole
     figs = ((lady_scream(v, False), 0, 24), (gent_cling(v, False), 60, 28))
