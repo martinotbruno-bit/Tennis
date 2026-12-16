@@ -1817,11 +1817,14 @@ console.log('Finitions : ralentis, IA, effets, son, réglages mémorisés');
   // « rallumage » : une console neuve qui garde la RAM de cartouche
   const f = new Emu(rom);
   for (let a = 0x6000; a < 0x8000; a++) f.nes.cpu.mem[a] = e.nes.cpu.mem[a];
-  f.run(40);
-  const sndIntro = f.peek('snd_mode');               // réglage SON appliqué dès le générique
-  f.tap('START', 1, 1, 0); f.run(4); f.tap('START', 1, 1, 0); f.run(40);
+  // réglage SON (bruitages seuls) appliqué dès la séquence d'ouverture : elle
+  // le lit dans les réglages sauvegardés (intro/tools/layout.py : GAME_SO)
+  let mel = 0; { const mm = f.nes.mmap, w = mm.write.bind(mm); mm.write = (a, v) => { if (a === 0x4003) mel++; return w(a, v); }; }
+  f.run(600);
+  const sndIntro = mel === 0 && f.addr('so') === 0x7855 ? 1 : 0;
+  f.tap('START', 1, 1, 0); f.run(45);
   check(f.peek('opt_val', O.P1) === 5 && f.peek('opt_val', O.SURF) === 3 && f.peek('opt_val', O.GSPEED) === 2
-    && f.peek('opt_val', O.ENV) === 4 && f.peek('snd_mode') === 1 && sndIntro === 1, 'derniers réglages retrouvés au démarrage (cartouche à pile), SON dès le générique');
+    && f.peek('opt_val', O.ENV) === 4 && f.peek('snd_mode') === 1 && sndIntro === 1, 'derniers réglages retrouvés au démarrage (cartouche à pile), SON dès la séquence d\'ouverture (pas de mélodie)');
   check(f.peek16('sv', 4) === e.peek16('sv', 4), 'palmarès conservé à côté des réglages');
 }
 
