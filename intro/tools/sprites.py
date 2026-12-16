@@ -556,13 +556,13 @@ def bruno_raised(both=False):
                 continue
             g.p(i, 10 + j, c)
     # bras droit : de l'épaule (11, 18) à la main (13, 9), raquette au-dessus
-    for j, r in enumerate(RACKET):
+    for j, r in enumerate(BIG_RACKET):          # (la grande raquette, comme pour frapper)
         for i, c in enumerate(r):
             if c != '.':
-                g.p(11 + i, j, c)
-    for y in range(11, 20):
+                g.p(9 + i, j, c)
+    for y in range(12, 20):
         g.r(12 + (19 - y) // 5, y, 2, 1, 2)     # (bras droit au pixel : régulier)
-    g.r(12, 8, 3, 3, 2)
+    g.r(11, 9, 3, 3, 2)
     # bras gauche : en V (triomphe), plus bas (salut) ou tendu vers le haut (smash)
     if both == 2:
         for y in range(15, 20):

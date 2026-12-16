@@ -44,6 +44,24 @@ void spr_x(const u8 *m, s16 x, u8 y, u8 flip)
     }
 }
 
+/* comme spr_x, mais derrière le décor seulement pour les tuiles qui
+   touchent les colonnes [zl0, zr0] ou [zl1, zr1] (les personnages des gros
+   plans) : ailleurs, devant le décor (les joints du trottoir) */
+u8 zl0, zr0, zl1, zr1;
+void spr_zone(const u8 *m, s16 x, u8 y, u8 flip)
+{
+    u8 n = *m++, dx, dy, t, a;
+    s16 px;
+    while (n--) {
+        dx = *m++; dy = *m++; t = *m++; a = *m++;
+        if (flip & 1) { px = x - (s8)dx - 8; a ^= 0x40; }
+        else px = x + (s8)dx;
+        if (px < 0 || px > 248) continue;
+        if (((u8)px + 7 >= zl0 && (u8)px <= zr0) || ((u8)px + 7 >= zl1 && (u8)px <= zr1)) a |= 0x20;
+        spr_put((u8)(y + (s8)dy), t, a, (u8)px);
+    }
+}
+
 void spr(const u8 *m, u8 x, u8 y, u8 flip)
 {
     spr_x(m, x, y, flip);

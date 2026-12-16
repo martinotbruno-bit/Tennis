@@ -163,21 +163,23 @@ static u8 near_rat(s16 x, u8 d)
     return 0xFF;
 }
 
+static u8 busy;                         /* passants qui courent : le trottoir est à eux */
 static void update(void)
 {
     u8 i, j;
     s16 nx;
     ++tick;
     if (door_t && --door_t == 0) nt_patch(street_a0);
+    busy = 0;
+    for (i = 0; i < 8; ++i)
+        if ((a_k[i] == K_GENT || a_k[i] == K_LADY) &&
+            (smashing || a_s[i] == S_RUN || a_s[i] == S_CLIMB || a_s[i] == S_DOOR || a_s[i] == S_OUT)) busy = 1;
     if (rat_rate && (rand8() < rat_rate)) {
         /* couloirs : le trottoir (2 rats au plus : les passants y sont) et la chaussée */
         static const u8 rat_lane[8] = { 190, 206, 216, 226, 236, 190, 216, 226 };
         u8 r = rand8(), ly = rat_lane[(r >> 1) & 7], n = 0;   /* (contre-attaque : les passants armés tiennent le trottoir, rats sur la chaussée) */
         u8 fly = 0;
-        if (ly == 190)                      /* (trottoir déjà chargé : passants qui courent, grimpent ou sortent) */
-            for (i = 0; i < 8; ++i)
-                if ((a_k[i] == K_GENT || a_k[i] == K_LADY) &&
-                    (smashing || a_s[i] == S_RUN || a_s[i] == S_CLIMB || a_s[i] == S_DOOR || a_s[i] == S_OUT)) { ly = 216; break; }
+        if (ly < 216 && busy) ly = 216;    /* (trottoir déjà chargé : passants qui courent, grimpent ou sortent) */
         for (i = 0; i < NA; ++i) {
             if (a_k[i] == K_RAT && a_y[i] == ly) ++n;
             if (a_k[i] == K_FLY && a_p[i]) { ++fly; if (a_r[i] == ly) ++n; }   /* (bondissant : compte sur son couloir) */
@@ -218,10 +220,12 @@ static void update(void)
                 s16 tx = a_r[i] ? 168 : perch_x[a_p[i]];
                 if (a_r[i]) {               /* (vers la boutique : d'abord redescendre de son perchoir) */
                     u8 gy = a_k[i] == K_GENT ? LANE_G : LANE_LS;
-                    if (a_y[i] < gy && a_k[i] == K_GENT && a_t[i] < 80) break;   /* (les messieurs attendent que les dames soient entrées :
+                    if (a_y[i] < gy && a_k[i] == K_GENT && a_t[i] < (i == 2 ? 80 : 112)) break;   /* (et l'un après l'autre) */   /* (les messieurs attendent que les dames soient entrées :
                                                                                     8 sprites par ligne) */
                     if (a_y[i] < gy) { a_y[i] += 4; if (a_y[i] > gy) a_y[i] = gy; break; }   /* (glissade rapide)*/
                 }
+                else if (a_k[i] == K_LADY && a_y[i] > LANE_LS) a_y[i] -= 2;   /* (en fuyant, les dames reculent vers la façade :
+                                                                         leurs pieds quittent les lignes des têtes des messieurs) */
                 if (a_x[i] < tx) { a_x[i] += 2; a_f[i] = 0; if (a_x[i] > tx) a_x[i] = tx; }
                 else if (a_x[i] > tx) { a_x[i] -= 2; a_f[i] = 1; if (a_x[i] < tx) a_x[i] = tx; }
                 if (a_x[i] == tx) { a_s[i] = a_r[i] ? S_DOOR : S_CLIMB; a_t[i] = 0; }
@@ -274,6 +278,9 @@ static void update(void)
             ++a_t[i];
             a_x[i] += a_vx[i];
             if (!a_r[i] && (a_t[i] & 15) == 0 && rand8() < 60) { a_vx[i] = -a_vx[i]; a_f[i] ^= 1; }   /* (a_r : tout droit) */
+            if (busy && a_y[i] >= 190 && a_y[i] < 216) {   /* (les passants courent : il file sur la chaussée, loin de leurs pieds) */
+                a_y[i] += 3; if (a_y[i] > 216) a_y[i] = 216;
+            }
             if (a_x[i] < -12 || a_x[i] > 268) a_k[i] = 0;
             break;
         case K_FLY:
@@ -351,7 +358,9 @@ static void draw_bin(u8 *done)
 {
     u8 i;
     for (i = 8; i < NA; ++i)                /* rats plus près que la poubelle : devant elle */
-        if ((a_k[i] == K_RAT || a_k[i] == K_FLY) && a_y[i] > BIN_Y) { done[i] = 1; draw_actor(i); }
+        if ((a_k[i] == K_RAT || a_k[i] == K_FLY) && a_y[i] > BIN_Y && a_x[i] < BIN_X + 40) { done[i] = 1; draw_actor(i); }
+                                            /* (seulement ceux qui la croisent : les autres passent après elle,
+                                                la poubelle n'est jamais effacée par la limite de 8 sprites) */
     spr_x(m_bin, BIN_X + 7, BIN_Y, 0);
     bin = 0;
 }
@@ -379,7 +388,10 @@ static void step(void)
                 else if (dx <= -15 || dx >= 15) continue;
                 t = (u8)(a_y[i] - (k == K_RAT || k == K_FLY ? 10 : k == K_CARRY ? 90 : 42));
                 if (t < top) top = t;
-                if (a_y[i] > bot) bot = a_y[i];
+                t = a_y[i];
+                if (k == K_GENT && (a_s[i] == S_PERCH || a_s[i] == S_CLIMB || a_s[i] == S_RUN)) t -= 8;   /* (agrippé à côté du poteau :
+                                                    ses jambes ne le touchent pas ; une ligne de 8 sprites de moins près de la poubelle) */
+                if (t > bot) bot = t;
             }
             if (!bot) continue;
             if (top < 112) top = 112;
@@ -389,9 +401,17 @@ static void step(void)
             }
         }
     }
+    for (i = 0; i < NA; ++i) done[i] = 0;
+    if (bin) {                              /* personne devant elle ne la croise : la poubelle d'abord, avant
+                                               même Bruno (derrière elle quand il smashe à côté) ; la limite
+                                               de 8 sprites par ligne ne l'efface plus */
+        for (i = 0; i < 8; ++i)             /* (ceux qui la croisent par devant d'abord) */
+            if ((a_k[i] == K_GENT || a_k[i] == K_LADY || a_k[i] == K_BRUNO) && a_s[i] != S_SHOP &&
+                a_y[i] >= BIN_Y && a_x[i] > BIN_X - 10 && a_x[i] < BIN_X + 24) { done[i] = 1; draw_actor(i); }
+        draw_bin(done);
+    }
     for (i = 0; i < NA; ++i) {
-        done[i] = 0;
-        if (smashing && a_k[i] == K_BRUNO) { done[i] = 1; draw_actor(i); }   /* (jamais effacé par la limite de 8 sprites) */
+        if (smashing && a_k[i] == K_BRUNO && !done[i]) { done[i] = 1; draw_actor(i); }   /* (jamais effacé par la limite de 8 sprites) */
     }
     /* du premier plan au fond (le plus proche passe devant) ; les personnes
        d'abord, les rats et les effets ensuite : si une ligne déborde (8
@@ -468,8 +488,9 @@ static void vig_run(u16 n, u8 mode)
             spr_x(m_pupl, (u8)(EYE_GX + 24 + gx), (u8)(EYE_GY + gy), 0);
             k = (u8)((t >> 2) & 1);
             /* sur le trottoir, derrière les personnages */
-            spr_x(k ? m_ratg1 : m_ratg2, (u8)(t * 3), 234, 2);
-            spr_x(k ? m_ratg2 : m_ratg1, (u8)(200 - t * 2), 234, 1 | 2);
+            zl0 = 32; zr0 = 99; zl1 = 144; zr1 = 217;   /* (bustes de la dame et du monsieur) */
+            spr_zone(k ? m_ratg1 : m_ratg2, (u8)(t * 3), 226, 0);
+            spr_zone(k ? m_ratg2 : m_ratg1, (u8)(200 - t * 2), 226, 1);
             k = (u8)(t & 31);
             if (k < 20) {
                 spr_x(m_sweat, 30 - (k >> 1), (u8)(92 + k), 0);

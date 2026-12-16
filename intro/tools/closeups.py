@@ -344,8 +344,8 @@ def panic_img(v):
     h.rect(0, 104, 128, 16, 0)
     h.hline(0, 104, 128, 1); h.hline(0, 105, 128, 1)
     for x in range(0, 128, 16):
-        h.line(x, 106, x - 2, 109, 1)                       # (joints courts : les rats, dessinés derrière
-                                                            #  le décor, trottinent en dessous sans être coupés)
+        h.line(x, 106, x - 6, 119, 1)                       # (joints entiers : les rats passent dessus,
+                                                            #  et derrière les personnages seulement)
     # personnages (bustes) et le chapeau qui s'envole
     paste(h, lady_scream(v, False), 0, 24)
     paste(h, gent_cling(v, False), 60, 28)

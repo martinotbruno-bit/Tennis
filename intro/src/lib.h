@@ -60,6 +60,8 @@ void scene_split(const u8 *chr2, u8 row);   /* (avant load_scene : fond coupé �
 void load_scene(u8 bank, const u8 *chr, const u8 *nt, const u8 *nt1, const u8 *pal);
 void set_pal(const u8 *p);              /* 16 couleurs du fond */
 void spr_pal(void);
+extern u8 zl0, zr0, zl1, zr1;
+void spr_zone(const u8 *m, s16 x, u8 y, u8 flip);
 void spr(const u8 *meta, u8 x, u8 y, u8 flip);
 void spr_x(const u8 *meta, s16 x, u8 y, u8 flip);   /* x hors de l'écran : morceaux coupés */
 void vb_text(u8 x, u8 y, const char *s);
