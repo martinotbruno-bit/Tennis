@@ -615,8 +615,8 @@ def bruno_raised(both=False):
             if c != '.':
                 g.p(9 + i, j, c)
     for y in range(12, 20):
-        g.r(12 + (19 - y) // 5, y, 2, 1, 2)     # (bras droit au pixel : régulier)
-    g.r(11, 9, 3, 3, 2)
+        g.r(12, y, 2, 1, 2)                     # (bras droit bien droit, dans l'axe du manche :
+    g.r(11, 9, 3, 3, 2)                         #  plus de coude qui s'écarte puis revient)
     # bras gauche : en V (triomphe), plus bas (salut) ou tendu vers le haut (smash)
     if both == 2:
         for y in range(15, 20):
