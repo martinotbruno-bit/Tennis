@@ -121,14 +121,16 @@ static void draw_actor(u8 i)
         static const s8 dy[8] = { 0, 11, 16, 11, 0, -11, -16, -11 };
         u8 t = a_t[i], q, r, d;
         const u8 *big = a_p[i] ? m_spkb : m_spk, *sm = a_p[i] ? m_spk1b : m_spk1;
-        if (t < 24) { spr_x(sm, x, (u8)(y + (24 - t) * 4), 0); break; }
+        if (t >= 128) break;                /* (en attente : l'autre gerbe éclate) */
+        if (t < 24) { spr_x(sm, x, (u8)(y + (24 - t) * 2), 0); break; }   /* (la fusée part au-dessus des porteurs) */
         t -= 24;
         if (t > 40 && (tick & 1)) break;
         r = (u8)(((u16)t * (100 - t) * 3) >> 8);
         d = (u8)(((u16)t * t) >> 7);
         for (q = 0; q < 8; ++q) {
+            if (r < 8 && (q & 1)) continue;     /* (gerbe encore serrée : 4 étincelles, pas 12 sur les mêmes lignes) */
             spr_x(t < 30 ? big : sm, x + ((dx[q] * (s8)r) >> 4), (u8)(y + d + ((dy[q] * (s8)r) >> 4)), 0);
-            if (t > 4 && t < 34 && (q & 1))     /* (anneau intérieur, en retard) */
+            if (t > 4 && t < 34 && (q & 1) && r >= 12)     /* (anneau intérieur, en retard) */
                 spr_x(sm, x + ((dy[q] * (s8)r) >> 5), (u8)(y + d + ((dx[q] * (s8)r) >> 5)), 0);
         }
         break; }
@@ -332,8 +334,9 @@ static void update(void)
             if (++a_t[i] > 40) a_k[i] = 0;
             break;
         case K_FW:                          /* la gerbe retombe et s'éteint : une autre part */
-            if (++a_t[i] > 74) {
-                a_t[i] = (u8)(rand8() & 15); a_p[i] ^= 1;
+            if (++a_t[i] > 74 && a_t[i] < 128) {   /* (l'une après l'autre : celle-ci éclatera quand l'autre s'éteint,
+                                                       jamais deux gerbes sur les mêmes lignes) */
+                a_t[i] = (u8)(a_t[a_r[i]] - 50); a_p[i] ^= 1;   /* (a_r : l'autre gerbe) */
                 a_x[i] = (s16)(40 + (rand8() % 176)); a_y[i] = (u8)(60 + (rand8() & 31));
             }
             if (a_t[i] == 24) { sfx(SFX_STEP); pal_buf[2] = 0x12; pal_dirty = 1; }   /* l'éclair illumine le ciel (claquement sur le bruit : la mélodie continue) */
@@ -745,8 +748,10 @@ static void triumph(void)
     night_bin = (u8)(c + 1);
     for (i = 0; i < 2; ++i) {
         f = spawn(K_FW, (s16)(64 + i * 120), (u8)(70 + i * 16));
-        a_p[f] = i; a_t[f] = (u8)(i * 40);
+        a_p[f] = i; a_t[f] = (u8)(i ? 256 - 50 : 0);   /* (la 2e éclate quand la 1re s'éteint) */
+        if (i) { a_r[f] = c; a_r[c] = f; } else c = f;   /* (chacune connaît l'autre ; c : le pavois, repris après) */
     }
+    c = (u8)(night_bin - 1);
     music_play(3);
     sfx(SFX_CHEER);
     caption("BRUNO EST PORTE EN TRIOMPHE !", "LONDRES FETE SON HEROS !");

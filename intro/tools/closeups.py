@@ -886,9 +886,14 @@ def draw_throne_v(v=0):
                     c = (B, G)[c - 2]                              # robe fuchsia, écharpe d'or
             L.put(70 + i, ty, c)
     # main gauche sur l'accoudoir : elle tient l'orbe royal (globe d'or cerclé de rouge, croix)
-    L.ellipse(117, 75, 3.5, 3.5, K); L.ellipse(117, 75, 2.5, 2.5, G)
-    L.hline(114, 75, 7, R); L.vline(117, 72, 3, R)
-    L.vline(117, 67, 4, G); L.hline(116, 68, 3, G)
+    # (grand : 13 px, cerclé de noir, bandeau et méridien rouges, croix d'or cerclée de noir)
+    L.ellipse(114, 73, 6.5, 6.5, K); L.ellipse(114, 73, 5.5, 5.5, G)
+    L.hline(108, 73, 13, R); L.hline(108, 74, 13, R)
+    L.vline(114, 67, 7, R)
+    L.rect(112, 59, 5, 8, K)                                # (contour de la croix)
+    L.rect(110, 61, 9, 3, K)
+    L.vline(114, 60, 7, G); L.hline(111, 62, 7, G)          # croix
+    L.put(112, 70, G); L.put(111, 71, G)                    # (reflet : rondeur du globe)
     # col de dentelle blanche : le haut de la robe tombe dans les blocs du visage (sans fuchsia)
     for y in range(48, 56):
         for x in range(84, 124):
