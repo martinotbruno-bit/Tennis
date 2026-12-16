@@ -217,7 +217,7 @@ void tour_tick(void)
     spr_end();
 }
 
-/* (temporaire) onglet SEQUENCES (seq.s) : HONNEUR, PARADE, JOURNAL après le
+/* séquences cachées (seq.s ; 3.71 : START de la manette 2 au titre) : HONNEUR, PARADE, JOURNAL après le
    podium du Grand Martinot (k : curseur du menu, 6 à 8). La compétition
    passe d'abord par un écran de transition : la scène est notée (gm_jump)
    et lancée au premier tick du podium (podium.c, gm_tick, gm_fin_go). */

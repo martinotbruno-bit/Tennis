@@ -5316,13 +5316,13 @@ console.log('Version 3.50 : remise des prix sur le court');
 }
 }
 if (sec('Version 3.51 : onglet SEQUENCES (temporaire)')) {
-console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
+console.log('Version 3.51 : séquences (3.71 : cachées, START de la manette 2)');
 {
-  // 4e choix du titre : la liste des séquences ; chacune s'ouvre sur son écran
+  // (3.71) START de la manette 2 au titre (avant : 4e choix du titre) : la
+  // liste des séquences ; chacune s'ouvre sur son écran
   const open = (k) => {
     const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-    for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-    e.tap('A'); e.run(30);
+    e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30);
     const font = Array.from(e.nes.ppu.vramMem.slice(0x410, 0x5B0));
     if (k >= 0) { for (let d = 0; d < k; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); }
     const seen = new Set(), mus = new Set(); for (let f = 0; f < 450; f++) { e.run(1); seen.add(scr(e)); if (f > 20) mus.add(e.peek('music_cur')); }
@@ -5348,7 +5348,7 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
   // générique de fin (tour d'honneur, parade, journal ; 3.68 : plus d'écran du
   // champion), sans reprise
   { const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-    for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(30);
+    e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30);
     for (let d = 0; d < 5; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
     const mus = new Set(), sts = new Set(); let on = false, f = 0;
     for (; f < 9000 && e.peek('music_cur') !== 10; f++) {
@@ -5360,7 +5360,7 @@ console.log('Version 3.51 : onglet SEQUENCES (temporaire)');
       `Grand Martinot : l'hymne du gros plan au générique (musiques ${[...mus].join(',')} sur ${[...sts].join(' ')} ; 3.68 : du journal au générique, sans l'écran du champion), puis le Canon (${e.peek('music_cur')})`); }
   // (3.67) survol : la Sarabande seule, plus de bruits de foule (canal de bruit muet)
   { const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-    for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(30); e.tap('A');
+    e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); e.tap('A');
     runUntil(e, () => scr(e) === 12, 200);
     const p = e.nes.papu, ow = p.writeReg.bind(p); let nz = 0; p.writeReg = (a, v) => { if (a >= 0x400C && a <= 0x400F) nz++; return ow(a, v); };
     let f = 0; while (scr(e) === 12 && f < 400) { e.run(1); f++; }
@@ -5463,8 +5463,7 @@ console.log('Version 3.57 : coupe dorée, ramasseurs, scène du Grand Martinot, 
 {
   const open = (k) => {
     const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-    for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-    e.tap('A'); e.run(30);
+    e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30);
     for (let d = 0; d < k; d++) { e.tap('DOWN'); e.run(4); }
     e.tap('A'); return e;
   };
@@ -5528,8 +5527,7 @@ console.log('Version 3.59 : journal, parade désynchronisée, images adoucies');
 {
   const open = (k) => {
     const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-    for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-    e.tap('A'); e.run(30);
+    e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30);
     for (let d = 0; d < k; d++) { e.tap('DOWN'); e.run(4); }
     e.tap('A'); return e;
   };
@@ -5578,8 +5576,7 @@ if (sec('Version 3.60 : contours, manches de polo, coupe')) {
 console.log('Version 3.60 : contours, manches de polo, coupe');
 {
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(900);
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(900);
   const vm = e.nes.ppu.vramMem;
   // image w x h (ordre de pod_dbl) à partir de la tuile t de la table tb
   const img = (tb, t, w, h) => { const p = [];
@@ -5609,8 +5606,7 @@ console.log('Version 3.61 : coupe dans les mains, médaille, banderole du bus');
   // podium (SEQUENCES) : ruban et médaille qui descend derrière la tête,
   // pas de poing serré, coupe tenue par le socle (poings en sprites $3C)
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A');
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A');
   const m = e.nes.cpu.mem, rib = new Set(), wp = new Set(); let held = 0, hid = 0, back = 0, ys = new Set();
   for (let f = 0; f < 700; f++) {
     e.run(1); wp.add(e.peek('win_p'));
@@ -5635,8 +5631,7 @@ console.log('Version 3.61 : coupe dans les mains, médaille, banderole du bus');
 {
   // parade : banderole blanche à lettres rouges sur le flanc du bus
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
   const vm = e.nes.ppu.vramMem; let seq = true, white = 0, red = 0;
   for (let i = 0; i < 17; i++) if (vm[0x2000 + 19 * 32 + 7 + i] !== 0xE0 + i) seq = false;   // (3.64 : rangée 19, le panneau entre les ponts)
   for (let a = 0xE00; a < 0xF10; a += 16) for (let y = 0; y < 8; y++) for (let b = 0; b < 8; b++) {
@@ -5646,8 +5641,7 @@ console.log('Version 3.61 : coupe dans les mains, médaille, banderole du bus');
 {
   // gazette : titres en double hauteur sans pixel gris (lettre seule, noire)
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); for (let d = 0; d < 8; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); for (let d = 0; d < 8; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
   const vm = e.nes.ppu.vramMem, pc = (v) => { let n = 0; for (; v; v >>= 1) n += v & 1; return n; }; let grey = 0, black = 0;
   for (const r of [1, 2, 7, 8]) for (let c = 0; c < 32; c++) { const t = vm[0x2000 + r * 32 + c];
     for (let y = 0; y < 8; y++) { const a = vm[t * 16 + y], b = vm[t * 16 + 8 + y]; if (t) { grey += pc(a ^ b); black += pc(a & b); } } }
@@ -5677,8 +5671,7 @@ console.log('Version 3.62 : arbitre qui parle, public qui sursaute, larmes et ba
   // podium (SEQUENCES) : larmes de joie (goutte $FD sous chaque œil) et
   // baiser de la coupe (coupe ramenée de 3 px, cœur $FE qui s'envole)
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A');
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A');
   const m = e.nes.cpu.mem, vm = e.nes.ppu.vramMem; let tears = 0, heart = 0, kiss = 0, rest = 0, n = 0;
   runUntil(e, () => e.peek('cup_t') >= 60, 2000);
   for (let f = 0; f < 600; f++) {
@@ -5695,8 +5688,7 @@ console.log('Version 3.62 : arbitre qui parle, public qui sursaute, larmes et ba
   // tour d'honneur (SEQUENCES) : arrêt de 48 trames à chacun des 4 coins,
   // le virage salué ondule (public debout $D1/$D2, motif inversé)
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); for (let d = 0; d < 6; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); for (let d = 0; d < 6; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
   runUntil(e, () => e.peek('gm_st') === 4, 3000);
   const stops = {}, vm = e.nes.ppu.vramMem, pat = new Set(); let prev = -1, wave = 0;
   for (let f = 0; f < 900 && e.peek('gm_st') === 4; f++) {
@@ -5744,8 +5736,7 @@ console.log('Version 3.63 : tour d\'honneur loin des tribunes, marches du podium
   // tour d'honneur : la coupe (sprites 6-9) reste sous la barrière des
   // tribunes du haut (y 88) et les pieds au-dessus de celles du bas (y 216)
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); for (let d = 0; d < 6; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); for (let d = 0; d < 6; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
   runUntil(e, () => e.peek('gm_st') === 4, 3000);
   let top = 255, bot = 0, n = 0;
   for (let f = 0; f < 1400 && e.peek('gm_st') === 4; f++) {
@@ -5759,8 +5750,7 @@ console.log('Version 3.63 : tour d\'honneur loin des tribunes, marches du podium
 {
   // podium vu de loin : chaque colonne de marche, sans fente (rangées de 8 en 8)
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A');
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A');
   e.run(260);
   const col = {}; for (let i = 0; i < 64; i++) { const y = e.peek('oam_buf', i * 4), a = e.peek('oam_buf', i * 4 + 2); if (y < 0xEF && (a & 3) === 3) (col[e.peek('oam_buf', i * 4 + 3)] ||= []).push(y); }
   const xs = Object.keys(col); let gaps = 0, rows = 0;
@@ -5780,8 +5770,7 @@ console.log('Version 3.64 : marche triomphale, arrivée prolongée, bus londonie
   // entrée du Grand Martinot (SEQUENCES, PODIUM GM) : marche triomphale à la
   // sortie du tunnel, fanfare sur la marche, environ 6 s avant le gros plan
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); for (let d = 0; d < 5; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); for (let d = 0; d < 5; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
   runUntil(e, () => e.peek('gm_st') === 1, 300);
   let glory = -1, vict = -1, end = -1;
   for (let f = 0; f < 1200; f++) {
@@ -5796,8 +5785,7 @@ console.log('Version 3.64 : marche triomphale, arrivée prolongée, bus londonie
 {
   // parade : hymne, bus à deux ponts (rambarde rangée 17, nom rangée 19)
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
   runUntil(e, () => e.peek('gm_st') === 5, 600); e.run(30);
   const vm = e.nes.ppu.vramMem, row = (r) => Array.from(vm.slice(0x2000 + r * 32 + 6, 0x2000 + r * 32 + 26));
   const front = vm[0x2000 + 17 * 32 + 2], rail = row(17).filter(t => t !== front && t >= 0x80).length;
@@ -5826,8 +5814,7 @@ console.log('Version 3.64 : marche triomphale, arrivée prolongée, bus londonie
 {
   // journal : cadre de la photo fermé, traits contre la photo (pas contre le bord de l'écran)
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); for (let d = 0; d < 8; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); for (let d = 0; d < 8; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
   const vm = e.nes.ppu.vramMem, px = (t, y, b) => ((vm[t * 16 + y] >> (7 - b)) & 1) | (((vm[t * 16 + 8 + y] >> (7 - b)) & 1) << 1);
   const tl = vm[0x2000 + 12 * 32 + 1], tr = vm[0x2000 + 12 * 32 + 13];
   check(px(tl, 3, 7) !== 0 && px(tl, 3, 0) === 0 && px(tr, 3, 0) !== 0 && px(tr, 3, 7) === 0, `journal : cadre de la photo, traits contre la photo (gauche ${px(tl, 3, 0)}${px(tl, 3, 7)}, droite ${px(tr, 3, 0)}${px(tr, 3, 7)})`);
@@ -5881,8 +5868,7 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
 {
   // parade : ballons ($FD) et drapeaux ($FE), bus qui se balance (fly_x[0] 0 et 1)
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
   runUntil(e, () => e.peek('gm_st') === 5, 600); e.run(30);
   let bal = 0, flg = 0; const sw = new Set(); let lineOk = true;
   for (let f = 0; f < 300; f++) { e.run(1); const t = oamTiles(e); if (t.has(0xFD)) bal++; if (t.has(0xFE)) flg++; const d = e.peek('bus_dy'); sw.add(d); if (e.peek('split_l') !== 135 - d || e.peek('split_on') !== 7) lineOk = false; }
@@ -5894,8 +5880,7 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
   // (adresse du PPU posée par l'interruption : Y = 184, quelle que soit la
   // hauteur du bus ; avant, elle montait avec lui)
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); for (let d = 0; d < 7; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
   runUntil(e, () => e.peek('gm_st') === 5, 600); e.run(30);
   const mm = e.nes.mmap, w = mm.write.bind(mm); let wr = [];
   mm.write = (a, v) => { if (a === 0x2005 || a === 0x2006) wr.push([a, v, e.nes.ppu.scanline]); return w(a, v); };
@@ -5927,8 +5912,7 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
 {
   // journal : première ligne de l'article selon le score de la finale, date à la fin
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); for (let d = 0; d < 8; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); for (let d = 0; d < 8; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
   const l0 = e.text(2, 24, 28).trim(), l4 = e.text(2, 28, 28).trim();
   check(/DEMONSTRATION|SANS PERDRE|SUSPENSE|JEU DECISIF|FOULE EN DELIRE/.test(l0) && /SEPTEMBRE|NOVEMBRE/.test(l4), `journal : « ${l0} » … « ${l4} »`);
 }
@@ -5942,8 +5926,7 @@ console.log('Version 3.66 : Canon de Pachelbel au générique de fin');
   // (l'alternance sur le carré 1 vibrait) ; $4003 réécrit seulement s'il
   // change ; crescendo : volume du 1er violon plus fort au 3e cycle qu'au 1er
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
-  for (let d = 0; d < 3; d++) { e.tap('DOWN'); e.run(4); }
-  e.tap('A'); e.run(30); for (let d = 0; d < 9; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
+  e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); for (let d = 0; d < 9; d++) { e.tap('DOWN'); e.run(4); } e.tap('A');
   runUntil(e, () => e.peek('music_cur') === 10, 600);
   const m = e.nes.cpu.mem, mb = e.addr('mus_buf'), tp = e.addr('trk_ptr'), cv = e.addr('cn_v');
   const p = e.nes.papu, ow = p.writeReg.bind(p); let w4003 = 0, v1 = 0, v3 = 0;

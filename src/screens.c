@@ -29,7 +29,7 @@
 #define SS_CHAMP    14   /* le champion brandit la coupe (highlight.c) */
 #define SS_PICK     15   /* pages de choix illustrées (pick.c) */
 #define SS_CDS      16   /* (3.34) le coup du set, avant la fin de set (highlight.c) */
-#define SS_SEQ      18   /* (temporaire) onglet SEQUENCES (seq.s) */
+#define SS_SEQ      18   /* séquences (seq.s ; 3.71 : cachées, START de la manette 2 au titre) */
 void seq_build(void); u16 __fastcall__ seq_tick(u16 pad);
 #define SS_PODW     17   /* (3.50) podium, plan large sur le court (podwide.s, banque 10) */
 void podw_build(void); u16 __fastcall__ podw_tick(u16 a);
@@ -303,7 +303,7 @@ static void draw_logo(u8 y)
 /* ---------------------------------------------------------------------- */
 /* Titre                                                                   */
 u8 title_cur;
-static const char * const title_items[4] = { "JOUER", "MODE D'EMPLOI", "PALMARES", "SEQUENCES" };   /* (temporaire : à la place de CODE DE REPRISE, toujours sur SELECT) */
+static const char * const title_items[4] = { "JOUER", "MODE D'EMPLOI", "PALMARES", "CODE DE REPRISE" };   /* (3.71 : à nouveau, à la place de l'onglet SEQUENCES ; aussi sur SELECT) */
 
 u16 __fastcall__ msave_ok(u16 unused); void msave_load_cfg(void); void __fastcall__ msave_mode(u8 m);   /* career.c */
 static u8 comp_saved(void); static void code_go(void);   /* (3.47) reprise rapide de la compétition */
@@ -657,7 +657,7 @@ void present_screen(void)
     far_call(23, (void *)venue_mus_f, (u16)(fin | ((last_mode == MODE_COMP) << 1)));   /* (3.65) finale en nocturne ; musique : Sarabande en finale, sinon celle des menus (3.67, ptmsg.c) */
     bank_call(BANK_CAR, vs_texts);   /* noms, manette ou niveau, style, conditions ; fiche des joueurs (career.c) */
     brk_t = 0; far_call(BANK_PODIUM, (void *)vs_anim, 0);   /* (« CONTRE » : écrit par l'entrée animée) */
-    txt_at(4, 27, "A : JOUER   B : RETOUR");
+    txt_at(5, 27, "A : JOUER   B : RETOUR");   /* (3.71 : centré)*/
     /* (3.16) rappel des touches quand un joueur humain joue */
     if (cfg.ctrl[0] != CTRL_CPU || cfg.ctrl[1] != CTRL_CPU) txt_at(4, 26, "EN JEU : A LIFTE, B COUPE");
     ppu_on();
@@ -820,7 +820,7 @@ static void code_screen(void)
     u8 i;
     screen_begin();
     deco("REPRISE", 0, 24);
-    txt_at(7, 4, "CODE DE REPRISE");
+    txt_at(8, 4, "CODE DE REPRISE");   /* (3.71 : centré) */
     for (i = 0; i < PW_LEN; ++i) code_buf[i] = 'A';
     code_buf[PW_LEN] = 0;
     code_pos = 0;
@@ -958,7 +958,7 @@ static void setbreak_screen(void)
     txt_at(2, 22, "AU SERVICE :");
     if (cfg.doubles) team_label(cfg.chr[sc_server], cfg.chr[sc_server + 2], line); else team_label(cfg.chr[sc_server], 255, line);
     txt_at(15, 22, line);
-    txt_at(4, 25, "UN BOUTON : REPRENDRE");
+    txt_at(5, 25, "UN BOUTON : REPRENDRE");   /* (3.71 : centré) */
     ppu_on();
     music_play(MUS_BREAK);              /* petit interlude, coupé à la reprise */
     brk_t = 0;
@@ -1095,9 +1095,12 @@ void screens_tick(void)
             if ((pad1_new & PAD_START) || title_cur == 0) menu_screen();
             else if (title_cur == 1) go_req = GO_MANUAL;
             else if (title_cur == 2) { pal_page = 0; pal_confirm = 0; palmares_screen(); }
-            else { screen_begin(); bank_call(26, seq_build); }   /* (temporaire) revoir les séquences : seq.s */
+            else code_screen();
             break;
         }
+        /* (3.71) revoir les séquences (seq.s) : START de la manette 2, caché
+           (contrôle des cérémonies sans jouer une compétition entière) */
+        if (pad2_new & PAD_START) { sfx_menu_ok(); screen_begin(); bank_call(26, seq_build); break; }
         spr_begin();
         spr1(64, (u8)((16 + title_cur * 2) * 8 - 1 - ((frame_cnt >> 3) & 1)), (u8)(ball_base + 8), 3);   /* balle qui sautille */
         spr_end();

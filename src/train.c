@@ -382,7 +382,7 @@ u16 __fastcall__ hl_rally_row(u16 y)
     x = (u8)(v > 1 ? 11 - (x >> 1) : 12 - (x >> 1));      /* (centré sur la colonne 15,5) */
     txt_at(x, (u8)(y + 2), n);
     txt_at((u8)(x + (v >= 10 ? 3 : 2)), (u8)(y + 2), v > 1 ? "FRAPPES" : "FRAPPE");
-    if (sp_new & 2) txt_at(5, 24, "NOUVEAU DEFI REUSSI !");   /* (3.62) palmarès, page DEFIS (stats.c) */
+    if (sp_new & 2) txt_at(5, 26, "NOUVEAU DEFI REUSSI !");   /* (3.62) palmarès, page DEFIS (stats.c) ; (3.71 : rangée 26, sous les touches ; avant 24, sur le filet doré) */
     txt_off = 0;
     return 0;
 }

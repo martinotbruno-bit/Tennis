@@ -60,7 +60,8 @@ C_BACK = ["02200220", "03300330", "03300330", "11111111", "11111111", "11111111"
 # rangée 17, animée (motif de 8 px décalé de 0 à 7 : 8 versions)
 # (3.71) autour des têtes : le jaune du mur, le public en silhouettes sombres (têtes et épaules) (avant : le fond bleu nuit, une bande sombre
 # à hauteur du toit du bus, décalée à chaque cahot)
-C_FRONT = ["11122111", "11222211", "11222211", "11122111", "12222221", "22222222", "11111111", "11111111"]
+# (les 3 lignes du bas : jaune plein, elles passent dans la rangée 18 quand le bus monte)
+C_FRONT = ["11122111", "11222211", "11122111", "12222221", "22222222", "11111111", "11111111", "11111111"]
 # rue : tirets, bordure (0 bitume = fond, 1 rouge, 2 gris, 3 blanc)
 R_DASH = ["00000000", "00000000", "00000000", "33333333", "33333333", "00000000", "00000000", "00000000"]
 R_KR = ["33333333", "11111111", "11111111", "11111111", "11111111", "11111111", "22222222", "22222222"]

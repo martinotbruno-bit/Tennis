@@ -269,7 +269,7 @@ static void medal_at(u8 x, u8 row, u8 c)
 void tour_build(void); void tour_tick(void);
 void par_tick(void); void news_tick(void);
 u16 __fastcall__ gm_fin_go(u16 k);
-u8 gm_jump;                         /* (temporaire) onglet SEQUENCES : scène demandée (gm_fin_seq, gmtour.c) */
+u8 gm_jump;                         /* séquences cachées (seq.s) : scène demandée (gm_fin_seq, gmtour.c) */
 static void gm_tick(void)
 {
     u8 k;

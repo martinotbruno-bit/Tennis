@@ -1,4 +1,4 @@
-; (temporaire) onglet SEQUENCES de l'écran titre : revoir chaque séquence du
+; séquences cachées (3.71 : START de la manette 2 à l'écran titre ; avant, onglet SEQUENCES) : revoir chaque séquence du
 ; jeu pour la tester. Trois morceaux, rangés où il reste de la place (après
 ; les données de chaque banque, qui ne bougent pas) :
 ;  - seq_build (banque 26 depuis la 3.55) : la liste (écran effacé par screens.c) ; title_cur sert de curseur ;
