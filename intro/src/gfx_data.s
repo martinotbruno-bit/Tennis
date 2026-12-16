@@ -1,5 +1,5 @@
 ; généré par tools/gen_gfx.py : ne pas modifier
-.export _title_chr, _title_nt0, _parade_chr, _parade_nt0, _street_chr, _street_nt0, _ratmad_chr, _ratmad_chr2, _ratmad_nt0, _panic_chr, _panic_chr2, _panic_nt0, _hero_chr, _hero_chr2, _hero_nt0, _logo_chr, _logo_nt0, _mock_chr, _mock_chr2, _mock_nt0, _stun_chr, _stun_chr2, _stun_nt0, _eager_chr, _eager_chr2, _eager_nt0, _throne_chr, _throne_chr2, _throne_nt0, _epilog_chr, _epilog_nt0, _font_chr, _font_map, _spr_chr, _m_ratg1, _m_ratg2, _m_star1, _m_star2, _m_excl, _m_sweat, _m_pups, _m_pupl, _m_conf, _m_swu, _m_swd, _m_swf, _m_gent1, _m_gent2, _m_gentn1, _m_gentn2, _m_gentp, _m_gentc1, _m_gentc2, _m_gents, _m_gentsn, _m_lady1, _m_lady2, _m_ladyp, _m_bird1, _m_bird2, _m_rat1, _m_rat2, _m_ratb1, _m_ratb2, _m_bin, _m_binp, _m_bru, _m_bruw, _m_bruw2, _m_bruu, _m_bruh, _m_bruc, _m_pav0, _m_pav1, _m_port0, _m_port1, _m_spk, _m_spkb, _m_spk1, _m_spk1b, _m_racket, _m_pole, _title_pal, _parade_a0, _parade_a1, _parade_a2, _parade_pal, _street_a0, _street_a1, _street_pal, _street_storm, _ratmad_a0, _ratmad_a1, _ratmad_a2, _ratmad_pal, _panic_a0, _panic_a1, _panic_a2, _panic_pal, _hero_pal, _mock_a0, _mock_a1, _mock_a2, _mock_pal, _stun_a0, _stun_a1, _stun_a2, _stun_pal, _eager_a0, _eager_a1, _eager_a2, _eager_pal, _throne_a0, _throne_a1, _throne_a2, _throne_pal, _logo_pal, _epilog_pal
+.export _title_chr, _title_nt0, _parade_chr, _parade_nt0, _street_chr, _street_nt0, _ratmad_chr, _ratmad_chr2, _ratmad_nt0, _panic_chr, _panic_chr2, _panic_nt0, _hero_chr, _hero_chr2, _hero_nt0, _logo_chr, _logo_nt0, _mock_chr, _mock_chr2, _mock_nt0, _stun_chr, _stun_chr2, _stun_nt0, _eager_chr, _eager_chr2, _eager_nt0, _throne_chr, _throne_chr2, _throne_nt0, _epilog_chr, _epilog_nt0, _font_chr, _font_map, _spr_chr, _m_ratg1, _m_ratg2, _m_star1, _m_star2, _m_excl, _m_sweat, _m_pups, _m_pupl, _m_conf, _m_swu, _m_swd, _m_swf, _m_gent1, _m_gent2, _m_gentn1, _m_gentn2, _m_gentp, _m_gentc1, _m_gentc2, _m_gents, _m_gentsn, _m_lady1, _m_lady2, _m_ladyp, _m_bird1, _m_bird2, _m_rat1, _m_rat2, _m_ratb1, _m_ratb2, _m_bin, _m_binp, _m_bru, _m_bruw, _m_bruw2, _m_bruu, _m_bruh, _m_brub, _m_bruc, _m_pav0, _m_pav1, _m_port0, _m_port1, _m_spk, _m_spkb, _m_spk1, _m_spk1b, _m_racket, _m_pole, _title_pal, _parade_a0, _parade_a1, _parade_a2, _parade_pal, _street_a0, _street_a1, _street_pal, _street_storm, _ratmad_a0, _ratmad_a1, _ratmad_a2, _ratmad_pal, _panic_a0, _panic_a1, _panic_a2, _panic_pal, _hero_pal, _mock_a0, _mock_a1, _mock_a2, _mock_pal, _stun_a0, _stun_a1, _stun_a2, _stun_pal, _eager_a0, _eager_a1, _eager_a2, _eager_pal, _throne_a0, _throne_a1, _throne_a2, _throne_pal, _logo_pal, _epilog_pal
 .segment "BANK0"
 _title_chr:
     .byte $77,$00,$7F,$FF,$FF,$7F,$FF,$E7,$3F,$1F,$FF,$87,$FF,$87,$B7,$35,$11,$FF,$E0,$80,$87,$FF,$E0,$EF,$8F,$B0,$B7,$35,$11,$FF,$1F,$07
@@ -959,7 +959,7 @@ _font_map:
     .byte $DB,$DC,$DB,$DB,$DB,$DB,$DB,$DD,$DB,$DB,$DB,$DB,$DE,$DF,$E0,$DB,$E1,$E2,$E3,$E4,$DB,$DB,$DB,$DB,$DB,$E5,$DB,$DB,$DB,$DB,$DB,$E6
     .byte $DB,$E7,$E8,$E9,$EA,$EB,$EC,$ED,$EE,$EF,$F0,$F1,$F2,$F3,$F4,$F5,$F6,$F7,$F8,$F9,$FA,$FB,$FC,$DB,$FD,$FE,$FF,$DB,$DB,$DB,$DB,$DB
 _spr_chr:
-    .byte $94,$00,$FE,$7F,$81,$00,$FC,$7E,$03,$04,$00,$03,$71,$F9,$00,$3F,$C0,$00,$3F,$FF,$41,$E9,$00,$0C,$1F,$FF,$0C,$00,$0C,$F3,$FF,$50
+    .byte $9A,$00,$FE,$7F,$81,$00,$FC,$7E,$03,$04,$00,$03,$71,$F9,$00,$3F,$C0,$00,$3F,$FF,$41,$E9,$00,$0C,$1F,$FF,$0C,$00,$0C,$F3,$FF,$50
     .byte $64,$00,$C0,$80,$F0,$2C,$14,$00,$80,$00,$C0,$E0,$20,$22,$08,$10,$30,$4C,$83,$81,$43,$07,$0F,$2F,$43,$80,$43,$78,$78,$00,$BF,$A0
     .byte $30,$FF,$40,$A0,$30,$70,$70,$00,$01,$DC,$2C,$66,$FF,$FE,$20,$24,$66,$03,$07,$0E,$06,$08,$20,$E0,$00,$F2,$FA,$F0,$C0,$00,$20,$20
     .byte $08,$10,$30,$2C,$43,$41,$83,$07,$0F,$2F,$23,$40,$41,$83,$78,$78,$00,$BF,$60,$18,$FF,$40,$20,$18,$70,$70,$00,$01,$EE,$34,$63,$FF
@@ -997,16 +997,17 @@ _spr_chr:
     .byte $00,$03,$07,$04,$01,$00,$E0,$C3,$C7,$67,$63,$01,$06,$01,$00,$C0,$E0,$20,$40,$00,$01,$03,$C3,$E3,$E1,$C3,$7F,$BE,$00,$80,$00,$9B
     .byte $57,$06,$0F,$07,$31,$30,$00,$8F,$3F,$FC,$F8,$E0,$86,$00,$7B,$EB,$07,$00,$07,$06,$3E,$BE,$00,$01,$00,$01,$00,$00,$80,$F8,$54,$AC
     .byte $54,$AC,$54,$AC,$F8,$54,$AC,$54,$AC,$54,$AC,$F8,$41,$CC,$00,$C0,$E0,$20,$40,$00,$C0,$E0,$E1,$C3,$3F,$30,$20,$00,$20,$70,$60,$C0
-    .byte $80,$00,$8F,$17,$E0,$F0,$E0,$83,$06,$0C,$00,$06,$39,$03,$07,$04,$01,$00,$06,$03,$67,$33,$31,$02,$00,$DB,$F5,$3B,$4E,$04,$00,$E0
-    .byte $DB,$F5,$FB,$EE,$E4,$C6,$8A,$0C,$7F,$5D,$07,$18,$00,$07,$3F,$1D,$F0,$E0,$08,$18,$00,$E0,$7C,$7C,$00,$7C,$AA,$00,$7C,$AA,$7F,$FD
-    .byte $00,$0E,$00,$00,$D6,$AA,$D6,$AA,$D6,$7C,$10,$00,$D6,$AA,$D6,$AA,$D6,$7C,$10,$38,$7F,$36,$00,$0E,$0C,$06,$03,$06,$38,$3C,$7E,$42
-    .byte $14,$00,$6F,$3C,$7E,$3C,$18,$10,$7E,$58,$00,$C0,$38,$18,$30,$60,$00,$FF,$5F,$03,$00,$2F,$7F,$FF,$FE,$7E,$00,$3F,$FF,$80,$00,$F9
-    .byte $7B,$02,$7F,$00,$7F,$55,$5B,$00,$01,$00,$FF,$00,$01,$FF,$F5,$73,$00,$3C,$FF,$C3,$FF,$51,$5B,$00,$80,$00,$04,$FF,$00,$80,$FF,$7D
-    .byte $7B,$00,$FE,$00,$FE,$7A,$FA,$00,$03,$00,$03,$00,$FA,$7E,$C3,$00,$C3,$00,$FF,$DD,$0C,$06,$4A,$78,$00,$38,$3B,$38,$39,$38,$39,$3B
-    .byte $3A,$4A,$78,$00,$1C,$FC,$1C,$5C,$1C,$DC,$FC,$BC,$0B,$0B,$38,$39,$38,$1F,$0F,$3B,$38,$39,$1F,$01,$0B,$0B,$1C,$DC,$1C,$F8,$F0,$FC
-    .byte $1C,$DC,$F8,$80,$7D,$79,$0F,$0E,$00,$0F,$00,$7D,$09,$F0,$70,$80,$00,$80,$00,$F0,$00,$7D,$7F,$0E,$1E,$00,$7A,$FF,$70,$78,$00,$E0
-    .byte $70,$20,$00,$A8,$00,$20,$00,$20,$70,$20,$00,$FF,$FD,$C0,$7C,$7C,$00,$70,$A8,$00,$70,$A8,$03,$03,$D8,$A8,$D8,$A8,$70,$20,$D8,$A8
-    .byte $D8,$A8,$70,$20,$7F,$7F,$E0,$00
+    .byte $80,$00,$8F,$17,$E0,$F0,$E0,$83,$06,$0C,$00,$C1,$C8,$C0,$E0,$20,$40,$00,$C0,$E0,$E3,$E7,$DC,$33,$31,$20,$00,$20,$00,$20,$70,$E0
+    .byte $80,$00,$83,$43,$06,$0C,$00,$03,$07,$01,$03,$0F,$0C,$00,$CB,$0F,$70,$F0,$E0,$F8,$E0,$80,$08,$7B,$6B,$E0,$00,$08,$E0,$60,$7D,$FF
+    .byte $00,$60,$06,$39,$03,$07,$04,$01,$00,$06,$03,$67,$33,$31,$02,$00,$DB,$F5,$3B,$4E,$04,$00,$E0,$DB,$F5,$FB,$EE,$E4,$C6,$8A,$0C,$7F
+    .byte $5D,$07,$18,$00,$07,$3F,$1D,$F0,$E0,$08,$18,$00,$E0,$7C,$7C,$00,$7C,$AA,$00,$7C,$AA,$7F,$FD,$00,$0E,$00,$00,$D6,$AA,$D6,$AA,$D6
+    .byte $7C,$10,$00,$D6,$AA,$D6,$AA,$D6,$7C,$10,$38,$7F,$36,$00,$0E,$0C,$06,$03,$06,$38,$3C,$7E,$42,$14,$00,$6F,$3C,$7E,$3C,$18,$10,$7E
+    .byte $58,$00,$C0,$38,$18,$30,$60,$00,$FF,$5F,$03,$00,$2F,$7F,$FF,$FE,$7E,$00,$3F,$FF,$80,$00,$F9,$7B,$02,$7F,$00,$7F,$55,$5B,$00,$01
+    .byte $00,$FF,$00,$01,$FF,$F5,$73,$00,$3C,$FF,$C3,$FF,$51,$5B,$00,$80,$00,$04,$FF,$00,$80,$FF,$7D,$7B,$00,$FE,$00,$FE,$7A,$FA,$00,$03
+    .byte $00,$03,$00,$FA,$7E,$C3,$00,$C3,$00,$FF,$DD,$0C,$06,$4A,$78,$00,$38,$3B,$38,$39,$38,$39,$3B,$3A,$4A,$78,$00,$1C,$FC,$1C,$5C,$1C
+    .byte $DC,$FC,$BC,$0B,$0B,$38,$39,$38,$1F,$0F,$3B,$38,$39,$1F,$01,$0B,$0B,$1C,$DC,$1C,$F8,$F0,$FC,$1C,$DC,$F8,$80,$7D,$79,$0F,$0E,$00
+    .byte $0F,$00,$7D,$09,$F0,$70,$80,$00,$80,$00,$F0,$00,$7D,$7F,$0E,$1E,$00,$7A,$FF,$70,$78,$00,$E0,$70,$20,$00,$A8,$00,$20,$00,$20,$70
+    .byte $20,$00,$FF,$FD,$C0,$7C,$7C,$00,$70,$A8,$00,$70,$A8,$03,$03,$D8,$A8,$D8,$A8,$70,$20,$D8,$A8,$D8,$A8,$70,$20,$7F,$7F,$E0,$00
 _m_ratg1:
     .byte $08,$F0,$F0,$01,$02,$F8,$F0,$02,$02,$00,$F0,$03,$02,$08,$F0,$04,$02,$F0,$F8,$05,$02,$F8,$F8,$06,$02,$00,$F8,$07,$02,$08,$F8,$08
     .byte $02
@@ -1088,34 +1089,37 @@ _m_bruu:
 _m_bruh:
     .byte $0B,$00,$D8,$6D,$03,$08,$D8,$6E,$03,$F8,$E0,$57,$03,$00,$E0,$6F,$03,$08,$E0,$70,$03,$F8,$E8,$59,$03,$00,$E8,$71,$03,$F8,$F0,$5B
     .byte $03,$00,$F0,$6C,$43,$F8,$F8,$5D,$03,$00,$F8,$5D,$43
+_m_brub:
+    .byte $0B,$00,$D8,$6D,$03,$08,$D8,$6E,$03,$F8,$E0,$57,$03,$00,$E0,$72,$03,$08,$E0,$73,$03,$F8,$E8,$74,$03,$00,$E8,$75,$03,$F8,$F0,$6C
+    .byte $03,$00,$F0,$76,$03,$F8,$F8,$5D,$03,$00,$F8,$77,$03
 _m_bruc:
-    .byte $06,$F8,$E8,$72,$03,$00,$E8,$73,$03,$F8,$F0,$74,$03,$00,$F0,$75,$03,$F8,$F8,$5D,$03,$00,$F8,$5D,$43
+    .byte $06,$F8,$E8,$78,$03,$00,$E8,$79,$03,$F8,$F0,$7A,$03,$00,$F0,$7B,$03,$F8,$F8,$5D,$03,$00,$F8,$5D,$43
 _m_pav0:
-    .byte $11,$04,$D8,$76,$03,$F4,$E0,$77,$03,$04,$E0,$78,$03,$F4,$E8,$79,$03,$FC,$E8,$7A,$03,$04,$E8,$7B,$03,$F4,$F0,$7C,$03,$FC,$F0,$7D
-    .byte $03,$04,$F0,$7E,$03,$EC,$F8,$7F,$03,$F4,$F8,$80,$03,$FC,$F8,$81,$03,$04,$F8,$82,$03,$0C,$F8,$83,$03,$F4,$00,$84,$03,$FC,$00,$85
-    .byte $03,$04,$00,$84,$43
+    .byte $11,$04,$D8,$7C,$03,$F4,$E0,$7D,$03,$04,$E0,$7E,$03,$F4,$E8,$7F,$03,$FC,$E8,$80,$03,$04,$E8,$81,$03,$F4,$F0,$82,$03,$FC,$F0,$83
+    .byte $03,$04,$F0,$84,$03,$EC,$F8,$85,$03,$F4,$F8,$86,$03,$FC,$F8,$87,$03,$04,$F8,$88,$03,$0C,$F8,$89,$03,$F4,$00,$8A,$03,$FC,$00,$8B
+    .byte $03,$04,$00,$8A,$43
 _m_pav1:
-    .byte $10,$04,$D8,$76,$03,$04,$E0,$78,$03,$F4,$E8,$86,$03,$FC,$E8,$7A,$03,$04,$E8,$7B,$03,$F4,$F0,$7C,$03,$FC,$F0,$7D,$03,$04,$F0,$7E
-    .byte $03,$EC,$F8,$7F,$03,$F4,$F8,$80,$03,$FC,$F8,$81,$03,$04,$F8,$82,$03,$0C,$F8,$83,$03,$F4,$00,$84,$03,$FC,$00,$85,$03,$04,$00,$84
+    .byte $10,$04,$D8,$7C,$03,$04,$E0,$7E,$03,$F4,$E8,$8C,$03,$FC,$E8,$80,$03,$04,$E8,$81,$03,$F4,$F0,$82,$03,$FC,$F0,$83,$03,$04,$F0,$84
+    .byte $03,$EC,$F8,$85,$03,$F4,$F8,$86,$03,$FC,$F8,$87,$03,$04,$F8,$88,$03,$0C,$F8,$89,$03,$F4,$00,$8A,$03,$FC,$00,$8B,$03,$04,$00,$8A
     .byte $43
 _m_port0:
-    .byte $08,$F8,$E0,$87,$00,$00,$E0,$88,$00,$F8,$E8,$89,$00,$00,$E8,$8A,$00,$F8,$F0,$8B,$00,$00,$F0,$8C,$00,$F8,$F8,$8D,$00,$00,$F8,$8E
+    .byte $08,$F8,$E0,$8D,$00,$00,$E0,$8E,$00,$F8,$E8,$8F,$00,$00,$E8,$90,$00,$F8,$F0,$91,$00,$00,$F0,$92,$00,$F8,$F8,$93,$00,$00,$F8,$94
     .byte $00
 _m_port1:
-    .byte $08,$F8,$E0,$87,$00,$00,$E0,$88,$00,$F8,$E8,$89,$00,$00,$E8,$8A,$00,$F8,$F0,$8B,$00,$00,$F0,$8C,$00,$F8,$F8,$8E,$40,$00,$F8,$8D
+    .byte $08,$F8,$E0,$8D,$00,$00,$E0,$8E,$00,$F8,$E8,$8F,$00,$00,$E8,$90,$00,$F8,$F0,$91,$00,$00,$F0,$92,$00,$F8,$F8,$94,$40,$00,$F8,$93
     .byte $40
 _m_spk:
-    .byte $01,$FE,$FE,$8F,$01
+    .byte $01,$FE,$FE,$95,$01
 _m_spkb:
-    .byte $01,$FE,$FE,$8F,$02
+    .byte $01,$FE,$FE,$95,$02
 _m_spk1:
-    .byte $01,$00,$00,$90,$01
+    .byte $01,$00,$00,$96,$01
 _m_spk1b:
-    .byte $01,$00,$00,$90,$02
+    .byte $01,$00,$00,$96,$02
 _m_racket:
-    .byte $02,$FE,$F6,$91,$03,$FE,$FE,$92,$03
+    .byte $02,$FE,$F6,$97,$03,$FE,$FE,$98,$03
 _m_pole:
-    .byte $01,$00,$00,$93,$00
+    .byte $01,$00,$00,$99,$00
 _title_pal:
     .byte $0F,$27,$37,$16,$0F,$28,$37,$17,$0F,$01,$11,$37,$0F,$01,$11,$30
 _parade_a0:

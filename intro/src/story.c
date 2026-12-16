@@ -136,12 +136,16 @@ static void draw_actor(u8 i)
         }
         break;
     case K_BRUNO:
-        spr_x(a_s[i] == S_HIT ? m_bruh : a_s[i] == S_IDLE ? (a_p[i] ? m_bruu : m_bru)
-              : ((a_t[i] >> (smashing ? 2 : 3)) & 1 ? m_bruw : m_bruw2), x, y, fl);
+        /* (vu de face, raquette toujours dans la main droite, à gauche de l'écran,
+            comme au gros plan : jamais retourné, sauf le coup droit vers la gauche ;
+            vers la droite, c'est un revers, le bras croise devant lui) */
+        if (a_s[i] == S_HIT) spr_x(fl ? m_bruh : m_brub, x, y, fl);
+        else spr_x(a_s[i] == S_IDLE ? (a_p[i] ? m_bruu : m_bru)
+                   : ((a_t[i] >> (smashing ? 2 : 3)) & 1 ? m_bruw : m_bruw2), x, y, 1);
         break;
     case K_CARRY: {                         /* Bruno sur le pavois, porté à bout de bras */
         u8 ph = (u8)((tick >> 3) & 1);
-        spr_x(m_pav0, x, (u8)(y - 32 - ph), 0);   /* (une seule pose : plus de bras qui clignote) */
+        spr_x(m_pav0, x, (u8)(y - 32 - ph), 1);   /* (miroir : raquette dans la main droite) */   /* (une seule pose : plus de bras qui clignote) */
         spr_x(ph ? m_port1 : m_port0, x - 12, (u8)(y - ph), 0);
         spr_x(ph ? m_port0 : m_port1, x + 12, (u8)(y - (ph ^ 1)), 0);
         break; }
@@ -718,27 +722,27 @@ static void hero(void)
         for (k = 0; k < NA; ++k) if (a_k[k] == K_RAT) a_k[k] = 0;
         caption_off();
         a_s[bruno] = S_WALK; a_t[bruno] = 0;    /* il trottine sur place, aux aguets */
-        if (r == 0) {                           /* de droite : coup droit, dans la lune */
-            rat = spawn(K_RAT, 262, 196);
-            a_f[rat] = 1; a_vx[rat] = -3; a_r[rat] = 1; a_f[bruno] = 0;
-            while (!skip && a_k[rat] == K_RAT && a_x[rat] > a_x[bruno] + 12) step();
-            a_x[rat] = a_x[bruno] + 10; a_y[rat] = 176;
-            launch(rat, 2, -9);
-        } else if (r == 1) {                    /* de gauche : revers, il file hors de l'écran */
+        if (r == 0) {                           /* de gauche (sa main droite) : coup droit, dans la lune */
             rat = spawn(K_RAT, -6, 196);
-            a_f[rat] = 0; a_vx[rat] = 4; a_r[rat] = 1; a_f[bruno] = 1;
+            a_f[rat] = 0; a_vx[rat] = 3; a_r[rat] = 1; a_f[bruno] = 1;
             while (!skip && a_k[rat] == K_RAT && a_x[rat] < a_x[bruno] - 12) step();
-            a_x[rat] = a_x[bruno] - 10; a_y[rat] = 178;
-            launch(rat, -7, -4);
-        } else {                                /* il lui saute dessus : smash de volée */
+            a_x[rat] = a_x[bruno] - 10; a_y[rat] = 176;
+            launch(rat, -2, -9);
+        } else if (r == 1) {                    /* de droite : revers, il file hors de l'écran */
             rat = spawn(K_RAT, 262, 196);
-            a_f[rat] = 1; a_vx[rat] = -3; a_r[rat] = 1; a_f[bruno] = 0;
-            while (!skip && a_k[rat] == K_RAT && a_x[rat] > a_x[bruno] + 70) step();
+            a_f[rat] = 1; a_vx[rat] = -4; a_r[rat] = 1; a_f[bruno] = 0;
+            while (!skip && a_k[rat] == K_RAT && a_x[rat] > a_x[bruno] + 12) step();
+            a_x[rat] = a_x[bruno] + 10; a_y[rat] = 178;
+            launch(rat, 7, -4);
+        } else {                                /* il lui saute dessus : smash de volée, coup droit */
+            rat = spawn(K_RAT, -6, 196);
+            a_f[rat] = 0; a_vx[rat] = 3; a_r[rat] = 1; a_f[bruno] = 1;
+            while (!skip && a_k[rat] == K_RAT && a_x[rat] < a_x[bruno] - 70) step();
             a_k[rat] = K_FLY; a_p[rat] = 1; a_r[rat] = 250; a_vy[rat] = -3; a_fy[rat] = 0;
             sfx(SFX_SQUEAK);
-            while (!skip && a_k[rat] == K_FLY && a_x[rat] > a_x[bruno] + 14) step();
-            a_x[rat] = a_x[bruno] + 8;
-            launch(rat, 1, -11);
+            while (!skip && a_k[rat] == K_FLY && a_x[rat] < a_x[bruno] - 14) step();
+            a_x[rat] = a_x[bruno] - 8;
+            launch(rat, -1, -11);
         }
         a_s[bruno] = S_HIT; a_t[bruno] = 0;
         flash(2);

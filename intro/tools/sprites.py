@@ -658,6 +658,33 @@ def bruno_hit():
     return g.rows()
 
 
+def bruno_backhand():
+    """revers vers la droite (main droite, à gauche de l'écran, comme au gros plan) :
+    le bras part de l'épaule gauche de l'écran et croise devant le torse jusqu'à
+    la raquette, à droite ; l'autre bras pend ; 24 x 40, origine x = 8"""
+    body = tall(game_pose('stand', 'ready'))
+    g = Grid(24, 40)
+    for j, r in enumerate(body):
+        for i, c in enumerate(r):
+            if c == '.':
+                continue
+            if j >= 9 and (i <= 3 or (i >= 11 and j >= 17) or (i >= 12)):
+                continue                        # (bras gauche et raquette d'origine retirés)
+            g.p(i, 10 + j, c)
+    for y in range(19, 27):
+        g.p(12, y, 2)                           # bras libre, le long du corps
+    for j, r in enumerate(BIG_RACKET):          # raquette, à droite
+        for i, c in enumerate(r):
+            if c != '.':
+                g.p(15 + i, j, c)
+    for x in range(4, 18):                      # bras qui croise devant le torse
+        y = 19 - (x - 4) * 8 // 13
+        g.r(x, y, 1, 2, 2)
+    g.r(17, 9, 3, 3, 2)                         # main sur le manche
+    g.p(4, 25, '.'); g.p(4, 26, '.')            # (reste de l'ancien bras gauche)
+    return g.rows()
+
+
 def bruno_pavois(v):
     """Bruno assis sur le pavois (planche de bois) : le même dessin que dans la
     rue (petite tête, cheveux bruns, polo blanc, short brun, jambes nues,
@@ -796,6 +823,7 @@ def build(ss):
     ss.meta('bruw2', tall(game_pose('runB', 'ready')), 3)
     ss.meta('bruu', bruno_raised(), 3, ox=8)   # (24 de large : le corps reste sur x)
     ss.meta('bruh', bruno_hit(), 3, ox=8)
+    ss.meta('brub', bruno_backhand(), 3, ox=8)
     ss.meta('bruc', game_pose('stand', 'cheer'), 3)
     ss.meta('pav0', bruno_pavois(0), 3, ox=20, oy=48)
     ss.meta('pav1', bruno_pavois(1), 3, ox=20, oy=48)

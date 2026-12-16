@@ -42,6 +42,7 @@ extern const u8 m_bruw[];
 extern const u8 m_bruw2[];
 extern const u8 m_bruu[];
 extern const u8 m_bruh[];
+extern const u8 m_brub[];
 extern const u8 m_bruc[];
 extern const u8 m_pav0[];
 extern const u8 m_pav1[];

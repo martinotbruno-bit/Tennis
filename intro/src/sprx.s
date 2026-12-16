@@ -139,56 +139,65 @@ _spr_x:
 @done:
     rts
 
-; u8 __fastcall__ row_load(u8 y) : le plus chargé des lignes y, y + 3, y + 7
+; u8 __fastcall__ row_load(u8 y) : le plus chargé des 8 lignes y .. y + 7
 ; (sprites déjà posés qui les couvrent) ; un seul passage sur la table
 .export _row_load
 .segment "BSS"
 rl_d:  .res 1
-rl_a:  .res 1
-rl_b:  .res 1
-rl_c:  .res 1
+rl_x:  .res 1
+rl_c:  .res 8
 .segment "CODE"
 _row_load:
     sec
     sbc #1
     sta rl_d                ; (y - 1)
     lda #0
-    sta rl_a
-    sta rl_b
-    sta rl_c
+    ldx #7
+:   sta rl_c,x
+    dex
+    bpl :-
     ldx _oi
-    beq @fin
+    beq @max
     ldy #0
 @boucle:
+    stx rl_x
     lda rl_d
     sec
-    sbc _oam,y              ; d = y - 1 - oam_y
+    sbc _oam,y              ; d = y - 1 - oam_y : couvre la ligne y + k si d + k est dans [0, 8)
     cmp #8
-    bcs :+
-    inc rl_a
-:   clc
-    adc #3
-    cmp #8
-    bcs :+
-    inc rl_b
-:   clc
-    adc #4
-    cmp #8
-    bcs :+
-    inc rl_c
-:   iny
+    bcs @neg
+    eor #7                  ; (0 <= d < 8 : lignes 0 .. 7 - d)
+    tax
+:   inc rl_c,x
+    dex
+    bpl :-
+    jmp @suiv
+@neg:
+    cmp #249
+    bcc @suiv               ; (trop loin)
+    eor #$FF                ; (d = -k0, -7 <= d <= -1 : lignes k0 .. 7 ; A = k0 - 1)
+    tax
+    inx
+:   inc rl_c,x
+    inx
+    cpx #8
+    bne :-
+@suiv:
+    ldx rl_x
+    iny
     iny
     iny
     iny
     dex
     bne @boucle
-@fin:
-    lda rl_a
-    cmp rl_b
+@max:
+    lda #0
+    ldx #7
+@m:
+    cmp rl_c,x
     bcs :+
-    lda rl_b
-:   cmp rl_c
-    bcs :+
-    lda rl_c
-:   ldx #0
+    lda rl_c,x
+:   dex
+    bpl @m
+    ldx #0
     rts
