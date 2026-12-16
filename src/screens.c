@@ -312,6 +312,7 @@ void title_screen(void)
 {
     u8 i;
     SV(sv_check);
+    if (title_cur > 3) title_cur = 0;   /* (3.71) retour des séquences cachées : leur curseur partageait title_cur */
     if (sv.nude) nude_unlocked = 1;
     if (!opts_loaded) {
         /* derniers réglages du menu (cartouche à pile), bornés par sécurité */
