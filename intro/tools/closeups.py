@@ -931,9 +931,13 @@ def draw_throne_v(v=0):
     L.ellipse(114, 73, 6.5, 6.5, K); L.ellipse(114, 73, 5.5, 5.5, G)
     L.hline(108, 73, 13, R); L.hline(108, 74, 13, R)
     L.vline(114, 67, 7, R)
-    for y in range(59, 68):                                 # contour fin de la croix : sur le fond
-        for x in range(110, 119):                           #  rouge seulement (rien sur la robe)
-            if (113 <= x <= 115 or 61 <= y <= 63) and L.px[y, x] == R:
+    for y in range(58, 68):                                 # derrière la croix : la manche, unie
+        for x in range(110, 117):                           #  (plus de traits du bras mêlés au pied)
+            if L.px[y, x] in (K, R):
+                L.put(x, y, B)
+    for y in range(59, 68):                                 # liseré noir d'un pixel, collé à la croix
+        for x in range(110, 119):
+            if (113 <= x <= 115 or 61 <= y <= 63) and L.px[y, x] in (R, B):
                 L.put(x, y, K)
     L.vline(114, 60, 7, G); L.hline(111, 62, 7, G)          # croix
     L.put(112, 70, G); L.put(111, 71, G)                    # (reflet : rondeur du globe)
