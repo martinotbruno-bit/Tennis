@@ -7,7 +7,7 @@
    en courant, la coupe brandie au-dessus de la tête : le long du bas, vers
    la droite, remonte le virage droit, longe le haut vers la gauche, descend
    le virage gauche et revient au milieu. La caméra le suit ; (3.71) une ola
-   fait le tour des tribunes (debout, bras tendus, debout, puis rassis :
+   le suit dans les tribunes (debout, bras tendus, debout, puis rassis :
    avant, le public se levait sur son passage et restait debout, à peine
    visible) ; flashs des photographes. Arrivé au milieu : bras levés, clameur, feu d'artifice.
    Fin (ou A après 30 trames) : la parade en ville (gmpar.c, banque 27). */
@@ -33,20 +33,15 @@ void __fastcall__ fly_on(u8 l);
 void fly_build(void);
 void par_build(void);
 void news_build(void);
+u16 __fastcall__ tour_ola_f(u16 t);   /* gmola.s, banque 16 */
 
 #define BANK_FLY 20
 #define BANK_PAR 27
 #define BANK_NEWS 8
 
-#define T_FANA  0xC0
-#define T_UP    0xD2            /* public debout (A, B) ; (3.71 : avant $D1, devenu un coin du court du survol) */
-#define T_ARM   0xD4            /* (3.71) ola : bras tendus (A, B) */
-#define OLA_N   164             /* (3.71) tranches du tour des tribunes */
 #define S_FLASH 0x39            /* (tuile des médailles, inutilisée ici) */
 
 /* le parcours : 5 côtés ; départ et arrivée au milieu du bas */
-#define LANE_B  204             /* pieds, le long du bas */
-#define LANE_T  134             /* le long du haut */
 #define LANE_L  88
 #define LANE_R  424
 #define X0      256
@@ -64,16 +59,7 @@ static const s8 g_dx[8] = { 16, 11, 0, -11, -16, -11, 0, 11 };
 extern u8 fw_o2;
 extern u8 swap_nude;
 
-typedef struct {
-    u16 s;          /* chemin parcouru */
-    u16 x;          /* pieds du champion (monde) */
-    u8 y, dir;      /* dir : 0 droite, 1 haut, 2 gauche, 3 bas */
-    u16 cam;
-    u8 key;         /* (3.71) ola : tranche de tête */
-    u8 hold;        /* (3.62) trames d'arrêt restantes au coin */
-    u8 buf[8];
-} TS;
-#define G ((TS *)zb_nt)
+#include "gmtour.h"
 
 /* (communes aux trois scènes) remise à zéro de l'écran, rendu coupé */
 static void fin_reset(void)
@@ -104,40 +90,6 @@ static void path(u16 s, u16 *x, u8 *y, u8 *d)
     *x = LANE_L + s; *y = LANE_B; *d = 0;
 }
 
-static u16 nt(u8 c, u8 r)
-{
-    return (u16)((c < 32 ? 0x2000 : 0x2400) + (u16)r * 32 + (c & 31));
-}
-
-/* le public (tuiles b : T_FANA assis, T_UP debout, T_ARM bras tendus) :
-   colonne c des tribunes du haut (rangées 6-9) ou du bas (28-29), ou
-   rangée r d'un virage (colonnes 0-5 ou 58-63) */
-static void stand_col(u8 c, u8 r0, u8 r1, u8 b)
-{
-    u8 r;
-    for (r = r0; r <= r1; ++r) {
-        G->buf[0] = (u8)(b + ((c ^ r) & 1));
-        vbuf_raw(nt(c, r), G->buf, 1);
-    }
-}
-static void stand_row(u8 r, u8 c0, u8 f, u8 b)
-{
-    u8 c;
-    for (c = 0; c < 6; ++c) G->buf[c] = (u8)(b + (((c0 + c) ^ r ^ f) & 1));
-    vbuf_raw(nt(c0, r), G->buf, 6);
-}
-/* (3.71) ola : tranche u du tour des tribunes, dans le sens du champion :
-   0-63 le bas de gauche à droite, 64-81 le virage droit vers le haut,
-   82-145 le haut de droite à gauche, 146-163 le virage gauche vers le bas */
-static void ola_set(u8 u, u8 b)
-{
-    if (u >= OLA_N) u = (u8)(u + OLA_N);      /* (u - 1, u - 3... sous 0 : modulo) */
-    if (u < 64) stand_col(u, 28, 29, b);
-    else if (u < 82) stand_row((u8)(91 - u), 58, 0, b);
-    else if (u < 146) stand_col((u8)(145 - u), 6, 9, b);
-    else stand_row((u8)(u - 136), 0, 0, b);
-}
-
 static void txt_mid(u8 y, const char *s)
 {
     u8 n = 0;
@@ -165,7 +117,7 @@ void tour_build(void)
     pal_buf[25] = 0x28; pal_buf[26] = 0x10; pal_buf[27] = 0x17;
     pal_buf[29] = 0x30; pal_buf[30] = 0x38; pal_buf[31] = 0x28;
     pal_dirty = 1;
-    G->s = 0; G->key = 24; G->hold = 0;   /* (3.71 : la vague part près du champion) */
+    G->s = 0; G->key = 26; G->hold = 0; G->pend = 0;   /* (3.71 : la vague se forme à côté du champion, x 256) */
     fw_o2 = 0;
     gm_st = 4; pod_t = 0;
     if (music_cur != MUS_ANTHEM) music_play(MUS_ANTHEM);   /* (3.67 : l'hymne du gros plan continue ; avant, MUS_VICTORY) */
@@ -228,27 +180,8 @@ void tour_tick(void)
     fly_x[0] = fly_x[1] = (u8)w;
     fly_n[0] = fly_n[1] = (u8)(w >> 8);
 
-    /* (3.71) ola : une tranche par 2 trames (un tour en 328 trames, plus
-       vite que le champion) ; trame paire : la tête se lève, la suivante
-       tend les bras ; trame impaire : la queue baisse les bras, la dernière
-       se rassoit. Vague : debout, bras tendus (3 tranches), debout */
-    if (t >= 2) {
-        k = G->key;
-        if (!((u8)t & 1)) {
-            if (++k >= OLA_N) k = 0;
-            G->key = k;
-            ola_set(k, T_UP);
-            ola_set((u8)(k - 1), T_ARM);
-        } else {
-            ola_set((u8)(k - 4), T_UP);
-            ola_set((u8)(k - 5), T_FANA);
-        }
-    }
-
-    /* (3.62) le virage salué répond : ses rangées debout ondulent (une
-       rangée toutes les 2 trames, motif inversé toutes les 8 trames) */
-    k = (u8)(G->hold >> 1);
-    if ((G->hold & 1) && k < 18) stand_row((u8)(10 + k), (u8)(x > 256 ? 58 : 0), (u8)((G->hold >> 3) & 1), T_UP);
+    /* (3.71) ola qui suit le champion, salut des virages (gmola.s, banque 16) */
+    far_call(TOUR_BANK, (void *)tour_ola_f, t);
 
     spr_begin();
     a = (u8)t;
