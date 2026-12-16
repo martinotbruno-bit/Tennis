@@ -400,10 +400,25 @@ def bruno_bust():
     m.ellipse(cx - 45, 84, 7, 6, 3)                                    # coude
     m.poly([(cx - 52, 84), (cx - 39, 84), (cx - 40, 59), (cx - 53, 59)], 3)   # avant-bras
     m.line(cx - 42, 76, cx - 41, 66, 1)                                # muscle
-    m.poly([(cx - 20, 65), (cx - 31, 68), (cx - 41, 75), (cx - 39, 92), (cx - 26, 88)], 2)   # manche
-    m.line(cx - 41, 75, cx - 39, 92, 1); m.line(cx - 39, 92, cx - 26, 88, 1)
-    m.line(cx - 20, 66, cx - 25, 88, 1)                                # couture d'emmanchure
-    m.line(cx - 34, 76, cx - 31, 84, 1)                                # pli de la manche
+    # haut du bras (peau), de l'épaule au coude, sous une manche courte
+    m.poly([(cx - 40, 74), (cx - 30, 80), (cx - 40, 91), (cx - 51, 86)], 3)
+    m.line(cx - 30, 80, cx - 40, 91, 1)                                # (dessous du bras)
+    m.poly([(cx - 20, 65), (cx - 31, 67), (cx - 41, 73), (cx - 31, 82), (cx - 24, 84)], 2)   # manche courte
+    m.line(cx - 41, 73, cx - 31, 82, 1)                                # ourlet de la manche
+    m.line(cx - 31, 82, cx - 24, 84, 1)
+    m.line(cx - 20, 66, cx - 24, 84, 1)                                # couture d'emmanchure
+    m.line(cx - 33, 72, cx - 30, 77, 1)                                # pli de la manche
+    # sous le coude : le flanc de la chemise s'arrête au pli du torse, le fond
+    # passe entre le bras et le corps (plus de pan blanc sous le bras)
+    for y in range(85, m.h):
+        xb = cx - 21 - (y - 85) * 3 // 15
+        for x in range(0, xb):
+            if m.px[y, x] == 2:
+                m.px[y, x] = T
+        if m.px[y, xb] == 2:
+            m.px[y, xb] = 1                 # (bord du torse cerné de noir)
+    m.px[72, cx - 41] = 2                   # (pointe de la manche : blanc, pas de peau)
+    m.px[83, cx - 33] = 3                   # (pas de pixel blanc sous l'ourlet)
     m.rect(cx - 55, 55, 17, 5, 2)                                      # poignet éponge
     m.line(cx - 55, 55, cx - 39, 55, 1); m.line(cx - 55, 59, cx - 39, 59, 1)
     # poing serré sur le manche (tout entier dans les blocs de la peau) : le
@@ -903,15 +918,47 @@ def draw_throne_v(v=0):
     L.ellipse(114, 73, 6.5, 6.5, K); L.ellipse(114, 73, 5.5, 5.5, G)
     L.hline(108, 73, 13, R); L.hline(108, 74, 13, R)
     L.vline(114, 67, 7, R)
-    L.rect(112, 59, 5, 8, K)                                # (contour de la croix)
-    L.rect(110, 61, 9, 3, K)
+    L.rect(113, 59, 3, 9, K); L.rect(110, 61, 9, 3, K)      # (contour fin de la croix : 1 pixel)
     L.vline(114, 60, 7, G); L.hline(111, 62, 7, G)          # croix
     L.put(112, 70, G); L.put(111, 71, G)                    # (reflet : rondeur du globe)
+    for y in range(64, 67):                                 # à gauche du pied : pas de bande noire
+        L.put(112, y, R); L.put(113, y, R); L.put(115, y, R); L.put(116, y, R)   # pied sur fond rouge
+    L.put(110, 59, B)                                       # (pixel noir isolé dans la robe)
     # col de dentelle blanche : le haut de la robe tombe dans les blocs du visage (sans fuchsia)
     for y in range(48, 56):
         for x in range(84, 124):
-            if L.px[y, x] == B:
-                L.put(x, y, W)
+            c = L.px[y, x]
+            if y < 53:
+                if c == B:
+                    L.put(x, y, W)
+            elif c in (B, S, W):                # sous le menton : la robe fuchsia monte
+                L.put(x, y, S if 96 <= x <= 103 else B)   # jusqu'aux épaules, seul le cou reste
+                                                #  (bloc du menton : palette peau, sans fuchsia)
+    L.put(104, 54, K)                               # (épaule droite cernée comme la gauche)
+    # haut de la robe fuchsia jusqu'au col : les blocs de part et d'autre du cou
+    # passent en palette robe (cou affiné d'un pixel de chaque côté), seul le
+    # bloc du milieu garde la peau sous le col de dentelle
+    for y in range(48, 53):
+        if L.px[y, 95] == S: L.put(95, y, K)
+        if L.px[y, 104] == S: L.put(104, y, K)
+        if L.px[y, 105] == K: L.put(105, y, R)
+    for y in range(53, 56):
+        for x in list(range(88, 96)) + list(range(104, 112)):
+            if L.px[y, x] in (W, S):
+                L.put(x, y, B)
+        for x in range(96, 104):
+            if y > 53 and L.px[y, x] == W:
+                L.put(x, y, S)
+    # relief du buste : la lumière vient de la gauche, le flanc droit est dans
+    # l'ombre (bande rouge sombre le long du bord, plus large en haut et en bas)
+    for y in range(58, 80):
+        xs = [x for x in range(104, 114) if L.px[y, x] == B]
+        if xs:
+            xe = xs[-1]
+            n = 2 if y < 61 or y > 66 else 1
+            for x in range(xe - n + 1, xe + 1):
+                if L.px[y, x] == B:
+                    L.put(x, y, R)
     # retouches : contour des cheveux irrégulier (mèches)
     L.put(109, 55, K)
     for y in range(34, 46):

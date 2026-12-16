@@ -23,6 +23,7 @@ extern const u8 m_gentn1[];
 extern const u8 m_gentn2[];
 extern const u8 m_gentp[];
 extern const u8 m_gents[];
+extern const u8 m_gentsn[];
 extern const u8 m_lady1[];
 extern const u8 m_lady2[];
 extern const u8 m_ladyp[];
@@ -149,7 +150,7 @@ extern const u8 throne_a1[];
 extern const u8 throne_a2[];
 #define THRONE_FRAMES 3
 extern const u8 throne_chr2[];
-#define THRONE_SPLIT 18
+#define THRONE_SPLIT 17
 extern const u8 throne_chr[];
 extern const u8 throne_nt0[];
 #define THRONE_BANK 1

@@ -4,7 +4,7 @@
 #include "gfx.h"
 #include "story.h"
 
-#pragma code-name("BANK2")
+#pragma code-name("CODE")    /* (banque fixe : place pour le récit en banque 2) */
 #pragma rodata-name("BANK2D")
 
 /* étincelles autour d'un point */

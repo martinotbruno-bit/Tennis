@@ -713,6 +713,12 @@ def build(ss):
     ss.meta('gentn2', nocane(fit24(GENT_WALK2)), 0)
     ss.meta('gentp', fit24(GENT_PANIC), 0)
     ss.meta('gents', fit24(GENT_SMASH), 0)
+    gs = [list(r) for r in fit24(GENT_SMASH)]     # (armé : sans la canne, le poing ganté levé tient la raquette)
+    for j in range(3):
+        for i in range(13, 16):
+            gs[j][i] = '.'
+    gs[2][12] = '3'; gs[2][13] = '3'; gs[1][13] = '3'
+    ss.meta('gentsn', [''.join(r) for r in gs], 0)
     ss.meta('lady1', fit24(LADY_WALK1), 1)
     ss.meta('lady2', fit24(LADY_WALK2), 1)
     ss.meta('ladyp', fit24(LADY_PANIC), 1)

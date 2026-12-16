@@ -81,8 +81,12 @@ static void draw_actor(u8 i)
             u8 sh = (u8)((tick + i * 3) & 4 ? 1 : 0);
             spr_x(k == K_GENT ? m_gentp : m_ladyp, x + sh, y, fl);
         } else if (a_s[i] == S_HIT) {
-            spr_x(k == K_GENT ? m_gents : m_ladyp, x, y, fl);
+            spr_x(k == K_GENT ? (smashing ? m_gentsn : m_gents) : m_ladyp, x, y, fl);
             if (k == K_LADY) spr_x(m_racket, x + (fl ? -8 : 8), (u8)(y - 30), 0);
+            else if (smashing) {                /* (la raquette qui frappe, au bout du bras levé ; l'autre gardée en main) */
+                spr_x(m_racket, x + (fl ? -6 : 5), (u8)(y - 21), 0);
+                if (i == 2) spr_x(m_racket, x + (fl ? 7 : -7), (u8)(y - 13), 1);
+            }
         } else if (a_s[i] == S_IDLE) {
             spr_x(k == K_GENT ? (smashing ? m_gentn1 : m_gent1) : m_lady1, x, y, fl);
             if (smashing) spr_x(m_racket, x + (fl ? -7 : 7), (u8)(y - 14), 0);
@@ -95,7 +99,8 @@ static void draw_actor(u8 i)
             spr_x(k == K_GENT ? (smashing ? walk_n[ph] : walk_g[ph]) : walk_l[ph], x, (u8)(y - hop), fl);
             if (smashing) {
                 spr_x(m_racket, x + (fl ? -7 : 7), ry, 0);
-                if (i == 2) spr_x(m_racket, x + (fl ? 7 : -7), ry, 1);   /* une dans chaque main (seul sur son couloir) */
+                if (i == 2) spr_x(m_racket, x + (fl ? 7 : -7), (u8)(ry + 8), 1);   /* une dans chaque main, l'autre bras balancé plus bas
+                                                                            (8 px d'écart : jamais deux raquettes sur une même ligne) */
             }
         }
         break;
@@ -165,6 +170,7 @@ static u8 near_rat(s16 x, u8 d)
     return 0xFF;
 }
 
+static u8 bruno;                        /* n° de Bruno dans la rue */
 static u8 busy, crowd;                         /* passants qui courent : le trottoir est à eux */
 static void update(void)
 {
@@ -205,7 +211,12 @@ static void update(void)
             switch (a_s[i]) {
             case S_WALK:
                 if (smashing) {
-                    if ((a_t[i] & 1) == 0 || ((i + 1) & 2)) a_x[i] += a_f[i] ? -1 : 1;
+                    u8 j, slow = 0;         /* (deux passants côte à côte dans le même sens : celui de
+                                               derrière ralentit, ils ne marchent plus l'un sur l'autre) */
+                    for (j = 0; j < i; ++j)
+                        if ((a_k[j] == K_GENT || a_k[j] == K_LADY) && a_s[j] == S_WALK && a_f[j] == a_f[i] &&
+                            a_x[j] - a_x[i] > -20 && a_x[j] - a_x[i] < 20) slow = 1;
+                    if (slow ? (a_t[i] & 3) == 0 : ((a_t[i] & 1) == 0 || ((i + 1) & 2))) a_x[i] += a_f[i] ? -1 : 1;
                 } else {                    /* flânerie : allure propre à chacun, arrêts, demi-tours */
                     u8 sp = a_vy[i] ? (u8)a_vy[i] : 32, acc = (u8)(a_fx[i] + sp);
                     if (acc >= 64) { acc -= 64; a_x[i] += a_f[i] ? -1 : 1; }
@@ -231,6 +242,12 @@ static void update(void)
                 }
                 else if (a_k[i] == K_LADY && a_y[i] > LANE_LS) a_y[i] -= 2;   /* (en fuyant, les dames reculent vers la façade :
                                                                          leurs pieds quittent les lignes des têtes des messieurs) */
+                if (a_r[i] && a_x[i] > tx - 18 && a_x[i] < tx + 18) {   /* (un seul à la fois dans l'entrée :
+                                                                          l'autre attend à côté de la porte) */
+                    u8 j, w = 0;
+                    for (j = 0; j < 8; ++j) if (j != i && a_s[j] == S_DOOR) w = 1;
+                    if (w) break;
+                }
                 if (a_x[i] < tx) { a_x[i] += 2; a_f[i] = 0; if (a_x[i] > tx) a_x[i] = tx; }
                 else if (a_x[i] > tx) { a_x[i] -= 2; a_f[i] = 1; if (a_x[i] < tx) a_x[i] = tx; }
                 if (a_x[i] == tx) { a_s[i] = a_r[i] ? S_DOOR : S_CLIMB; a_t[i] = 0; }
@@ -270,7 +287,12 @@ static void update(void)
                 if (a_t[i] > 12) { a_s[i] = smashing ? S_WALK : S_IDLE; a_t[i] = 0; }
                 break;
             }
-            if (smashing && a_s[i] == S_WALK) {
+            if (smashing && a_s[i] == S_WALK && a_k[i] == K_GENT && a_k[bruno] == K_BRUNO) {
+                nx = a_x[i] - a_x[bruno];         /* (il laisse Bruno chasser seul : trop près, il repart dans l'autre
+                                                     sens ; Bruno, lui et ses raquettes sur les mêmes lignes, c'était trop) */
+                if (nx > -40 && nx < 40 && a_x[i] > 16 && a_x[i] < 240) a_f[i] = (u8)(nx < 0);
+            }
+            if (smashing && a_s[i] == S_WALK && a_x[i] > 8 && a_x[i] < 248) {   /* (jamais hors de l'écran) */
                 j = near_rat(a_x[i] + (a_f[i] ? -10 : 10), 9);
                 if (j != 0xFF) {
                     u8 r = rand8();
@@ -577,7 +599,6 @@ static void title(void)
     fade_out();
 }
 
-static u8 bruno;
 
 static void street(void)
 {
