@@ -24,9 +24,10 @@ T_M    = $C9                    ; + 1 à gauche (MV)
 T_N    = $CB
 T_NH   = $CC
 T_NM   = $CD
-T_D    = $CE
 T_MVD  = $CF
 T_MVU  = $D0
+T_CD   = $D1                    ; (3.71) coin droit : ligne de fond du milieu de la tuile vers le bas
+T_CU   = $CE                    ; ... du haut jusqu'au milieu (place de l'ancien coin en point)
 
 .segment "BANK20"
 
@@ -128,33 +129,37 @@ fly_tile:
         cpx #57
         beq ad_t
         lda #0
-        sta tmp3                ; h : ligne de double
-        sta tmp4                ; m : ligne de simple ou médiane
+        sta tmp3                ; h : ligne en haut de la tuile (simple, médiane)
+        sta tmp4                ; m : ligne au milieu de la tuile (double)
+        ; (3.71) court descendu de 4 px, centré dans la surface (rangées 11
+        ; à 26) : doubles au milieu des rangées 12 et 25, simples en haut
+        ; des rangées 14 et 24, médiane en haut de la rangée 19, lignes de
+        ; fond du milieu de la rangée 12 au milieu de la rangée 25
         cpx #18
         bcc @med
         cpx #46
         bcs @med
         cpy #12
-        beq @h
-        cpy #25
-        beq @h
-        cpy #13
         beq @m
-        cpy #23
-        bne @med
-@m:     inc tmp4
+        cpy #25
+        beq @m
+        cpy #14
+        beq @h
+        cpy #24
         bne @med
 @h:     inc tmp3
-@med:   cpy #18                 ; médiane : rangée 18, colonnes 24 à 39
+        bne @med
+@m:     inc tmp4
+@med:   cpy #19                 ; médiane : haut de la rangée 19, colonnes 24 à 39
         bne @net
         cpx #24
         bcc @net
         cpx #40
         bcs @net
-        inc tmp4
-@net:   cpx #32                 ; filet : colonne 32, rangées 11 à 25
+        inc tmp3
+@net:   cpx #32                 ; filet : colonne 32, rangées 12 à 25
         bne @nonet
-        cpy #11
+        cpy #12
         bcc @nonet
         cpy #26
         bcs @nonet
@@ -167,36 +172,38 @@ fly_tile:
         beq :+
         lda #T_NM
 :       rts
-@nonet: cpx #46                 ; coin bas droit
-        bne :+
-        cpy #25
-        bne :+
-        lda #T_D
-        rts
-:       cpx #24                 ; lignes de service, entre les lignes de simple
-        beq @svc
-        cpx #40
-        beq @svc
-        cpx #18                 ; lignes de fond, rangées 12 à 24
-        beq @bl
-        cpx #46
-        bne @v0
-@bl:    cpy #12
-        bcc @v0
-        cpy #25
-        bcs @v0
-        bcc @v1
-@svc:   cpy #13
+@nonet: cpx #18                 ; coins : à gauche, double et ligne de fond
+        bne @cr
+        cpy #12
         bne :+
         lda #T_MVD
         rts
-:       cpy #23
-        bne :+
+:       cpy #25
+        bne @bl0
         lda #T_MVU
         rts
-:       cpy #14
+@cr:    cpx #46                 ; à droite : la ligne de fond seule (la double s'arrête à la colonne 45)
+        bne @svc0
+        cpy #12
+        bne :+
+        lda #T_CD
+        rts
+:       cpy #25
+        bne @bl0
+        lda #T_CU
+        rts
+@svc0:  cpx #24                 ; lignes de service, entre les lignes de simple (rangées 14 à 23)
+        beq @svc
+        cpx #40
+        bne @v0
+@svc:   cpy #14
         bcc @v0
-        cpy #23
+        cpy #24
+        bcs @v0
+        bcc @v1
+@bl0:   cpy #13                 ; lignes de fond, rangées 13 à 24
+        bcc @v0
+        cpy #25
         bcs @v0
 @v1:    lda #1
         bne @v

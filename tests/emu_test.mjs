@@ -859,10 +859,13 @@ console.log('Version 2.73 : bandes du ralenti, survol, bandeau, dehors de peu');
   const sky = e.peek('scroll_x') | e.peek('scroll_nt'), st = e.peek('fly_x', 0), ct = e.peek('fly_x', 1), t = e.peek16('fly_t');
   const v = (a) => e.nes.ppu.vramMem[a];
   const title = e.text(9, 1, 14) === 'ROYAL MARTINOT' && e.text(9, 3, 13) === '- LA FINALE -';
-  const court = v(0x2000 + 12 * 32 + 18) === 0xC8 && v(0x2400 + 12 * 32 + 14) === 0xC7 && v(0x2000 + 25 * 32 + 18) === 0xC6
-    && [11, 12, 13, 18, 25].every(y => [0xCB, 0xCC, 0xCD].includes(v(0x2400 + y * 32)));
+  /* (3.71) court descendu de 4 px (coins $CF/$D0 à gauche, $D1/$CE à droite),
+     filet rangées 12 à 25 ; caméra qui ralentit jusqu'au court centré (128) */
+  const court = v(0x2000 + 12 * 32 + 18) === 0xCF && v(0x2400 + 12 * 32 + 14) === 0xD1 && v(0x2000 + 25 * 32 + 18) === 0xD0
+    && v(0x2400 + 25 * 32 + 14) === 0xCE && v(0x2400 + 11 * 32) < 0xCB
+    && [12, 13, 19, 25].every(y => [0xCB, 0xCC, 0xCD].includes(v(0x2400 + y * 32)));
   runUntil(e, () => scr(e) === SS.PRESENT, 400);
-  check(fly && sky === 0 && st === ct && st === (t & 255) && st > 0 && title && court && scr(e) === SS.PRESENT,
+  check(fly && sky === 0 && st === ct && st === 128 - (((255 - t) * (255 - t)) >> 9) && st > 0 && title && court && scr(e) === SS.PRESENT,
     `finale : survol du stade (bandeau fixe ${sky}, stade ${st}/${ct}, titre ${title}, court ${court}), puis l'affiche`);
 }
 }

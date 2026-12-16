@@ -222,8 +222,8 @@ void par_build(void)
     if (music_cur != MUS_ANTHEM) music_play(MUS_ANTHEM);   /* (3.64 : avant, MUS_VICTORY ; 3.67 : l'hymne joue depuis le gros plan, sans reprise) */
     sfx_crowd(7);
     ppu_on();
-    /* bandes : bus à partir de la ligne 136, rue à partir de la ligne 184 */
-    split_l = 135; split_l2 = 47; split_on = 7;   /* (3.65 : mode 7, la caisse du bus rebondit ; avant, mode 4) */
+    /* bandes : bus à partir de la ligne 136 (interruption à la ligne 134, 3.71), rue à partir de la ligne 184 */
+    split_l = 134; split_l2 = 47; split_on = 7;   /* (3.65 : mode 7, la caisse du bus rebondit ; avant, mode 4) */
     __asm__("cli");
 }
 

@@ -4,7 +4,8 @@
  * large (512 px, miroir vertical) : tribunes tout autour (côtés et
  * virages), panneaux, et au centre le court en perspective (lignes de
  * double et de simple, carrés de service, filet et poteaux). La caméra
- * balaie le stade d'un virage à l'autre en 256 trames (1 px par trame).
+ * balaie le stade du virage gauche jusqu'au court centré en 256 trames
+ * (3.71 : en ralentissant ; avant, d'un virage à l'autre, 1 px par trame).
  * Le bandeau du haut (rangées 0 à 4 : nom du tournoi, « LA FINALE », filet
  * doré) reste fixe : défilement 0 par la NMI ; le stade défile par
  * l'interruption de ligne du MMC3 (crt0.s, split_on 4, lignes 40 et 80,
@@ -33,12 +34,13 @@
 #define T_N     0xCB            /* filet (2 px sombres à gauche), croisant les lignes : */
 #define T_NH    0xCC
 #define T_NM    0xCD
-#define T_D     0xCE            /* coin (un point) */
+#define T_CU    0xCE            /* (3.71) coin droit : ligne de fond seule, du haut jusqu'au milieu (avant : T_D, coin en point) */
 #define T_MVD   0xCF            /* ligne médiane et ligne verticale vers le bas */
 #define T_MVU   0xD0            /* ... vers le haut */
+#define T_CD    0xD1            /* (3.71) coin droit : ligne de fond seule, du milieu vers le bas */
 
 /* tuiles : plan 0 puis plan 1 ; court : 1 surface, 2 lignes, 3 filet */
-static const u8 fly_chr[17 * 16] = {
+static const u8 fly_chr[18 * 16] = {
     0x99,0x99,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x66,0x66,0xF7,0xF7,0x94,0xFF,0x00,0x00,   /* fanA */
     0x33,0x33,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xCC,0xCC,0xEF,0xEF,0x91,0xFF,0x00,0x00,   /* fanB */
     0xFF,0xFF,0x00,0xFF,0xFF,0xFF,0x00,0xFF,0x00,0x00,0xFF,0x00,0x00,0x00,0xFF,0x00,   /* roof */
@@ -53,9 +55,10 @@ static const u8 fly_chr[17 * 16] = {
     0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0,   /* n */
     0xC0,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0,   /* nh */
     0xFF,0xFF,0xFF,0xFF,0xC0,0xFF,0xFF,0xFF,0xC0,0xC0,0xC0,0xC0,0xFF,0xC0,0xC0,0xC0,   /* nm */
-    0x7F,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,   /* d */
+    0x7F,0x7F,0x7F,0x7F,0x7F,0xFF,0xFF,0xFF,0x80,0x80,0x80,0x80,0x80,0x00,0x00,0x00,   /* cu */
     0xFF,0xFF,0xFF,0xFF,0x00,0x7F,0x7F,0x7F,0x00,0x00,0x00,0x00,0xFF,0x80,0x80,0x80,   /* mvd */
     0x7F,0x7F,0x7F,0x7F,0x00,0xFF,0xFF,0xFF,0x80,0x80,0x80,0x80,0xFF,0x00,0x00,0x00,   /* mvu */
+    0xFF,0xFF,0xFF,0xFF,0x7F,0x7F,0x7F,0x7F,0x00,0x00,0x00,0x00,0x80,0x80,0x80,0x80,   /* cd */
 };
 
 #pragma bss-name(push, "SAVEDATA")   /* (zone libre, après les blocs sauvegardés : fly.c est lié en dernier) */
@@ -71,10 +74,12 @@ static u8 surf_col(void)
    6-9 et 28-29 ; virages : colonnes 0-5 et 58-63), panneaux (rangées 10 et
    27, colonnes 6 et 57), puis la surface. Court aux vraies proportions, vu
    de dessus (224 x 104 px, 2,15 pour 1 ; réel 23,77 x 10,97 m) : lignes de
-   fond au bord gauche des colonnes 18 et 46, de double en haut des rangées
-   12 et 25, de simple au milieu des rangées 13 et 23 (couloirs de 12 px),
-   de service colonnes 24 et 40 (64 px du filet sur 112), médiane au milieu
-   de la rangée 18, filet colonne 32 (rangées 11 à 25) */
+   fond au bord gauche des colonnes 18 et 46, de double au milieu des rangées
+   12 et 25, de simple en haut des rangées 14 et 24 (couloirs de 12 px),
+   de service colonnes 24 et 40 (64 px du filet sur 112), médiane en haut
+   de la rangée 19, filet colonne 32 (rangées 12 à 25). (3.71) Court centré
+   dans la surface (y 100 à 204 dans 88 à 215 ; avant 96 à 200), filet de
+   y 96 à 207 */
 void fly_draw(void);
 static u8 fan(u8 c, u8 y)
 {
@@ -144,6 +149,9 @@ u16 __fastcall__ fly_tick(u16 pad)
     }
     if (fade_lvl) return 0;             /* (le balayage attend la fin du fondu : virage gauche visible) */
     ++fly_t;
-    fly_x[0] = fly_x[1] = (u8)fly_t;    /* le stade glisse d'un virage à l'autre ; le bandeau reste */
+    /* (3.71) le stade glisse du virage gauche jusqu'au court centré (filet
+       au milieu de l'écran, défilement 128), en ralentissant : avant, de 0
+       à 255, le filet finissait au bord gauche ; le bandeau reste */
+    { u16 r = 255 - fly_t; fly_x[0] = fly_x[1] = (u8)(128 - (u8)((r * r) >> 9)); }
     return 0;
 }
