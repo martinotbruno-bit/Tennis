@@ -722,18 +722,18 @@ static void hero(void)
         for (k = 0; k < NA; ++k) if (a_k[k] == K_RAT) a_k[k] = 0;
         caption_off();
         a_s[bruno] = S_WALK; a_t[bruno] = 0;    /* il trottine sur place, aux aguets */
-        if (r == 0) {                           /* de gauche (sa main droite) : coup droit, dans la lune */
-            rat = spawn(K_RAT, -6, 196);
-            a_f[rat] = 0; a_vx[rat] = 3; a_r[rat] = 1; a_f[bruno] = 1;
-            while (!skip && a_k[rat] == K_RAT && a_x[rat] < a_x[bruno] - 12) step();
-            a_x[rat] = a_x[bruno] - 10; a_y[rat] = 176;
-            launch(rat, -2, -9);
-        } else if (r == 1) {                    /* de droite : revers, il file hors de l'écran */
+        if (r == 0) {                           /* de droite : revers, dans la lune */
             rat = spawn(K_RAT, 262, 196);
-            a_f[rat] = 1; a_vx[rat] = -4; a_r[rat] = 1; a_f[bruno] = 0;
+            a_f[rat] = 1; a_vx[rat] = -3; a_r[rat] = 1; a_f[bruno] = 0;
             while (!skip && a_k[rat] == K_RAT && a_x[rat] > a_x[bruno] + 12) step();
-            a_x[rat] = a_x[bruno] + 10; a_y[rat] = 178;
-            launch(rat, 7, -4);
+            a_x[rat] = a_x[bruno] + 10; a_y[rat] = 176;
+            launch(rat, 2, -9);
+        } else if (r == 1) {                    /* de gauche (sa main droite) : coup droit, il file hors de l'écran */
+            rat = spawn(K_RAT, -6, 196);
+            a_f[rat] = 0; a_vx[rat] = 4; a_r[rat] = 1; a_f[bruno] = 1;
+            while (!skip && a_k[rat] == K_RAT && a_x[rat] < a_x[bruno] - 12) step();
+            a_x[rat] = a_x[bruno] - 10; a_y[rat] = 178;
+            launch(rat, -7, -4);
         } else {                                /* il lui saute dessus : smash de volée, coup droit */
             rat = spawn(K_RAT, -6, 196);
             a_f[rat] = 0; a_vx[rat] = 3; a_r[rat] = 1; a_f[bruno] = 1;
@@ -755,7 +755,7 @@ static void hero(void)
             vignette(STUN_BANK, stun_chr, stun_nt0, stun_pal, "...!!!", "IL L'A ENVOYE DANS LA LUNE !", 170, V_STUN);
             street_back();
         }
-        else if (r == 1) say("ET D'UN REVERS !", 0, 50);
+        else if (r == 1) say("ET D'UN COUP DROIT !", 0, 50);
         else say("ET D'UNE VOLEE !", 0, 50);
         if (r < 2) {                            /* il guette le suivant, à droite, à gauche */
             a_s[bruno] = S_WALK;

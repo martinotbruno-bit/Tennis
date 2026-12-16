@@ -92,6 +92,15 @@ reset:
     bne @oam
 :   bit PPUSTATUS
     bpl :-
+    lda #$3F                    ; palette noire dès la mise sous tension
+    sta PPUADDR
+    stx PPUADDR                 ; (x = 0)
+    lda #$0F
+@pz:
+    sta PPUDATA
+    inx
+    cpx #32
+    bne @pz
     lda #<(__CSTACK_START__ + __CSTACK_SIZE__)
     sta sp
     lda #>(__CSTACK_START__ + __CSTACK_SIZE__)
@@ -173,9 +182,16 @@ nmi:
     ldx #0
 @pl:
     lda _pal_buf,x
+    ldy _fade
+    cpy #4
+    bcs @blk                    ; fondu 4 : tout noir
     sec
     sbc ntmp
     bcs :+
+    clc                         ; un pas sous zéro : teinte la plus sombre ($0x)
+    adc #$10
+    bcs :+
+@blk:
     lda #$0F
 :   cmp #$0D                    ; ($0D : noir interdit)
     bne :+
