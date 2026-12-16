@@ -9,6 +9,8 @@ _CHR = open(os.path.join(GAME, 'assets', 'tiles.chr'), 'rb').read()
 
 def glyph(ch):
     """police du jeu : 8 x 8, 1 = trait (couleurs 1 ou 3 de la tuile)"""
+    if ch == '0':
+        ch = 'O'                            # (0 rond, sans barre : celui du O)
     t = _CHR[ord(ch) * 16:ord(ch) * 16 + 16]
     return [[1 if ((((t[y] >> (7 - x)) & 1) | ((t[y + 8] >> (7 - x)) & 1)) and ((t[y + 8] >> (7 - x)) & 1)) else 0
              for x in range(8)] for y in range(8)]

@@ -56,7 +56,7 @@ def font_tiles():
     chr_ = open(os.path.join(GAME, 'assets', 'tiles.chr'), 'rb').read()
     out = []
     for c in FONT:
-        t = chr_[ord(c) * 16:ord(c) * 16 + 16]
+        t = chr_[ord('O' if c == '0' else c) * 16:ord('O' if c == '0' else c) * 16 + 16]   # (0 rond, sans barre : celui du O)
         px = [[((t[r] >> (7 - i)) & 1) | (((t[r + 8] >> (7 - i)) & 1) << 1) for i in range(8)] for r in range(8)]
         out.append(tile_bytes([[3 if v == 3 else 1 for v in row] for row in px]))
     return out

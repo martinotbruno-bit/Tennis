@@ -408,7 +408,7 @@ def bruno_bust():
     m.line(cx - 55, 55, cx - 39, 55, 1); m.line(cx - 55, 59, cx - 39, 59, 1)
     # poing serré sur le manche (tout entier dans les blocs de la peau) : le
     # pouce enroulé par-dessus, quatre doigts repliés l'un sous l'autre, le
-    # bout du manche qui dépasse sous le petit doigt
+    # (sans bout de manche sous le petit doigt : il faisait un point noir sur le bracelet)
     x0, x1 = cx - 54, cx - 40
     m.rect(x0 + 1, 44, x1 - x0 - 1, 11, 3)
     m.rect(x0, 46, 1, 8, 3); m.rect(x1, 45, 1, 8, 3)
@@ -422,7 +422,6 @@ def bruno_bust():
         m.line(x1 - 5, y, x1, y, 1)                                    # (côté des bouts de doigts)
         m.put(x0, y, 1)                                                # (encoches des jointures)
     m.line(x1 - 1, 54, x1, 53, 1)
-    m.rect(x0 + 4, 55, 4, 2, 1)                                        # bout du manche, sous le petit doigt
     # raquette (palette 3 : 2 bois, 3 cordage), manche dans le poing
     m.rect(cx - 49, 30, 5, 14, 2)
     m.line(cx - 49, 33, cx - 45, 35, 1); m.line(cx - 49, 38, cx - 45, 40, 1)
