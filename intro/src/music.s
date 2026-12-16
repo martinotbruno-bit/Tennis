@@ -116,6 +116,14 @@ _music_tick:
     bne :+
     lda #1
     sta ch_new,x                ; (fin du bruitage : période rejouée)
+    cpx #2
+    bcs :+
+    txa                         ; (carrés : glissando matériel coupé, sinon la
+    asl a                       ;  musique qui reprend glisse et « vibre »)
+    asl a
+    tay
+    lda #$08
+    sta $4001,y
 :   inx
     cpx #4
     bne @loop

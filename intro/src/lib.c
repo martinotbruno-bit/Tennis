@@ -58,30 +58,32 @@ void sfx(u8 n)
     sfx_n = n; sfx_t = 0;
 }
 
+/* bruitages : sur le carré 2 (accompagnement) et le bruit, jamais sur le carré 1
+   qui porte la mélodie : la musique reste stable même avec beaucoup de bruitages */
 static void sfx_tick(void)
 {
     u8 t = sfx_t++;
     switch (sfx_n) {
     case SFX_SQUEAK:                    /* couinement : aigu qui monte */
-        if (t == 0) { sfx_lock[0] = 10; APU(0x01) = 0x08; sfx_p = 0x70; }
-        if (t < 9) { APU(0x00) = 0x96; sfx_p -= 6; APU(0x02) = (u8)sfx_p; APU(0x03) = 0; }
+        if (t == 0) { sfx_lock[1] = 10; APU(0x05) = 0x08; APU(0x07) = 0; sfx_p = 0x70; }
+        if (t < 9) { APU(0x04) = 0x96; sfx_p -= 6; APU(0x06) = (u8)sfx_p; }
         else sfx_n = 0;
         break;
     case SFX_SMASH:                     /* « tchac ! » : bruit sec puis sifflement */
         if (t == 0) { sfx_lock[3] = 12; APU(0x0C) = 0x3F; APU(0x0E) = 0x03; APU(0x0F) = 0x18;
-                      sfx_lock[0] = 22; APU(0x00) = 0x5C; APU(0x01) = 0x8A; APU(0x02) = 0x40; APU(0x03) = 0x08; }
+                      sfx_lock[1] = 22; APU(0x04) = 0x5C; APU(0x05) = 0x8A; APU(0x06) = 0x40; APU(0x07) = 0x08; }
         if (t == 4) APU(0x0C) = 0x38;
         if (t == 10) APU(0x0C) = 0x30;
         if (t > 21) sfx_n = 0;
         break;
     case SFX_SCREAM:                    /* cri : aigu qui tremble et descend */
-        if (t == 0) { sfx_lock[0] = 40; APU(0x01) = 0x08; sfx_p = 0x60; }
-        if (t < 39) { APU(0x00) = (u8)(0x50 | (t < 30 ? 8 : (39 - t))); sfx_p += (t & 4) ? 3 : 0; APU(0x02) = (u8)(sfx_p + ((t & 2) ? 4 : 0)); APU(0x03) = 0; }
+        if (t == 0) { sfx_lock[1] = 40; APU(0x05) = 0x08; APU(0x07) = 0; sfx_p = 0x60; }
+        if (t < 39) { APU(0x04) = (u8)(0x50 | (t < 30 ? 8 : (39 - t))); sfx_p += (t & 4) ? 3 : 0; APU(0x06) = (u8)(sfx_p + ((t & 2) ? 4 : 0)); }
         else sfx_n = 0;
         break;
     case SFX_DING:                      /* étoile : « ting » */
-        if (t == 0) { sfx_lock[0] = 30; APU(0x01) = 0x08; APU(0x00) = 0x9A; APU(0x02) = 0x35; APU(0x03) = 0x08; }
-        if (t < 29) APU(0x00) = (u8)(0x90 | (10 - (t / 3)));
+        if (t == 0) { sfx_lock[1] = 30; APU(0x05) = 0x08; APU(0x04) = 0x9A; APU(0x06) = 0x35; APU(0x07) = 0x08; }
+        if (t < 29) APU(0x04) = (u8)(0x90 | (10 - (t / 3)));
         else sfx_n = 0;
         break;
     case SFX_THUNDER:                   /* tonnerre : grondement grave qui s'éteint */
@@ -90,8 +92,8 @@ static void sfx_tick(void)
         else sfx_n = 0;
         break;
     case SFX_LAUGH:                     /* « ha ! ha ! ha ! » */
-        if (t == 0) { sfx_lock[0] = 48; APU(0x01) = 0x08; }
-        if (t < 48) { u8 k = (u8)(t & 15); APU(0x00) = (u8)(k < 8 ? 0x58 - k : 0x50); APU(0x02) = (u8)(0xA0 - (t >> 1)); APU(0x03) = 0; }
+        if (t == 0) { sfx_lock[1] = 48; APU(0x05) = 0x08; APU(0x07) = 0; }
+        if (t < 48) { u8 k = (u8)(t & 15); APU(0x04) = (u8)(k < 8 ? 0x58 - k : 0x50); APU(0x06) = (u8)(0xA0 - (t >> 1)); }
         else sfx_n = 0;
         break;
     case SFX_CHEER:                     /* clameur */
@@ -104,8 +106,8 @@ static void sfx_tick(void)
         else sfx_n = 0;
         break;
     case SFX_SWORD:                     /* épée sur l'épaule : « ting » grave */
-        if (t == 0) { sfx_lock[0] = 40; APU(0x01) = 0x08; APU(0x00) = 0x9C; APU(0x02) = 0x80; APU(0x03) = 0x08; }
-        if (t < 39) APU(0x00) = (u8)(0x90 | (12 - (t / 4)));
+        if (t == 0) { sfx_lock[1] = 40; APU(0x05) = 0x08; APU(0x04) = 0x9C; APU(0x06) = 0x80; APU(0x07) = 0x08; }
+        if (t < 39) APU(0x04) = (u8)(0x90 | (12 - (t / 4)));
         else sfx_n = 0;
         break;
     }

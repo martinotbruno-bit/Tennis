@@ -77,7 +77,7 @@ extern const u8 street_gloom[];
 #define LAMP1_X 44
 #define LAMP2_X 240
 #define BENCH_X 186
-#define BIN_X 4
+#define BIN_X 12
 extern const u8 ratmad_a0[];
 extern const u8 ratmad_a1[];
 extern const u8 ratmad_a2[];
@@ -152,7 +152,7 @@ extern const u8 throne_nt0[];
 #define THRONE_BANK 1
 extern const u8 throne_pal[];
 #define HAND_X 148
-#define HAND_Y 144
+#define HAND_Y 134
 #define LOGO_SPLIT 0
 extern const u8 logo_chr[];
 extern const u8 logo_nt0[];

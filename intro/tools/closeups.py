@@ -695,7 +695,7 @@ def draw_eager():
 # =========================================================================
 # 4. La salle du trône : la reine adoube Bruno (l'épée est un sprite)
 # =========================================================================
-HAND = (74, 72)             # main gantée de la reine (demi-toile) : pivot de l'épée
+HAND = (74, 67)             # main de la reine (demi-toile) : pivot de l'épée (reine remontée de 5)
 
 
 def queen_seated():
@@ -817,6 +817,12 @@ def draw_throne_v(v=0):
             L.line(wx + 2, 50 + k * 2, wx + 6, 46 + k * 2, K) if False else None
         L.rect(wx, 56, 16, 2, G)
         L.put(wx + 4, 41, W); L.put(wx + 11, 42, W)                  # reflets
+    # mur tendu de damas : losanges rouges en quinconce sur le fond sombre
+    for wy in range(36, 104, 10):
+        for wx in range(4 + (wy // 10 % 2) * 6, 80, 12):
+            for (dx, dy) in ((0, -2), (-1, -1), (1, -1), (-2, 0), (2, 0), (-1, 1), (1, 1), (0, 2), (0, 0)):
+                if L.px[wy + dy, wx + dx] == 0:
+                    L.put(wx + dx, wy + dy, R)
     # dallage sombre, lignes d'or en perspective
     L.hline(0, 104, 128, G)                                         # plinthe d'or, parquet sombre
     L.rect(0, 112, 128, 8, R)                                       # tapis rouge au premier plan
@@ -835,40 +841,61 @@ def draw_throne_v(v=0):
         L.put(cx - 1 + (dx > 0), top - h - 1, G)                      # pointe qui danse
         L.put(cx - 1 + (k + v) % 2, top - 2, R)                       # cœur rouge
     # trône : dossier d'or sculpté, velours rouge, cimier à la couronne
-    L.rect(78, 30, 48, 74, G)
-    L.rect(82, 36, 40, 50, R)
+    L.rect(80, 30, 46, 74, G)                                     # (bord gauche à x 80 : la main de la reine,
+    L.rect(84, 36, 38, 50, R)                                     #  devant, garde un bloc sans or)
     for x in range(84, 121, 6):
         L.put(x, 38, G); L.put(x, 83, G)                           # clous d'or
     L.ellipse(102, 30, 24, 9, G); L.ellipse(102, 30, 20, 6, R)
     L.ellipse(102, 21, 6, 6, G); L.ellipse(102, 21, 3, 3, R)
-    for fx in (78, 125):
+    for fx in (80, 125):
         L.ellipse(fx, 29, 3, 3, G)
-    L.rect(78, 86, 48, 6, G); L.hline(78, 91, 48, K)               # assise
-    L.rect(80, 92, 6, 12, G); L.rect(118, 92, 6, 12, G)            # pieds
+    L.rect(80, 86, 46, 6, G); L.hline(80, 91, 46, K)               # assise
+    L.rect(82, 92, 6, 12, G); L.rect(118, 92, 6, 12, G)            # pieds
     # estrade et tapis rouge
     L.rect(70, 104, 58, 4, R); L.hline(70, 104, 58, G); L.hline(70, 107, 58, G)   # (estrade sur une limite de bloc :
     L.poly([(86, 108), (127, 108), (127, 119), (92, 119)], R)                   #  la robe garde ses couleurs)
     L.line(86, 108, 92, 119, G); L.line(87, 108, 93, 119, G)
     # la reine (son dessin, régions de couleur traduites)
+    # (remontée de 5 px : la couronne tient dans la rangée de blocs du dessus,
+    #  les blocs du visage gardent le rouge du velours ; jupe allongée d'autant)
     q = queen_seated()
+    src = []
     for j in range(q.h):
+        src.append(j)
+        if j in (62, 67, 72, 77, 82):
+            src.append(j)
+    for k, j in enumerate(src):
+        ty = 17 + k
+        if ty > 103:
+            break
         for i in range(q.w):
             c = int(q.px[j, i])
-            if c == T or 22 + j > 103:
+            if c == T:
                 continue
-            if 22 + j == 103 and c != 1:
+            if ty == 103 and c != 1:
                 c = 1                                               # ourlet
             elif c in (2, 3):
                 if j < 15:
                     c = (G, R)[c - 2]
                 elif j < 36:
                     c = (S, W)[c - 2]
+                elif c == 2 and i <= 9 and 46 <= j <= 54:
+                    c = S                                           # la main, tendue vers Bruno
                 else:
-                    c = (W, B)[c - 2]
-            L.put(70 + i, 22 + j, c)
-    # retouches : bandeau net, contour des cheveux irrégulier (mèches)
-    L.put(109, 60, K); L.put(92, 78, B); L.put(92, 81, W)
-    for y in range(39, 51):
+                    c = (B, G)[c - 2]                              # robe fuchsia, écharpe d'or
+            L.put(70 + i, ty, c)
+    # main gauche sur l'accoudoir : elle tient l'orbe royal (globe d'or cerclé de rouge, croix)
+    L.ellipse(117, 75, 3.5, 3.5, K); L.ellipse(117, 75, 2.5, 2.5, G)
+    L.hline(114, 75, 7, R); L.vline(117, 72, 3, R)
+    L.vline(117, 67, 4, G); L.hline(116, 68, 3, G)
+    # col de dentelle blanche : le haut de la robe tombe dans les blocs du visage (sans fuchsia)
+    for y in range(48, 56):
+        for x in range(84, 124):
+            if L.px[y, x] == B:
+                L.put(x, y, W)
+    # retouches : contour des cheveux irrégulier (mèches)
+    L.put(109, 55, K)
+    for y in range(34, 46):
         if L.px[y, 112] == W:
             L.put(112, y, K); L.put(113, y, R)
             if y % 3 == 1:
@@ -882,10 +909,10 @@ def draw_throne_v(v=0):
                 L.put(BRU_X + i, BRU_Y + j, c)
     frame_panel(L)
     # conversion : palettes logiques, puis le meilleur choix par bloc
-    pal_log = [(K, R, G), (S, W, G), (W, B, G), (S, W, N)]
-    nes = {K: 0x0F, R: 0x16, G: 0x28, W: 0x30, S: 0x37, B: 0x12, N: 0x17}
+    pal_log = [(K, R, G), (S, W, R), (R, B, G), (S, W, N)]
+    nes = {K: 0x0F, R: 0x16, G: 0x27, W: 0x30, S: 0x37, B: 0x24, N: 0x17}
     rgb = {K: (0, 0, 0), R: (180, 40, 30), G: (240, 190, 60), W: (255, 255, 255),
-           S: (255, 210, 170), B: (60, 70, 240), N: (150, 80, 20)}
+           S: (255, 210, 170), B: (230, 60, 230), N: (150, 80, 20)}
     h = half()
     for by in range(15):
         for bx in range(16):
@@ -965,9 +992,9 @@ def bruno_tennis_kneel():
     m.poly([(25, 38), (32, 40), (24, 57), (18, 56)], S)
     m.poly([(18, 52), (24, 52), (24, 57), (8, 58), (8, 53)], S)
     m.rect(4, 52, 5, 6, W); m.rect(0, 53, 5, 5, W); m.hline(0, 58, 9, N)   # chaussette, chaussure
-    # short blanc et jambe avant : cuisse horizontale, tibia vertical
+    # short brun (comme dans la rue) et jambe avant : cuisse horizontale, tibia vertical
     m.poly([(40, 36), (50, 38), (50, 44), (42, 44)], S)
-    m.poly([(24, 34), (40, 34), (43, 35), (43, 43), (33, 43), (31, 41), (29, 48), (21, 48), (23, 40)], W)
+    m.poly([(24, 34), (40, 34), (43, 35), (43, 43), (33, 43), (31, 41), (29, 48), (21, 48), (23, 40)], N)
     m.poly([(45, 42), (51, 42), (51, 53), (46, 53)], S)
     m.rect(45, 50, 6, 4, W)
     m.poly([(44, 54), (54, 54), (55, 58), (44, 58)], W); m.hline(44, 59, 12, N)
@@ -976,7 +1003,7 @@ def bruno_tennis_kneel():
     m.rect(23, 33, 18, 3, W)
     # bras avant : manche courte, avant-bras, main posée sur le genou
     # bras avant, dessiné au pixel : manche, bras le long du buste, coude,
-    # avant-bras en diagonale, éponge au poignet, main posée sur le genou
+    # avant-bras en diagonale, main posée sur le genou
     farm = [".KKKKKK.............",
             "KWWWWWWK............",
             "KWWWWWWWK...........",
@@ -994,8 +1021,8 @@ def bruno_tennis_kneel():
             "....KSSSSSSSKK......",
             ".....KSSSSSSSSKK....",
             "......KKSSSSSSSSK...",
-            "........KKWWSSSSSK..",
-            "..........KWWSSSSSK.",
+            "........KKSSSSSSSK..",
+            "..........KSSSSSSSK.",
             "...........KKSSSSSSK",
             ".............KSSSSK.",
             "..............KKKK.."]

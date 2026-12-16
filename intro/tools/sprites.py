@@ -429,8 +429,9 @@ SWEAT = [
 
 
 BIN = (["1111111111111111", "1222222222222221", ".11111111111111."] +
-       [".1" + ''.join('1' if (k % 3 == 2) else '2' for k in range(12)) + "1." if r not in (5, 12) else ".11111111111111." for r in range(17)] +
-       [".11111111111111."])          # poubelle de bois cerclée (palette des rats : bruns)
+       [".1" + ''.join('1' if (k % 3 == 2) else '2' for k in range(12)) + "1." if r != 5 else ".11111111111111." for r in range(12)] +
+       [".11111111111111."])          # poubelle de bois cerclée (palette des rats : bruns), 16 px :
+                                      # deux rangées de sprites
 
 
 def tall(rows):
@@ -525,55 +526,41 @@ class Grid:
 
 
 def bruno_pavois(v):
-    """Bruno assis sur le pavois (planche de bois), bras levés, la raquette
-    entière brandie à droite ; palette 3 (1 blanc, 2 peau, 3 brun) ;
-    v : 0/1, le bras gauche salue ; origine : dessous de la planche"""
+    """Bruno assis sur le pavois (planche de bois) : le même dessin que dans la
+    rue (petite tête, cheveux bruns, polo blanc, short brun, jambes nues,
+    chaussures brunes), bras levés, sa raquette brandie à droite ;
+    palette 3 (1 blanc, 2 peau, 3 brun) ; v : 0/1, le bras gauche salue ;
+    origine : dessous de la planche"""
     g = Grid(40, 52)
     # planche : dessus clair (peau = bois clair), tranche brune, veinures
     g.r(1, 41, 38, 1, 2); g.r(1, 42, 38, 2, 3)  # (le bas de la planche tombe sur une
     for x in (6, 17, 29):                        #  limite de tuile : 8 sprites par ligne)
         g.p(x, 41, 3)
-    # cuisses (short blanc) posées sur la planche, jambes pendantes
-    g.r(14, 37, 12, 5, 1)
-    for lx in (15, 23):
-        g.r(lx, 42, 3, 6, 2)                     # tibias
-        g.r(lx, 47, 3, 2, 1)                     # chaussettes
-        g.r(lx - 1, 49, 4, 2, 3)                 # chaussures
-    # torse : polo blanc, col ouvert, ourlet brun
-    g.r(14, 32, 12, 6, 1)
-    g.r(13, 33, 14, 4, 1)
-    g.p(19, 32, 2); g.p(20, 32, 2); g.p(20, 33, 2)
-    g.p(18, 32, 3); g.p(21, 32, 3)
-    g.r(14, 37, 12, 1, 3)
-    # cou et tête : cheveux bruns, visage, yeux, grand sourire
-    g.r(19, 30, 3, 2, 2)
-    g.ell(20, 25, 4, 5, 2)
-    g.ell(20, 21, 5, 2, 3)
-    g.r(15, 22, 2, 2, 3); g.r(24, 22, 2, 2, 3); g.p(19, 23, 3); g.p(21, 23, 3)   # mèches
-    g.p(15, 26, 2); g.p(25, 26, 2)               # oreilles
-    g.p(18, 25, 3); g.p(22, 25, 3)               # yeux
-    g.p(18, 28, 3); g.p(22, 28, 3); g.r(19, 29, 3, 1, 3)   # sourire
-    # bras droit levé : manche, avant-bras, poing sur le manche
-    g.r(26, 32, 2, 3, 1)
-    g.line(27, 31, 31, 23, 2, 2)
-    g.r(30, 19, 4, 4, 2)
-    # raquette entière : manche, gorge, tamis cordé
-    g.r(31, 13, 2, 7, 3)
-    g.r(31, 18, 2, 2, 1)                         # grip blanc entre les doigts
-    g.p(30, 13, 3); g.p(33, 13, 3)
-    g.ell(32, 6, 5, 6, 3, ring=True)
-    for j in range(1, 12):
-        for i in range(28, 37):
-            if g.g[j][i] == '.' and ((i - 32) / 4.4) ** 2 + ((j - 6) / 5.4) ** 2 < 1 and (i + j) % 2 == 0:
-                g.p(i, j, 1)
-    # bras gauche : salue (main ouverte, en haut ou de côté)
-    g.r(12, 32, 2, 3, 1)
-    if v == 0:
-        g.line(12, 31, 7, 23, 2, 2)
-        g.r(5, 18, 4, 5, 2); g.p(4, 20, 2); g.p(5, 17, 2); g.p(7, 17, 2)
-    else:
-        g.line(12, 31, 5, 26, 2, 2)
-        g.r(2, 20, 4, 5, 2); g.p(1, 22, 2); g.p(2, 19, 2); g.p(4, 19, 2)
+    # buste et bras levés : le joueur « victoire » de la rue, raquette retirée
+    rows = tall(game_pose('stand', 'cheer'))
+    top = next(k for k in range(10, len(rows)) if rows[k][5:11] == '333333')
+    X, Y = 12, 37 - top
+    for j in range(top):
+        for i, c in enumerate(rows[j]):
+            if c != '.' and not (j < 5 and i >= 11):
+                g.p(X + i, Y + j, c)
+    if v:                                        # le bras gauche salue : main plus bas, de côté
+        for j in range(0, 5):
+            for i in range(0, 5):
+                g.p(X + i, Y + j, '.')
+        g.r(X + 1, Y + 6, 2, 2, 2); g.r(X - 1, Y + 3, 2, 3, 2); g.p(X, Y + 5, 2)
+        g.p(X - 2, Y + 2, 2); g.p(X, Y + 2, 2)
+    # short brun : cuisses posées sur la planche, vues de face
+    g.r(X + 4, 37, 8, 4, 3)
+    # jambes pendantes, chaussures brunes
+    for lx in (X + 5, X + 9):
+        g.r(lx, 44, 2, 5, 2)
+        g.r(lx - 1, 49, 3, 2, 3)
+    # la raquette de Bruno, manche dans la main droite
+    for j, r in enumerate(RACKET):
+        for i, c in enumerate(r):
+            if c != '.':
+                g.p(X + 12 + i, Y + 6 - len(RACKET) + j, c)
     return g.rows()
 
 
@@ -622,14 +609,30 @@ def build_closeup(ss):
         ss.meta(name, rows, 3, ox=ox, oy=oy)
 
 
+def fit24(rows, n=24):
+    """passant ramené à 24 lignes (3 rangées de sprites au lieu de 4 : 8 sprites
+    par ligne) : lignes répétées retirées par le haut (chapeau, buste), les mains
+    et les pieds ne bougent pas"""
+    rows, hat = list(rows), 0
+    while len(rows) > n:
+        for k in range(1, len(rows)):
+            if rows[k] == rows[k - 1] and (k >= 4 or hat < 2):
+                hat += k < 4
+                del rows[k]
+                break
+        else:
+            del rows[len(rows) // 2]
+    return rows
+
+
 def build(ss):
-    ss.meta('gent1', GENT_WALK1, 0)
-    ss.meta('gent2', GENT_WALK2, 0)
-    ss.meta('gentp', GENT_PANIC, 0)
-    ss.meta('gents', GENT_SMASH, 0)
-    ss.meta('lady1', LADY_WALK1, 1)
-    ss.meta('lady2', LADY_WALK2, 1)
-    ss.meta('ladyp', LADY_PANIC, 1)
+    ss.meta('gent1', fit24(GENT_WALK1), 0)
+    ss.meta('gent2', fit24(GENT_WALK2), 0)
+    ss.meta('gentp', fit24(GENT_PANIC), 0)
+    ss.meta('gents', fit24(GENT_SMASH), 0)
+    ss.meta('lady1', fit24(LADY_WALK1), 1)
+    ss.meta('lady2', fit24(LADY_WALK2), 1)
+    ss.meta('ladyp', fit24(LADY_PANIC), 1)
     ss.meta('bird1', BIRD1, 0, ox=4, oy=4)
     ss.meta('bird2', BIRD2, 0, ox=4, oy=4)
     ss.meta('rat1', RAT1, 2)

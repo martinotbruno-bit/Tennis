@@ -126,7 +126,7 @@ def draw_title():
 GROUND_Y = 192              # pieds des passants sur le trottoir (couloirs de 186 à 198)
 LAMP_X = (44, 240)
 BENCH_X = 186
-BIN_X = 4
+BIN_X = 12
 
 
 RACKET_ART = [                  # 15 x 26, symétrique (axe : colonne 7) : 2 bois, 3 cordage
@@ -293,9 +293,10 @@ def draw_street(door=0):
         cv.poly([(lx - 6, 98), (lx + 1, 92), (lx + 9, 98)], 0)
         cv.rect(lx - 3, 112, 9, 2, 0)
     # banc, contre la façade
-    cv.rect(BENCH_X, 170, 40, 3, 3); cv.hline(BENCH_X, 172, 40, 0); cv.rect(BENCH_X, 176, 40, 3, 1)   # (dossier : couleur des fenêtres)
-    cv.rect(BENCH_X + 2, 166, 2, 20, 0); cv.rect(BENCH_X + 36, 166, 2, 20, 0)
-    cv.hline(BENCH_X, 179, 40, 0)
+    # (de x 192 à 227 : tout entier dans les blocs de couleurs de la brique, pas dans ceux de la devanture)
+    cv.rect(BENCH_X + 6, 162, 36, 3, 3); cv.hline(BENCH_X + 6, 164, 36, 0); cv.rect(BENCH_X + 6, 168, 36, 3, 3)   # (bois : couleur des fenêtres)
+    cv.rect(BENCH_X + 8, 158, 2, 20, 0); cv.rect(BENCH_X + 38, 158, 2, 20, 0)   # (pieds à 178 : les dames
+    cv.hline(BENCH_X + 6, 171, 36, 0)                                          #  passent devant)
     # (la poubelle est un sprite : les passants peuvent passer derrière)
     cv.pal_rect(0, 0, 255, 63, 0)
     cv.pal_rect(0, 64, 63, 175, 1)
@@ -372,7 +373,7 @@ def draw_parade():
         for (x, y) in ((24, 40), (216, 48)):
             blk = cv.px[y:y + 16, x:x + 32]
             blk[blk == 3] = 2
-        # trottoir simplifié (joints droits) ; banc et poubelle redessinés par-dessus
+        # trottoir simplifié (joints droits) ; pieds du banc et poubelle redessinés par-dessus
         cv.rect(0, 178, 256, 26, 3)
         for y in (182, 189, 198):
             cv.hline(0, y, 256, 2)
@@ -381,8 +382,7 @@ def draw_parade():
         for lx in LAMP_X:
             cv.rect(lx, 176, 3, 28, 0)
             cv.rect(lx - 2, 199, 7, 5, 0)
-        cv.rect(BENCH_X, 176, 40, 3, 1); cv.hline(BENCH_X, 179, 40, 0)
-        cv.rect(BENCH_X + 2, 176, 2, 10, 0); cv.rect(BENCH_X + 36, 176, 2, 10, 0)
+        cv.rect(BENCH_X + 8, 176, 2, 2, 0); cv.rect(BENCH_X + 38, 176, 2, 2, 0)   # (pieds du banc)
         cv.rect(BIN_X, 178, 14, 19, 0)
         cv.rect(BIN_X - 1, 176, 16, 3, 1)
         for k in range(BIN_X + 2, BIN_X + 14, 3):

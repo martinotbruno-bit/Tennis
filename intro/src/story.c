@@ -33,7 +33,7 @@ static void door_open(void)
 static u8 spawn(u8 k, s16 x, u8 y)
 {
     u8 i = 0, e = NA;
-    if (k == K_RAT) { i = 8; e = smashing ? 12 : 14; }   /* (6 rats au plus, 4 pendant la chasse) */
+    if (k == K_RAT) { i = 8; e = smashing ? 11 : 13; }   /* (5 rats au plus, 3 pendant la chasse) */
     else if (k == K_STAR || k == K_EXCL || k == K_CONF || k == K_FW) i = 8;   /* (effets : après les personnes) */
     for (; i < e; ++i)
         if (!a_k[i]) {
@@ -55,8 +55,15 @@ static void clear_all(void)
 /* refuges (un par personne), jamais sur la façade : la poubelle, le banc,
    le pied des deux réverbères */
 #define NP 4
-static const u8 perch_x[NP] = { BIN_X + 7, BENCH_X + 8, LAMP1_X + 10, LAMP2_X - 8 };
-static const u8 perch_y[NP] = { 186, 175, 210, 208 };   /* (un seul sur le banc : la ligne des têtes reste libre pour les rats) */   /* (réverbère : sous les lignes du banc, 8 sprites par ligne) */
+/* trottoir (176-204), par bandes de lignes pour tenir 8 sprites par ligne :
+   dames au fond (164-187, ou 156-179 armées), messieurs devant les réverbères
+   (180-203), poubelle sur le trottoir (188-203), Bruno au milieu (160-191) */
+#define LANE_L 188                      /* dames qui flânent entre les réverbères (jamais derrière) */
+#define LANE_LS 180                     /* dames armées : au-dessus de la poubelle et des raquettes */
+#define LANE_G 204
+#define BIN_Y 204                       /* poubelle au bord du trottoir (188-203) */
+static const u8 perch_x[NP] = { BIN_X + 7, BENCH_X + 24, LAMP1_X + 1, LAMP2_X + 1 };
+static const u8 perch_y[NP] = { BIN_Y - 16, 168, 144, 144 };   /* (couvercle, assise, haut des réverbères : chaque perché sur ses lignes) */
 
 static const u8 *const walk_g[2] = { m_gent1, m_gent2 };
 static const u8 *const walk_l[2] = { m_lady1, m_lady2 };
@@ -164,12 +171,17 @@ static void update(void)
     if (rat_rate && (rand8() < rat_rate)) {
         /* couloirs : le trottoir (2 rats au plus : les passants y sont) et la chaussée */
         static const u8 rat_lane[8] = { 190, 206, 216, 226, 236, 190, 216, 226 };
-        u8 r = rand8(), ly = rat_lane[(r >> 1) & 7], n = 0;
-        for (i = 0; i < NA; ++i) if (a_k[i] == K_RAT && a_y[i] == ly) ++n;
+        u8 r = rand8(), ly = rat_lane[(r >> 1) & 7], n = 0;   /* (contre-attaque : les passants armés tiennent le trottoir, rats sur la chaussée) */
+        u8 fly = 0;
+        if (smashing && ly == 190) ly = 216;
+        for (i = 0; i < NA; ++i) {
+            if (a_k[i] == K_RAT && a_y[i] == ly) ++n;
+            if (a_k[i] == K_FLY && a_p[i]) { ++fly; if (a_r[i] == ly) ++n; }   /* (bondissant : compte sur son couloir) */
+        }
         j = n < 2 ? spawn(K_RAT, (r & 1) ? 262 : -6, ly) : 0xFF;
         if (j != 0xFF) {
             a_f[j] = (u8)(r & 1); a_vx[j] = (s8)((r & 1) ? -2 - (r >> 7) : 2 + (r >> 7));
-            if ((rand8() & 3) == 0) {           /* il arrive en bondissant, puis court */
+            if (!fly && (rand8() & 3) == 0) {  /* il arrive en bondissant, puis court (un seul à la fois) */
                 a_k[j] = K_FLY; a_p[j] = 1; a_r[j] = ly; a_vy[j] = -3;
             }
         }
@@ -191,11 +203,21 @@ static void update(void)
                         a_s[i] = S_IDLE; a_fy[i] = (u8)(24 + (rand8() & 63));
                     }
                 }
+                if (a_k[i] == K_LADY && !smashing) {   /* (les dames flânent devant les boutiques, demi-tour avant les réverbères) */
+                    if (a_x[i] < 64) a_f[i] = 0;
+                    if (a_x[i] > 224) a_f[i] = 1;
+                }
                 if (a_x[i] > 272) a_x[i] = -16;
                 if (a_x[i] < -16) a_x[i] = 272;
                 break;
             case S_RUN: {                   /* vers le perchoir a_p ou la boutique */
                 s16 tx = a_r[i] ? 168 : perch_x[a_p[i]];
+                if (a_r[i]) {               /* (vers la boutique : d'abord redescendre de son perchoir) */
+                    u8 gy = a_k[i] == K_GENT ? LANE_G : LANE_LS;
+                    if (a_y[i] < gy && a_k[i] == K_GENT && a_t[i] < 80) break;   /* (les messieurs attendent que les dames soient entrées :
+                                                                                    8 sprites par ligne) */
+                    if (a_y[i] < gy) { a_y[i] += 4; if (a_y[i] > gy) a_y[i] = gy; break; }   /* (glissade rapide)*/
+                }
                 if (a_x[i] < tx) { a_x[i] += 2; a_f[i] = 0; if (a_x[i] > tx) a_x[i] = tx; }
                 else if (a_x[i] > tx) { a_x[i] -= 2; a_f[i] = 1; if (a_x[i] < tx) a_x[i] = tx; }
                 if (a_x[i] == tx) { a_s[i] = a_r[i] ? S_DOOR : S_CLIMB; a_t[i] = 0; }
@@ -206,7 +228,7 @@ static void update(void)
                 else { a_s[i] = S_SHOP; a_t[i] = 0; }
                 break;
             case S_OUT: {                   /* il ressort, raquette(s) brandie(s), en sautillant */
-                static const u8 lane[NP] = { 176, 176, 208, 208 };   /* (dames au fond, monsieur devant : 8 sprites par ligne) */
+                static const u8 lane[NP] = { LANE_LS, LANE_LS, LANE_G, LANE_G };   /* (dames au fond, messieurs devant : 8 sprites par ligne) */
                 if (a_y[i] < lane[i]) ++a_y[i];
                 a_x[i] += a_f[i] ? -1 : 1;
                 if (a_y[i] >= lane[i]) { a_y[i] = lane[i]; a_s[i] = S_WALK; a_t[i] = 0; }
@@ -219,13 +241,15 @@ static void update(void)
                 }
                 break;
             case S_CLIMB:
-                if (a_y[i] > perch_y[a_p[i]]) a_y[i] -= 2;
+                if (a_y[i] > perch_y[a_p[i]] + 1) a_y[i] -= 2;
+                else if (a_y[i] + 1 < perch_y[a_p[i]]) a_y[i] += 2;
                 else { a_y[i] = perch_y[a_p[i]]; a_s[i] = S_PERCH; }
                 break;
             case S_PERCH:
                 break;
             case S_SHOP:                    /* dans la boutique : ressort armé, l'un après l'autre */
-                if (smashing && i < 3 && a_t[i] > 20 + i * 28) {   /* (le 4e reste au comptoir) */
+                if (smashing && i < 3 && a_t[i] > 20 + (2 - i) * 28) {   /* (le 4e reste au comptoir ; le monsieur sort le premier :
+                                                                  il traverse la bande des dames avant qu'elles y soient) */
                     a_s[i] = S_OUT; a_x[i] = 168; a_y[i] = 178; a_f[i] = (u8)(((i + 1) >> 1) & 1); a_t[i] = 0; door_open();
                 }
                 break;
@@ -315,7 +339,7 @@ static void update(void)
 }
 
 static u8 show_bin;                     /* la poubelle (sprite) est dans le décor */
-#define BIN_Y 208                       /* (au bord du trottoir : devant tout le monde) */
+/* (BIN_Y : en tête du fichier) */
 
 static void step(void)
 {
@@ -330,7 +354,7 @@ static void step(void)
             for (i = 0; i < NA; ++i) {
                 k = a_k[i];
                 if (!(k == K_GENT || k == K_LADY || k == K_BRUNO) || a_y[i] >= 199) continue;
-                if (k != K_BRUNO && a_s[i] == S_SHOP) continue;
+                if (k != K_BRUNO && (a_s[i] == S_SHOP || a_s[i] == S_PERCH || a_s[i] == S_CLIMB || (k == K_GENT && a_s[i] == S_RUN))) continue;   /* (perché : agrippé côté rue, devant le poteau) */
                 dx = a_x[i] - lamp_x[l] - 1;
                 if (dx <= -15 || dx >= 15) continue;
                 t = (u8)(a_y[i] - 42);
@@ -510,12 +534,12 @@ static u8 bruno;
 static void street(void)
 {
     u8 i, j;
-    static const s16 wx[NP] = { -10, 80, 150, 240 };
+    static const s16 wx[NP] = { 96, 200, 150, 240 };
     clear_all();
     load_scene(STREET_BANK, street_chr, street_nt0, 0, street_pal);
     show_bin = 1; door_t = 0;
     for (i = 0; i < NP; ++i) {               /* deux couloirs : vers la droite au fond, vers la gauche devant */
-        j = spawn((i >> 1) ? K_GENT : K_LADY, wx[i], (u8)((i >> 1) ? 208 : 176));   /* (couloirs écartés : 8 sprites par ligne au plus) */   /* (habits noirs : jamais devant la vitrine noire) */
+        j = spawn((i >> 1) ? K_GENT : K_LADY, wx[i], (u8)((i >> 1) ? LANE_G : LANE_L));   /* (couloirs écartés : 8 sprites par ligne au plus) */   /* (habits noirs : jamais devant la vitrine noire) */
         a_f[j] = (u8)(i >> 1);
         a_vy[j] = (s8)(20 + (rand8() & 31));
     }
@@ -620,7 +644,7 @@ static void hero(void)
             street_back();
         }
         else if (r == 1) say("ET D'UN REVERS !", 0, 50);
-        else say("ET DE VOLEE !!!", 0, 50);
+        else say("ET D'UNE VOLEE !", 0, 50);
         if (r < 2) {                            /* il guette le suivant, à droite, à gauche */
             a_s[bruno] = S_WALK;
             for (k = 0; k < 40 && !skip; ++k) {
