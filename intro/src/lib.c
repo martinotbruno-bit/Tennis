@@ -6,8 +6,8 @@
 #define APU(r) (*(volatile u8 *)(0x4000 + (r)))
 
 u8 skip;
-static u8 oi;                           /* prochain sprite */
-static u8 rot;                          /* départ tournant (8 sprites par ligne) */
+u8 oi;                                  /* prochain sprite (aussi pour spr_x, en assembleur) */
+u8 rot;                                 /* départ tournant (8 sprites par ligne) */
 /* légendes : cartouche fixe du décor, texte tapé lettre par lettre */
 static const char *cap_want[2];         /* texte demandé (2 lignes) */
 static const char *cap_have[2];         /* texte affiché */
@@ -30,19 +30,7 @@ static void spr_put(u8 y, u8 t, u8 a, u8 x)
     ++oi;
 }
 
-void spr_x(const u8 *m, s16 x, u8 y, u8 flip)
-{
-    u8 n = *m++, dx, dy, t, a;
-    s16 px;
-    while (n--) {
-        dx = *m++; dy = *m++; t = *m++; a = *m++;
-        if (flip & 1) { px = x - (s8)dx - 8; a ^= 0x40; }
-        else px = x + (s8)dx;
-        if (flip & 2) a |= 0x20;            /* derrière le décor (couleur 0 seulement) */
-        if (px < 0 || px > 248) continue;
-        spr_put((u8)(y + (s8)dy), t, a, (u8)px);
-    }
-}
+/* spr_x : dans sprx.s (assembleur) */
 
 /* nombre de sprites déjà posés, et ceux qui touchent la rangée de 8 lignes
    commençant en y (la NES efface la 9e tuile d'une ligne) */
@@ -51,20 +39,7 @@ u8 spr_n(void)
     return oi;
 }
 
-static u8 line_n(u8 l)                  /* sprites déjà posés qui couvrent la ligne l */
-{
-    u8 i, n = 0;
-    for (i = 0; i < oi; ++i)
-        if ((u8)(l - oam[i << 2] - 1) < 8) ++n;
-    return n;
-}
-
-u8 row_load(u8 y)                       /* le plus chargé des lignes y, y + 3, y + 7 */
-{
-    u8 a = line_n(y), b = line_n((u8)(y + 3)), c = line_n((u8)(y + 7));
-    if (b > a) a = b;
-    return c > a ? c : a;
-}
+/* row_load : dans sprx.s (assembleur, un seul passage) */
 
 /* comme spr_x, mais derrière le décor seulement pour les tuiles qui
    touchent les colonnes [zl0, zr0] ou [zl1, zr1] (les personnages des gros

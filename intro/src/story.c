@@ -487,10 +487,10 @@ static void step(void)
     /* du premier plan au fond (le plus proche passe devant) ; les personnes
        d'abord, les rats et les effets ensuite : si une ligne déborde (8
        sprites), c'est un rat qui s'efface, jamais le corps d'un passant */
-    for (k = 0; k < NA; ++k) {
+    for (k = 0; k < 8; ++k) {               /* (les 8 premiers seulement : personnes ; rats et effets après) */
         best = 0xFF; by = 0;
-        for (i = 0; i < NA; ++i)
-            if (a_k[i] && !done[i] && a_y[i] >= by && i < 8) { by = a_y[i]; best = i; }
+        for (i = 0; i < 8; ++i)
+            if (a_k[i] && !done[i] && a_y[i] >= by) { by = a_y[i]; best = i; }
         if (best == 0xFF) break;
         if (bin == 1 && by < BIN_Y) draw_bin(done);   /* (la poubelle et les rats plus près passent avant ceux du fond) */
         done[best] = 1;
@@ -636,8 +636,6 @@ static void title(void)
         for (k = 0; k < 3; ++k)             /* mouettes qui longent le ciel */
             spr_x(((t >> 3) + k) & 1 ? m_bird1 : m_bird2, (u8)(bx[k] + (u8)((n * 3) >> 2)),   /* (n : jamais remis à zéro) */
                   (u8)(by[k] + (((t >> 4) + k) & 1)), 0);
-        k = (u8)(t & 31);                   /* éclats sur le reflet du soleil */
-        if (k < 8) spr_x((k >> 2) ? m_star2 : m_star1, (u8)(60 + ((t >> 5) & 3) * 8), (u8)(184 + ((t >> 5) & 1) * 16), 0);
         frame();
     }
     fade_out();

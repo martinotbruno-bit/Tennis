@@ -347,8 +347,19 @@ def panic_img(v):
         h.line(x, 106, x - 6, 119, 1)                       # (joints entiers : les rats passent dessus,
                                                             #  et derrière les personnages seulement)
     # personnages (bustes) et le chapeau qui s'envole
-    paste(h, lady_scream(v, False), 0, 24)
-    paste(h, gent_cling(v, False), 60, 28)
+    figs = ((lady_scream(v, False), 0, 24), (gent_cling(v, False), 60, 28))
+    for m, x, y in figs:
+        paste(h, m, x, y)
+    # (rats du gros plan : lignes 105-112 ; une tuile de rat qui touche un buste passe
+    #  derrière le décor, y compris sa partie hors du buste : là, plus de joints du
+    #  trottoir pour la découper ; le costume, lui, n'est jamais touché)
+    def on_fig(x, y):
+        return any(0 <= x - fx < m.w and 0 <= y - fy < m.h and int(m.px[y - fy, x - fx]) != T
+                   for m, fx, fy in figs)
+    for y in range(106, 113):                       # (sous la bordure du trottoir, 104-105, gardée)
+        for x in list(range(12, 56)) + list(range(68, 116)):
+            if h.px[y, x] == 1 and not on_fig(x, y):
+                h.put(x, y, 0)
     frame_panel(h)
     # palettes : 0 décor (et bandeau), 1 tête de la dame, 2 sa robe, 3 le monsieur
     zone(h, 0, 0, 127, 119, 0)

@@ -5,7 +5,7 @@ LD65 ?= ld65
 BUILD ?= build
 CFLAGS = -t nes -Oirs --static-locals -g -I src
 CSRC = main.c lib.c story.c royal.c
-SSRC = crt0.s music.s music_data.s gfx_data.s
+SSRC = crt0.s music.s music_data.s gfx_data.s sprx.s
 OBJS = $(addprefix $(BUILD)/,$(CSRC:.c=.o) $(SSRC:.s=.o))
 ROM = ../dist/intro_londres.nes
 
