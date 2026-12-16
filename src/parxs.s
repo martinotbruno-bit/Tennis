@@ -1,7 +1,7 @@
 ; Royal Martinot — (3.65) parade (gmpar.c ; ce code en banque 9, par far_call) :
 ; balancement du bus, confettis, drapeaux et ballons, en assembleur (en C,
 ; parx.c, la parade ne tenait plus dans une trame).
-;  - par_sway(t) : bus_dy = 0 à 3 et split_l = 134 - bus_dy (le bus rebondit
+;  - par_sway(t) : bus_dy = 0 à 3 et split_l = 135 - bus_dy (le bus rebondit
 ;    sur les pavés : bandes du mode 7, crt0.s), rendu pour que le champion
 ;    et la coupe suivent le bus ;
 ;  - par_spr(t), appelé en dernier (si l'OAM est pleine, ce sont ces
@@ -29,7 +29,7 @@ _par_sway:
     sta _bus_dy
     eor #$FF
     sec
-    adc #134            ; (3.71 : une ligne plus tôt, crt0.s)
+    adc #135
     sta _split_l
     lda _bus_dy
     ldx #0

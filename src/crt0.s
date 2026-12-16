@@ -458,38 +458,26 @@ irq:
     cmp #7
     bne @nopar
     ; (3.65) parade : le bus rebondit (cahots). L'interruption de la bande du
-    ; bus tombe bus_dy lignes plus tôt (3.71 : split_l = 134 - bus_dy, par_sway) et
+    ; bus tombe bus_dy lignes plus tôt (split_l = 135 - bus_dy, par_sway) et
     ; la bande montre la rangée 17 dès sa première ligne (adresse du PPU
     ; posée directement : écran 0, Y = 136, X = 0) : tout le bus monte de
     ; bus_dy pixels, rien n'est coupé ; la rue à la ligne 184, comme le mode 4
-    ; (3.71) l'adresse n'est posée en entier (v) que dans la marge
-    ; horizontale de la ligne suivante (points 257-320) : posée plus tôt, au
-    ; milieu d'une ligne visible (point 130 environ), elle y coupait la
-    ; ligne en deux, un trait sur toute la largeur qui suivait les cahots du
-    ; bus sur une console ou un émulateur fidèle. L'interruption tombe donc
-    ; une ligne plus tôt (split_l = 134 - bus_dy). D'ici à la dernière
-    ; écriture : 116 à 122 cycles après le signal du MMC3 (point 260 de la
-    ; ligne L), soit les points 267 à 285 de la ligne L + 1 (290 à 309 en PAL)
     ldx split_ph
     bne @par2
     bit PPUSTATUS
-    stx PPUADDR         ; (X = 0 : écran 0 ; t seulement)
+    stx PPUADDR         ; (X = 0 : écran 0)
     lda #136
-    sta PPUSCROLL       ; (Y = 136 : t seulement)
+    sta PPUSCROLL
+    stx PPUSCROLL
+    lda #$20            ; ((136 & $F8) << 2) & $FF
+    sta PPUADDR
     inc split_ph
-    lda #181            ; (rue : ligne 184 ; 3.68 : d'après la ligne armée
+    lda #182            ; (rue : ligne 184 ; 3.68 : d'après la ligne armée
     sec                 ; au retour de trame, pas bus_dy, que le thread
     sbc split_lk        ; principal peut changer avant l'interruption)
     sta MMC3_IRQL
     sta MMC3_IRQR
     sta MMC3_IRQE
-    lda #$20            ; ((136 & $F8) << 2) & $FF
-    ldy #5
-@parw1:
-    dey
-    bne @parw1
-    stx PPUSCROLL       ; (X = 0 : décalage fin, dans la marge)
-    sta PPUADDR         ; (v = t : rangée 17, ligne 0, dès la ligne suivante)
     jmp @out
 @par2:
     jmp @par2b          ; (hors de la boucle minutée de la glissade)
@@ -603,27 +591,19 @@ irq:
     ; (3.67) la rue reprend à la rangée 23 (Y = 184) quelle que soit la
     ; hauteur du bus : adresse du PPU posée directement (avant, elle
     ; continuait la bande du bus et montait avec lui de bus_dy pixels)
-    ; (3.71) dernières écritures dans la marge horizontale, comme la bande
-    ; du bus (mêmes 116 à 122 cycles après le signal)
     bit PPUSTATUS
     lda _fly_n+1
     asl a
     asl a
-    sta PPUADDR         ; (écran de la rue ; t seulement)
+    sta PPUADDR         ; (écran de la rue)
     lda #184
-    sta PPUSCROLL       ; (Y : rangée 23 ; t seulement)
+    sta PPUSCROLL       ; (Y : rangée 23)
     lda _fly_x+1
-    tax
+    sta PPUSCROLL       ; (X : défilement de la rue)
     lsr a
     lsr a
     lsr a
     ora #$E0            ; ((184 & $F8) << 2) & $FF, colonne X / 8
-    nop
-    ldy #5
-@parw2:
-    dey
-    bne @parw2
-    stx PPUSCROLL       ; (X : défilement de la rue, décalage fin dans la marge)
     sta PPUADDR
     lda #CTRL_VAL
     ora _fly_n+1
