@@ -661,7 +661,7 @@ static void hero(void)
     }
     sfx(SFX_CHEER);
     scene_split(eager_chr2, EAGER_SPLIT);
-    vignette_f(EAGER_BANK, eager_chr, eager_nt0, eager_pal, "CA MARCHE !", "IL NOUS FAUT DES RAQUETTES !", 190, V_EAGER);
+    vignette_f(EAGER_BANK, eager_chr, eager_nt0, eager_pal, "CA FONCTIONNE !", "IL NOUS FAUT DES RAQUETTES !", 190, V_EAGER);
     street_back();
 }
 

@@ -124,6 +124,9 @@ class Emu {
   run(n = 1, each) {
     for (let i = 0; i < n; i++) {
       this.nes.frame(); this.frames++;
+      // (intro « Londres 1903 » en cours, $0100 bit 7) : aucune écriture d'office,
+      // les variables du jeu en RAM de cartouche y recouvrent le code de l'intro
+      if (this.nes.cpu.mem[0x100] & 0x80) { if (each) each(this); continue; }
       if (this.cerAddr !== undefined) this.nes.cpu.mem[this.cerAddr] = this.cerSkip ? 1 : 0;
       if (this.tvSkip && this.tvAddr !== undefined) { this.nes.cpu.mem[this.tvAddr] = 0; this.nes.cpu.mem[this.tvAddr + 1] = 0; }
       if (this.bandSkip && this.bandHold !== undefined && this.human()) {
