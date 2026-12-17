@@ -50,7 +50,7 @@ void news_build(void);
 #define P_C_UNDER 0x7F          /* (3.68) rangée 18 à côté du bus : le bas du public quand le bus monte (tuile de la police, rechargée ensuite) ; 3.71 : jaune doré (couleur 3, comme le bas du public), puis la chaussée grise */
 #define BUS_C   6               /* bus : colonnes 6 à 25, rangées 17 à 22 (3.64 : 18 à 22) */
 #define BUS_R   17
-#define FEET    151             /* (3.64 : 158) sur l'impériale : buste au-dessus de la rambarde, le reste derrière */
+#define FEET    148             /* (3.64 : 158 ; 3.71 : 151) sur l'impériale : buste au-dessus de la rambarde, le reste derrière (une limite de rangée de sprites sur la main courante) */
 
 typedef struct {
     u8 sh;          /* décalage du motif du public (rangée 17) */
@@ -302,7 +302,7 @@ void par_tick(void)
     if (c_dbl) spr_person(124, FEET - a, c_pl2[0], 1, k, 1, 1);
     spr_person(100, FEET - a, c_pl[0], 1, k, 0, 0);
     /* le bas du corps derrière le panneau de l'impériale (priorité du décor) */
-    for (; x != oam_i; x += 4) if (oam_buf[x] >= FEET - 14 - i) oam_buf[(u8)(x + 2)] |= 0x20;   /* (3.64 : rangée des jambes, derrière la rambarde et la caisse ; 3.71 : le buste devant, l'impériale est sombre) */
+    for (; x != oam_i; x += 4) if (oam_buf[x] >= FEET - 13 - i) oam_buf[(u8)(x + 2)] |= 0x20;   /* (3.64 : rangée des jambes, derrière la rambarde et la caisse ; 3.71 : le buste devant, au-dessus de la main courante) */
     y = (u8)(FEET - a - 38);
     spr1(92, y, trophy_tile, 2); spr1(100, y, (u8)(trophy_tile + 1), 2);
     spr1(92, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1(100, (u8)(y + 8), (u8)(trophy_tile + 3), 2);
