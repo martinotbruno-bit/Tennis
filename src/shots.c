@@ -50,11 +50,11 @@ u8 perfect_hit(u8 p, s16 dx)
        la frappe part dès que la balle entre dans la zone, sa position en
        profondeur n'est donc pas un critère */
     if (dx < 0) dx = -dx;
-    if (dx < 5 || dx > 14) return 0;     /* (3.45 : message dans shot_select) */
+    if (dx < 6 || dx > 13) return 0;     /* (3.45 : message dans shot_select ; 3.71 : 6 à 13 px, avant 5 à 14 : un peu moins fréquente) */
     if (cfg.ctrl[p] == CTRL_CPU) {
         /* CPU : Expert de temps en temps, Normal rarement, Facile jamais */
-        if (cfg.level[p] >= 2) r = (u8)(rand8() < 40);
-        else if (cfg.level[p] == 1) r = (u8)(rand8() < 10);
+        if (cfg.level[p] >= 2) r = (u8)(rand8() < 32);   /* (3.71 : 40 -> 32, 10 -> 8, comme la zone plus étroite) */
+        else if (cfg.level[p] == 1) r = (u8)(rand8() < 8);
     } else {
         /* bouton relâché 0 à 2 trames avant l'arrivée : 3 premières trames du
            geste (pl_timer 14, 13, 12) */
@@ -194,7 +194,7 @@ void shot_select(void)
     if (fb && !hit_perf && cfg.mode == GM_TRAIN && cfg.ctrl[p] != CTRL_CPU)
         set_msg(fb == 3 ? "EN COURSE" : "BALLE TROP", fb == 1 ? "PRES DU CORPS" : fb == 2 ? "LOIN DU CORPS" : "ARMEZ PLUS TOT", 45);
     if (hit_perf && last_shot == SH_LOB) { depth += 4; spread = 1; power = 0; }   /* lob parfait : précis, profond */
-    else if (hit_perf) { speed = (u8)(speed + (speed >> 2) + (speed >> 3)); spread = 1; power = 0; }
+    else if (hit_perf) { speed = (u8)(speed + (speed >> 2) + (speed >> 3) + (speed >> 4)); spread = 1; power = 0; }   /* (3.71 : +44 %, avant +37,5 % ; profondeur et angle : do_hit, game.c) */
     /* fatigue (long échange) : faute de jambes, on frappe plus fort pour
        conclure, mais moins précis : jusqu'à +23 % de vitesse et + 5 d'écart
        (tired 0..10) ; la frappe parfaite reste précise */

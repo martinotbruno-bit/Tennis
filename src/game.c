@@ -323,6 +323,7 @@ u16 __fastcall__ srv_pick_f(u16 a);   /* (2.97, extra2.c) */
 u16 __fastcall__ srv_walk_f(u16 p);
 u16 __fastcall__ srv_choose_f(u16 p);   /* (3.00, extra2.c) */
 void bounce_fix(void);
+void perf_adj(void);
 u16 __fastcall__ bounce_f(u16 f);   /* rebond : son (extra2.c) */
 u16 __fastcall__ hit_snd_f(u16 w);  /* impact : son (extra2.c) */
 static u8 in_service_box(void) { return (u8)far_call(BANK_TRAIN, (void *)srv_box, 0); }
@@ -470,6 +471,7 @@ static void do_hit(u8 p, u8 pad, u8 btn, u8 power, u8 spread)
     hit_hard[t] = (u8)((dive_t[p] || T < 3 || T > 14 || pl_run[p] > 43 || sh_speed >= 60) | (dx < 0 ? 2 : 0));   /* (bit 1 : revers, pour le point faible) */
     sh_p = p; sh_pad = pad; sh_btn = btn; sh_power = power; sh_spread = spread; sh_dx = dx;
     bank_call(BANK_SWAP, shot_select);
+    bank_call(27, perf_adj);   /* (3.71) frappe parfaite : profondeur et angle (perfadj.c) */
     depth = sh_depth; speed = sh_speed; grav = sh_grav; spread = sh_spread; power = sh_power;
     last_aim = (u8)(pad & (PAD_LEFT | PAD_RIGHT));
 
