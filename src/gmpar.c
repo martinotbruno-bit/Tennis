@@ -215,7 +215,8 @@ void par_build(void)
     scroll_x = 0; scroll_nt = 0;
     fly_x[0] = 0; fly_n[0] = 0; fly_x[1] = 0; fly_n[1] = 0;
     fw_o2 = 0;
-    far_call(23, (void *)par_x_f, 0xFFFF);   /* (3.65) tuiles du ballon et du drapeau */
+    far_call(23, (void *)par_x_f, 0xFFFF);
+    vram_adr(0x1FF0); vram_fill(0, 8); vram_fill(0xFF, 8);   /* (3.71) tuile $FF : carré noir (couleur 2), derrière les roues */   /* (3.65) tuiles du ballon et du drapeau */
     if (music_cur != MUS_ANTHEM) music_play(MUS_ANTHEM);   /* (3.64 : avant, MUS_VICTORY ; 3.67 : l'hymne joue depuis le gros plan, sans reprise) */
     sfx_crowd(7);
     ppu_on();
@@ -290,7 +291,7 @@ void par_tick(void)
     if (c_dbl) spr_person(124, FEET - a, c_pl2[0], 1, k, 1, 1);
     spr_person(100, FEET - a, c_pl[0], 1, k, 0, 0);
     /* le bas du corps derrière le panneau de l'impériale (priorité du décor) */
-    for (; x != oam_i; x += 4) if (oam_buf[x] >= FEET - 18 - i) oam_buf[(u8)(x + 2)] |= 0x20;   /* (3.64 : rangées du buste et des jambes, derrière la rambarde et la caisse) */
+    for (; x != oam_i; x += 4) if (oam_buf[x] >= FEET - 14 - i) oam_buf[(u8)(x + 2)] |= 0x20;   /* (3.64 : rangée des jambes, derrière la rambarde et la caisse ; 3.71 : le buste devant, l'impériale est sombre) */
     y = (u8)(FEET - a - 38);
     spr1(92, y, trophy_tile, 2); spr1(100, y, (u8)(trophy_tile + 1), 2);
     spr1(92, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1(100, (u8)(y + 8), (u8)(trophy_tile + 3), 2);
@@ -300,5 +301,11 @@ void par_tick(void)
     far_call(20, fw_draw, (u8)(127 - ((u8)t & 127)));
     /* (3.65) confettis tombés des fenêtres, drapeaux, ballons : en dernier (parxs.s) */
     far_call(9, (void *)par_spr, t);
+    /* (3.71) pneus noirs : un carré noir (tuile $FF) derrière le décor,
+       visible par l'anneau de couleur 0 de chaque roue */
+    for (a = 0; a < 4; ++a) {
+        x = (u8)((a & 1 ? 164 : 76) + (a & 2) * 4);
+        spr1(x, (u8)(169 - i), 0xFF, 0x23); spr1(x, (u8)(177 - i), 0xFF, 0x23);
+    }
     spr_end();
 }

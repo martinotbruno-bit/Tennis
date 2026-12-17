@@ -340,7 +340,7 @@ def bus_img(wheel):
                 if d2 <= 8.4 ** 2:
                     g[y][x] = 0
                 if d2 <= 7.9 ** 2:
-                    g[y][x] = 3   # (3.71) cerclage crème : le pneu se détache de la chaussée grise
+                    g[y][x] = 4   # (3.71) cerclage noir : couleur 0, un sprite noir derrière le décor (gmpar.c)
                 if d2 <= 6.9 ** 2:
                     g[y][x] = 2
                 if d2 <= 3.6 ** 2:
@@ -363,6 +363,16 @@ def bus_img(wheel):
         for x in range(W):
             if g[y][x] == 0:
                 g[y][x] = 2
+            elif g[y][x] == 4:
+                g[y][x] = 0
+    # (3.71) impériale : l'intérieur sombre (2, noir) au lieu du ciel de
+    # nuit ; les passagers deviennent blonds (1) pour s'en détacher
+    for y in range(8):
+        for x in range(W):
+            if g[y][x] == 0:
+                g[y][x] = 2
+            elif g[y][x] == 2 and y < 6:
+                g[y][x] = 1
     return g
 
 
