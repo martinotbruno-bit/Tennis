@@ -298,15 +298,18 @@ void par_tick(void)
     a = (u8)((((u8)t >> 3) & 1) + i);
     /* le champion sur l'impériale, la coupe brandie (comme au tour d'honneur) */
     k = (u8)(POSE_VRUN1 + (((u8)t >> 4) & 1));
-    x = oam_i;
-    if (c_dbl) spr_person(124, FEET - a, c_pl2[0], 1, k, 1, 1);
-    spr_person(100, FEET - a, c_pl[0], 1, k, 0, 0);
+    /* (3.71) avant couvert, rehaussement arrière, pneus noirs et, en
+       simple, morceau de rambarde devant le champion (parx.c) : avant lui
+       dans l'OAM, pour passer devant son buste (descendu de 3 pixels) */
+    far_call(23, (void *)par_cab_f, i);
+    x = oam_i; y = 3;
+    if (c_dbl) { spr_person(124, FEET - a, c_pl2[0], 1, k, 1, 1); y = 0; }
+    spr_person(100, FEET + y - a, c_pl[0], 1, k, 0, 0);
     /* le bas du corps derrière le panneau de l'impériale (priorité du décor) */
     for (; x != oam_i; x += 4) if (oam_buf[x] >= FEET - 13 - i) oam_buf[(u8)(x + 2)] |= 0x20;   /* (3.64 : rangée des jambes, derrière la rambarde et la caisse ; 3.71 : le buste devant, au-dessus de la main courante) */
-    y = (u8)(FEET - a - 38);
+    y = (u8)(FEET + y - a - 38);
     spr1(92, y, trophy_tile, 2); spr1(100, y, (u8)(trophy_tile + 1), 2);
     spr1(92, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1(100, (u8)(y + 8), (u8)(trophy_tile + 3), 2);
-    far_call(23, (void *)par_cab_f, i);   /* (3.71) avant couvert, rehaussement arrière et pneus noirs du bus (parx.c) : après le champion */
     /* (3.64) les nacelles de la London Eye tournent (gmeye.s) */
     far_call(9, (void *)eye_draw, t);   /* (3.68 : banque 9) */
     /* (3.64) feux d'artifice dans le ciel : trois gerbes toutes les 128 trames */

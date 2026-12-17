@@ -6,6 +6,7 @@
 #pragma static-locals(off)
 #include "app.h"
 #include "gfx.h"
+#include "comp.h"
 #include "gmpar_cab.h"   /* (3.71) avant couvert de l'impériale */
 
 static const u8 t_fd[32] = {
@@ -18,8 +19,8 @@ u16 __fastcall__ par_x_f(u16 a)
     (void)a;
     vram_adr(0x1FD0);
     for (i = 0; i < 32; ++i) vram_put(t_fd[i]);
-    vram_adr(0x1B20);                  /* (3.71) sprites $B2-$B9 : l'avant couvert de l'impériale */
-    for (i = 0; i < 128; ++i) vram_put(p_cab[i]);
+    vram_adr(0x1B20);                  /* (3.71) sprites $B2-$BA : l'avant couvert de l'impériale, le rehaussement arrière, la rambarde devant le champion */
+    for (i = 0; i < 144; ++i) vram_put(p_cab[i]);
     return 0;
 }
 
@@ -35,6 +36,7 @@ u16 __fastcall__ par_cab_f(u16 d16)
     u8 d = (u8)d16, k, x;
     for (k = 0; k < 6; ++k) spr1((u8)(48 + 134 + (k % 3) * 8), (u8)(130 - d + (k / 3) * 8), (u8)(0xB2 + k), 3);
     spr1(48 + 2, (u8)(130 - d), 0xB8, 3); spr1(48 + 2, (u8)(138 - d), 0xB9, 3);
+    if (!c_dbl) { spr1(92, (u8)(137 - d), 0xBA, 3); spr1(100, (u8)(137 - d), 0xBA, 3); }
     for (k = 0; k < 4; ++k) {
         x = (u8)((k & 1 ? 164 : 76) + (k & 2) * 4);
         spr1(x, (u8)(169 - d), 0xFF, 0x23); spr1(x, (u8)(177 - d), 0xFF, 0x23);

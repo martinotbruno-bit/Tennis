@@ -260,11 +260,10 @@ def bus_img(wheel):
                 if ch != ' ' and r + dy < 6:
                     g[r + dy][hx + c] = int(ch)
     # rambarde dorée et montants
-    # (3.71) rambarde : main courante en tube (reflet clair dessus, or
-    # dessous) à la hauteur du rehaussement arrière, barreaux tous les 4 pixels
+    # (3.71) rambarde : main courante dorée (2 pixels, comme le morceau
+    # en sprite devant le champion) à la hauteur du rehaussement arrière, barreaux tous les 4 pixels
     for x in range(2, W - 2):
-        g[1][x] = 3
-        g[2][x] = 1
+        g[1][x] = g[2][x] = 1
         for y in range(3, 8):
             if x % 4 == 2:
                 g[y][x] = 1
@@ -560,6 +559,8 @@ def cabin_img():
         r[12][x] = 1
     tiles = [[''.join(str(g[ty * 8 + y][tx * 8 + x]) for x in range(8)) for y in range(8)] for ty in range(2) for tx in range(3)]
     tiles += [[''.join(str(r[ty * 8 + y][x]) for x in range(8)) for y in range(8)] for ty in range(2)]
+    # $BA : morceau de rambarde devant le champion (main courante, barreaux)
+    tiles.append(["11111111", "11111111"] + ["22122212"] * 5 + ["00000000"])
     return tiles
 
 
