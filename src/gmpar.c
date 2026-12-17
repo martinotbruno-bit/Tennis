@@ -265,7 +265,6 @@ void par_tick(void)
         vbuf_raw((u16)P_C_UNDER << 4, G->rot, 16);
         k = 0xFF;   /* (3.71) cette trame-là, ni étoile ni public : place du tampon vidéo, les deux tuiles partent ensemble */
     }
-    split_l = (u8)(135 - d);
     /* roues */
     if (((u8)t & 3) == 1) {
         G->wh ^= 1;
@@ -317,4 +316,5 @@ void par_tick(void)
     /* (3.65) confettis tombés des fenêtres, drapeaux, ballons : en dernier (parxs.s) */
     far_call(9, (void *)par_spr, t);
     spr_end();
+    split_l = (u8)(135 - d);   /* (3.71) armée en dernier : si la trame déborde, la hauteur attend ses tuiles (même retour de trame) */
 }

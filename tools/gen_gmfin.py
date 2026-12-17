@@ -261,12 +261,14 @@ def bus_img(wheel):
                     g[r + dy][hx + c] = int(ch)
     # rambarde dorée et montants
     # (3.71) rambarde : main courante en tube (reflet clair dessus, or
-    # dessous) à hauteur d'épaule, barreaux tous les 4 pixels
+    # dessous) à la hauteur du rehaussement arrière, barreaux tous les 4 pixels
     for x in range(2, W - 2):
-        g[5][x] = 3
-        g[6][x] = 1
-        g[7][x] = 1 if x % 4 == 2 else 0
-    for y in range(2, 8):
+        g[1][x] = 3
+        g[2][x] = 1
+        for y in range(3, 8):
+            if x % 4 == 2:
+                g[y][x] = 1
+    for y in range(1, 8):
         g[y][2] = g[y][W - 3] = 1
     # caisse rouge (y 8 à 45), coins du haut arrondis, contour sombre
     for y in range(8, 46):
@@ -549,10 +551,10 @@ def cabin_img():
     for x in range(1, 23):
         g[12][x] = 1                                  # liseré
     r = [[0] * 8 for _ in range(16)]                  # rehaussement arrière, plus bas
-    for y in range(5, 16):
+    for y in range(9, 16):                            # (son haut à celui de la rambarde)
         for x in range(8):
             r[y][x] = 3
-    for (x, y) in ((0, 5), (1, 5), (2, 5), (0, 6), (1, 6), (0, 7)):
+    for (x, y) in ((0, 9), (1, 9), (2, 9), (0, 10), (1, 10), (0, 11)):
         r[y][x] = 0                                   # haut arrondi vers l'arrière
     for x in range(1, 8):
         r[12][x] = 1
