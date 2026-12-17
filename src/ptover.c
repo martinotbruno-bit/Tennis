@@ -27,6 +27,7 @@ u16 __fastcall__ ump_point_f(u16 r);
 u16 __fastcall__ chal_open_f(u16 t);
 u16 __fastcall__ chal_win_f(u16 t);    /* (3.47b) chalj.c, banque 23 */
 extern u8 ch_bad;
+extern u8 shk_t, shk_big;   /* (3.71) tremblement de l'écran (mdraw.c) */
 #define HL_SELECT(w, t) { hl_w = (w); hl_ptxt = (t); bank_call(BANK_HL, hl_select); }
 
 /* coup gagnant (2.84) : un seul bip bref (le carillon montant, répété à
@@ -49,7 +50,7 @@ u16 __fastcall__ point_tail_f(u16 a)
     if (reason == 2) {
         ++st_winners[winner];
         if (rally_hits == 1) { ++st_aces[winner]; bank_call(BANK_X2, hl_ace_msg); HL_SELECT(winner, msg1); }   /* « ACE ! » et la vitesse du service */
-        else { bank_call(BANK_TRAIN, win_msg); HL_SELECT(winner, msg1); }   /* « COUP GAGNANT ! », « LOB GAGNANT ! »… */
+        else { bank_call(BANK_TRAIN, win_msg); HL_SELECT(winner, msg1); if (hit_perf) { shk_t = 8; shk_big = 1; } }   /* « COUP GAGNANT ! », « LOB GAGNANT ! »… ; (3.71) coup parfait gagnant : l'écran tremble plus fort */
         sfx_point();    /* bip bref et aigu (3.24 ; 2.84 : le carillon, à chaque point, était entêtant) */
         sfx_crowd(7);
         crowd_timer = 64;

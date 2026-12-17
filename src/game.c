@@ -100,9 +100,9 @@ u8 dr_p;                         /* (3.70) phase des rebonds avant le service (p
 static u8 dr_t, dr_n;
 #pragma bss-name(pop)                      /* (3.69) couleur de la balle pendant le gel (rendue à la fin) */
 /* (3.69) fin de l'effet du gel : écran à sa place, balle de sa couleur */
-/* écran descendu de 2 lignes (on) : défilement 238 de l'écran du dessous (le même, miroir vertical du match), le haut (score) n'est pas rogné */
-static void hs_shake(u8 on) { scroll_y = on ? 238 : 0; scroll_nt = on ? 2 : 0; }
-static void hs_end(void) { hit_stop = 0; hs_shake(0); pal_buf[29] = hs_col; pal_dirty = 1; }
+/* (3.71) tremblement de tout l'écran, court et sprites : mdraw.c (shk_t) */
+extern u8 shk_t, shk_big;
+static void hs_end(void) { hit_stop = 0; pal_buf[29] = hs_col; pal_dirty = 1; }
 u8 hit_now;                            /* une frappe a eu lieu dans cette trame (lu par mdraw.c) */
 u8 pl_jump[4];                         /* smash sauté : trames de saut restantes */
 static u8 win_party(void);
@@ -505,7 +505,7 @@ static void do_hit(u8 p, u8 pad, u8 btn, u8 power, u8 spread)
     pl_hit[p] = 1;
     pl_flip[p] = (u8)(dx < 0);
     launch(tx, ty, T, grav);
-    if (hit_perf) { sfx_perfect(); hit_stop = 3; hs_col = pal_buf[29]; pal_buf[29] = 0x30; pal_dirty = 1; hs_shake(1); }   /* (3.69) gel avec effet : balle blanche, écran qui tremble (descendu de 2 lignes, en place, descendu) */ else far_call(BANK_X2, (void *)hit_snd_f, (u16)((power >> 3) | ((u16)last_shot << 8)));   /* impact selon le coup et sa puissance (extra2.c) */
+    if (hit_perf) { sfx_perfect(); hit_stop = 3; hs_col = pal_buf[29]; pal_buf[29] = 0x30; pal_dirty = 1; shk_t = 4; shk_big = 0; }   /* (3.69) gel avec effet : balle blanche, écran qui tremble (3.71 : tout l'écran, 4 trames, mdraw.c) */ else far_call(BANK_X2, (void *)hit_snd_f, (u16)((power >> 3) | ((u16)last_shot << 8)));   /* impact selon le coup et sa puissance (extra2.c) */
     /* IA adaptative : on note les habitudes des joueurs humains */
     if (cfg.ctrl[p] != CTRL_CPU && ad_n[t] < 250) {
         ++ad_n[t];
@@ -1206,7 +1206,7 @@ u8 match_tick(void)
         return 0;
     }
 
-    if (hit_stop) { hs_shake((u8)(--hit_stop & 1)); if (!hit_stop) hs_end(); return 0; }   /* (3.65) arrêt sur image : la frappe parfaite « claque » */
+    if (hit_stop) { if (!--hit_stop) hs_end(); return 0; }   /* (3.65) arrêt sur image : la frappe parfaite « claque » */
     /* (3.70) rebonds de la balle avant le service : 1 à 4 selon le point,
        puis la balle reste en main une seconde, et il recommence (poses.s :
        dr_p < 32 rebond, hauteur dr_p & 15, bruit à 8 et 24 ; 40 balle en main) */
