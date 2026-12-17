@@ -531,7 +531,7 @@ static void build_visible(void)
     } else {
         if (d == D_2P) add_opt(O_VERSUS);
         if (d == D_1P || m == MODE_2P) add_opt(O_TYPE);
-        add_opt(O_LEVEL);
+        if (m != MODE_2P || opt_val[O_TYPE]) add_opt(O_LEVEL);   /* (3.71 : 2 joueurs l'un contre l'autre en simple : aucun ordinateur) */
         if (m == MODE_DEMO) add_opt(O_COND);   /* (sinon sur la page du court, pick.c) */
         add_opt(O_FMT);
     }

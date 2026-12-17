@@ -600,7 +600,7 @@ static void setup_cfg(u8 mode)
         cfg.ctrl[0] = CTRL_CPU;
         cfg.demo = 1;
         cfg.gspeed = 1;
-        cfg.level[0] = cfg.level[2] = 2; cfg.level[1] = cfg.level[3] = 1;
+        /* (3.71) niveau choisi au menu pour les deux équipes (avant : toujours Expert contre Normal, la ligne NIVEAU CPU ne servait à rien) */
         break;
     }
     last_mode = mode;
@@ -1157,7 +1157,7 @@ void screens_tick(void)
             opt_val[o] = v;
             if (!comp_single() && opt_val[O_CPART] > 1) opt_val[O_CPART] = 1;
             sfx_menu_val((u8)(pad1_new & PAD_RIGHT));
-            if (o == O_MODE || o == O_COMP || o == O_EX || (o == O_TYPE && opt_val[O_MODE] == MODE_COMP)) {
+            if (o == O_MODE || o == O_COMP || o == O_EX || (o == O_TYPE && (opt_val[O_MODE] == MODE_COMP || opt_val[O_MODE] == MODE_2P))) {   /* (3.71 : 2 joueurs contre, JEU : la ligne NIVEAU CPU apparaît ou disparaît) */
                 vbuf_reset();
                 menu_soft();
                 break;
