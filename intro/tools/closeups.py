@@ -908,8 +908,7 @@ def draw_throne_v(v=0):
     for x in range(84, 117, 6):
         L.put(x, 38, G); L.put(x, 83, G)                           # clous d'or
     L.ellipse(100, 30, 22, 9, G); L.ellipse(100, 30, 18, 6, R)
-    # (3.71 : plus de cimier au-dessus du dossier : il dépassait du cadre,
-    #  dont le trait noir le coupait en deux derrière la couronne)
+    L.ellipse(100, 21, 6, 6, G); L.ellipse(100, 21, 3, 3, R)
     for fx in (80, 120):
         L.ellipse(fx, 29, 3, 3, G)
     L.rect(80, 86, 41, 6, G); L.hline(80, 91, 41, K)               # assise
@@ -997,6 +996,10 @@ def draw_throne_v(v=0):
             if c != T:
                 L.put(BRU_X + i, BRU_Y + j, c)
     frame_panel(L)
+    # (3.71) le cimier dépasse au-dessus du cadre : le trait noir du haut du
+    # cadre est repeint sous lui (or, cœur rouge), le cimier rejoint le dossier
+    for x in range(95, 106):
+        L.put(x, 20, R if 98 <= x <= 102 else G)
     # conversion : palettes logiques, puis le meilleur choix par bloc
     pal_log = [(K, R, G), (S, W, R), (R, B, G), (S, W, N)]
     nes = {K: 0x0F, R: 0x16, G: 0x27, W: 0x30, S: 0x37, B: 0x24, N: 0x17}
