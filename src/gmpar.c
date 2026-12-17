@@ -48,7 +48,6 @@ void news_build(void);
 #define T_END   1528    /* (3.64 : 540 ; la durée de l'hymne, 1512 trames depuis la 3.67, 924 avant ; il joue en boucle depuis le gros plan du podium) */
 #define BUS_C   6               /* bus : colonnes 6 à 25, rangées 17 à 22 (3.64 : 18 à 22) */
 #define BUS_R   17
-#define P_C_UNDER 0x7F          /* (3.68) rangée 18 à côté du bus : le bas du public quand le bus monte (tuile de la police, rechargée ensuite) */
 #define FEET    151             /* (3.64 : 158) sur l'impériale : buste au-dessus de la rambarde, le reste derrière */
 
 typedef struct {
@@ -102,10 +101,10 @@ static u8 city(u8 c, u8 r)
 {
     u8 i, x, h, s;
     if (r >= 23) {
-        if (r == 24) return (u8)((c & 3) < 2 ? P_R_DASH : 0);
+        if (r == 24) return (u8)((c & 3) < 2 ? P_R_DASH : P_R_ROAD);
         if (r == 25) return (u8)((c & 2) ? P_R_KW : P_R_KR);
         if (r >= 26) return (u8)(r & 1 ? P_N_BODY : P_N_H1 + (u8)((u8)(c * 5 + r * 3) & 7));   /* (3.59 : huit groupes ; voisins : +5, coiffures toujours différentes, p_hair) */
-        return 0;
+        return P_R_ROAD;              /* (3.71) rangée 23 : chaussée grise */
     }
     if (r == 16) return P_C_BACK;
     i = bld(c);
@@ -130,7 +129,6 @@ static u8 pal_of(u8 c, u8 r)
 {
     if (r >= 26) return (u8)(1 + (u8)((c >> 1) + (r >> 1)) % 3);   /* (3.57) maillots de trois couleurs, par bloc de 16 px */
     if (r == 16 || r == 17) return 3;
-    if ((r == 18 || r == 19) && (c < BUS_C || c >= BUS_C + 20)) return 3;   /* (3.68) P_C_UNDER : couleurs du public */
     if (r >= 17) return 0;
     c = bld(c);
     return (u8)(r < b_top[c] ? 3 : b_pal[c]);   /* (3.64) ciel et monuments : palette 3 (or, noir, lumière) */
@@ -150,7 +148,6 @@ void par_build(void)
        $5A ; tout est rechargé à la scène suivante, chr_reload) */
     vram_adr((u16)P_B_TOP << 4);
     vram_unrle(p_chr);
-    vram_adr((u16)P_C_UNDER << 4); vram_fill(0, 16);
     for (n = 0; n < SKY_NS; ++n) { vram_adr((u16)sky_t0[n] << 4); bank_unrle(sky_bk[n], sky_ptr[n]); }
     /* le ciel des deux écrans, rangées 0 à 9 (banques 26 et 23) ; les
        immeubles y sont écrits ensuite, par-dessus */
@@ -166,7 +163,7 @@ void par_build(void)
                 n = 0;
                 if (c >= BUS_C && c < BUS_C + 20) n = p_bus[(u8)((r - BUS_R) * 20 + c - BUS_C)];
                 if (r == 17 && !n) n = P_C_FRONT;
-                if (r == 18 && !n) n = P_C_UNDER;
+                if (r > 17 && !n) n = P_R_ROAD;   /* (3.71) chaussée grise (rangée 18 : le bas du public au rebond) */
                 vram_put(n);
             }
             continue;
@@ -243,7 +240,8 @@ void par_tick(void)
     /* le public de la rangée 17 suit les immeubles ; (3.68) il est dans la
        bande du bus, qui commence d lignes plus haut quand le bus monte : son
        dessin est descendu d'autant (le haut : le jaune plein du bas de la
-       rangée 16) et son bas passe dans P_C_UNDER (rangée 18) ; il ne bouge
+       rangée 16) et son bas (d lignes) cède la place à la chaussée grise
+       de la rangée 18 (3.71 ; avant, P_C_UNDER) ; il ne bouge
        plus avec le bus */
     k = (u8)(-(u8)t & 7);
     if (k != G->sh || d != G->dy) {
@@ -254,11 +252,7 @@ void par_tick(void)
         }
         vbuf_raw((u16)P_C_FRONT << 4, G->rot, 16);
     }
-    if (d != G->dy) {
-        G->dy = d;
-        for (y = 0; y < 16; ++y) G->rot[y] = (u8)(y < d ? 0xFF : 0);   /* (le bas du public : jaune plein) */
-        vbuf_raw((u16)P_C_UNDER << 4, G->rot, 16);
-    }
+    G->dy = d;   /* (3.71) le dessous du public, rangée 18 : la chaussée grise, fixe */
     /* roues */
     if (((u8)t & 3) == 1) {
         G->wh ^= 1;

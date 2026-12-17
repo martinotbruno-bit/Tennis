@@ -63,7 +63,9 @@ C_BACK = ["02200220", "03300330", "03300330", "11111111", "11111111", "11111111"
 # (les 3 lignes du bas : jaune plein, elles passent dans la rangée 18 quand le bus monte)
 C_FRONT = ["11122111", "11222211", "11122111", "12222221", "22222222", "11111111", "11111111", "11111111"]
 # rue : tirets, bordure (0 bitume = fond, 1 rouge, 2 gris, 3 blanc)
-R_DASH = ["00000000", "00000000", "00000000", "33333333", "33333333", "00000000", "00000000", "00000000"]
+# (3.71) chaussée grise comme dans l'ouverture (couleur 2 de la palette du bus, $00)
+R_DASH = ["22222222", "22222222", "22222222", "33333333", "33333333", "22222222", "22222222", "22222222"]
+R_ROAD = ["22222222"] * 8
 R_KR = ["33333333", "11111111", "11111111", "11111111", "11111111", "11111111", "22222222", "22222222"]
 R_KW = ["33333333", "33333333", "33333333", "33333333", "33333333", "33333333", "22222222", "22222222"]
 # public du premier plan (rangées 26-29) : une personne par colonne, tête
@@ -242,7 +244,8 @@ F_BALC = ["11111111", "12222221", "12333321", "12333321", "12333321", "22222222"
 def bus_img(wheel):
     """(3.64) bus londonien à impériale ouverte (bus des parades de
     trophée), 160 x 48 (20 x 6 tuiles), vers la droite ; 0 fond (nuit,
-    bitume), 1 rouge, 2 gris foncé, 3 blanc crème. La rangée de tuiles du
+    bitume), 1 rouge, 2 gris foncé, 3 blanc crème (3.71 : sous l'impériale,
+    le fond prend le gris de la chaussée, à la fin). La rangée de tuiles du
     haut (impériale) est en palette 3 du décor (celle du public de la
     rangée 17 : 1 jaune, 2 noir, 3 chair) : supporters derrière la rambarde
     dorée (pas à la place du champion, x 40 à 92)."""
@@ -336,6 +339,8 @@ def bus_img(wheel):
                     g[y][x] = 2
                 if d2 <= 8.4 ** 2:
                     g[y][x] = 0
+                if d2 <= 7.9 ** 2:
+                    g[y][x] = 3   # (3.71) cerclage crème : le pneu se détache de la chaussée grise
                 if d2 <= 6.9 ** 2:
                     g[y][x] = 2
                 if d2 <= 3.6 ** 2:
@@ -352,6 +357,12 @@ def bus_img(wheel):
         for x in range(W):
             if g[y][x] in (1, 2) and not any(((x - cx + 0.5) ** 2 + (y - 41 + 0.5) ** 2) <= 6.9 ** 2 for cx in (36, 124)):
                 g[y][x] = 0
+    # (3.71) chaussée grise : sous l'impériale, le fond (0) prend le gris de
+    # la route ; le bus garde ses couleurs
+    for y in range(8, H):
+        for x in range(W):
+            if g[y][x] == 0:
+                g[y][x] = 2
     return g
 
 
@@ -501,7 +512,7 @@ def rotr(t, k):
 def parade(f):
     named = [('B_TOP', B_TOP), ('B_WALL', B_WALL), ('B_WIN', B_WIN), ('B_WIND', B_WIND), ('B_WAVE', B_WAVE),
              ('B_AWN', B_AWN), ('B_SHOP', B_SHOP), ('B_DOOR', B_DOOR), ('C_BACK', C_BACK),
-             ('C_FRONT', C_FRONT), ('R_DASH', R_DASH), ('R_KR', R_KR), ('R_KW', R_KW), ('N_H1', N_H1), ('N_H2', N_H2),
+             ('C_FRONT', C_FRONT), ('R_DASH', R_DASH), ('R_KR', R_KR), ('R_KW', R_KW), ('R_ROAD', R_ROAD), ('N_H1', N_H1), ('N_H2', N_H2),
              ('N_H3', N_H3), ('N_H4', N_H1), ('N_H5', N_H1), ('N_H6', N_H1), ('N_H7', N_H1), ('N_H8', N_H1),
              ('N_BODY', N_BODY)]
     # (3.59) huit groupes de têtes (P_N_H1..H8), chacun réécrit par gmpar.c
