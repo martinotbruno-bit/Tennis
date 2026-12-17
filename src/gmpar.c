@@ -279,8 +279,8 @@ void par_tick(void)
        baissés 10 à 41) ; deux tuiles par trame au plus (une les trames des
        roues : place du tampon vidéo), les autres attendent la suivante */
     a = (u8)(k == 0xFF ? 0 : ((u8)t & 3) == 1 ? 1 : 2);
-    /* (3.64) une étoile sur trois scintille : éclat, puis simple point */
-    if (k != 0xFF && ((u8)t & 7) == 4) { vbuf_raw((u16)P_TWINKLE << 4, p_twk + ((u8)t & 8) * 2, 16); a = 1; }
+    /* (3.64) une étoile sur trois scintille : éclat, puis simple point (3.71 : t & 7 == 6, jamais une trame où le bus change de hauteur) */
+    if (k != 0xFF && ((u8)t & 7) == 6) { vbuf_raw((u16)P_TWINKLE << 4, p_twk + ((u8)t & 8) * 2, 16); a = 1; }
     for (i = 0; i < 8; ++i) {
         if (G->cnt[i]) { --G->cnt[i]; continue; }
         if (!a) continue;

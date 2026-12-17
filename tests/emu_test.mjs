@@ -5642,7 +5642,8 @@ console.log('Version 3.61 : coupe dans les mains, médaille, banderole du bus');
   for (let i = 0; i < 17; i++) if (vm[0x2000 + 19 * 32 + 7 + i] !== 0xE0 + i) seq = false;   // (3.64 : rangée 19, le panneau entre les ponts)
   for (let a = 0xE00; a < 0xF10; a += 16) for (let y = 0; y < 8; y++) for (let b = 0; b < 8; b++) {
     const v = ((vm[a + y] >> b) & 1) | (((vm[a + 8 + y] >> b) & 1) << 1); if (v === 3) white++; else if (v === 1) red++; }
-  check(seq && red > 150 && white > red * 2 && red + white === 17 * 64, `parade : banderole du bus en tuiles $E0-$F0 (${seq}), fond blanc ${white} pixels, lettres rouges ${red}`);
+  // (3.71 : bus d'après un vrai bus de tournée : le nom est peint en jaune pâle (couleur 3) à même la carrosserie rouge (couleur 1), plus de bandeau blanc)
+  check(seq && white > 150 && red > white * 2 && red + white === 17 * 64, `parade : nom du bus en tuiles $E0-$F0 (${seq}), peint sur la carrosserie rouge (${red} pixels), lettres ${white} pixels`);
 }
 {
   // gazette : titres en double hauteur sans pixel gris (lettre seule, noire)

@@ -10,8 +10,8 @@
 ;    drapeaux au-dessus du public du premier plan (tuile $FE, 2 px par
 ;    trame comme la rue), 5 ballons qui montent en ondulant (tuile $FD).
 ; Tuiles $FD et $FE : écrites par par_x_f (parx.c, banque 23).
-.export _par_sway, _par_spr
-.import _oam_buf, _confetti_tile, _split_l
+.export _par_sway, _par_spr, _par_cab_f
+.import _oam_buf, _confetti_tile, _split_l, _c_dbl
 .importzp _oam_i, _fly_x, _bus_dy, tmp1, tmp2, tmp3, tmp4, ptr1, ptr2
 
 .segment "BANK9"
@@ -225,4 +225,60 @@ _par_spr:
     cmp #5
     bne @bl
 @full:
+    rts
+
+; ---------------------------------------------------------------------------
+; (3.71) u16 __fastcall__ par_cab_f(u16 d) — banque 23 : sprites du bus,
+; d = son rebond (0 à 3). Avant couvert de l'impériale ($B2-$B7, 3 x 2),
+; rehaussement arrière ($B8-$B9), pneus noirs (carré $FF derrière le décor,
+; visible par l'anneau de couleur 0 de chaque roue) et, en simple, morceau
+; de rambarde ($BA) devant le champion (appelé avant lui : l'OAM d'abord).
+; En C (spr1), la parade ne tenait plus dans une trame.
+.segment "RODATA23"
+; x, y - 1 (OAM), tuile, attribut ; la rambarde en dernier (pas en double)
+cab_t:
+    .byte 182, 129, $B2, 3,  190, 129, $B3, 3,  198, 129, $B4, 3
+    .byte 182, 137, $B5, 3,  190, 137, $B6, 3,  198, 137, $B7, 3
+    .byte  50, 129, $B8, 3,   50, 137, $B9, 3
+    .byte  76, 168, $FF, $23,  76, 176, $FF, $23,  164, 168, $FF, $23, 164, 176, $FF, $23
+    .byte  84, 168, $FF, $23,  84, 176, $FF, $23,  172, 168, $FF, $23, 172, 176, $FF, $23
+    .byte  92, 136, $BA, 3,  100, 136, $BA, 3
+CAB_N = 16 * 4                  ; sans la rambarde
+
+.segment "BANK23"
+_par_cab_f:
+    sta tmp1
+    ldy #CAB_N
+    lda _c_dbl
+    bne :+
+    ldy #CAB_N + 8
+:   sty tmp2
+    ldx _oam_i
+    ldy #0
+@loop:
+    lda cab_t,y
+    sta _oam_buf+3,x
+    lda cab_t+1,y
+    sec
+    sbc tmp1
+    sta _oam_buf,x
+    lda cab_t+2,y
+    sta _oam_buf+1,x
+    lda cab_t+3,y
+    sta _oam_buf+2,x
+    txa
+    clc
+    adc #4
+    bcs @done                   ; (OAM pleine : oam_i reste sur le dernier sprite, comme spr1)
+    tax
+    iny
+    iny
+    iny
+    iny
+    cpy tmp2
+    bne @loop
+@done:
+    stx _oam_i
+    lda #0
+    tax
     rts
