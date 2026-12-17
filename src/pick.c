@@ -463,7 +463,11 @@ u16 __fastcall__ comp_opts_f(u16 unused)
 #define O_INCID  30                  /* (3.40) incidents de match : oui, non (inc_off, ump.c) */
 #define O_CAM    31                  /* (3.47) côté fixe : non, oui (cam_on, cer.c) */
 #define O_PLACE  32                  /* (3.47) repère de placement : non, oui (plc_on, extras.c) */
+#define O_SHAKE  33                  /* (3.71) tremblement au coup parfait : oui, non (shk_off, shake.c) */
+extern u8 shk_off;
 extern u8 inc_off, cam_on, plc_on;
+/* (3.71) lignes oui / non hors opt_val, de O_INCID à O_SHAKE */
+static u8 * const tog_v[4] = { &inc_off, &cam_on, &plc_on, &shk_off };
 #define NMODES   6
 extern u8 vis[], nvis, cursor, menu_pg;
 static void __fastcall__ add_opt(u8 o) { vis[nvis++] = o; }
@@ -507,6 +511,7 @@ static void build_visible(void)
         if (m != MODE_TRAIN && m != MODE_DEMO) add_opt(O_PLACE);
         if (m != MODE_TRAIN) add_opt(O_MARK);
         if (m != MODE_TRAIN) add_opt(O_INCID);
+        add_opt(O_SHAKE);
         add_opt(O_SOUND);
         add_opt(O_BACK);
         if (cursor >= nvis) cursor = 0;
@@ -543,9 +548,7 @@ static u8 __fastcall__ help_val(u8 o)
 {
     if (o == O_MODE) return dmode();
     if (o == O_VERSUS || (o == O_TYPE && dmode() == D_1P)) return (u8)(opt_val[O_MODE] == MODE_2P_TEAM);
-    if (o == O_INCID) return inc_off;
-    if (o == O_CAM) return cam_on;
-    if (o == O_PLACE) return plc_on;
+    if (o >= O_INCID) return *tog_v[o - O_INCID];   /* INCIDENTS, COTE FIXE, REPERE, TREMBLEMENT */
     if (o >= NOPT) return 0;
     return opt_val[o];
 }
@@ -561,9 +564,7 @@ static u8 __fastcall__ menu_keys(u8 p)
         cursor = 0;
         return (u8)(menu_pg ? 1 : 2);
     }
-    if (o == O_INCID && (p & (PAD_LEFT | PAD_RIGHT))) { inc_off ^= 1; sfx_menu_val((u8)(p & PAD_RIGHT)); return 1; }   /* (3.40) */
-    if (o == O_CAM && (p & (PAD_LEFT | PAD_RIGHT))) { cam_on ^= 1; sfx_menu_val((u8)(p & PAD_RIGHT)); return 1; }   /* (3.47) */
-    if (o == O_PLACE && (p & (PAD_LEFT | PAD_RIGHT))) { plc_on ^= 1; sfx_menu_val((u8)(p & PAD_RIGHT)); return 1; }   /* (3.47) */
+    if (o >= O_INCID && (p & (PAD_LEFT | PAD_RIGHT))) { *tog_v[o - O_INCID] ^= 1; sfx_menu_val((u8)(p & PAD_RIGHT)); return 1; }   /* (3.40, 3.47, 3.71) oui / non */
     /* lignes dont la valeur est le mode interne */
     if ((o == O_MODE || o == O_VERSUS || (o == O_TYPE && d == D_1P)) && (p & (PAD_LEFT | PAD_RIGHT))) {
         if (o == O_MODE) set_dmode((u8)((p & PAD_RIGHT) ? (d + 1 == NMODES ? 0 : d + 1) : (d ? d - 1 : NMODES - 1)));

@@ -183,6 +183,10 @@ static const char help_b[] =
     "\000"
     "UNE MARQUE AU SOL MONTRE OU\000"
     "VOUS PLACER POUR LA BALLE.\000"
+    "ECRAN QUI TREMBLE AU\000"
+    "COUP PARFAIT.\000"
+    "ECRAN IMMOBILE.\000"
+    "\000"
     "BON PARTOUT, SANS FAIBLESSE.\000"
     "LONGS ECHANGES DU FOND.\000"
     "FRAPPES FORTES ET LOURDES.\000"
@@ -194,7 +198,7 @@ static const char help_b[] =
     "VARIE TOUT : AMORTIES, LOBS.\000"
     ;
 /* départ d'une chaîne sur 8 : au plus 7 chaînes à passer (menu fluide) */
-static const u16 help_k[23] = { 0, 199, 380, 559, 752, 898, 1045, 1176, 1330, 1475, 1616, 1777, 1967, 2165, 2356, 2507, 2663, 2771, 2930, 3097, 3279, 3440, 3632 };
+static const u16 help_k[24] = { 0, 199, 380, 559, 752, 898, 1045, 1176, 1330, 1475, 1616, 1777, 1967, 2165, 2356, 2507, 2663, 2771, 2930, 3097, 3279, 3440, 3576, 3781 };
 static const char *hs(register u8 n)
 {
     register const char *p = help_b + help_k[n >> 3];
@@ -203,8 +207,8 @@ static const char *hs(register u8 n)
     while (n) { if (!*p) --n; ++p; }
     return p;
 }
-static const u8 help_first[33] = { 0, 1, 7, 255, 255, 9, 13, 19, 26, 30, 34, 37, 38, 40, 42, 44, 54, 58, 59, 60, 61, 62, 65, 68, 70, 72, 74, 76, 78, 79, 80, 82, 84 };
-static const u8 help_n[33] = { 1, 6, 2, 0, 0, 4, 6, 7, 4, 4, 3, 1, 2, 2, 2, 10, 4, 1, 1, 1, 1, 3, 3, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2 };
+static const u8 help_first[34] = { 0, 1, 7, 255, 255, 9, 13, 19, 26, 30, 34, 37, 38, 40, 42, 44, 54, 58, 59, 60, 61, 62, 65, 68, 70, 72, 74, 76, 78, 79, 80, 82, 84, 86 };
+static const u8 help_n[34] = { 1, 6, 2, 0, 0, 4, 6, 7, 4, 4, 3, 1, 2, 2, 2, 10, 4, 1, 1, 1, 1, 3, 3, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2 };
 
 /* remplit comp_l1 (28 caractères) avec la ligne r (0, 1) de l'aide */
 u8 __fastcall__ menu_help(u8 r)
@@ -214,7 +218,7 @@ u8 __fastcall__ menu_help(u8 r)
     u = ""; i = 0; k = help_first[help_o];
     if (k == 255) {             /* joueur : son style */
         if (r == 0) { t = "STYLE : "; u = style_name[char_style[help_v]]; }
-        else t = hs((u8)(172 + char_style[help_v]));
+        else t = hs((u8)(176 + char_style[help_v]));
     } else {
         if (help_n[help_o] > 1) k += help_v;
         t = hs((u8)(k * 2 + r));

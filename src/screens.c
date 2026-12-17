@@ -93,6 +93,7 @@ void menu_bk_pick(void)
 #define O_INCID  30   /* (3.40) incidents de match (colère, retard au service, interruption pour la pluie) : oui, non */
 #define O_CAM    31   /* (3.47) côté fixe : le joueur reste en bas, la caméra change de coin (cer.c) */
 #define O_PLACE  32   /* (3.47) repère de placement (extras.c) */
+#define O_SHAKE  33   /* (3.71) tremblement de l'écran au coup parfait : oui, non (shk_off, shake.c) */
 
 #define MODE_1P      0
 #define MODE_2P      1
@@ -178,6 +179,7 @@ static const char *row_label(u8 o)
     if (o == O_INCID) return "INCIDENTS";
     if (o == O_CAM) return "COTE FIXE";
     if (o == O_PLACE) return "REPERE";
+    if (o == O_SHAKE) return "TREMBLEMENT";
     if (o == O_CPART) return "HUMAINS";
     return opt_label[o];
 }
@@ -191,6 +193,7 @@ static const char *opt_text(u8 o)
     case O_VERSUS: return v ? "ENSEMBLE" : "CONTRE";
     case O_OPTS:   return "A : OUVRIR";
     case O_BACK:   return "A : REGLAGES";
+    case O_SHAKE:
     case O_INCID:  return v ? "NON" : "OUI";
     case O_CAM:
     case O_PLACE:  return v ? "OUI" : "NON";

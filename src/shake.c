@@ -9,6 +9,7 @@
 
 #pragma bss-name(push, "WBSS")
 u8 shk_t, shk_big, shk_cur;
+u8 shk_off;                  /* option TREMBLEMENT : NON (pick.c) ; gardée dans sw_view (stats.c) */
 static u8 d, k, i;
 #pragma bss-name(pop)
 static const u8 shk_s[5] = { 0, 0, 3, 0, 3 };
@@ -26,6 +27,7 @@ static void shake(void)
 /* sprites redessinés : décalage entier */
 void shake_full(void)
 {
+    if (shk_off) shk_t = 0;
     k = shk_t ? (shk_big ? shk_b : shk_s)[shk_t] : 0;
     shk_cur = k;
     shake();
@@ -35,6 +37,7 @@ void shake_full(void)
    seulement la différence avec le décalage déjà appliqué */
 void shake_keep(void)
 {
+    if (shk_off) shk_t = 0;
     d = shk_t ? (shk_big ? shk_b : shk_s)[shk_t] : 0;
     k = (u8)(d - shk_cur);
     shk_cur = d;

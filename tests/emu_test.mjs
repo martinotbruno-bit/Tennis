@@ -405,7 +405,7 @@ console.log('Menu de configuration');
   openOpts(e);
   const ov = [...Array(e.peek('nvis')).keys()].map(i => e.peek('vis', i)).join(',');
   e.tap('B'); e.run(30);
-  check(ov === '0,21,24,22,29' && e.peek('menu_pg') === 0 && e.peek('vis', e.peek('cursor')) === 28 && scr(e) === SS.MENU,
+  check(ov === '0,21,24,33,22,29' &&   /* (3.71 : TREMBLEMENT, 33) */  e.peek('menu_pg') === 0 && e.peek('vis', e.peek('cursor')) === 28 && scr(e) === SS.MENU,
     `page OPTIONS (${ov}) : B revient aux réglages, curseur sur OPTIONS`);
   e.tap('B'); e.run(10);   // (les tuiles des personnages, remplacées par les portraits, sont rechargées)
   check(scr(e) === SS.TITLE, 'B revient au titre');
