@@ -143,7 +143,7 @@ static void cut_build(void)
     ppu_on();
 }
 
-static const char * const ts_name[2] = { "LE GRAND MARTINOT", "MARTINWORLD TOUR" };
+static const char * const ts_name[2] = { "LE GRAND RATINOT", "MARTINWORLD RAT TOUR" };
 static const char * const ts_sub[2] = { "4 TOURNOIS - LE GRAND CHELEM", "7 TOURNOIS - TOUTES LES SURFACES" };
 static void title_build(void)
 {
@@ -267,10 +267,10 @@ void teaser_tick(void)
         }
         return;
     }
-    /* titre : une lettre toutes les 5 trames, avec un éclair ; deux lignes
-       (« LE GRAND » / « MARTINOT », « MARTINWORLD » / « TOUR ») centrées */
-    if (ts_t < 90 && (ts_t % 5) == 1) {
-        k = (u8)(ts_t / 5);
+    /* titre : une lettre toutes les 4 trames, avec un éclair ; deux lignes
+       (« LE GRAND » / « RATINOT », « MARTINWORLD RAT » / « TOUR ») centrées */
+    if (ts_t < 90 && (ts_t & 3) == 1) {           /* (3.71 : toutes les 4 trames, jusqu'à 22 lettres) */
+        k = (u8)(ts_t >> 2);
         if (k < ts_n) {
             const char *n = ts_name[c_type == CT_WORLD];
             u8 sp = ts_n, len, row;

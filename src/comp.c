@@ -829,7 +829,7 @@ u8 __fastcall__ comp_path(u8 y)
 }
 
 /* nom de chaque compétition (menu, écrans, palmarès), copié dans comp_l2 */
-static const char * const comp_name[NCT] = { "TOURNOI", "POULES", "CHAMPIONNAT", "SAISON", "PERSONNALISE", "GRAND MARTINOT", "MARTINWORLD" };
+static const char * const comp_name[NCT] = { "TOURNOI", "POULES", "CHAMPIONNAT", "SAISON", "PERSONNALISE", "GRAND RATINOT", "MW RAT TOUR" };
 u8 __fastcall__ comp_cname(u8 t)
 {
     const char *n = comp_name[t < NCT ? t : 0];

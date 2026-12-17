@@ -709,7 +709,7 @@ static void comp_screen(void)
 {
     u8 o;
     screen_begin();
-    deco(c_type == CT_GRAND ? (const char *)"GRAND MARTINOT" : c_type == CT_WORLD ? (const char *)"MARTINWORLD" : cname(c_type), 0, 24);
+    deco(c_type == CT_GRAND ? (const char *)"GRAND RATINOT" : c_type == CT_WORLD ? (const char *)"MARTINWORLD RAT TOUR" : cname(c_type), 0, 24);
     COMP(comp_stage_name, 0);
     txt_off = 0x40; txt_at(3, 5, comp_l1); txt_off = 0;   /* en or */
     txt_at(3, 6, comp_l2);
@@ -771,7 +771,7 @@ void comp_end_screen(void)
         far_call(BANK_CAR, (void *)car_end_text, pod_new ? 6 : 7);   /* (sous les trophées ; rangée 7 : « MODE NUDISTE DEBLOQUE ! ») */
     } else {
         pal_set_player(0, c_pl[0]);
-        if (c_type >= CT_GRAND) txt_at(3, 2, c_type == CT_GRAND ? "LE GRAND MARTINOT" : "MARTINWORLD TOUR");
+        if (c_type >= CT_GRAND) txt_at(3, 2, c_type == CT_GRAND ? "LE GRAND RATINOT" : "MARTINWORLD RAT TOUR");
         else { txt_at(3, 2, "ROYAL MARTINOT"); txt_at(18, 2, cname(c_type)); }
         if (c_dbl) { team_label(c_pl[0], c_pl2[0], b); txt_at(3, 3, b); txt_at(9, 3, "(DOUBLE)"); }
         if (c_type == CT_LEAGUE || c_type == CT_SEASON || c_type >= CT_GRAND) {

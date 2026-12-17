@@ -7,7 +7,7 @@ Jeu de tennis 8 bits original pour **NES / Famicom** (NTSC et PAL), sur cartouch
 - 21 personnages aux styles et aux caractères différents (dont Margaux, Max, Lola, Papi et Titou), IA à 4 niveaux qui s'adapte au score et au joueur ;
 - 6 surfaces (terre battue, gazon, dur, moquette, plage, glace), 7 lieux (stade, club, salle, court Margaux, château, parc, et le club nudiste « Les Bronzés » à débloquer) ;
 - jour, nuit (aux torches au château), pluie et crépuscule ; vue de dessus ou en perspective ;
-- compétitions en simple ou en double : tournoi, poules, championnat, saison, personnalisé, le Grand Martinot et le Martinworld Tour ; mode Carrière, codes de reprise, levée de coupe et podium ;
+- compétitions en simple ou en double : tournoi, poules, championnat, saison, personnalisé, le Grand Ratinot et le MartinWorld Rat Tour ; mode Carrière, codes de reprise, levée de coupe et podium ;
 - un arbitre vivant : silence demandé au public, retard au service sanctionné, coups de colère (raquette fracassée, avertissement puis point de pénalité), interruption pour la pluie avec bâche, juge de ligne faillible et contestation à la vidéo (tous ces incidents peuvent être coupés) ;
 - ralentis, gros plans des coups décisifs, zoom sur les balles limites, « coup du set », statistiques télé au changement de côté ;
 - service canon, frappe parfaite, smash sauté, plongeon, glissades, coups gagnants annoncés ;

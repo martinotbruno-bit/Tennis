@@ -64,7 +64,7 @@ void gm_intro_build(void)
     for (i = 0; i < 16; ++i) pal_buf[i] = p[i];
     pal_buf[16] = p[0]; pal_buf[17] = (u8)(k == 4 ? 0x30 : 0x0F);   /* sprites : aiguille noire, flocons blancs */
     pal_dirty = 1;
-    center(2, c_type == CT_WORLD ? "MARTINWORLD TOUR" : "LE GRAND MARTINOT");
+    center(2, c_type == CT_WORLD ? "MARTINWORLD RAT TOUR" : "LE GRAND RATINOT");
     center(4, gmi_name[k]);
     /* « TOURNOI 2/7 : GLACE » */
     q = "TOURNOI";

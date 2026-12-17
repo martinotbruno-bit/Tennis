@@ -49,7 +49,7 @@ u16 __fastcall__ news_col_f(u16 a)
     case 0: k = cat(0, char_name[c_pl[0]]); break;
     case 1: if (c_dbl) { ++G->ar; k = cat(cat(0, "ET "), char_name[c_pl2[0]]); } break;
     case 2: ++G->ar; k = cat(0, c_dbl ? "REMPORTENT LE" : "REMPORTE LE"); break;
-    case 3: ++G->ar; k = cat(0, c_type == CT_GRAND ? "GRAND MARTINOT" : "MARTINWORLD TOUR"); break;
+    case 3: ++G->ar; k = cat(0, c_type == CT_GRAND ? "GRAND RATINOT" : "MW RAT TOUR"); break;   /* (3.71 : colonne de 16 signes) */
     case 4: G->ar += 2; k = cat(0, "FINALE CONTRE"); break;
     case 5: ++G->ar; k = cat(0, char_name[c_pl[o]]); break;
     case 6: if (c_dbl) { ++G->ar; k = cat(cat(0, "ET "), char_name[c_pl2[o]]); } ++G->ar; break;

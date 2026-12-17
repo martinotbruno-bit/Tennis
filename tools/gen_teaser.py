@@ -852,12 +852,13 @@ def _trophy_extra(f, j, female, r):
     bowl = f.m_poly([(cx - 17, top), (cx + 17, top), (cx + 10, bot), (cx - 10, bot)]) | f.m_ell((cx, bot), 10, 5)
     cup = (bowl | f.m_ell((cx, top), 17, 4) | f.m_caps((cx, bot), (cx, base - 2), 3.2, 3.6)
            | f.m_ell((cx, base), 10, 3.2)
-           | f.m_arc((cx - 16, mid), 7, 9, 90, 270, 2.4) | f.m_arc((cx + 16, mid), 7, 9, -90, 90, 2.4))
+           | f.m_ell((cx - 17, top - 4), 7.5, 7.5) | f.m_ell((cx + 17, top - 4), 7.5, 7.5))   # (3.71) oreilles de rat à la place des anses
     g = f.part(cup, 6, None, sh=(1.5, 1.5))
     f.paint(f.m_line([(cx - 9, top + 6), (cx - 6, bot - 2)], 1.1), 5, within=[g])      # reflet sombre
     f.paint(f.m_line([(cx + 8, top + 7), (cx + 6, bot - 4)], 0.6), 5, within=[g])
     f.paint(f.m_ell((cx, top), 15, 2.2), 5, within=[g])                               # intérieur
-    f.paint(f.m_line([(cx - 12, top + 14), (cx + 12, top + 14)], 0.6), 5, within=[g])  # gravure
+    for sx in (-1, 1):                                                                 # (3.71) creux des oreilles de rat
+        f.paint(f.m_ell((cx + sx * 17, top - 4), 3.6, 3.6), 5, within=[g])
     for h in (hl, hr):                                                                 # poings par-dessus
         f.part(f.m_ell((h[0], h[1]), 5.6 * (0.82 if female else 1.0), 5.2), 1, 2, sh=(1.5, 1.5))
 POSES['trophy'] = dict(

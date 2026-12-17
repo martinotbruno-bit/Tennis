@@ -130,7 +130,7 @@ static void write_slot(u8 s, u8 i)
         t = lines[i].s; pal = lines[i].pal;
         if (t[0] == '#')
             t = c_type < CT_GRAND ? "SEASON CHAMPION" : c_slam ? "GRAND SLAM CHAMPION" :
-                c_type == CT_GRAND ? "LE GRAND MARTINOT CHAMPION" : "MARTINWORLD TOUR CHAMPION";
+                c_type == CT_GRAND ? "LE GRAND RATINOT CHAMPION" : "MARTINWORLD RAT TOUR CHAMPION";
         if (t[0] == '%') t = hl_line((u8)(t[1] - '0'));
         if (t[0] == '@') {
             /* le champion de la saison (ou l'équipe, en double) */

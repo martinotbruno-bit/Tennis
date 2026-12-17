@@ -23,8 +23,8 @@ TL        = _pod_buf + 16         ; tuile (haute) de chaque lettre
 
 ; passes : moitié (rangées 0-3 ou 4-7 de la lettre), plan ; bit 7 : ombre
 ; seule (plan 0 et non plan 1 de la police), sinon plan 0 (lettre et ombre)
-gm_t5:  .byte "LE GRAND MARTINOT", 0
-gm_t6:  .byte "MARTINWORLD TOUR", 0
+gm_t5:  .byte "LE GRAND RATINOT", 0
+gm_t6:  .byte "MARTINWORLD RAT TOUR", 0
 
 ; void __fastcall__ gm_banner(u8 type) : CT_GRAND (5) ou Martinworld Tour
 _gm_banner:

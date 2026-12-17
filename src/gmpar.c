@@ -189,7 +189,7 @@ void par_build(void)
         for (n = 0; n < 64; ++n) vram_put(G->at[n]);
     }
     /* le nom sur le flanc du bus */
-    s = c_type == CT_GRAND ? "LE GRAND MARTINOT" : "MARTINWORLD TOUR";
+    s = c_type == CT_GRAND ? "LE GRAND RATINOT" : "MW RAT TOUR";
     for (n = 0; s[n]; ++n) ;
     /* (3.61) banderole blanche à lettres rouges (avant : lettres blanches
        sur le fond, de la couleur du ciel) : chaque lettre de la police

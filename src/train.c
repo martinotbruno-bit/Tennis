@@ -32,6 +32,12 @@ static const char * const tut_l1[6] = {
 static const char * const tut_l2[6] = {
     "DANS LE COURT", "B + BAS", "B + HAUT", "CROIX + A", "LANCER+FRAPPER", "TUTORIEL FINI" };
 static const u8 tut_need[5] = { 3, 2, 2, 2, 2 };
+/* consigne de départ de chaque exercice (EX_TUTORIAL : tut_show) */
+static const char ex_star[] = "VISEZ L'ETOILE";
+static const char * const ex_l1[10] = {
+    ex_star, "DEPLACEMENTS", "REGULARITE :", "PRECISION :", "VOLEE : JOUEZ", "SERVICE :", "ECHANGEZ AVEC", "EXERCICE", "", "PLACEMENT :" };
+static const char * const ex_l2[10] = {
+    "ZONE : +2 PTS", "COIN A COIN", "SANS FAUTE !", "SEULE LA ZONE", "AVANT REBOND", ex_star, "LE JOUEUR FIXE", "PERSONNALISE", "", "BALLE A COTE" };
 
 static void tut_show(void)
 {
@@ -51,18 +57,9 @@ void train_start(void)
         feed_px = CENTER_X * FP;
         feed_py = (NET_Y + 30) * FP;
     }
-    switch (cfg.ex) {
-    case EX_TARGETS:   tmsg("VISEZ L'ETOILE", "ZONE : +2 PTS", 120); break;
-    case EX_MOVE:      tmsg("DEPLACEMENTS", "COIN A COIN", 120); break;
-    case EX_STREAK:    tmsg("REGULARITE :", "SANS FAUTE !", 120); break;
-    case EX_PRECISION: tmsg("PRECISION :", "SEULE LA ZONE", 120); break;
-    case EX_VOLLEY:    tmsg("VOLEE : JOUEZ", "AVANT REBOND", 120); break;
-    case EX_SERVE:     tmsg("SERVICE :", "VISEZ L'ETOILE", 120); break;
-    case EX_STATIC:    tmsg("ECHANGEZ AVEC", "LE JOUEUR FIXE", 120); break;
-    case EX_CUSTOM:    tmsg("EXERCICE", "PERSONNALISE", 120); break;
-    case EX_TUTORIAL:  tut_show(); break;
-    case EX_PLACE:     tmsg("PLACEMENT :", "BALLE A COTE", 120); break;
-    }
+    /* consigne de départ (3.71 : tables plutôt qu'un aiguillage, plus court) */
+    if (cfg.ex == EX_TUTORIAL) tut_show();
+    else tmsg(ex_l1[cfg.ex], ex_l2[cfg.ex], 120);
     tgt_x = 0;
     if (cfg.ex == EX_SERVE) { tgt_x = 92; tgt_y = 100; }
 }

@@ -278,7 +278,7 @@ function playComp(type, opts, wins, wide) {
   const e = boot(); startWith(e, Object.assign({ MODE: MODE.COMP, COMP: type, FMT: 3 }, opts));
   skipIntro(e);
   let matches = 0, code = '';
-  const CN = ['TOURNOI', 'POULES', 'CHAMPIONNAT', 'SAISON', 'PERSONNALISE', 'GRAND MARTINOT', 'MARTINWORLD'][type];
+  const CN = ['TOURNOI', 'POULES', 'CHAMPIONNAT', 'SAISON', 'PERSONNALISE', 'GRAND RATINOT', 'MW RAT TOUR'][type];
   check(scr(e) === SS.COMP && e.peek('c_type') === type && e.text(3, 5, 3).trim() !== '' && e.nes.ppu.vramMem[0x2000 + 32 + 16] !== 0, `${CN} : écran d'étape (titre lisible)`);
   while (scr(e) === SS.COMP && matches < 24) {
     if (matches === 1) code = e.text(10, 22, 15).replace(/ /g, '');
@@ -1235,7 +1235,7 @@ console.log('Compétitions');
     'Martinworld Tour : 8 joueurs, au stade, de jour');
   {
     const ga = toMatch(g);
-    check(ga.mus === 11 && ga.name === "OPEN D'AUGUSTRALIE" && ga.head === 'MARTINWORLD TOUR' && ga.rank === 'TOURNOI 1/7 : DUR' && app(g) === AS.MATCH,
+    check(ga.mus === 11 && ga.name === "OPEN D'AUGUSTRALIE" && ga.head === 'MARTINWORLD RAT TOUR' && ga.rank === 'TOURNOI 1/7 : DUR' && app(g) === AS.MATCH,
       `Martinworld Tour : image du 1er tournoi juste avant le match (« ${ga.rank} »)`);
   }
   // chaque tournoi : annonce (image, fanfare, rang), surface, nom ; une défaite au 1er tour à chaque fois

@@ -1548,24 +1548,35 @@ for key in list(dict.fromkeys(person_keys + prof_keys)):
 POOL_END = next_spr
 
 # coupe (2x2 tuiles, palette 2 : 1 or clair, 2 sombre, 3 reflet) et confettis
+# (3.71) coupe du Grand Ratinot : une tête de rat (oreilles rondes à la place
+# des anses, yeux, truffe, moustaches) et une queue enroulée au pied
 cup = [[0]*16 for _ in range(16)]
-for y in range(0, 9):
-    w = 6 if y < 6 else 6 - (y - 5) * 2
+for y in range(2, 10):
+    w = 6 if y < 7 else 6 - (y - 6) * 2
     for x in range(8 - w, 8 + w):
         cup[y][x] = 1
-for y in range(1, 6):
-    cup[y][1] = 1; cup[y][14] = 1          # anses
-cup[0][1] = cup[0][14] = 1
-for y in range(9, 13):
-    cup[y][7] = cup[y][8] = 1               # pied
-for x in range(4, 12):
-    cup[13][x] = 2; cup[14][x] = 2          # socle
-for y in range(1, 5):
-    cup[y][4] = 3                           # reflet
-for y in range(0, 9):
+for y in range(2, 10):
     for x in range(16):
-        if cup[y][x] == 1 and (x == 0 or cup[y][x-1] == 0 or x == 15 or cup[y][x+1] == 0):
-            cup[y][x] = 2 if y > 0 else cup[y][x]
+        if cup[y][x] == 1 and (cup[y][x-1] == 0 or cup[y][x+1] == 0):
+            cup[y][x] = 2
+for cx in (2, 13):                                   # oreilles : bord sombre, creux clair
+    for y in range(0, 5):
+        for x in range(16):
+            d = (x - cx) ** 2 + (y - 2) ** 2
+            if d <= 5:
+                cup[y][x] = 1 if d <= 2 else 2
+for x in (5, 10):
+    cup[4][x] = cup[5][x] = 2                        # yeux
+cup[3][4] = cup[3][11] = 3                           # éclat de l'or
+cup[7][7] = cup[7][8] = 2                            # truffe
+for (x, y) in ((4, 7), (3, 6), (11, 7), (12, 6)):
+    cup[y][x] = 2                                    # moustaches
+for y in range(10, 13):
+    cup[y][7] = cup[y][8] = 1                        # pied
+for x in range(4, 12):
+    cup[13][x] = 2; cup[14][x] = 2                   # socle
+for (x, y) in ((12, 12), (13, 11), (14, 10), (14, 9), (13, 8)):
+    cup[y][x] = 2                                    # queue enroulée
 TROPHY_TILE = next_spr
 for ty in range(2):
     for tx in range(2):
