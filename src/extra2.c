@@ -718,10 +718,10 @@ static u8 mb_k, mb_i, mb_x0, mb_w, mb_r;
 void mb_draw_f(void)
 {
     mb_p = mb_chr;
-    for (mb_k = 0; mb_k < MB_NT; mb_k += mb_w) {        /* (suites de cases consécutives : copie rapide) */
-        for (mb_w = 1; mb_k + mb_w < MB_NT && mb_id[mb_k + mb_w] == (u8)(mb_id[mb_k] + mb_w); ++mb_w) ;
-        chr_copy(BANK_X2, mb_p, (u16)mb_id[mb_k] << 4, (u16)mb_w << 4);
-        mb_p += (u16)mb_w << 4;
+    for (mb_k = 0; mb_k < MB_NT; ++mb_k) {              /* (3.71) 8 octets par tuile : plan bas, puis plan haut nul */
+        vram_adr((u16)mb_id[mb_k] << 4);
+        for (mb_i = 8; mb_i; --mb_i) MB_PPU = *mb_p++;
+        for (mb_i = 8; mb_i; --mb_i) MB_PPU = 0;
     }
     for (mb_r = 0, mb_p = mb_map; mb_r < MB_ROWS; ++mb_r) {          /* (carte lue d'un seul passage) */
         mb_x0 = mb_p[0]; mb_w = mb_p[1];

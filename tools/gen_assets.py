@@ -800,11 +800,21 @@ def big_ball():
             x = int(cx + 20*math.cos(r)); y = int(cy + 20*math.sin(r))
             if 0 <= x < 32 and 0 <= y < 32 and px[y][x] == 2:
                 px[y][x] = 3
-    # reflet
-    for y in range(7, 11):
-        for x in range(9, 13):
-            if px[y][x] == 2:
-                px[y][x] = 3
+    # (3.71) tête de rat en filigrane sur toute la balle (raccord avec
+    # l'histoire des rats) : silhouette orangée (couleur 1) à peine plus
+    # foncée que le jaune, yeux et intérieur des oreilles en jaune ; les
+    # coutures blanches passent par-dessus. Remplace le reflet
+    def e(u, v, cu, cv, ru, rv):
+        return ((u - cu) / ru) ** 2 + ((v - cv) / rv) ** 2 < 1
+    for y in range(32):
+        for x in range(32):
+            if px[y][x] != 2:
+                continue
+            u, v = abs(x - 15.5), y - 15.5
+            if e(u, v, 7.5, -7.5, 4.6, 4.6):
+                px[y][x] = 2 if e(u, v, 7.5, -7.2, 2.2, 2.2) else 1
+            elif e(u, v, 0, -1.5, 9.5, 7.2) or e(u, v, 0, 4, 4.6, 8.6):
+                px[y][x] = 2 if (e(u, v, 3.6, -1.6, 1.4, 1.8) or e(u, v, 0, 11.4, 1.3, 1.0)) else 1
     tiles = []
     for ty in range(4):
         for tx in range(4):

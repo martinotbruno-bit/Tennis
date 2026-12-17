@@ -2,8 +2,8 @@
 """Royal Martinot — balle de tennis en fond de l'écran des réglages (2.96).
 
 Grande balle en bas à droite, coupée par le bord de l'écran, tramée (matrice
-de Bayer 4 x 4 ; relief : 12, 25 ou 38 % selon la case, lumière en haut à
-gauche, bord sombre à 50 % côté ombre) dans la couleur 1 des palettes du menu (noir :
+de Bayer 4 x 4 ; 12 %, bord sombre à 50 % côté ombre ; en 3.71, tête de rat
+en filigrane à 44 %, le relief par case est retiré) dans la couleur 1 des palettes du menu (noir :
 la seule plus sombre que le fond, et commune à toutes les palettes du texte),
 coutures en arcs « ) ( » laissées dans la couleur du fond. Une tuile par case
 de l'écran (rangées 3 à 29) ; les lettres du menu masquent la balle dans
@@ -26,19 +26,34 @@ ROW0, ROW1 = 3, 30
 # d'emploi, intro et générique seulement)
 SLOTS = (list(range(0xCE, 0xFC)) + list(range(0xA5, 0xB2)) + list(range(0xCA, 0xCE)) + list(range(0xA0, 0xA4)) +
          [0x22, 0x24, 0x26, 0x3B, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F, 0x62, 0x64, 0x66, 0x7B, 0x9B, 0x9C, 0x9D, 0x9E, 0x9F,
-          0x23, 0x40, 0x3D, 0x60, 0x63, 0x80, 0x7D])
+          0x23, 0x40, 0x3D, 0x60, 0x63, 0x80, 0x7D] +
+         list(range(0x05, 0x20)) + [0xFC, 0xFD, 0xFE, 0xFF])
+# (3.71) tuiles du décor du match ($05-$1F) et vides ($FC-$FF), jamais
+# affichées sur cet écran : place pour la tête de rat
 
-LEVELS = (0.12, 0.25, 0.38)
-
-def level(cx, cy):
-    """relief : une densité par case (lumière en haut à gauche), 3 niveaux"""
-    dx, dy = ((cx * 8 + 4) - CX) / R, ((cy * 8 + 4) - CY) / R
-    z = math.sqrt(max(0.0, 1 - dx * dx - dy * dy))
-    l = -dx * 0.5 - dy * 0.6 + z * 0.62
-    d = 0.12 + 0.33 * (1 - max(0.0, min(1.0, (l + 0.2) / 1.1)))
-    return min(LEVELS, key=lambda q: abs(q - d))
-
-def pix(x, y, dens):
+# (3.71) tête de rat en filigrane sur toute la balle, de face : trame plus
+# dense dans la silhouette, plus claire dans les yeux, l'intérieur des
+# oreilles et le nez ; le relief de la balle, qui brouillait le dessin, est
+# retiré (trame claire uniforme)
+def ell(x, y, cx, cy, rx, ry):
+    return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1
+def rat(x, y):
+    """densité de la trame au point (x, y) de la balle"""
+    x, y = (x & ~3) + 2, (y & ~3) + 2                   # blocs de 4 x 4 (période de la trame) : cases du bord en commun
+    u, v = abs(x - CX), y - CY
+    if ell(u, v, 46, -50, 24, 24):                     # oreilles
+        return 0.12 if ell(u, v, 46, -48, 13, 13) else 0.44
+    if ell(u, v, 0, -10, 54, 40) or ell(u, v, 0, 24, 26, 46):   # crâne et museau
+        if ell(u, v, 22, -12, 8, 10) or ell(u, v, 0, 66, 8, 5):
+            return 0.06                                 # yeux, nez
+        return 0.44
+    for (a0, b0, a1, b1) in ((24, 44, 60, 34), (26, 52, 64, 52), (24, 60, 58, 70)):
+        t = max(0.0, min(1.0, ((u - a0) * (a1 - a0) + (v - b0) * (b1 - b0)) / ((a1 - a0) ** 2 + (b1 - b0) ** 2)))
+        if math.hypot(u - a0 - t * (a1 - a0), v - b0 - t * (b1 - b0)) < 1.6:
+            return 0.44                                 # moustaches
+    return 0.12
+def pix(x, y):
+    dens = rat(x, y)
     dx, dy = (x - CX) / R, (y - CY) / R
     r2 = dx * dx + dy * dy
     if r2 >= 1:
@@ -54,8 +69,7 @@ tiles, tmap, grid = [], {}, []
 for cy in range(ROW0, ROW1):
     row = []
     for cx in range(32):
-        dl = level(cx, cy)
-        t = tuple(pix(cx * 8 + i, cy * 8 + j, dl) for j in range(8) for i in range(8))
+        t = tuple(pix(cx * 8 + i, cy * 8 + j) for j in range(8) for i in range(8))
         if not any(t):
             row.append(0); continue
         if t not in tmap:
@@ -67,7 +81,7 @@ for cy in range(ROW0, ROW1):
 
 def chr_bytes(t):
     lo = [sum(t[j * 8 + i] << (7 - i) for i in range(8)) for j in range(8)]
-    return lo + [0] * 8            # couleur 1 : plan bas seulement
+    return lo                      # couleur 1 : plan bas seulement (le plan haut, nul, est écrit par extra2.c)
 
 out = ['/* Fichier généré par tools/gen_menuball.py — ne pas modifier. */',
        '/* Balle de tennis en fond de l\'écran des réglages (extra2.c). */',

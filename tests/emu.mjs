@@ -165,7 +165,7 @@ class Emu {
       const a = this.labels['_mb_id'];
       // (mb_id est en banque 30 : lu dans la ROM)
       const b = this.labels['_mb_chr'];
-      if (a !== undefined && b !== undefined && b > a && b - a <= 128) { const r = this.nes.rom.rom[30]; for (let i = 0; i < b - a; i++) this._mbSlots.add(r[a - 0x8000 + i]); }
+      if (a !== undefined && b !== undefined && b > a && b - a <= 128) { const r = this.nes.rom.rom[30]; for (let i = 0; i < b - a; i++) this._mbSlots.add(r[a - 0x8000 + i]); this._mbSlots.add(1); }   // (3.71 : $01, intérieur de la tête de rat)
     }
     const mbOn = this.labels['_mb_on'] !== undefined && this.nes.cpu.mem[this.labels['_mb_on']];
     for (let i = 0; i < len; i++) {
