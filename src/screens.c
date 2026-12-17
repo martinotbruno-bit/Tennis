@@ -662,9 +662,9 @@ void present_screen(void)
     far_call(23, (void *)venue_mus_f, (u16)(fin | ((last_mode == MODE_COMP) << 1)));   /* (3.65) finale en nocturne ; musique : Sarabande en finale, sinon celle des menus (3.67, ptmsg.c) */
     bank_call(BANK_CAR, vs_texts);   /* noms, manette ou niveau, style, conditions ; fiche des joueurs (career.c) */
     brk_t = 0; far_call(BANK_PODIUM, (void *)vs_anim, 0);   /* (« CONTRE » : écrit par l'entrée animée) */
-    txt_at(5, 27, "A : JOUER   B : RETOUR");   /* (3.71 : centré)*/
+    txt_at(5, 28, "A : JOUER   B : RETOUR");   /* (3.71 : centré ; une rangée plus bas, détachée du rappel des touches)*/
     /* (3.16) rappel des touches quand un joueur humain joue */
-    if (cfg.ctrl[0] != CTRL_CPU || cfg.ctrl[1] != CTRL_CPU) txt_at(4, 26, "EN JEU : A LIFTE, B COUPE");
+    if (cfg.ctrl[0] != CTRL_CPU || cfg.ctrl[1] != CTRL_CPU) txt_at(4, 27, "EN JEU : A LIFTE, B COUPE");   /* (3.71 : rangée 27, une ligne vide sous les conditions) */
     ppu_on();
     scr_state = SS_PRESENT;
 }

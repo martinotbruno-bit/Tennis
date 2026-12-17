@@ -45,6 +45,14 @@ static u8 fb_num(u8 at, u16 v)          /* nombre à partir de at ; rend la colo
     while (n) fb[at++] = d[--n];
     return at;
 }
+/* (3.71) rang ordinal : « 1ER », « 3E » ; rend la colonne suivante */
+static u8 fb_ord(u8 at, u16 v)
+{
+    at = fb_num(at, v);
+    fb[at++] = 'E';
+    if (v == 1) fb[at++] = 'R';
+    return at;
+}
 
 /* ligne r (0 à 2 : rangées 20 à 22) sous le buste t, page 0 (affiche) ou 1 (fiche) */
 static void side_text(u8 t, u8 r, u8 pg)
@@ -63,8 +71,8 @@ static void side_text(u8 t, u8 r, u8 pg)
     else if (r == 1) fb_put(0, ch_left[c] ? (char_female[c] ? (const char *)"GAUCHERE" : (const char *)"GAUCHER") : (char_female[c] ? (const char *)"DROITIERE" : (const char *)"DROITIER"));
     else {
         k = (t == 0 && cfg.ctrl[0] != CTRL_CPU) ? car_rank() : 0;
-        if (k) { fb_put(0, "CARRIERE "); fb_put(fb_num(9, k), "E"); }
-        else if (ch_rank[c]) { fb_put(0, "CLASSEMENT "); fb_put(fb_num(11, ch_rank[c]), "E"); }
+        if (k) { fb_put(0, "CARRIERE "); fb_ord(9, k); }
+        else if (ch_rank[c]) { fb_put(0, "CLASSEMENT "); fb_ord(11, ch_rank[c]); }
         else fb_put(0, c == 16 ? (const char *)"NO 1 DU COEUR" : c == 19 ? (const char *)"LEGENDE" : (const char *)"JUNIOR");
     }
 }
@@ -74,7 +82,7 @@ static void foot_text(u8 r, u8 pg)
     u8 v;
     fb_clear(28);
     if (!pg || !fch_h2h) {
-        if (r == 0) { fb_put(0, surf_name[cfg.surface]); fb_put(16, env_name[cfg.env]); }
+        if (r == 0) { fb_put(0, surf_name[cfg.surface]); fb_put(cfg.env == ENV_MARGAUX ? 15 : 16, env_name[cfg.env]); }   /* (3.71 : « COURT MARGAUX », 13 lettres, une colonne plus à gauche : le X était coupé) */
         else { fb_put(0, cfg.cond == COND_NIGHT && cfg.env == ENV_HALL ? (const char *)"SOIREE" : cnd_name[cfg.cond]);   /* (en salle, la nuit est une soirée) */ fb_put(cfg.games_per_set == 4 ? 15 : 16, fmt_nm[cfg.games_per_set == 4 ? 3 : cfg.sets_to_win - 1]); }   /* (3.11 : « RAPIDE 4 JEUX », 13 lettres, une colonne plus à gauche : le X était coupé) */
         return;
     }
@@ -195,7 +203,7 @@ u16 __fastcall__ car_end_text(u16 y)
     fb_clear(28);
     fb_put(0, "CARRIERE : +");
     x = fb_num(12, g); fb_put(x, " PTS, ");
-    x = fb_num((u8)(x + 6), car_rank()); fb_put(x, "E");
+    fb_ord((u8)(x + 6), car_rank());
     txt_at(2, (u8)y, fb);
     return 0;
 }
@@ -206,8 +214,8 @@ void car_pal_text(void)
     u8 k, x, n;
     if (sw_car[0] != 'C' || !sw_car[3]) { txt_at(3, 19, "CARRIERE : PAS ENCORE"); return; }
     fb_clear(28);
-    fb_put(0, "CARRIERE "); x = fb_num(9, rank_of(car_pts())); fb_put(x, "E  ");
-    fb_put((u8)(x + 3), "MEILLEUR "); x = fb_num((u8)(x + 12), sw_car[5]); fb_put(x, "E");
+    fb_put(0, "CARRIERE "); x = fb_ord(9, rank_of(car_pts()));
+    fb_put((u8)(x + 2), "MEILLEUR "); fb_ord((u8)(x + 11), sw_car[5]);
     txt_at(3, 19, fb);
     fb_clear(28);
     x = fb_num(0, car_pts()); fb_put(x, " PTS  ");
