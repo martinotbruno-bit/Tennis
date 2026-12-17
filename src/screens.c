@@ -709,7 +709,7 @@ static void comp_screen(void)
 {
     u8 o;
     screen_begin();
-    deco(c_type == CT_GRAND ? (const char *)"GRAND RATINOT" : c_type == CT_WORLD ? (const char *)"MARTINWORLD RAT TOUR" : cname(c_type), 0, 24);
+    deco(c_type == CT_GRAND ? (const char *)"GRAND RATINOT" : c_type == CT_WORLD ? (const char *)"MW RAT TOUR" : cname(c_type), 0, 24);
     COMP(comp_stage_name, 0);
     txt_off = 0x40; txt_at(3, 5, comp_l1); txt_off = 0;   /* en or */
     txt_at(3, 6, comp_l2);

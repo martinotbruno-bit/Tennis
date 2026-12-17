@@ -5510,7 +5510,7 @@ console.log('Version 3.57 : coupe dorée, ramasseurs, scène du Grand Martinot, 
     let flags = 0; for (let c = 0; c < 32; c++) flags += (vm[0x2000 + c] >= 0xC6) + (vm[0x2400 + c] >= 0xC6);   // (3.64 : à la place des fanions, le haut du ciel tramé)
     const heads = new Set(); for (let c = 0; c < 32; c++) heads.add(vm[0x2000 + 26 * 32 + c]);
     const pals = new Set(); for (let i = 0; i < 8; i++) { const a = vm[0x23C0 + 6 * 8 + i]; pals.add((a >> 4) & 3); pals.add(a >> 6); }
-    const walls = [5, 9, 13].map(i => e.peek('pal_buf', i)), gay = walls.every(v => (v & 0x30) >= 0x20 && (v & 15) >= 1 && (v & 15) <= 12) && new Set(walls).size === 3;
+    const walls = [5, 9, 13].map(i => e.peek('pal_buf', i)), gay = walls.every(v => (v & 0x30) >= 0x10 &&   /* (3.71 : tons plus sourds, $1x) */ (v & 15) >= 1 && (v & 15) <= 12) && new Set(walls).size === 3;
     const zb = e.addr('zb_nt'), M = e.nes.cpu.mem; let diff = 0, tog = [0, 0, 0], last = M[zb + 2];
     for (let f = 0; f < 300; f++) { e.run(1); const h = M[zb + 2]; for (let i = 0; i < 3; i++) tog[i] += ((h ^ last) >> i) & 1; last = h; if ((h & 7) !== 0 && (h & 7) !== 7) diff++; }
     check(flags >= 40 && heads.size >= 3 && pals.size >= 3 && gay && Math.min(...tog) >= 8 && new Set(tog).size >= 2 && diff > 120,
@@ -5902,7 +5902,7 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
   // (3.68) le public à côté du bus (rangée 17, dans la bande du bus, qui
   // commence bus_dy lignes plus haut) ne monte plus avec lui : son dessin
   // (P_C_FRONT, $89) est descendu d'autant, son bas passe dans la rangée 18
-  // ($7F) ; colonne affichée des lignes 136 à 148, à une rotation près (le
+  // ($7F ; 3.71 : la chaussée grise, son bas est caché) ; colonne affichée des lignes 136 à 140, à une rotation près (le
   // motif suit les immeubles), identique quelle que soit la hauteur
   { const vm = e.nes.ppu.vramMem, rot = (v) => Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => ((v >> k) | (v << (8 - k))) & 255));
     const sigs = new Set(), hs = new Set(); let top = true;
@@ -5910,7 +5910,7 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
       e.run(1); const d = 135 - e.peek('split_lk'); hs.add(d);
       const ln = (t, l) => [rot(vm[t * 16 + l]), rot(vm[t * 16 + 8 + l])].join('.');
       for (let l = 0; l < d; l++) if (vm[0x89 * 16 + l] !== 0xFF || vm[0x89 * 16 + 8 + l] !== 0) top = false;   // (le haut : jaune plein, comme le bas de la rangée 16)
-      const col = []; for (let L = 0; L < 13; L++) { const q = L + d; col.push(q < 8 ? ln(0x89, q) : ln(0x7F, q - 8)); }
+      const col = []; for (let L = 0; L < 5; L++) { const q = L + d; col.push(ln(0x89, q)); }   // (3.71 : en dessous, la chaussée grise : les 5 lignes du haut, d de 0 à 3)
       sigs.add(col.join(' '));
     }
     check(hs.size === 4 && sigs.size === 1 && top, `parade : le public à côté du bus reste en place quand il rebondit (${hs.size} hauteurs, ${sigs.size} dessin(s) de la colonne, haut jaune ${top})`); }
