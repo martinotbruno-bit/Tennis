@@ -25,6 +25,7 @@ static u8 win_party(void)
 }
 
 void shake_keep(void); void shake_full(void);   /* (3.71) tremblement de l'écran (shake.c, banque 27) */
+extern u8 shk_t, shk_cur;   /* (appel seulement pendant un tremblement : fluidité du double) */
 
 extern u8 dr_ord[4], dr_xs[4], dr_ys[4];
 void draw_order(void);   /* fastmove.s */
@@ -39,7 +40,7 @@ void match_draw(void)
     /* trame de frappe (calcul de trajectoire coûteux) : on garde les sprites
        de la trame précédente, ce qui évite tout ralentissement ; pendant un
        ralenti, c'est rp_play qui dessine */
-    if ((hit_now && npl == 4) || ms == MS_REPLAY || hl_mode) { bank_call(27, shake_keep); return; }   /* (3.14 : en simple, la trame de frappe est dessinée : l'impact se voit au contact) */   /* (portrait du vainqueur : la banque 15 dessine) */
+    if ((hit_now && npl == 4) || ms == MS_REPLAY || hl_mode) { if (shk_t | shk_cur) bank_call(27, shake_keep); return; }   /* (3.14 : en simple, la trame de frappe est dessinée : l'impact se voit au contact) */   /* (portrait du vainqueur : la banque 15 dessine) */
     party = win_party();
     /* tri par profondeur : le joueur le plus bas à l'écran passe devant ;
        positions à l'écran en octets (draw_order, assembleur) */
@@ -66,7 +67,7 @@ void match_draw(void)
     if (cfg.cond == COND_RAIN) bank_call(BANK_EXTRAS, rain_draw);
     else if (!(ola_on && (cfg.env == ENV_STADIUM || cfg.env == ENV_HALL)) && (ms == MS_DEAD || ms == MS_OVER || cer || band_hold)) bank_call(BANK_X2, decor_draw);   /* feuilles, écureuil, cœurs, flashs, papillons, oiseaux (château, club) : fin du point, bandeau du score, pauses (extra2.c) */
     spr_end();
-    bank_call(27, shake_full);
+    if (shk_t | shk_cur) bank_call(27, shake_full);
     bank_call(BANK_HL, band_draw);      /* bandeau du score entre les points (highlight.c) */
 }
 #undef ord

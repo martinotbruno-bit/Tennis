@@ -4826,8 +4826,10 @@ for (const rep of [0, 1]) {
   // (3.44) fenêtre d'un joueur humain : 3,4 s ; un appui bref (5 images) au
   // bout de 2,5 s est pris (en 3.43, ms_timer, sur un octet, valait 24 au
   // lieu de 280 : la fenêtre se fermait aussitôt)
-  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 2 }); allCpu(e);
   let len = -1, msg = '', st = -1;
+  for (const surf of [2, 0, 1, 3]) {   /* (3.71 : le match dépend du hasard ; si aucune fenêtre ne s'ouvre, une autre surface) */
+  if (st >= 0) break;
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: surf }); allCpu(e);
   for (let f = 0; f < 60 * 60 * 25 && app(e) === AS.MATCH && st < 0; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
     e.run(1);
@@ -4837,6 +4839,7 @@ for (const rep of [0, 1]) {
       len = e.peek('ms_timer'); e.run(150); msg = e.text(9, 2, 14).replace(/\0/g, ' ').trim();
       e.down('SELECT'); e.run(5); e.up('SELECT'); e.run(2); st = e.peek('ch_st'); e.nes.cpu.mem[c] = 2;
     }
+  }
   }
   check(len >= 200 && st === 2 && msg === 'SELECT : VIDEO', `contestation d'un humain : fenêtre de ${len} trames, « ${msg} » encore affiché après 2,5 s, appui bref sur SELECT pris (état ${st})`);
 }
