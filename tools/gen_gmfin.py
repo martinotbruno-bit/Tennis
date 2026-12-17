@@ -370,7 +370,8 @@ def bus_img(wheel):
     for y in range(8):
         for x in range(W):
             if g[y][x] == 0:
-                g[y][x] = 2
+                # (aux deux bouts, hors de la caisse : le motif du public voisin)
+                g[y][x] = int(C_FRONT[y][x & 7]) if (x < 2 or x >= W - 2) else 2
             elif g[y][x] == 2 and y < 6:
                 g[y][x] = 1
     return g
