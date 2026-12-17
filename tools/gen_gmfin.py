@@ -288,28 +288,31 @@ def bus_img(wheel):
                 g[11 + r - 1 if r < 4 else 14][W - 15 + c] = 3
     # panneau publicitaire entre les ponts (y 16-23, colonnes de tuiles 1-17 :
     # le nom de la compétition y est écrit par gmpar.c)
-    for y in range(16, 24):
-        for x in range(8, 144):
-            g[y][x] = 3
+    # (3.71) le nom est peint en jaune pâle à même la caisse rouge (plus de
+    # panneau crème), comme sur les bus à impériale de tournée
     # bandeau crème entre les ponts
     for x in range(2, W - 2):
         g[25][x] = 3
     # pont inférieur : vitres éclairées (crème), coins arrondis, passagers en
     # silhouette (gris), une vitre sur trois vide
-    PAS = ["0220", "0220", "2222", "2222", "2222"]
+    PAS = ["0220", "0220", "2222", "2222", "2222", "2222"]
     for wi, wx in enumerate(range(18, W - 22, 16)):
-        x0, x1 = wx + 2, min(wx + 15, W - 22)
-        for y in range(27, 33):
+        x0, x1 = wx + 1, min(wx + 15, W - 22)   # (3.71) grandes vitres rectangulaires, montants fins
+        for y in range(27, 34):
             for x in range(x0, x1):
                 g[y][x] = 3
-        for (cx, cy) in ((x0, 27), (x1 - 1, 27), (x0, 32), (x1 - 1, 32)):
-            g[cy][cx] = 1
         if wi % 3 != 2:
             px = x0 + 5
             for r, line in enumerate(PAS):
                 for c, ch in enumerate(line):
-                    if ch == '2' and px + c < x1 and 28 + r < 33:
+                    if ch == '2' and px + c < x1 and 28 + r < 34:
                         g[28 + r][px + c] = 2
+    # (3.71) porte vitrée au milieu (deux battants éclairés, cadre sombre)
+    for y in range(26, 44):
+        for x in range(99, 115):
+            g[y][x] = 2 if (x in (99, 106, 107, 114) or y in (26, 43)) else 3
+    for y in range(26, 44):
+        g[y][98] = g[y][115] = 1
     # plateforme arrière ouverte (à gauche), barre blanche, marche
     for y in range(27, 42):
         for x in range(3, 16):
@@ -321,11 +324,16 @@ def bus_img(wheel):
     for y in range(27, 35):
         for x in range(W - 17, W - 3):
             g[y][x] = 3 if x - (W - 17) > (34 - y) // 2 else 2
-    for (x, y) in ((W - 6, 36), (W - 5, 36), (W - 7, 37), (W - 6, 37), (W - 5, 37), (W - 4, 37), (W - 6, 38), (W - 5, 38)):
-        g[y][x] = 3
-    for y in range(39, 44):
-        for x in range(W - 11, W - 3):
-            g[y][x] = 2 if x % 2 else 3
+    # (3.71) deux phares ronds superposés, calandre à barreaux, pare-chocs
+    for cy in (36, 41):
+        for (dx, dy) in ((0, -1), (1, -1), (-1, 0), (0, 0), (1, 0), (2, 0), (0, 1), (1, 1)):
+            g[cy + dy][W - 6 + dx] = 3
+        g[cy][W - 6] = 2
+    for y in range(36, 43):
+        for x in range(W - 13, W - 8):
+            g[y][x] = 3 if x % 2 else 2
+    for x in range(W - 14, W - 2):
+        g[43][x] = 3
     # bas de caisse sombre
     for x in range(2, W - 2):
         g[44][x] = g[45][x] = 2
@@ -520,6 +528,29 @@ def rotr(t, k):
     return [r[-k:] + r[:-k] if k else r for r in t]
 
 
+def cabin_img():
+    """(3.71) avant de l'impériale couvert (comme les bus de tournée à
+    impériale à moitié ouverte) : 32 x 16, sprites (palette 3 de la
+    parade : 1 blanc, 2 noir, 3 rouge), posé sur l'avant de la caisse"""
+    W, H = 32, 16
+    g = [[3] * W for _ in range(H)]
+    for (x, y) in ((31, 0), (30, 0), (29, 0), (31, 1), (30, 1), (31, 2)):
+        g[y][x] = 0                                   # coin avant arrondi
+    g[0][0] = 0
+    for (x0, x1) in ((3, 13), (16, 26)):              # deux vitres sombres, cadre blanc
+        for y in range(3, 11):
+            for x in range(x0, x1):
+                g[y][x] = 1 if (y in (3, 10) or x in (x0, x1 - 1)) else 2
+        g[4][x0 + 2] = g[5][x0 + 2] = g[4][x0 + 3] = 1     # reflet
+    for y in range(4, 11):                            # vitre avant, inclinée
+        for x in range(28, 31):
+            if x - 28 <= (y - 4) // 2:
+                g[y][x] = 2
+    for x in range(1, W - 1):
+        g[12][x] = 1                                  # liseré
+    return g
+
+
 def parade(f):
     named = [('B_TOP', B_TOP), ('B_WALL', B_WALL), ('B_WIN', B_WIN), ('B_WIND', B_WIND), ('B_WAVE', B_WAVE),
              ('B_AWN', B_AWN), ('B_SHOP', B_SHOP), ('B_DOOR', B_DOOR), ('C_BACK', C_BACK),
@@ -561,7 +592,11 @@ def parade(f):
         wl += [ty, tx, bus_nt[ty * 20 + tx], t1]
     f.write('#define P_NWH %d\n' % (len(wl) // 4))
     emit('p_wheel', wl, f)
-    emit('p_front', tile(C_FRONT), f)   # (3.64 : décalé de 0 à 7 pixels par gmpar.c, au lieu de 8 versions)
+    emit('p_front', tile(C_FRONT), f)
+    cg = cabin_img()   # (3.71) 2 rangées de 4 tuiles de sprites, en banque 23 (parx.c, place)
+    with open(os.path.join(SRC, 'gmpar_cab.h'), 'w') as k:
+        k.write('/* généré par tools/gen_gmfin.py : ne pas modifier */\n')
+        emit('p_cab', sum((tile([''.join(str(cg[ty * 8 + y][tx * 8 + x]) for x in range(8)) for y in range(8)]) for ty in range(2) for tx in range(4)), []), k)   # (3.64 : décalé de 0 à 7 pixels par gmpar.c, au lieu de 8 versions)
     # (3.57) têtes du premier plan : pour chaque coiffure, bras baissés puis levés
     emit('p_nh', sum((tile(t) for t in (N_H1, N_H1U, N_H2, N_H2U, N_H3, N_H3U)), []), f)
 

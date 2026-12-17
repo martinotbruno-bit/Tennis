@@ -34,6 +34,7 @@
 
 extern u16 pod_t;
 extern u8 gm_st, pod_busy;
+extern u8 fw_red;
 extern u8 zb_nt[240];
 extern u8 fly_x[2], fly_n[2];
 #pragma zpsym("fly_x")
@@ -190,7 +191,7 @@ void par_build(void)
     for (n = 0; s[n]; ++n) ;
     /* (3.61) banderole blanche à lettres rouges (avant : lettres blanches
        sur le fond, de la couleur du ciel) : chaque lettre de la police
-       relue dans la VRAM, recopiée en tuile $E0 + i (fond 3, lettre 1, ombre retirée) */
+       relue dans la VRAM, recopiée en tuile $E0 + i (3.71 : fond 1 rouge, lettre 3 jaune pâle, ombre retirée) */
     q = (u8)(17 - n);
     for (r = 0; r < 17; ++r) {
         c = (u8)(r < q ? ' ' : s[(u8)(r - q)]);
@@ -199,7 +200,7 @@ void par_build(void)
         for (c = 0; c < 16; ++c) zb_nt[(u8)(200 + c)] = PPU_DATA;
         vram_adr((u16)(0xE00 + ((u16)r << 4)));
         for (c = 0; c < 8; ++c) vram_put(0xFF);
-        for (c = 0; c < 8; ++c) vram_put((u8)~(zb_nt[(u8)(200 + c)] & zb_nt[(u8)(208 + c)]));   /* (lettre seule, sans son ombre) */
+        for (c = 0; c < 8; ++c) vram_put((u8)(zb_nt[(u8)(200 + c)] & zb_nt[(u8)(208 + c)]));   /* (lettre seule, sans son ombre ; 3.71 : jaune pâle sur la caisse rouge) */
     }
     vram_adr(0x2000 + (BUS_R + 2) * 32 + BUS_C + 1);   /* (3.64 : le panneau entre les deux ponts) */
     for (r = 0; r < 17; ++r) vram_put((u8)(0xE0 + r));
@@ -288,6 +289,9 @@ void par_tick(void)
     /* le champion sur l'impériale, la coupe brandie (comme au tour d'honneur) */
     k = (u8)(POSE_VRUN1 + (((u8)t >> 4) & 1));
     x = oam_i;
+    /* (3.71) l'avant couvert de l'impériale (sprites $B2-$B9), sur le bus */
+    for (y = 0; y < 8; ++y) spr1((u8)(48 + 124 + ((y & 3) << 3)), (u8)(130 - i + ((y >> 2) << 3)), (u8)(0xB2 + y), 3);
+    x = oam_i;
     if (c_dbl) spr_person(124, FEET - a, c_pl2[0], 1, k, 1, 1);
     spr_person(100, FEET - a, c_pl[0], 1, k, 0, 0);
     /* le bas du corps derrière le panneau de l'impériale (priorité du décor) */
@@ -298,7 +302,9 @@ void par_tick(void)
     /* (3.64) les nacelles de la London Eye tournent (gmeye.s) */
     far_call(9, (void *)eye_draw, t);   /* (3.68 : banque 9) */
     /* (3.64) feux d'artifice dans le ciel : trois gerbes toutes les 128 trames */
+    fw_red = 1;   /* (3.71 : étincelles rouges, la couleur de l'avant couvert du bus) */
     far_call(20, fw_draw, (u8)(127 - ((u8)t & 127)));
+    fw_red = 0;
     /* (3.65) confettis tombés des fenêtres, drapeaux, ballons : en dernier (parxs.s) */
     far_call(9, (void *)par_spr, t);
     /* (3.71) pneus noirs : un carré noir (tuile $FF) derrière le décor,

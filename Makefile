@@ -165,10 +165,11 @@ src/gmfont.inc: tools/gen_gmfont.py
 src/gmshow_chr.h: tools/gen_gmshow.py
 	python3 tools/gen_gmshow.py
 $(BUILD)/gmshow.s: src/gmshow_chr.h
-src/gmtour_chr.h src/gmtourt.c src/gmpar_chr.h src/gmnews_chr.h src/gmspin.c: tools/gen_gmfin.py
+src/gmtour_chr.h src/gmtourt.c src/gmpar_chr.h src/gmpar_cab.h src/gmnews_chr.h src/gmspin.c: tools/gen_gmfin.py
 	python3 tools/gen_gmfin.py
 $(BUILD)/gmtour.s: src/gmtour_chr.h
 $(BUILD)/gmpar.s: src/gmpar_chr.h
+$(BUILD)/parx.s: src/gmpar_cab.h
 $(BUILD)/gmnews.s $(BUILD)/gmnews2.s: src/gmnews_chr.h
 
 $(BUILD)/flya.o: src/flya.s | $(BUILD)

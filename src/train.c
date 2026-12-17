@@ -675,6 +675,7 @@ static const u8 fw_pop_t2[3] = { 115, 75, 35 };
 static const u8 fw_px2[3] = { 72, 176, 124 };
 static const u8 fw_py2[3] = { 64, 80, 52 };
 u8 fw_o2;                                         /* podium : où écrire les étincelles jaunes (0 : à la suite) */
+u8 fw_red;                                        /* (3.71) parade : couleur 3 laissée au rouge (avant couvert du bus) */
 u16 __fastcall__ fw_draw(u16 t16)
 {
     u8 t = (u8)t16, k, d, x, y;
@@ -685,7 +686,7 @@ u16 __fastcall__ fw_draw(u16 t16)
     x = fw_px2[k]; y = (u8)(fw_py2[k]);
     /* étincelles blanches (palette 2) en croix, jaunes (palette 3,
        couleur 3 passée au jaune pendant la fête) en diagonale */
-    if (pal_buf[31] != 0x28) { pal_buf[31] = 0x28; pal_dirty = 1; }
+    if (!fw_red && pal_buf[31] != 0x28) { pal_buf[31] = 0x28; pal_dirty = 1; }
     spr1((u8)(x - d), y, 3, 2);
     spr1((u8)(x + d), y, 3, 2);
     spr1(x, (u8)(y - d), 3, 2);
