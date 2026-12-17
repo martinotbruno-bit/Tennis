@@ -908,7 +908,8 @@ def draw_throne_v(v=0):
     for x in range(84, 117, 6):
         L.put(x, 38, G); L.put(x, 83, G)                           # clous d'or
     L.ellipse(100, 30, 22, 9, G); L.ellipse(100, 30, 18, 6, R)
-    L.ellipse(100, 21, 6, 6, G); L.ellipse(100, 21, 3, 3, R)
+    # (3.71 : plus de cimier au-dessus du dossier : il dépassait du cadre,
+    #  dont le trait noir le coupait en deux derrière la couronne)
     for fx in (80, 120):
         L.ellipse(fx, 29, 3, 3, G)
     L.rect(80, 86, 41, 6, G); L.hline(80, 91, 41, K)               # assise

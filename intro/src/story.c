@@ -714,7 +714,7 @@ static void triumph(void)
     c = (u8)(night_bin - 1);
     music_play(3);
     sfx(SFX_CHEER);
-    caption("BRUNO EST PORTE EN TRIOMPHE !", "LONDRES FETE SON HEROS !");
+    caption("UNE FOIS TOUS LES RATS SMASHES", "LONDRES CELEBRE SON HEROS !");
     f = 0;
     while (!skip && a_x[c] < 284) {
         ++a_x[c];
