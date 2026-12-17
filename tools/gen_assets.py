@@ -792,18 +792,10 @@ def big_ball():
                 px[y][x] = 2
                 if d > 13.5**2:
                     px[y][x] = 1
-    # coutures blanches
-    import math
-    for a in range(0, 360, 2):
-        r = math.radians(a)
-        for (cx, cy) in ((-14, 16), (46, 16)):
-            x = int(cx + 20*math.cos(r)); y = int(cy + 20*math.sin(r))
-            if 0 <= x < 32 and 0 <= y < 32 and px[y][x] == 2:
-                px[y][x] = 3
+    # (3.71) plus de coutures blanches (elles faisaient deux parenthèses)
     # (3.71) tête de rat en filigrane sur toute la balle (raccord avec
     # l'histoire des rats) : silhouette orangée (couleur 1) à peine plus
-    # foncée que le jaune, yeux et intérieur des oreilles en jaune ; les
-    # coutures blanches passent par-dessus. Remplace le reflet
+    # foncée que le jaune, yeux et intérieur des oreilles en jaune. Remplace le reflet
     def e(u, v, cu, cv, ru, rv):
         return ((u - cu) / ru) ** 2 + ((v - cv) / rv) ** 2 < 1
     for y in range(32):
