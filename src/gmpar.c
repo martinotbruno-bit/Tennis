@@ -47,6 +47,7 @@ void news_build(void);
 
 #define BANK_NEWS 8
 #define T_END   1528    /* (3.64 : 540 ; la durée de l'hymne, 1512 trames depuis la 3.67, 924 avant ; il joue en boucle depuis le gros plan du podium) */
+#define P_C_UNDER 0x7F          /* (3.68) rangée 18 à côté du bus : le bas du public quand le bus monte (tuile de la police, rechargée ensuite) ; 3.71 : jaune doré (couleur 3, comme le bas du public), puis la chaussée grise */
 #define BUS_C   6               /* bus : colonnes 6 à 25, rangées 17 à 22 (3.64 : 18 à 22) */
 #define BUS_R   17
 #define FEET    151             /* (3.64 : 158) sur l'impériale : buste au-dessus de la rambarde, le reste derrière */
@@ -165,7 +166,8 @@ void par_build(void)
                 n = 0;
                 if (c >= BUS_C && c < BUS_C + 20) n = p_bus[(u8)((r - BUS_R) * 20 + c - BUS_C)];
                 if (r == 17 && !n) n = P_C_FRONT;
-                if (r > 17 && !n) n = P_R_ROAD;   /* (3.71) chaussée grise (rangée 18 : le bas du public au rebond) */
+                if (r == 18 && !n) n = P_C_UNDER;
+                if (r > 18 && !n) n = P_R_ROAD;   /* (3.71) chaussée grise */
                 vram_put(n);
             }
             continue;
@@ -239,12 +241,14 @@ void par_tick(void)
 
     /* (3.65) d : rebond de la caisse du bus (bus_dy de la trame suivante,
        armé au même retour de trame que ces tuiles) */
+    x = split_l;
     d = (u8)far_call(9, (void *)par_sway, t);
+    split_l = x;   /* (3.71) la nouvelle hauteur n'est armée qu'avec ses tuiles (plus bas) : même retour de trame, même si la trame déborde */
     /* le public de la rangée 17 suit les immeubles ; (3.68) il est dans la
        bande du bus, qui commence d lignes plus haut quand le bus monte : son
        dessin est descendu d'autant (le haut : le jaune plein du bas de la
-       rangée 16) et son bas (d lignes) cède la place à la chaussée grise
-       de la rangée 18 (3.71 ; avant, P_C_UNDER) ; il ne bouge
+       rangée 16) et son bas passe dans P_C_UNDER (rangée 18, palette du bus :
+       3.71, le même jaune doré) ; il ne bouge
        plus avec le bus */
     k = (u8)(-(u8)t & 7);
     if (k != G->sh || d != G->dy) {
@@ -255,7 +259,13 @@ void par_tick(void)
         }
         vbuf_raw((u16)P_C_FRONT << 4, G->rot, 16);
     }
-    G->dy = d;   /* (3.71) le dessous du public, rangée 18 : la chaussée grise, fixe */
+    if (d != G->dy) {
+        G->dy = d;
+        for (y = 0; y < 16; ++y) G->rot[y] = (u8)(y < 8 && y >= d ? 0 : 0xFF);   /* (le bas du public : d lignes jaune doré, couleur 3 ; dessous, la chaussée, couleur 2) */
+        vbuf_raw((u16)P_C_UNDER << 4, G->rot, 16);
+        k = 0xFF;   /* (3.71) cette trame-là, ni étoile ni public : place du tampon vidéo, les deux tuiles partent ensemble */
+    }
+    split_l = (u8)(135 - d);
     /* roues */
     if (((u8)t & 3) == 1) {
         G->wh ^= 1;
@@ -269,9 +279,9 @@ void par_tick(void)
        avec ses propres durées tirées au hasard (bras levés 6 à 13 trames,
        baissés 10 à 41) ; deux tuiles par trame au plus (une les trames des
        roues : place du tampon vidéo), les autres attendent la suivante */
-    a = (u8)(((u8)t & 3) == 1 ? 1 : 2);
+    a = (u8)(k == 0xFF ? 0 : ((u8)t & 3) == 1 ? 1 : 2);
     /* (3.64) une étoile sur trois scintille : éclat, puis simple point */
-    if (((u8)t & 7) == 4) { vbuf_raw((u16)P_TWINKLE << 4, p_twk + ((u8)t & 8) * 2, 16); a = 1; }
+    if (k != 0xFF && ((u8)t & 7) == 4) { vbuf_raw((u16)P_TWINKLE << 4, p_twk + ((u8)t & 8) * 2, 16); a = 1; }
     for (i = 0; i < 8; ++i) {
         if (G->cnt[i]) { --G->cnt[i]; continue; }
         if (!a) continue;

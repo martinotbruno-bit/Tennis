@@ -260,13 +260,14 @@ def bus_img(wheel):
                 if ch != ' ' and r + dy < 6:
                     g[r + dy][hx + c] = int(ch)
     # rambarde dorée et montants
+    # (3.71) rambarde : main courante en tube (reflet clair dessus, or
+    # dessous) à hauteur d'épaule, barreaux tous les 4 pixels
     for x in range(2, W - 2):
+        g[5][x] = 3
         g[6][x] = 1
-        if x % 16 == 2 or x == W - 3:
-            for y in range(3, 8):
-                g[y][x] = 1
-    for x in range(2, W - 2):
-        g[7][x] = 1 if x % 16 == 2 or x == W - 3 else 0
+        g[7][x] = 1 if x % 4 == 2 else 0
+    for y in range(2, 8):
+        g[y][2] = g[y][W - 3] = 1
     # caisse rouge (y 8 à 45), coins du haut arrondis, contour sombre
     for y in range(8, 46):
         for x in range(1, W - 1):
@@ -313,13 +314,11 @@ def bus_img(wheel):
             g[y][x] = 2 if (x in (99, 106, 107, 114) or y in (26, 43)) else 3
     for y in range(26, 44):
         g[y][98] = g[y][115] = 1
-    # plateforme arrière ouverte (à gauche), barre blanche, marche
-    for y in range(27, 42):
+    # arrière (à gauche)
+    # (3.71) doubles portes vitrées éclairées
+    for y in range(26, 44):
         for x in range(3, 16):
-            g[y][x] = 2
-        g[y][9] = 3
-    for x in range(3, 16):
-        g[42][x] = 3
+            g[y][x] = 2 if (x in (3, 9, 15) or y in (26, 43)) else 3
     # pare-brise du chauffeur, phare rond, calandre (avant, à droite)
     for y in range(27, 35):
         for x in range(W - 17, W - 3):
@@ -348,9 +347,7 @@ def bus_img(wheel):
                 if d2 <= 8.4 ** 2:
                     g[y][x] = 0
                 if d2 <= 7.9 ** 2:
-                    g[y][x] = 4   # (3.71) cerclage noir : couleur 0, un sprite noir derrière le décor (gmpar.c)
-                if d2 <= 6.9 ** 2:
-                    g[y][x] = 2
+                    g[y][x] = 4   # (3.71) pneu noir : couleur 0, un sprite noir derrière le décor (parx.c)
                 if d2 <= 3.6 ** 2:
                     g[y][x] = 3
                     dx, dy = x - cx, y - 41
