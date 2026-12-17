@@ -529,26 +529,39 @@ def rotr(t, k):
 
 
 def cabin_img():
-    """(3.71) avant de l'impériale couvert (comme les bus de tournée à
-    impériale à moitié ouverte) : 32 x 16, sprites (palette 3 de la
-    parade : 1 blanc, 2 noir, 3 rouge), posé sur l'avant de la caisse"""
-    W, H = 32, 16
-    g = [[3] * W for _ in range(H)]
-    for (x, y) in ((31, 0), (30, 0), (29, 0), (31, 1), (30, 1), (31, 2)):
+    """(3.71) avant de l'impériale couvert et rehaussement arrière (comme
+    les bus de tournée à impériale à moitié ouverte) : sprites (palette 3
+    de la parade : 1 jaune pâle, 2 noir, 3 rouge). Avant : 24 x 16 (6
+    tuiles), vitres éclairées ; arrière : 8 x 16 (2 tuiles), arrondi. Au
+    plus 4 sprites par ligne : 8 avec le champion et son partenaire."""
+    g = [[3] * 24 for _ in range(16)]
+    for (x, y) in ((23, 0), (22, 0), (21, 0), (23, 1), (22, 1), (23, 2)):
         g[y][x] = 0                                   # coin avant arrondi
     g[0][0] = 0
-    for (x0, x1) in ((3, 13), (16, 26)):              # deux vitres sombres, cadre blanc
+    for (x0, x1) in ((2, 10), (11, 19)):              # deux vitres éclairées, cadre sombre
         for y in range(3, 11):
             for x in range(x0, x1):
-                g[y][x] = 1 if (y in (3, 10) or x in (x0, x1 - 1)) else 2
-        g[4][x0 + 2] = g[5][x0 + 2] = g[4][x0 + 3] = 1     # reflet
-    for y in range(4, 11):                            # vitre avant, inclinée
-        for x in range(28, 31):
-            if x - 28 <= (y - 4) // 2:
-                g[y][x] = 2
-    for x in range(1, W - 1):
+                g[y][x] = 2 if (y in (3, 10) or x in (x0, x1 - 1)) else 1
+    for k, px in enumerate((5, 14)):                  # passagers assis, en silhouette
+        for (dx, dy) in ((0, 6), (1, 6), (0, 7), (1, 7), (-1, 8), (0, 8), (1, 8), (2, 8), (-1, 9), (0, 9), (1, 9), (2, 9)):
+            g[dy + (k & 1)][px + dx] = 2 if dy + (k & 1) < 10 else g[dy + (k & 1)][px + dx]
+    for y in range(4, 11):                            # pare-brise incliné
+        for x in range(20, 23):
+            if x - 20 <= (y - 4) // 2:
+                g[y][x] = 2 if y in (4, 10) else 1
+    for x in range(1, 23):
         g[12][x] = 1                                  # liseré
-    return g
+    r = [[0] * 8 for _ in range(16)]                  # rehaussement arrière, plus bas
+    for y in range(5, 16):
+        for x in range(8):
+            r[y][x] = 3
+    for (x, y) in ((0, 5), (1, 5), (2, 5), (0, 6), (1, 6), (0, 7)):
+        r[y][x] = 0                                   # haut arrondi vers l'arrière
+    for x in range(1, 8):
+        r[12][x] = 1
+    tiles = [[''.join(str(g[ty * 8 + y][tx * 8 + x]) for x in range(8)) for y in range(8)] for ty in range(2) for tx in range(3)]
+    tiles += [[''.join(str(r[ty * 8 + y][x]) for x in range(8)) for y in range(8)] for ty in range(2)]
+    return tiles
 
 
 def parade(f):
@@ -593,10 +606,10 @@ def parade(f):
     f.write('#define P_NWH %d\n' % (len(wl) // 4))
     emit('p_wheel', wl, f)
     emit('p_front', tile(C_FRONT), f)
-    cg = cabin_img()   # (3.71) 2 rangées de 4 tuiles de sprites, en banque 23 (parx.c, place)
+    cg = cabin_img()   # (3.71) 6 tuiles de l'avant couvert, 2 du rehaussement arrière, en banque 23 (parx.c, place)
     with open(os.path.join(SRC, 'gmpar_cab.h'), 'w') as k:
         k.write('/* généré par tools/gen_gmfin.py : ne pas modifier */\n')
-        emit('p_cab', sum((tile([''.join(str(cg[ty * 8 + y][tx * 8 + x]) for x in range(8)) for y in range(8)]) for ty in range(2) for tx in range(4)), []), k)   # (3.64 : décalé de 0 à 7 pixels par gmpar.c, au lieu de 8 versions)
+        emit('p_cab', sum((tile(t) for t in cg), []), k)   # (3.64 : décalé de 0 à 7 pixels par gmpar.c, au lieu de 8 versions)
     # (3.57) têtes du premier plan : pour chaque coiffure, bras baissés puis levés
     emit('p_nh', sum((tile(t) for t in (N_H1, N_H1U, N_H2, N_H2U, N_H3, N_H3U)), []), f)
 

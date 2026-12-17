@@ -73,7 +73,8 @@ extern const u8 par_pal[32];
    avec le ciel, qu'ils cachent en partie) */
 extern u8 fw_o2;
 u16 __fastcall__ eye_draw(u16 t);
-u16 __fastcall__ par_x_f(u16 a);   /* (3.65) tuiles du ballon et du drapeau (parx.c, banque 23) */
+u16 __fastcall__ par_x_f(u16 a);
+u16 __fastcall__ par_cab_f(u16 d);   /* (3.71) parx.c */   /* (3.65) tuiles du ballon et du drapeau (parx.c, banque 23) */
 u16 __fastcall__ par_sway(u16 t);   /* (3.65) balancement du bus ; confettis, drapeaux, ballons (parxs.s, banque 9) */
 u16 __fastcall__ par_spr(u16 t);
 
@@ -289,9 +290,6 @@ void par_tick(void)
     /* le champion sur l'impériale, la coupe brandie (comme au tour d'honneur) */
     k = (u8)(POSE_VRUN1 + (((u8)t >> 4) & 1));
     x = oam_i;
-    /* (3.71) l'avant couvert de l'impériale (sprites $B2-$B9), sur le bus */
-    for (y = 0; y < 8; ++y) spr1((u8)(48 + 124 + ((y & 3) << 3)), (u8)(130 - i + ((y >> 2) << 3)), (u8)(0xB2 + y), 3);
-    x = oam_i;
     if (c_dbl) spr_person(124, FEET - a, c_pl2[0], 1, k, 1, 1);
     spr_person(100, FEET - a, c_pl[0], 1, k, 0, 0);
     /* le bas du corps derrière le panneau de l'impériale (priorité du décor) */
@@ -299,6 +297,7 @@ void par_tick(void)
     y = (u8)(FEET - a - 38);
     spr1(92, y, trophy_tile, 2); spr1(100, y, (u8)(trophy_tile + 1), 2);
     spr1(92, (u8)(y + 8), (u8)(trophy_tile + 2), 2); spr1(100, (u8)(y + 8), (u8)(trophy_tile + 3), 2);
+    far_call(23, (void *)par_cab_f, i);   /* (3.71) avant couvert, rehaussement arrière et pneus noirs du bus (parx.c) : après le champion */
     /* (3.64) les nacelles de la London Eye tournent (gmeye.s) */
     far_call(9, (void *)eye_draw, t);   /* (3.68 : banque 9) */
     /* (3.64) feux d'artifice dans le ciel : trois gerbes toutes les 128 trames */
@@ -307,11 +306,5 @@ void par_tick(void)
     fw_red = 0;
     /* (3.65) confettis tombés des fenêtres, drapeaux, ballons : en dernier (parxs.s) */
     far_call(9, (void *)par_spr, t);
-    /* (3.71) pneus noirs : un carré noir (tuile $FF) derrière le décor,
-       visible par l'anneau de couleur 0 de chaque roue */
-    for (a = 0; a < 4; ++a) {
-        x = (u8)((a & 1 ? 164 : 76) + (a & 2) * 4);
-        spr1(x, (u8)(169 - i), 0xFF, 0x23); spr1(x, (u8)(177 - i), 0xFF, 0x23);
-    }
     spr_end();
 }
