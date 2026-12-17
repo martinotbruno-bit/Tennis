@@ -878,7 +878,7 @@ console.log('Ralenti : gros plan et zoom');
   for (const view of [0, 1]) {
     const e = boot(); startWith(e, { FMT: 3, VIEW: view }); allCpu(e);
     let ref = null, seq = [], zoomOk = true, closeOk = false, back = [], f, slow = 0;
-    for (f = 0; f < 60 * 60 * 10 && (back.length < 2 || !seq.includes(1)); f++) {   // (3.49 : gros plan d'un coup gagnant, sans zoom si la balle n'est pas limite)   // (2.77 : la séquence gros plan + zoom, où qu'elle soit ; un zoom rapide peut venir avant)
+    for (f = 0; f < 60 * 60 * 10 && (back.length < 2 || !seq.includes(1) || e.peek('hl_mode') === 1); f++) {   /* (3.71 : gros plan suivi jusqu'au bout, même s'il vient après deux zooms) */   // (3.49 : gros plan d'un coup gagnant, sans zoom si la balle n'est pas limite)   // (2.77 : la séquence gros plan + zoom, où qu'elle soit ; un zoom rapide peut venir avant)
       const m0 = e.peek('hl_mode');
       e.run(1);
       const m = e.peek('hl_mode');
