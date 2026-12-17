@@ -52,7 +52,7 @@ extern u8 menu_bk;
 void menu_bk_pick(void)
 {
     static const u8 bk[4] = { 0x07, 0x0A, 0x02, 0x05 };
-    menu_bk = bk[rand8() & 3];
+    menu_bk = bk[*(u8 *)0x7FFF & 3];   /* (3.71) l'instant de START dans l'ouverture (crt0.s, boot) : le hasard, remis à zéro après elle, donnait toujours la même couleur */
 }
 
 

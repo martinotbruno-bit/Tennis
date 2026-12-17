@@ -1458,6 +1458,8 @@ boot:
     lda #15             ; page haute de la banque 7 : la séquence d'ouverture « Londres 1903 »
     sta MMC3_DATA       ; (intro/ : elle prépare la machine, joue, coupe sa NMI et rend la main)
     jsr $A000
+    lda $10             ; (3.71) images jouées par l'ouverture (son _frame_cnt : l'instant de
+    sta $7FFF           ;  START), en RAM de cartouche non effacée : fond des menus (screens.c)
     lda #0
     sta _cur_bank       ; (la RAM est quelconque à l'allumage : set_bank compare avec elle)
     jmp reset
