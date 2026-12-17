@@ -144,7 +144,7 @@ static void cut_build(void)
 }
 
 static const char * const ts_name[2] = { "LE GRAND RATINOT", "MARTINWORLD RAT TOUR" };
-static const char * const ts_sub[2] = { "4 TOURNOIS - LE GRAND CHELEM", "7 TOURNOIS - TOUTES LES SURFACES" };
+static const char * const ts_sub[2] = { "4 TOURNOIS - LE GRAND CHELEM", "7 TOURNOIS - TOUTES SURFACES" };
 static void title_build(void)
 {
     u8 i, k, ch, b;
@@ -268,13 +268,13 @@ void teaser_tick(void)
         return;
     }
     /* titre : une lettre toutes les 4 trames, avec un éclair ; deux lignes
-       (« LE GRAND » / « RATINOT », « MARTINWORLD RAT » / « TOUR ») centrées */
+       (« LE GRAND » / « RATINOT », « MARTINWORLD » / « RAT TOUR ») centrées */
     if (ts_t < 90 && (ts_t & 3) == 1) {           /* (3.71 : toutes les 4 trames, jusqu'à 22 lettres) */
         k = (u8)(ts_t >> 2);
         if (k < ts_n) {
             const char *n = ts_name[c_type == CT_WORLD];
-            u8 sp = ts_n, len, row;
-            while (sp && n[sp - 1] != ' ') --sp;        /* début du dernier mot */
+            u8 sp = (u8)(ts_n >> 1), len, row;
+            while (n[sp - 1] != ' ') ++sp;              /* (3.71) début du mot qui suit le milieu : « MARTINWORLD » / « RAT TOUR » */
             if (k < sp) { len = (u8)(sp - 1); x = (u8)(((32 - len * 2) >> 1) + k * 2); row = 12; }
             else { len = (u8)(ts_n - sp); x = (u8)(((32 - len * 2) >> 1) + (k - sp) * 2); row = 15; }
             if (n[k] != ' ') {
