@@ -1223,7 +1223,7 @@ console.log('Compétitions');
   const h = m.text(2, 24, 28).trim(), h4 = m.text(2, 27, 28).trim();
   m.poke('cursor', rowOf(m, O.LEVEL)); m.run(8);
   check(rowOf(m, O.ENV) < 0 && rowOf(m, O.COND) < 0 && rowOf(m, O.SURF) < 0, 'menu du Grand Martinot : ni lieu, ni conditions, ni surface (imposés)');
-  check(h.startsWith('4 TOURNOIS DE 16') && h4.includes('CHELEM') && m.text(2, 24, 28).trim() !== h && m.text(2, 26, 15) === 'HAUT/BAS: LIGNE',
+  check(h.startsWith('4 TOURNOIS DE 16') && h4.includes('CHELEM') && m.text(2, 24, 28).trim() !== h && m.text(0, 26, 32).includes('HAUT/BAS : LIGNE <> : VALEUR'),
     `menu : explication de la compétition (« ${h} »), puis aide de la ligne et touches`);
 }
 {
