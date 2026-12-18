@@ -2840,7 +2840,19 @@ console.log('Séquences animées du match');
     let all = 0, n = 0;
     for (let f = 0; f < 120 && e.peek('cer') === 5; f++) { e.run(1); if (f >= 30) { n++; if ([0, 1, 2, 3].every(p => (e.peek('pose_now', p) & 63) === 42)) all++; } }
     const ys = [0, 1, 2, 3].map(p => e.peekS16('ply', p * 2) / 64);
-    check(n > 60 && all === n && ys[0] + ys[1] === ys[2] + ys[3] && ys[0] + ys[1] === 265, `double : les 4 joueurs assis pendant toute la pause (${all}/${n} trames), chaises symétriques autour du filet (${ys.join(', ')})`);
+    check(n > 60 && all === n && ys.join() === '99,159,87,171', `double : les 4 joueurs assis pendant toute la pause (${all}/${n} trames), chaises symétriques autour du filet dessiné (${ys.join(', ')})`);
+  }
+  {
+    // (3.72) simple : le court est 8 px plus bas à l'écran qu'en double, les
+    // chaises aussi (107/167 : environ 12 px de chaque côté du filet dessiné)
+    const e = boot(true); e.cerSkip = false; toMenu(e);
+    setOpts(e, { MODE: MODE.P1, TYPE: 0, VIEW: 0, FMT: 1, REPLAY: 0, SURF: 1 });
+    e.tap('START'); e.run(10); e.tap('A');
+    runUntil(e, () => app(e) === AS.MATCH, 600); allCpu(e);
+    runUntil(e, () => e.peek('cer') === 5, 60 * 60 * 20, () => { if (e.peek('ms') === 0 && !e.peek('cer') && e.peek('sc_games', 0) + e.peek('sc_games', 1) === 0) { e.poke('sc_points', 3, 0); e.poke('sc_points', 0, 1); } });
+    e.run(40);
+    const ys = [0, 1].map(p => e.peekS16('ply', p * 2) / 64).sort((a, b) => a - b);
+    check(e.peek('cer') === 5 && ys.join() === '107,167', `simple : chaises symétriques autour du filet dessiné (${ys.join(', ')})`);
   }
   for (const dbl of [0, 1]) {
     // fin du match : à genoux, allongé (raquette au sol), poignée de main, salut
@@ -5278,11 +5290,11 @@ console.log('Version 3.49 : balles neuves');
   const cmp = Object.entries(spd).filter(([, v]) => v[0].length && v[1].length).map(([k, v]) => [k, v[1].every(x => fits(+k, 1, x)) && v[0].every(x => fits(+k, 0, x)), v[1].length, v[0].length]);
   check(fresh2 && msg && kid.startsWith('BALLES NEUVES (1)') && !kid.includes('NEUVES', 20), `balles neuves après le 1er jeu : annonce (${msg ? 'oui' : 'non'}), plan de la ramasseuse (« ${kid} »)`);
   // balle cassée (1 rebond sur 2048 en plein échange) : chance forcée à 1
-  // (brk_odds, cer.c, banque 13) ; le point est rejoué, au même score, en
+  // (brk_odds, extra2.c, banque 30) ; le point est rejoué, au même score, en
   // premier service
   {
     const g = boot(); startWith(g, { FMT: 3, REPLAY: 0 }); allCpu(g);
-    const o = g.addr('brk_odds') - 0x8000, rb = g.nes.rom.rom[13]; rb[o] = 0; rb[o + 1] = 0;
+    const o = g.addr('brk_odds') - 0x8000, rb = g.nes.rom.rom[30]; rb[o] = 0; rb[o + 1] = 0;
     let seen = 0, sc0 = '', sc1 = '', f1 = -1, lets = 0;
     for (let f = 0; f < 60 * 60 * 3 && !seen; f++) {
       const sc = [0, 1].map(i => g.peek('sc_points', i) + '-' + g.peek('sc_games', i)).join(' ');

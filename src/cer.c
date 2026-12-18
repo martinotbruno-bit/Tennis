@@ -34,6 +34,7 @@ extern const unsigned char prop_tile13, chair_tile13;   /* assets_swap.c (cette 
 extern u8 hl_flags, band_t;
 #pragma zpsym("hl_flags")
 #define PXU(v) ((u8)(((u16)(v) << 2) >> 8))      /* pixels, valeur positive */
+#define chair_d ((u8)((4 - npl) << 2))   /* (3.72) chaises : + 8 px en simple (npl 2), 0 en double (cer_draw) */
 
 #define CER_ENTRY  1    /* marche depuis le tunnel */
 #define CER_WAVE   2    /* salut au public */
@@ -177,14 +178,14 @@ void cer_save(void)
 void cer_change(void)
 {
     u8 p;
-    static const u8 chair_top[4] = { 103, 103, 91, 91 }, chair_bot[4] = { 162, 162, 174, 174 };   /* (comme chair_y) */
+    static const u8 chair_top[4] = { 99, 99, 87, 87 }, chair_bot[4] = { 159, 159, 171, 171 };   /* (comme chair_y ; + 8 en simple) */
     if (cer != CER_PEND) return;
     for (p = 0; p < npl; ++p) {
         tx[p] = plx[p]; ty[p] = ply[p];
         plx[p] = sx[p]; ply[p] = sy[p];
         /* chaise du côté où le joueur se trouve (sans traverser le filet) */
         sx[p] = (s16)((ump_side ? 256 - CHAIR_X : CHAIR_X) * FP);
-        sy[p] = (s16)((PX(ply[p]) < NET_Y ? chair_top[p] : chair_bot[p]) * FP);
+        sy[p] = (s16)((u8)((PX(ply[p]) < NET_Y ? chair_top[p] : chair_bot[p]) + chair_d) * FP);
         wx[p] = sx[p];
         stage[p] = 0;
         pose_force[p] = P_IDLE;     /* (fin de fête : sa pose n'a plus ses tuiles, jeu F chargé) */
@@ -485,10 +486,10 @@ void cer_front(void)
 }
 /* chaises des changements de côté : à côté de l'arbitre, une par joueur
    (dès la fin de l'échange, puis pendant la marche et la pause) */
-/* (3.72) symétriques autour du filet : le joueur assis descend 11 px sous
-   ses pieds et monte 12 px au-dessus ; avant, 100 et 158 (88 et 170 en
-   double), le groupe du haut était 7 px plus loin du filet que celui du bas */
-static const u8 chair_y[4] = { 103, 162, 91, 174 };
+/* (3.72) symétriques autour du filet dessiné (environ 12 px de chaque
+   côté, mesuré sur l'image) ; en simple, le court est 8 px plus bas sous
+   les sprites (défilement) : chair_d = 8. Avant : 100 et 158 (88 et 170) */
+static const u8 chair_y[4] = { 99, 159, 87, 171 };
 void cer_draw(void)
 {
     u8 p, h, t;
@@ -502,7 +503,7 @@ void cer_draw(void)
        bandeau du score entièrement à l'écran (hl_flags bit 2, highlight.c) */
     if ((cer == CER_CHAIRS && (hl_flags & 4)) || cer == CER_CHAIR || cer == CER_SEAT) {
         for (p = 0; p < (u8)(npl == 4 ? 4 : 2); ++p) {
-            qx = (u8)(ump_side ? 256 - CHAIR_X : CHAIR_X); qy = chair_y[p];
+            qx = (u8)(ump_side ? 256 - CHAIR_X : CHAIR_X); qy = (u8)(chair_y[p] + chair_d);
             if (persp) { proj2(qx, qy); qx = proj_x; qy = proj_y; }
             prop(-5, (u8)(qy - 8), chair_tile13);              /* chaise (de profil, derrière) */
         }
@@ -571,22 +572,4 @@ void cer_back(void)
     if (cer != CER_SEAT) return;
     cer = CER_BACK; cer_t = 0;
     for (p = 0; p < npl; ++p) stage[p] = 0;
-}
-
-/* (3.49) balle cassée en plein échange (1 rebond sur 2048 : brk_odds,
-   modifiable par les tests ; appelée au son du rebond, extra2.c bounce_f) :
-   le point est rejoué, premier service. Tirage sur la position exacte du
-   rebond et le compteur d'images, sans rand8 : le hasard des échanges
-   reste celui d'avant */
-const u8 brk_odds[2] = { 0xFF, 7 };
-void sfx_let(void);
-u16 __fastcall__ brk_f(u16 u)
-{
-    (void)u;
-    if (b_live && rally_hits >= 2 && !((u8)bx & brk_odds[0]) && !((u8)(frame_cnt ^ (u8)by) & brk_odds[1])) {
-        ms = MS_DEAD; ms_timer = 60; b_live = 0; end_reason = END_LET; faults = 0;
-        set_msg("BALLE CASSÉE", "POINT REJOUÉ", 90);
-        sfx_let();
-    }
-    return 0;
 }

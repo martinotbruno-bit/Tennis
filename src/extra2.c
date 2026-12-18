@@ -333,12 +333,28 @@ static const u8 bnc_len[6] = { 0x00, 0x48, 0x28, 0x48, 0x48, 0x28 };   /* rebond
 static const u16 bnc_tri[6] = { 470, 540, 330, 420, 760, 210 };        /* poc : période du triangle */
 static const u8 bnc_lin[6] = { 4, 3, 3, 4, 3, 2 };                     /* poc : durée (quarts de trame ; 2.94 : plus court, le triangle n'a pas de volume) */
 static const u8 bnc_vol[4] = { 0x13, 0x14, 0x16, 0x18 };                /* volume fixe 3, 4, 6, 8 (2.94-2.95 : le rebond couvrait l'impact ; mesures sur le son audible, au-dessus de 150 Hz) */
-u16 __fastcall__ brk_f(u16 u);          /* (3.49) balle cassée (cer.c, banque 13) */
+/* (3.49) balle cassée en plein échange (3.72 : déplacée de cer.c, banque 13 pleine) (1 rebond sur 2048 : brk_odds,
+   modifiable par les tests ; appelée au son du rebond, bounce_f ci-dessous) :
+   le point est rejoué, premier service. Tirage sur la position exacte du
+   rebond et le compteur d'images, sans rand8 : le hasard des échanges
+   reste celui d'avant */
+const u8 brk_odds[2] = { 0xFF, 7 };
+void sfx_let(void);
+static u16 __fastcall__ brk_f(u16 u)
+{
+    (void)u;
+    if (b_live && rally_hits >= 2 && !((u8)bx & brk_odds[0]) && !((u8)(frame_cnt ^ (u8)by) & brk_odds[1])) {
+        ms = MS_DEAD; ms_timer = 60; b_live = 0; end_reason = END_LET; faults = 0;
+        set_msg("BALLE CASSÉE", "POINT REJOUÉ", 90);
+        sfx_let();
+    }
+    return 0;
+}
 u16 __fastcall__ bounce_f(u16 fw)
 {
     u8 s = cfg.surface < 6 ? cfg.surface : 2, n, f = (u8)fw;
     u16 p;
-    if (ms == MS_RALLY) far_call(BANK_SWAP, (void *)brk_f, 0);
+    if (ms == MS_RALLY) brk_f(0);
     if (f > 3) f = 3;
     if (!(noise_hold && noise_pri > 1)) {
         noise_pri = 1; noise_hold = 12;   /* (toute la durée du souffle : les pas ne le coupent plus) */
