@@ -177,7 +177,7 @@ void cer_save(void)
 void cer_change(void)
 {
     u8 p;
-    static const u8 chair_top[4] = { 100, 100, 88, 88 }, chair_bot[4] = { 158, 158, 170, 170 };   /* (comme chair_y) */
+    static const u8 chair_top[4] = { 103, 103, 91, 91 }, chair_bot[4] = { 162, 162, 174, 174 };   /* (comme chair_y) */
     if (cer != CER_PEND) return;
     for (p = 0; p < npl; ++p) {
         tx[p] = plx[p]; ty[p] = ply[p];
@@ -485,7 +485,10 @@ void cer_front(void)
 }
 /* chaises des changements de côté : à côté de l'arbitre, une par joueur
    (dès la fin de l'échange, puis pendant la marche et la pause) */
-static const u8 chair_y[4] = { 100, 158, 88, 170 };
+/* (3.72) symétriques autour du filet : le joueur assis descend 11 px sous
+   ses pieds et monte 12 px au-dessus ; avant, 100 et 158 (88 et 170 en
+   double), le groupe du haut était 7 px plus loin du filet que celui du bas */
+static const u8 chair_y[4] = { 103, 162, 91, 174 };
 void cer_draw(void)
 {
     u8 p, h, t;
