@@ -55,10 +55,10 @@ u16 __fastcall__ chal_fix_f(u16 t)
     if (ch_bad & 2) {
         pending_winner = (u8)t;
         ++st_points[t];
-        set_msg("APPEL CORRIGE", "COUP GAGNANT", 150);
+        set_msg("APPEL CORRIGÉ", "COUP GAGNANT", 150);
     } else {
         end_reason = END_LET; faults = 0;
-        set_msg("APPEL CORRIGE", "POINT REJOUE", 150);
+        set_msg("APPEL CORRIGÉ", "POINT REJOUÉ", 150);
     }
     return 0;
 }

@@ -147,7 +147,7 @@ u8 band_t;                             /* (remis à 0 à l'arrivée sur la chais
    (SERVICE MAX KM/H) est sautée, le graphique des vitesses (page 8) suffit ;
    après la 6e (BALLES LIMITES), le graphique (la 7 est le tirage au sort) */
 static u8 band_next(u8 p) { return (u8)(p == 4 ? 6 : p == 6 ? 8 : p + 1); }
-static const char * const band_lbl[6] = { "1ERES BALLES", "ACES", "COUPS GAGNANTS", "FAUTES", "SERVICE MAX KM/H", "BALLES LIMITES" };   /* (3.18c : 6e page) */
+static const char * const band_lbl[6] = { "1ÈRES BALLES", "ACES", "COUPS GAGNANTS", "FAUTES", "SERVICE MAX KM/H", "BALLES LIMITES" };   /* (3.18c : 6e page) */
 extern u8 st_lim[2];   
 static void band_num(u8 at, u16 v)
 {
@@ -182,15 +182,15 @@ static void band_text(u8 t)
     const char *q;
     for (i = 0; i < 28; ++i) bb[i] = ' ';
     if (band_pg == 7) {             /* tirage au sort : le choix du gagnant (3.18c : page 7) */
-        if (toss_q == 3) {          /* récapitulatif : « ALEX SERT EN BAS » / « MAYA RECOIT    A : JOUER » */
+        if (toss_q == 3) {          /* récapitulatif : « ALEX SERT EN BAS » / « MAYA RECEVRA    A : JOUER » */
             k = (u8)(t ? sc_server ^ 1 : sc_server);
             team_label(cfg.chr[k], cfg.doubles ? cfg.chr[k + 2] : 255, bb);
-            q = t ? "RECOIT     A : JOUER" : (((sc_server & 1) ^ sc_swap) ? "SERT EN HAUT" : "SERT EN BAS");
+            q = t ? "RECEVRA    A : JOUER" : (((sc_server & 1) ^ sc_swap) ? "SERT EN HAUT" : "SERT EN BAS");
             for (i = 6; *q; ) bb[i++] = *q++;
             return;
         }
-        q = t ? (toss_q == 1 ? "A : SERVIR     B : LE COTE" : toss_q == 4 ? "A : SERVIR   B : RECEVOIR" : "A : EN HAUT    B : EN BAS")
-              : (toss_q == 1 ? "GAGNE LE TIRAGE" : toss_q == 4 ? "SERT OU RECOIT ?" : "CHOISIT SON COTE");
+        q = t ? (toss_q == 1 ? "A : SERVIR     B : LE CÔTÉ" : toss_q == 4 ? "A : SERVIR   B : RECEVOIR" : "A : EN HAUT    B : EN BAS")
+              : (toss_q == 1 ? "GAGNE LE TIRAGE" : toss_q == 4 ? "SERVIR OU RECEVOIR ?" : "CHOISIT SON CÔTÉ");
         if (!t) team_label(cfg.chr[toss_c], cfg.doubles ? cfg.chr[toss_c + 2] : 255, bb);   /* (2.98 : la 2e ligne écrivait le nom après bb, sur band_pg) */
         for (i = (u8)(t ? 1 : 6); *q; ) bb[i++] = *q++;
         return;
@@ -1124,7 +1124,7 @@ static void final_tick(void)
     if (hl_t == 0) {
         const char *nm = chr_nm(cfg.chr[w]);
         if (cfg.doubles) nm = "VICTOIRE";
-        if (sad) nm = "DEFAITE";
+        if (sad) nm = "DÉFAITE";
         for (i = 0; nm[i] && i < 8; ++i) hl_txt[i] = nm[i];
         if (!cfg.doubles && !sad) { const char *g = " GAGNE !"; u8 k = 0; while ((hl_txt[i] = g[k]) != 0) { ++i; ++k; } }
         else if (sad) hl_txt[i] = 0;
@@ -1188,7 +1188,7 @@ static void kid_tick(void)
     ++hl_t;
     if (hl_t == 3) { cut_build(TZ_BALLKID); sfx_crowd(3); }
     if (hl_t < 4) return;
-    if ((hl_t > 20 && (pad1_new & (PAD_A | PAD_B | PAD_START))) || hl_t >= 110) { kid_end(); return; }
+    if ((hl_t > 20 && (pad1_new & (PAD_A | PAD_B))) || (pad1_new & PAD_START) || hl_t >= 110) { kid_end(); return; }
     hl_c = (u8)(hl_t - 3);
     hl_cam = hl_c < 6 ? -(s16)whip_in[hl_c] : 0;
     scroll_x = (u8)hl_cam; scroll_nt = (u8)((hl_cam >> 8) & 1);
@@ -1225,7 +1225,7 @@ u16 __fastcall__ champ_tick(u16 a)
     ++hl_t;
     if (hl_t == 3) { cut_build(TZ_TROPHY); sfx_crowd(7); }   /* (2.90 : plus de carillon) */
     if (hl_t < 4) return 0;
-    if ((hl_t > 60 && ((u8)a & (PAD_A | PAD_START))) || hl_t >= 250) return 1;
+    if ((hl_t > 60 && ((u8)a & PAD_A)) || ((u8)a & PAD_START) || hl_t >= 250) return 1;
     hl_c = (u8)(hl_t - 3);
     hl_cam = hl_c < 6 ? -(s16)whip_in[hl_c] : 0;
     scroll_x = (u8)hl_cam; scroll_nt = (u8)((hl_cam >> 8) & 1);
@@ -1291,7 +1291,7 @@ u16 __fastcall__ cds_tick(u16 a)
         sfx_crowd(7);
     }
     if (hl_t < 4) return 0;
-    if ((hl_t > 60 && ((u8)a & (PAD_A | PAD_B | PAD_START))) || hl_t >= 240) { final_end(); return 1; }
+    if ((hl_t > 60 && ((u8)a & (PAD_A | PAD_B))) || ((u8)a & PAD_START) || hl_t >= 240) { final_end(); return 1; }
     hl_c = (u8)(hl_t - 3);
     hl_cam = hl_c < 6 ? -(s16)whip_in[hl_c] : 0;
     scroll_x = (u8)hl_cam; scroll_nt = (u8)((hl_cam >> 8) & 1);
@@ -1342,7 +1342,7 @@ static void sun_tick(void)
         ppu_on();
     }
     if (hl_t < 4) return;
-    if ((hl_t > 30 && (pad1_new & (PAD_A | PAD_B | PAD_START))) || hl_t >= 170) { sun_end(); return; }
+    if ((hl_t > 30 && (pad1_new & (PAD_A | PAD_B))) || (pad1_new & PAD_START) || hl_t >= 170) { sun_end(); return; }
     /* plage : le reflet du soleil scintille sur la mer */
     if (cfg.surface == 4 && (hl_t & 7) == 0) {
         pal_buf[14] = (u8)(pal_buf[14] ^ 0x10);
@@ -1371,7 +1371,7 @@ void hl_tick(void)
     if (hl_mode == 5) { sun_tick(); return; }
     if (hl_mode == 4) { kid_tick(); return; }
     if (hl_mode == 3) {
-        if (hl_t > 20 && (pad1_new & (PAD_A | PAD_START))) { final_end(); return; }
+        if ((hl_t > 20 && (pad1_new & PAD_A)) || (pad1_new & PAD_START)) { final_end(); return; }   /* (3.72 : START tout de suite) */
         final_tick();
         return;
     }

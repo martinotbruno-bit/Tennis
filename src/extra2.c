@@ -853,3 +853,19 @@ u16 __fastcall__ srv_choose_f(u16 a)
     return (u16)(pad | (btn << 8));
 }
 #pragma static-locals(pop)
+
+/* (3.72) START dans la fin du Grand Martinot (entrée de nuit, gros plan,
+   tour d'honneur, parade, journal) : tout de suite le générique, comme à
+   la fin du journal (screens.c, SS_COMP_END) ; appelé par podium.c */
+u16 __fastcall__ gm_skip_f(u16 k)
+{
+    (void)k;
+    ppu_off();
+    split_stop();
+    mirror_h(0);
+    chr_reload();
+    scroll_x = 0; scroll_y = 0; scroll_nt = 0;
+    spr_begin(); spr_end();
+    go_req = GO_CREDITS;
+    return 0;
+}

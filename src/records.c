@@ -9,8 +9,8 @@
 
 /* « ECHANGE  25 MAYA  CHATEAU » : valeur, adversaire, lieu */
 extern u8 sw_rec[12];
-static const char * const rec_lbl[3] = { "ECHANGE", "ACES", "SERIE" };
-static const char * const env_short[7] = { "STADE", "CLUB", "SALLE", "NUDISTE", "MARGAUX", "CHATEAU", "PARC" };
+static const char * const rec_lbl[3] = { "ÉCHANGE", "ACES", "SÉRIE" };
+static const char * const env_short[7] = { "STADE", "CLUB", "SALLE", "NUDISTE", "MARGAUX", "CHÂTEAU", "PARC" };
 void rec_rows(void)
 {
     u8 k, v, y;

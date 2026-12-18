@@ -33,11 +33,11 @@ static const char * const tut_l2[6] = {
     "DANS LE COURT", "B + BAS", "B + HAUT", "CROIX + A", "LANCER+FRAPPER", "TUTORIEL FINI" };
 static const u8 tut_need[5] = { 3, 2, 2, 2, 2 };
 /* consigne de départ de chaque exercice (EX_TUTORIAL : tut_show) */
-static const char ex_star[] = "VISEZ L'ETOILE";
+static const char ex_star[] = "VISEZ L'ÉTOILE";
 static const char * const ex_l1[10] = {
-    ex_star, "DEPLACEMENTS", "REGULARITE :", "PRECISION :", "VOLEE : JOUEZ", "SERVICE :", "ECHANGEZ AVEC", "EXERCICE", "", "PLACEMENT :" };
+    ex_star, "DÉPLACEMENTS", "RÉGULARITÉ :", "PRÉCISION :", "VOLÉE : JOUEZ", "SERVICE :", "ÉCHANGEZ AVEC", "EXERCICE", "", "PLACEMENT :" };
 static const char * const ex_l2[10] = {
-    "ZONE : +2 PTS", "COIN A COIN", "SANS FAUTE !", "SEULE LA ZONE", "AVANT REBOND", ex_star, "LE JOUEUR FIXE", "PERSONNALISE", "", "BALLE A COTE" };
+    "ZONE : +2 PTS", "COIN À COIN", "SANS FAUTE !", "SEULE LA ZONE", "AVANT REBOND", ex_star, "LE JOUEUR FIXE", "PERSONNALISÉ", "", "BALLE À CÔTÉ" };
 
 static void tut_show(void)
 {
@@ -130,7 +130,7 @@ static void check_end(void)
     if (cfg.ex != EX_STREAK && cfg.ex != EX_TUTORIAL && tr_total >= tr_count) {
         tr_done = 1;
         tgt_x = 0;
-        tmsg("EXERCICE", "TERMINE !", 200);
+        tmsg("EXERCICE", "TERMINÉ !", 200);
     }
 }
 
@@ -164,15 +164,15 @@ void train_event(void)
         if (cfg.ex == EX_STREAK) {
             ++tr_streak;
             if (tr_streak > tr_score) tr_score = tr_streak;
-            tmsg("SERIE", "", 30);
+            tmsg("SÉRIE", "", 30);
             msg1[6] = (char)(tr_streak >= 10 ? '0' + tr_streak / 10 : ' ');
             msg1[7] = (char)('0' + tr_streak % 10);
             if (tr_streak >= 50) { tr_done = 1; }
             break;
         }
         if (cfg.ex == EX_PLACE) {   /* (3.47) bien placé : pas une frappe en difficulté (hit_hard, game.c : balle à 3 à 14 px du corps, sans courir ni plonger) */
-            if (hit_hard[0] & 1) tmsg("MAL PLACE", "", 40);
-            else { ++tr_score; tmsg("BIEN PLACE +1", "", 40); }
+            if (hit_hard[0] & 1) tmsg("MAL PLACÉ", "", 40);
+            else { ++tr_score; tmsg("BIEN PLACÉ +1", "", 40); }
             break;
         }
         if (cfg.ex == EX_TARGETS || cfg.ex == EX_PRECISION) {
@@ -189,10 +189,10 @@ void train_event(void)
     case TEV_MISS:
         if (cfg.ex == EX_STREAK) {
             tr_done = 1;
-            tmsg("FIN DE SERIE", "", 200);
+            tmsg("FIN DE SÉRIE", "", 200);
             return;
         }
-        tmsg(tr_ev == TEV_MISS ? "MANQUE" : "DEHORS", "", 40);
+        tmsg(tr_ev == TEV_MISS ? "MANQUÉ" : "DEHORS", "", 40);
         break;
     case TEV_SERVE_IN:
         ++tr_total;
@@ -331,10 +331,10 @@ static /* Nom du coup gagnant affiché au centre du bandeau (15 caractères au p
 const char *win_label(u8 shot, u8 pass, u8 jump)
 {
     if (hit_perf) return "COUP PARFAIT !";
-    if (shot == SH_SMASH) return bspin == SPIN_DROP ? "AMORTIE HAUTE" : jump ? "SMASH SAUTE !" : "SMASH !";   /* (smash amorti) */
+    if (shot == SH_SMASH) return bspin == SPIN_DROP ? "AMORTIE HAUTE" : jump ? "SMASH SAUTÉ !" : "SMASH !";   /* (smash amorti) */
     if (shot == SH_DROP) return "AMORTIE !";
     if (shot == SH_LOB) return "LOB GAGNANT !";
-    if (shot == SH_VOLLEY) return "VOLEE GAGNANTE";
+    if (shot == SH_VOLLEY) return "VOLÉE GAGNANTE";
     if (rally_hits == 2) return "RETOUR GAGNANT";   /* */
     if (pass) return "PASSING !";
     return "COUP GAGNANT !";
@@ -373,13 +373,13 @@ u16 __fastcall__ hl_rally_row(u16 y)
     u8 x = 0, v = st_longest;
     txt_off = 0x40;
     txt_at(11, (u8)y, "PLUS LONG");
-    txt_at(12, (u8)(y + 1), "ECHANGE");
+    txt_at(12, (u8)(y + 1), "ÉCHANGE");
     if (v >= 10) n[x++] = (char)('0' + v / 10);
     n[x++] = (char)('0' + v % 10); n[x] = 0;
     x = (u8)(v > 1 ? 11 - (x >> 1) : 12 - (x >> 1));      /* (centré sur la colonne 15,5) */
     txt_at(x, (u8)(y + 2), n);
     txt_at((u8)(x + (v >= 10 ? 3 : 2)), (u8)(y + 2), v > 1 ? "FRAPPES" : "FRAPPE");
-    if (sp_new & 2) txt_at(5, 26, "NOUVEAU DEFI REUSSI !");   /* (3.62) palmarès, page DEFIS (stats.c) ; (3.71 : rangée 26, sous les touches ; avant 24, sur le filet doré) */
+    if (sp_new & 2) txt_at(5, 26, "NOUVEAU DÉFI RÉUSSI !");   /* (3.62) palmarès, page DEFIS (stats.c) ; (3.71 : rangée 26, sous les touches ; avant 24, sur le filet doré) */
     txt_off = 0;
     return 0;
 }
@@ -582,7 +582,7 @@ u16 __fastcall__ hl_time_rows(u16 a)
     u16 tot = 0, m;
     for (i = 0; i < 5; ++i) tot += tm_set[i];
     m = (tot + 30) / 60;
-    txt_at(8, (u8)(y - 1), "DUREE DU MATCH");
+    txt_at(8, (u8)(y - 1), "DURÉE DU MATCH");
     if (m >= 60) { tm_put(24, (u8)(y - 1), m / 60); txt_at(25, (u8)(y - 1), "H"); m %= 60; txt_at(26, (u8)(y - 1), m < 10 ? "0" : ""); tm_put(27, (u8)(y - 1), m); }
     else { tm_put(25, (u8)(y - 1), m); txt_at(27, (u8)(y - 1), "MIN"); }
     if (n) {
@@ -655,12 +655,12 @@ u16 __fastcall__ res_stats(u16 unused)
     (void)unused;
     team_label(cfg.chr[0], cfg.doubles ? cfg.chr[2] : 255, b); txt_at(19, 10, b);   /* (3.11 : en double, les équipes) */
     team_label(cfg.chr[1], cfg.doubles ? cfg.chr[3] : 255, b); txt_at(25, 10, b);
-    st_row(11, "POINTS GAGNES", st_points[0], st_points[1]);
+    st_row(11, "POINTS GAGNÉS", st_points[0], st_points[1]);
     st_row(12, "ACES", st_aces[0], st_aces[1]);
     st_row(13, "DOUBLES FAUTES", st_dfaults[0], st_dfaults[1]);
     st_row(14, "COUPS GAGNANTS", st_winners[0], st_winners[1]);
     err_row(15);   /* (3.47) fautes directes / provoquées */
-    st_row(16, "1ERES BALLES", st_pct(st_first_in[0], st_first_tot[0]), st_pct(st_first_in[1], st_first_tot[1]));
+    st_row(16, "1ÈRES BALLES", st_pct(st_first_in[0], st_first_tot[0]), st_pct(st_first_in[1], st_first_tot[1]));
     txt_at(22, 16, st_pc); txt_at(28, 16, st_pc);
     if (!st_first_tot[0]) txt_at(21, 16, "- ");   /* (3.11 : n'a pas servi : un tiret, pas « 0% ») */
     if (!st_first_tot[1]) txt_at(27, 16, "- ");  /* (symbole après chaque pourcentage ; écran des résultats, hors match : la tuile n'y dessine pas le court) */

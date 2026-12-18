@@ -27,9 +27,9 @@ void album_build(void)
     bank_call(BANK_X2, alb_check);   /* (stats.c : code en banque 30) */
     n = sw_alb[1];
     o = (u8)(pal_page == 5 ? 8 : 0);   /* (3.40) seconde page : titres 9 et 10 */
-    txt_at(3, 5, "VITRINE DES TROPHEES");
+    txt_at(3, 5, "VITRINE DES TROPHÉES");
     if (n > 8) txt_at(24, 5, o ? "2/2" : "1/2");
-    if (!n) { txt_at(3, 9, "PAS ENCORE DE TITRE."); txt_at(3, 11, "GAGNEZ UNE COMPETITION :"); txt_at(3, 12, "SA COUPE VIENDRA ICI."); return; }
+    if (!n) { txt_at(3, 9, "PAS ENCORE DE TITRE."); txt_at(3, 11, "GAGNEZ UNE COMPÉTITION :"); txt_at(3, 12, "SA COUPE VIENDRA ICI."); return; }
     for (i = 0; (u8)(o + i) < n && i < 8; ++i) {
         e = sw_alb + 2 + (o + i) * 3; y = (u8)(7 + i * 2); ty = (u8)(e[0] & 15);
         COMP(comp_cname, ty); txt_off = 0x40; txt_at(5, y, comp_l2); txt_off = 0;   /* (nom de la compétition en police surlignée) */

@@ -183,8 +183,9 @@ $(BUILD)/fastmove.o: src/fastmove.s | $(BUILD)
 $(BUILD)/dpcm.o: src/dpcm.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/dpcm.s
 
-$(BUILD)/%.s: src/%.c src/*.h src/assets_data.c src/assets_court.c src/assets_nude.c src/assets_persp.c src/assets_persp3.c src/assets_courts12.c src/assets_swap.c src/assets_gm.c src/assets_gm2.c src/assets_tz.h src/assets_vs.h | $(BUILD)
-	$(CC65) $(CFLAGS) $(SEGS) -o $@ $<
+$(BUILD)/%.s: src/%.c tools/accents.py src/*.h src/assets_data.c src/assets_court.c src/assets_nude.c src/assets_persp.c src/assets_persp3.c src/assets_courts12.c src/assets_swap.c src/assets_gm.c src/assets_gm2.c src/assets_tz.h src/assets_vs.h | $(BUILD)
+	python3 tools/accents.py $< $(BUILD)/$*.acc.c   # (3.72) lettres accentuées des textes : codes de la police
+	$(CC65) $(CFLAGS) $(SEGS) -o $@ $(BUILD)/$*.acc.c
 
 $(BUILD)/%.o: $(BUILD)/%.s
 	$(CA65) -t nes -g -o $@ $<

@@ -582,7 +582,7 @@ u16 __fastcall__ brk_f(u16 u)
     (void)u;
     if (b_live && rally_hits >= 2 && !((u8)bx & brk_odds[0]) && !((u8)(frame_cnt ^ (u8)by) & brk_odds[1])) {
         ms = MS_DEAD; ms_timer = 60; b_live = 0; end_reason = END_LET; faults = 0;
-        set_msg("BALLE CASSEE", "POINT REJOUE", 90);
+        set_msg("BALLE CASSÉE", "POINT REJOUÉ", 90);
         sfx_let();
     }
     return 0;

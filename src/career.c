@@ -21,7 +21,7 @@ void set_msg(const char *a, const char *b, u8 t);   /* banque fixe */
 
 extern u8 opt_val[];
 static const char * const lvl_name[4] = { "FACILE", "NORMAL", "EXPERT", "CHAMPION" };
-static const char * const cnd_name[4] = { "JOUR", "NUIT", "PLUIE", "CREPUSCULE" };
+static const char * const cnd_name[4] = { "JOUR", "NUIT", "PLUIE", "CRÉPUSCULE" };
 static const char * const fmt_nm[4] = { "1 SET", "3 SETS", "5 SETS", "RAPIDE 4 JEUX" };
 
 /* fiche : taille (cm - 100), gaucher, classement mondial (0 : texte à part) */
@@ -68,12 +68,12 @@ static void side_text(u8 t, u8 r, u8 pg)
         return;
     }
     if (r == 0) { fb[0] = (char)('0' + (ch_h[c] + 100) / 100); fb[1] = ','; fb[2] = (char)('0' + ch_h[c] / 10 % 10); fb[3] = (char)('0' + ch_h[c] % 10); fb_put(5, "M"); }
-    else if (r == 1) fb_put(0, ch_left[c] ? (char_female[c] ? (const char *)"GAUCHERE" : (const char *)"GAUCHER") : (char_female[c] ? (const char *)"DROITIERE" : (const char *)"DROITIER"));
+    else if (r == 1) fb_put(0, ch_left[c] ? (char_female[c] ? (const char *)"GAUCHÈRE" : (const char *)"GAUCHER") : (char_female[c] ? (const char *)"DROITIÈRE" : (const char *)"DROITIER"));
     else {
         k = (t == 0 && cfg.ctrl[0] != CTRL_CPU) ? car_rank() : 0;
-        if (k) { fb_put(0, "CARRIERE "); fb_ord(9, k); }
+        if (k) { fb_put(0, "CARRIÈRE "); fb_ord(9, k); }
         else if (ch_rank[c]) { fb_put(0, "CLASSEMENT "); fb_ord(11, ch_rank[c]); }
-        else fb_put(0, c == 16 ? (const char *)"NO 1 DU COEUR" : c == 19 ? (const char *)"LEGENDE" : (const char *)"JUNIOR");
+        else fb_put(0, c == 16 ? (const char *)"NO 1 DU COEUR" : c == 19 ? (const char *)"LÉGENDE" : (const char *)"JUNIOR");
     }
 }
 /* rangée 24 + r (28 caractères, colonnes 2 à 29) */
@@ -83,13 +83,13 @@ static void foot_text(u8 r, u8 pg)
     fb_clear(28);
     if (!pg || !fch_h2h) {
         if (r == 0) { fb_put(0, surf_name[cfg.surface]); fb_put(cfg.env == ENV_MARGAUX ? 15 : 16, env_name[cfg.env]); }   /* (3.71 : « COURT MARGAUX », 13 lettres, une colonne plus à gauche : le X était coupé) */
-        else { fb_put(0, cfg.cond == COND_NIGHT && cfg.env == ENV_HALL ? (const char *)"SOIREE" : cnd_name[cfg.cond]);   /* (en salle, la nuit est une soirée) */ fb_put(cfg.games_per_set == 4 ? 15 : 16, fmt_nm[cfg.games_per_set == 4 ? 3 : cfg.sets_to_win - 1]); }   /* (3.11 : « RAPIDE 4 JEUX », 13 lettres, une colonne plus à gauche : le X était coupé) */
+        else { fb_put(0, cfg.cond == COND_NIGHT && cfg.env == ENV_HALL ? (const char *)"SOIRÉE" : cnd_name[cfg.cond]);   /* (en salle, la nuit est une soirée) */ fb_put(cfg.games_per_set == 4 ? 15 : 16, fmt_nm[cfg.games_per_set == 4 ? 3 : cfg.sets_to_win - 1]); }   /* (3.11 : « RAPIDE 4 JEUX », 13 lettres, une colonne plus à gauche : le X était coupé) */
         return;
     }
     v = sw_h2h[1 + cfg.chr[1]];
     if (r == 0) {
-        if (!v) { fb_put(0, "PREMIER FACE A FACE"); return; }
-        fb_put(0, "FACE A FACE : ");
+        if (!v) { fb_put(0, "PREMIER FACE À FACE"); return; }
+        fb_put(0, "FACE À FACE : ");
         r = fb_num(14, v >> 4); fb_put(r, " V - "); r = fb_num((u8)(r + 5), v & 15); fb_put(r, " D");
     } else { fb_put(0, "VOS MATCHS CONTRE "); fb_put(18, chr_nm(cfg.chr[1])); }
 }
@@ -201,20 +201,20 @@ u16 __fastcall__ car_end_text(u16 y)
     u8 x;
     if (!g) return 0;
     fb_clear(28);
-    fb_put(0, "CARRIERE : +");
+    fb_put(0, "CARRIÈRE : +");
     x = fb_num(12, g); fb_put(x, " PTS, ");
     fb_ord((u8)(x + 6), car_rank());
     txt_at(2, (u8)y, fb);
     return 0;
 }
 /* palmarès, page des records (rangées 18 à 22) */
-static const char * const sk_name[3] = { "SERVICE", "VITESSE", "PRECISION" };
+static const char * const sk_name[3] = { "SERVICE", "VITESSE", "PRÉCISION" };
 void car_pal_text(void)
 {
     u8 k, x, n;
-    if (sw_car[0] != 'C' || !sw_car[3]) { txt_at(3, 19, "CARRIERE : PAS ENCORE"); return; }
+    if (sw_car[0] != 'C' || !sw_car[3]) { txt_at(3, 19, "CARRIÈRE : PAS ENCORE"); return; }
     fb_clear(28);
-    fb_put(0, "CARRIERE "); x = fb_ord(9, rank_of(car_pts()));
+    fb_put(0, "CARRIÈRE "); x = fb_ord(9, rank_of(car_pts()));
     fb_put((u8)(x + 2), "MEILLEUR "); fb_ord((u8)(x + 11), sw_car[5]);
     txt_at(3, 19, fb);
     fb_clear(28);
@@ -360,12 +360,12 @@ extern u8 cu_c[4];
 #define CU_Y(r) (u8)(7 + (r) * 2)
 /* PALE ($36) et CLAIRE ($37) se confondaient : CLAIRE ($36), HALEE ($26, hâlée) */
 static const u8 cu_skin[5] = { 0x36, 0x26, 0x27, 0x17, 0x07 };
-static const char * const cu_skin_n[5] = { "CLAIRE", "HALEE", "MATE", "BRUNE", "EBENE" };
+static const char * const cu_skin_n[5] = { "CLAIRE", "HÂLÉE", "MATE", "BRUNE", "ÉBÈNE" };
 static const u8 cu_hair[6] = { 0x0F, 0x07, 0x17, 0x37, 0x10, 0x30 };
 static const char * const cu_hair_n[6] = { "NOIRS", "BRUNS", "ROUX", "BLONDS", "GRIS", "BLANCS" };
 static const u8 cu_out[15] = { 0x30, 0x10, 0x00, 0x37, 0x35, 0x24, 0x27, 0x07, 0x2B, 0x3B, 0x39, 0x2C, 0x31, 0x1C, 0x0C };
-static const char * const cu_out_n[15] = { "BLANC", "GRIS", "ANTHRACITE", "CREME", "ROSE", "MAGENTA", "ORANGE",
-                                           "CHOCOLAT", "VERT", "MENTHE", "ANIS", "CYAN", "CIEL", "CANARD", "PETROLE" };
+static const char * const cu_out_n[15] = { "BLANC", "GRIS", "ANTHRACITE", "CRÈME", "ROSE", "MAGENTA", "ORANGE",
+                                           "CHOCOLAT", "VERT", "MENTHE", "ANIS", "CYAN", "CIEL", "CANARD", "PÉTROLE" };
 static const char * const cu_lbl[CU_ROWS] = { "PROFIL", "NOM", "GENRE", "PEAU", "CHEVEUX", "TENUE", "VALIDER" };
 static const char cu_abc[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ-";
 extern const u8 char_pal_rom[NCHARS][3];        /* (gfx.c) */
@@ -517,7 +517,7 @@ static void cu_value(u8 r, u8 now)              /* valeur de la rangée r (now :
         break;
     case 1:
         for (i = 0; i < 7; ++i) b[i] = (char)s[i];
-        if (cu_ed) b[cu_pos] = (char)(b[cu_pos] == ' ' ? '_' : b[cu_pos] + 0x40);   /* lettre en cours : en or */
+        if (cu_ed) b[cu_pos] = (char)(b[cu_pos] + 0x40);   /* lettre en cours : en or (3.72 : espace en or, vide comme l'ancienne tuile « _ », devenue Ù) */
         v = 0; break;
     case 2: v = (s[8] & 2) ? "FEMME" : "HOMME"; break;
     case 3: v = cu_skin_n[cu_find(cu_skin, 5, s[9])]; break;
@@ -546,7 +546,7 @@ void cust_page(void)
     for (r = 0; r < CU_ROWS; ++r) { txt_at(3, CU_Y(r), cu_lbl[r]); cu_value(r, 0); }
     txt_at(1, CU_Y(cu_row), ">");
     txt_at(3, 21, "GAUCHE/DROITE : CHANGER");
-    txt_at(3, 22, "NOM : A POUR L'ECRIRE");
+    txt_at(3, 22, "NOM : A POUR L'ÉCRIRE");
     txt_at(3, 23, "SELECT : EFFACER LE PROFIL");
     txt_at(2, 25, "START : JOUER   B : RETOUR");
     cu_live();

@@ -269,6 +269,7 @@ static void medal_at(u8 x, u8 row, u8 c)
 void tour_build(void); void tour_tick(void);
 void par_tick(void); void news_tick(void);
 u16 __fastcall__ gm_fin_go(u16 k);
+u16 __fastcall__ gm_skip_f(u16 k);
 u8 gm_jump;                         /* séquences cachées (seq.s) : scène demandée (gm_fin_seq, gmtour.c) */
 static void gm_tick(void)
 {
@@ -396,7 +397,7 @@ void podium_build(void)
     /* textes centrés */
     for (i = 0; i < 15; ++i) b[i] = "ROYAL MARTINOT "[i];
     {
-        static const char * const pod_name[NCT] = { "TOURNOI", "POULES", "CHAMPIONNAT", "SAISON", "PERSONNALISE", "GRAND RATINOT", "MW RAT TOUR" };
+        static const char * const pod_name[NCT] = { "TOURNOI", "POULES", "CHAMPIONNAT", "SAISON", "PERSONNALISÉ", "GRAND RATINOT", "MW RAT TOUR" };
         const char *n = pod_name[c_type];
         u8 k = 15;
         while (*n && k < 15 + 12) b[k++] = *n++;
@@ -404,7 +405,7 @@ void podium_build(void)
     }
     if (gm) far_call(BANK_GM, gm_banner, c_type);   /* (3.53) en grandes lettres d'or (gmz.s) */
     else txt_c(4, b);                /* bandeau (filets : pod_decor) */
-    for (i = 0; i < 11; ++i) b[i] = "TROPHEES : "[i];
+    for (i = 0; i < 11; ++i) b[i] = "TROPHÉES : "[i];
     num2(b + 11, c_trophies); b[13] = 0;
     if (b[11] == ' ') { b[11] = b[12]; b[12] = 0; }   /* (2.98 : « TROPHEES : 3 », sans double espace) */
     /* (3.17 : une rangée d'écart, les lignes ne se touchent plus ; le
@@ -414,7 +415,7 @@ void podium_build(void)
        débloque le club nudiste : ce message à la place du nombre) */
     {
         const char *p = gm ? (c_slam ? "GRAND CHELEM !" : "CHAMPION !") : (c_type == CT_LEAGUE || c_type == CT_SEASON) ? "CHAMPION !" : "VAINQUEUR !";
-        if (pod_new) for (i = 0; i < 19; ++i) b[i] = "NUDISTE DEBLOQUE !"[i];
+        if (pod_new) for (i = 0; i < 19; ++i) b[i] = "NUDISTE DÉBLOQUÉ !"[i];
         sc = (u8)(slen(p) + 1);
         if (gm || sc + slen(b) > 32) b[0] = 0;   /* (« GRAND CHELEM ! » : pas la place pour la suite ; (3.54) Grand Martinot : le titre seul, le déblocage est annoncé à l'entrée) */
         w = (u8)((32 - sc - slen(b)) >> 1);
@@ -520,10 +521,11 @@ void __fastcall__ win_pose(u8 k);
 void podium_sprites(void)
 {
     u8 i, o, cy, y;
+    if (gm_st && (pad1_new & PAD_START)) { far_call(30, (void *)gm_skip_f, 0); return; }   /* (3.72) START : tout de suite le générique (extra2.c) */
     if (gm_st && gm_st != 3) { gm_tick(); return; }
     scroll_y = 0;                    /* (3.61) pas de glissement au fondu : le décor sous les sprites */
     /* (3.53) gros plan du Grand Martinot : A amène la coupe, puis (3.55) le tour d'honneur */
-    if (gm_st == 3 && (pad1_new & (PAD_A | PAD_START)) && pod_t > 60) {
+    if (gm_st == 3 && (pad1_new & PAD_A) && pod_t > 60) {
         if (pod_t < MED_T0) pod_t = MED_T0;
         else if (cup_t > 30) { bank_call(BANK_TOUR, tour_build); return; }
     }

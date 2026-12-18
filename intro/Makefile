@@ -18,8 +18,9 @@ src/gfx_data.s src/gfx.h: tools/layout.py tools/gen_gfx.py tools/gfxlib.py tools
 src/music_data.s: tools/gen_music.py
 	python3 tools/gen_music.py
 
-$(BUILD)/%.o: src/%.c src/lib.h src/gfx.h src/story.h | $(BUILD)
-	$(CC65) $(CFLAGS) -o $(BUILD)/$*.s $<
+$(BUILD)/%.o: src/%.c ../tools/accents.py src/lib.h src/gfx.h src/story.h | $(BUILD)
+	python3 ../tools/accents.py $< $(BUILD)/$*.acc.c   # (3.72) lettres accentuées
+	$(CC65) $(CFLAGS) -o $(BUILD)/$*.s $(BUILD)/$*.acc.c
 	$(CA65) -t nes -g -o $@ $(BUILD)/$*.s
 
 cfg/intro.cfg src/layout.inc: tools/layout.py tools/gen_cfg.py

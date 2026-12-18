@@ -61,7 +61,7 @@ u8 perfect_hit(u8 p, s16 dx)
         r = (u8)(swing_early >= 12);
         if (cfg.mode == GM_TRAIN) {
             if (r) set_msg("COUP PARFAIT !", "", 45);
-            else if (!swing_early) set_msg("RELACHEZ LE", "BOUTON AVANT", 45);
+            else if (!swing_early) set_msg("DÉCLENCHEZ LE", "COUP AVANT", 45);   /* (3.72 : « RELÂCHEZ » : pas de Â en match) */
             else timing_msg(1, (u8)(12 - swing_early));
         }
     }
@@ -192,7 +192,7 @@ void shot_select(void)
     /* entraînement : ce qui a coûté de la précision (le placement passe
        avant le message de timing) */
     if (fb && !hit_perf && cfg.mode == GM_TRAIN && cfg.ctrl[p] != CTRL_CPU)
-        set_msg(fb == 3 ? "EN COURSE" : "BALLE TROP", fb == 1 ? "PRES DU CORPS" : fb == 2 ? "LOIN DU CORPS" : "ARMEZ PLUS TOT", 45);
+        set_msg(fb == 3 ? "EN COURSE" : "BALLE TROP", fb == 1 ? "PRÈS DU CORPS" : fb == 2 ? "LOIN DU CORPS" : "ARMEZ PLUS TÔT", 45);
     if (hit_perf && last_shot == SH_LOB) { depth += 4; spread = 1; power = 0; }   /* lob parfait : précis, profond */
     else if (hit_perf) { speed = (u8)(speed + (speed >> 2) + (speed >> 3) + (speed >> 4)); spread = 1; power = 0; }   /* (3.71 : +44 %, avant +37,5 % ; profondeur et angle : do_hit, game.c) */
     /* fatigue (long échange) : faute de jambes, on frappe plus fort pour

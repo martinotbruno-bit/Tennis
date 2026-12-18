@@ -6,6 +6,13 @@ import * as jsnes from 'jsnes';
 import pngjs from 'pngjs';
 const { PNG } = pngjs;
 
+// (3.72) lettres accentuées de la police (tools/gen_assets.py, ACCENTS) aux
+// places de " $ & ; [ \ ] ^ _ : les tests lisent les textes sans accents
+// (« RÉGLAGES » se lit « REGLAGES »), pour tous les String.fromCharCode
+const ACC_BASE = { 0x22: 'E', 0x24: 'E', 0x26: 'E', 0x3B: 'A', 0x5B: 'A', 0x5C: 'C', 0x5D: 'I', 0x5E: 'O', 0x5F: 'U' };
+const fromCharCode0 = String.fromCharCode;
+String.fromCharCode = (...c) => fromCharCode0(...c.map(v => (ACC_BASE[v] ? ACC_BASE[v].charCodeAt(0) : v)));
+
 const BTN = {
   A: jsnes.Controller.BUTTON_A, B: jsnes.Controller.BUTTON_B,
   SELECT: jsnes.Controller.BUTTON_SELECT, START: jsnes.Controller.BUTTON_START,

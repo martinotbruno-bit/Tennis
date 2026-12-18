@@ -198,7 +198,7 @@ void gm_enter_build(void)
     /* bandeau : le nom en lettres d'or (rangées 4-5), le message */
     gm_banner(c_type);
     {
-        const char *m = pod_new ? "MODE NUDISTE DEBLOQUE !" : c_slam ? "GRAND CHELEM !" : "CHAMPION !";
+        const char *m = pod_new ? "MODE NUDISTE DÉBLOQUÉ !" : c_slam ? "GRAND CHELEM !" : "CHAMPION !";
         for (c = 0; m[c]; ++c) ;
         txt_at((u8)((32 - c) >> 1), 6, m);
     }

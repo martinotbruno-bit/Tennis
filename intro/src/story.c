@@ -549,7 +549,7 @@ static void street(void)
     }
     ppu_on();
     fade_in();
-    say("UN BEAU MATIN DE PRINTEMPS,", "LA BONNE SOCIETE SE PROMENE...", 360);
+    say("UN BEAU MATIN DE PRINTEMPS,", "LA BONNE SOCIÉTÉ SE PROMENE...", 360);
 
     /* l'orage : la musique de l'invasion prend le relais sans silence */
     caption_off();
@@ -644,11 +644,11 @@ static void hero(void)
                 spawn(K_EXCL, a_x[k], (u8)(a_y[k] - 36));
         if (r == 0) {
             scene_split(stun_chr2, STUN_SPLIT);
-            vignette_f(STUN_BANK, stun_chr, stun_nt0, stun_pal, "...!!!", "IL L'A ENVOYE DANS LA LUNE !", 170, V_STUN);
+            vignette_f(STUN_BANK, stun_chr, stun_nt0, stun_pal, "...!!!", "IL L'A ENVOYÉ DANS LA LUNE !", 170, V_STUN);
             street_back();
         }
         else if (r == 1) say("ET D'UN COUP DROIT !", 0, 50);
-        else say("ET D'UNE VOLEE !", 0, 50);
+        else say("ET D'UNE VOLÉE !", 0, 50);
         if (r < 2) {                            /* il guette le suivant, à droite, à gauche */
             a_s[bruno] = S_WALK;
             for (k = 0; k < 40 && !skip; ++k) {
@@ -661,7 +661,7 @@ static void hero(void)
     }
     sfx(SFX_CHEER);
     scene_split(eager_chr2, EAGER_SPLIT);
-    vignette_f(EAGER_BANK, eager_chr, eager_nt0, eager_pal, "CA FONCTIONNE !", "IL NOUS FAUT DES RAQUETTES !", 190, V_EAGER);
+    vignette_f(EAGER_BANK, eager_chr, eager_nt0, eager_pal, "ÇA FONCTIONNE !", "IL NOUS FAUT DES RAQUETTES !", 190, V_EAGER);
     street_back();
 }
 
@@ -671,7 +671,7 @@ static void hunt(void)
     /* tout le monde se rue dans la boutique */
     for (i = 0; i < NA; ++i)
         if (a_k[i] == K_GENT || a_k[i] == K_LADY) { a_s[i] = S_RUN; a_r[i] = 1; a_t[i] = 0; }
-    say("ILS DEVALISENT LA BOUTIQUE", "DE RAQUETTES !", 120);
+    say("ILS DÉVALISENT LA BOUTIQUE", "DE RAQUETTES !", 120);
     while (!skip) {                         /* tous entrés ? */
         u8 n = 0;
         for (i = 0; i < NA; ++i) if ((a_k[i] == K_GENT || a_k[i] == K_LADY) && (a_s[i] == S_RUN || a_s[i] == S_DOOR)) ++n;
@@ -684,7 +684,7 @@ static void hunt(void)
     music_play(4);
     a_s[bruno] = S_WALK;
     run(60);
-    say("ET TOUT LONDRES", "SE MET A SMASHER !", 330);
+    say("ET TOUT LONDRES", "SE MET À SMASHER !", 330);
     rat_rate = 0;
     run(120);
 }
@@ -714,7 +714,7 @@ static void triumph(void)
     c = (u8)(night_bin - 1);
     music_play(3);
     sfx(SFX_CHEER);
-    caption("UNE FOIS TOUS LES RATS SMASHES", "LONDRES CELEBRE SON HEROS !");
+    caption("UNE FOIS TOUS LES RATS SMASHÉS", "LONDRES ACCLAME SON HÉROS !");
     f = 0;
     while (!skip && a_x[c] < 284) {
         ++a_x[c];

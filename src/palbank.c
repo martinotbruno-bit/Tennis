@@ -387,11 +387,11 @@ u16 __fastcall__ res_alt_f(u16 ph)
     txt_off = 0x40;
     if (!ph || !st_close) {
         alt_row(20, l, cat(l, 0, "PLUS LONG"));
-        alt_row(21, l, cat(l, 0, "ECHANGE"));
+        alt_row(21, l, cat(l, 0, "ÉCHANGE"));
         n = num(l, 0, st_longest);
         n = cat(l, n, st_longest > 1 ? " FRAPPES" : " FRAPPE");
     } else {
-        alt_row(20, l, cat(l, 0, "PLUS SERREE"));
+        alt_row(20, l, cat(l, 0, "PLUS SERRÉE"));
         n = num(l, cat(l, 0, "DEHORS "), (u8)(c >= 10 ? c - 10 : c));
         alt_row(21, l, cat(l, n, c >= 10 ? " CM" : " MM"));
         team_label(cfg.chr[t], cfg.doubles ? cfg.chr[t + 2] : 255, l + 4);

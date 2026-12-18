@@ -2162,7 +2162,7 @@ console.log('Entraînement : retour sur le timing');
     return msgText(e) + ' / ' + msg2(e);
   };
   const a = stroke(5), b = stroke(-1), c = stroke(1, 131), d = stroke(1);
-  check(a === 'TROP TOT DE / 3 IMAGES' && b === 'RELACHEZ LE / BOUTON AVANT' && c === 'BALLE TROP / PRES DU CORPS' && d.startsWith('COUP PARFAIT'),
+  check(a === 'TROP TOT DE / 3 IMAGES' && b === 'DECLENCHEZ LE / COUP AVANT' && c === 'BALLE TROP / PRES DU CORPS' && d.startsWith('COUP PARFAIT'),
     `coup droit : « ${a} », « ${b} », « ${c} », « ${d} »`);
 }
 
@@ -3591,7 +3591,7 @@ console.log('Version 2.76 : parcours, tirage, fin de set, compétition à deux')
   e.tap('A'); runUntil(e, () => e.peek('cer') === 0, 60);
   check(atNet && band && q2.includes('EN HAUT') && q4.includes('RECEVOIR') && topOk && e.peek('sc_server') === (w ^ 1) && e.peek('ms') === 0,
     `tirage : au filet, « GAGNE LE TIRAGE » ; le gagnant choisit le côté (EN HAUT), le perdant sert (« ${q2.trim()} », « ${q4.trim()} »)`);
-  check(rc.includes('SERT EN') && rc2.includes('RECOIT') && rc2.includes('A : JOUER') && waits, `récapitulatif avant le service (« ${rc.trim()} », « ${rc2.trim()} »), attend A`);
+  check(rc.includes('SERT EN') && rc2.includes('RECEVRA') && rc2.includes('A : JOUER') && waits, `récapitulatif avant le service (« ${rc.trim()} », « ${rc2.trim()} »), attend A`);
 }
 {
   // fin de set : les joueurs s'assoient, bandeau du set, puis l'écran du set ;

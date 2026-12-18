@@ -372,7 +372,7 @@ void ball_bounce(void)
             if (b_netcord) {
                 /* service qui touche le filet et tombe dans le carré : à remettre */
                 ms = MS_DEAD; ms_timer = 50; b_live = 0; end_reason = END_LET;
-                set_msg("LET", "A REMETTRE", 50);
+                set_msg("LET", "À REMETTRE", 50);
                 sfx_let();
                 ++bounces;
                 return;
@@ -1129,7 +1129,7 @@ static void after_point(void)
         /* récapitulatif : écran de fin de set (sauf démonstration), score des
            sets dans le bandeau après chaque jeu */
         if (ev & EV_SET) { set_msg("JEU ET SET", nm, 90); music_play(MUS_GAME); crowd_timer = 64; if (!cfg.demo) brk_pend = 1; }
-        else if (ev & EV_TIEBREAK) { set_msg("6 PARTOUT", "JEU DECISIF", 90); music_play(MUS_GAME); }   /* (plus de rappel des jeux en haut : le bandeau les donne) */
+        else if (ev & EV_TIEBREAK) { set_msg("6 PARTOUT", "JEU DÉCISIF", 90); music_play(MUS_GAME); }   /* (plus de rappel des jeux en haut : le bandeau les donne) */
         else if (ev & EV_GAME) { set_msg(blank ? "JEU BLANC" : "JEU", nm, 70); music_play(MUS_GAME); if (blank) sfx_crowd(7); }
         else {
             far_call(23, (void *)pt_msg_f, 0);   /* (3.64) balle de match, de set, de break, égalité, avantage (ptmsg.c, banque 23) */
@@ -1140,7 +1140,7 @@ static void after_point(void)
        non), le set est annoncé au centre, puis l'écran du set en fondu */
     if (ev & EV_SET) bank_call(BANK_SWAP, cer_save);
     else if (ev & EV_CHANGE) {
-        set_msg("CHANGEMENT", "DE COTE", 90);
+        set_msg("CHANGEMENT", "DE CÔTÉ", 90);
         bank_call(BANK_SWAP, cer_save);
     }
     place_for_serve();
@@ -1297,7 +1297,7 @@ u8 match_tick(void)
         if (rp_pending && ms_timer == 50) {
             bank_call(BANK_EXTRAS, rp_start);
             ms = MS_REPLAY;
-            set_msg(ch_st == 2 ? "VIDEO" : "RALENTI", "A : PASSER", 255);   /* (3.43 : la vidéo d'une contestation) */
+            set_msg(ch_st == 2 ? "VIDÉO" : "RALENTI", "A : PASSER", 255);   /* (3.43 : la vidéo d'une contestation) */
         } else if (--ms_timer == 0) {
             if (ang_t) { pose_force[ang_p] = 0xFF; ang_t = 0; }   /* (3.38) */
             after_point();

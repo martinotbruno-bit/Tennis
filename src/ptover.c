@@ -66,7 +66,7 @@ u16 __fastcall__ point_tail_f(u16 a)
         }   /* (3.47) faute provoquée (pas une faute de service : rally_hits 1) */
         sfx_crowd(2);
     }
-    if (rally_hits >= 12) { set_msg("QUEL ECHANGE !", "", 70); sfx_crowd(7); crowd_timer = 64; rp_pending = 1; HL_SELECT(winner, msg1); }
+    if (rally_hits >= 12) { set_msg("QUEL ÉCHANGE !", "", 70); sfx_crowd(7); crowd_timer = 64; rp_pending = 1; HL_SELECT(winner, msg1); }
     if (!cfg.demo) far_call(BANK_CDS, (void *)cds_point_f, winner);   /* (3.34) le coup du set : note du point (cds.c) */
     hl_quick = 0;                   /* (repère du point précédent oublié) */
     bank_call(BANK_PICK, hl_out);     /* balle limite (dehors de peu, bonne sur la ligne) : zoom rapide (highlight.c) */

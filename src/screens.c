@@ -107,19 +107,19 @@ u8 opt_val[NOPT] = { 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 2, 1, 0, 1,
 static const u8 opt_max[NOPT] = { 1, NMODES, 2, NCHARS, NCHARS, 4, NSURF, NENV, 4, 4, 3, NCT, 2, 2, 2, NEX, 4, 3, 3, 3, 4, 3, 3, 2, 2, 2, 2 };   /* (O_CPART : 4 joueurs en compétition en simple) */
 static const char * const opt_label[NOPT] = {
     "COMMENCER", "MODE", "JEU", "JOUEUR 1", "JOUEUR 2", "NIVEAU CPU", "SURFACE", "LIEU",
-    "CONDITIONS", "FORMAT", "RALENTIS", "COMPETITION", "JOUEURS", "ADVERSAIRES", "SURFACES",
-    "EXERCICE", "COTE", "VITESSE", "EFFET", "BALLES", "JOUEUR 2", "VITESSE JEU", "SON", "FATIGUE", "VUE", "CARRIERE", "MARQUE" };
-static const char * const cond_name[4] = { "JOUR", "NUIT", "PLUIE", "CREPUSCULE" };
+    "CONDITIONS", "FORMAT", "RALENTIS", "COMPÉTITION", "JOUEURS", "ADVERSAIRES", "SURFACES",
+    "EXERCICE", "CÔTÉ", "VITESSE", "EFFET", "BALLES", "JOUEUR 2", "VITESSE JEU", "SON", "FATIGUE", "VUE", "CARRIÈRE", "MARQUE" };
+static const char * const cond_name[4] = { "JOUR", "NUIT", "PLUIE", "CRÉPUSCULE" };
 static const char * const level_name[4] = { "FACILE", "NORMAL", "EXPERT", "CHAMPION" };
 static const char * const fmt_name[4] = { "1 SET", "3 SETS", "5 SETS", "RAPIDE 4 JEUX" };
 static const char * const ex_name[NEX] = {
-    "FRAPPES/CIBLES", "DEPLACEMENTS", "REGULARITE", "PRECISION", "VOLEE", "SERVICE",
-    "JOUEUR FIXE", "PERSONNALISE", "TUTORIEL", "PLACEMENT" };
-static const char * const side_name[4] = { "COUP DROIT", "REVERS", "ALTERNE", "ALEATOIRE" };
+    "FRAPPES/CIBLES", "DÉPLACEMENTS", "RÉGULARITÉ", "PRÉCISION", "VOLÉE", "SERVICE",
+    "JOUEUR FIXE", "PERSONNALISÉ", "TUTORIEL", "PLACEMENT" };
+static const char * const side_name[4] = { "COUP DROIT", "REVERS", "ALTERNÉ", "ALÉATOIRE" };
 static const char * const speed_name[3] = { "LENTE", "MOYENNE", "RAPIDE" };
 static const char * const gspeed_name[3] = { "LENT", "NORMAL", "RAPIDE" };
 static const char * const sound_name[3] = { "MUSIQUE + SONS", "SONS SEULS", "AUCUN" };   /* (3.11 : « BRUITAGES SEULS », 15 lettres : la flèche « > » tombait sur le cadre) */
-static const char * const spin_name[3] = { "LIFTE", "COUPE", "LOB" };
+static const char * const spin_name[3] = { "LIFTÉ", "COUPÉ", "LOB" };
 static const u8 count_val[3] = { 10, 20, 30 };
 
 /* nom de la compétition t (liste en banque 5) : copié dans comp_l2 */
@@ -160,7 +160,7 @@ static char line[32];
 #define D_COMP  2
 #define D_CAR   3
 static const char * const dmode_name[NMODES] = {
-    "JOUEUR VS CPU", "2 JOUEURS", "COMPETITION", "CARRIERE", "ENTRAINEMENT", "DEMO CPU" };   /* (3.11 : « 1 JOUEUR VS CPU », 15 lettres : la flèche « > » tombait sur le cadre) */
+    "JOUEUR VS CPU", "2 JOUEURS", "COMPÉTITION", "CARRIÈRE", "ENTRAÎNEMENT", "DEMO CPU" };   /* (3.11 : « 1 JOUEUR VS CPU », 15 lettres : la flèche « > » tombait sur le cadre) */
 u16 __fastcall__ menu_f(u16 a);
 #define MENU(op, v) far_call(BANK_PICK, (void *)menu_f, (u16)(((op) << 8) | (v)))
 #define dmode() ((u8)MENU(1, 0))
@@ -177,8 +177,8 @@ static const char *row_label(u8 o)
     if (o == O_OPTS) return "OPTIONS";
     if (o == O_BACK) return "RETOUR";
     if (o == O_INCID) return "INCIDENTS";
-    if (o == O_CAM) return "COTE FIXE";
-    if (o == O_PLACE) return "REPERE";
+    if (o == O_CAM) return "CÔTÉ FIXE";
+    if (o == O_PLACE) return "REPÈRE";
     if (o == O_SHAKE) return "TREMBLEMENT";
     if (o == O_CPART) return "HUMAINS";
     return opt_label[o];
@@ -192,7 +192,7 @@ static const char *opt_text(u8 o)
     case O_MODE:   return dmode_name[v];
     case O_VERSUS: return v ? "ENSEMBLE" : "CONTRE";
     case O_OPTS:   return "A : OUVRIR";
-    case O_BACK:   return "A : REGLAGES";
+    case O_BACK:   return "A : RÉGLAGES";
     case O_SHAKE:
     case O_INCID:  return v ? "NON" : "OUI";
     case O_CAM:
@@ -205,15 +205,15 @@ static const char *opt_text(u8 o)
     case O_ENV:    return env_name[v];
     case O_COND:
         /* crépuscule : en match seulement (pas en salle, ni à l'entraînement, ni en compétition) */
-        if (v == COND_SUNSET && (opt_val[O_MODE] == MODE_TRAIN || opt_val[O_MODE] == MODE_COMP)) return "CREP. > JOUR";
-        if (v == COND_NIGHT && opt_val[O_ENV] == ENV_HALL) return "SOIREE";
+        if (v == COND_SUNSET && (opt_val[O_MODE] == MODE_TRAIN || opt_val[O_MODE] == MODE_COMP)) return "CRÉP. > JOUR";
+        if (v == COND_NIGHT && opt_val[O_ENV] == ENV_HALL) return "SOIRÉE";
         return cond_name[v];
     case O_FMT:    return fmt_name[v];
-    case O_REPLAY: return v == 0 ? "NON" : v == 1 ? "OUI, TELE" : "OUI, SIMPLE";   /* (1 avec gros plan et zoom) */
+    case O_REPLAY: return v == 0 ? "NON" : v == 1 ? "OUI, TÉLÉ" : "OUI, SIMPLE";   /* (1 avec gros plan et zoom) */
     case O_COMP:   return cname(v);
     case O_CSIZE:  return v ? "8" : "4";
     case O_CPROG:  return v ? "PROGRESSIFS" : "NIVEAU FIXE";
-    case O_CVAR:   return v ? "VARIEES" : "IDENTIQUES";
+    case O_CVAR:   return v ? "VARIÉES" : "IDENTIQUES";
     case O_EX:     return ex_name[v];
     case O_SIDE:   return side_name[v];
     case O_SPEED:  return speed_name[v];
@@ -225,7 +225,7 @@ static const char *opt_text(u8 o)
     case O_FATIG:
     case O_MARK:
     case O_CAREER: return v ? "OUI" : "NON";
-    case O_VIEW:   return v ? "PERSPECTIVE" : "A PLAT";
+    case O_VIEW:   return v ? "PERSPECTIVE" : "À PLAT";
     }
     return "";
 }
@@ -307,7 +307,7 @@ static void draw_logo(u8 y)
 /* Titre                                                                   */
 u8 title_cur;
 static u8 seq_from;   /* (3.71) 1 : on vient des séquences cachées */
-static const char * const title_items[4] = { "JOUER", "MODE D'EMPLOI", "PALMARES", "CODE DE REPRISE" };   /* (3.71 : à nouveau, à la place de l'onglet SEQUENCES ; aussi sur SELECT) */
+static const char * const title_items[4] = { "JOUER", "MODE D'EMPLOI", "PALMARÈS", "CODE DE REPRISE" };   /* (3.71 : à nouveau, à la place de l'onglet SEQUENCES ; aussi sur SELECT) */
 
 u16 __fastcall__ msave_ok(u16 unused); void msave_load_cfg(void); void __fastcall__ msave_mode(u8 m);   /* career.c */
 static u8 comp_saved(void); static void code_go(void);   /* (3.47) reprise rapide de la compétition */
@@ -346,7 +346,7 @@ void title_screen(void)
     pal_buf[9] = 0x27; pal_buf[10] = 0x28; pal_buf[11] = 0x30;   /* logo et balle : couleurs d'origine */
     for (i = 0; i < 4; ++i) txt_at(10, (u8)(16 + i * 2), title_items[i]);
     /* match interrompu (console éteinte) : on peut le reprendre */
-    txt_at(4, 25, far_call(BANK_CAR, (void *)msave_ok, 0) ? "B : REPRENDRE LE MATCH" : comp_saved() ? "B : REPRENDRE LA COMPETITION" : "HAUT/BAS PUIS A - START");   /* (3.47 : ou la compétition) */
+    txt_at(4, 25, far_call(BANK_CAR, (void *)msave_ok, 0) ? "B : REPRENDRE LE MATCH" : comp_saved() ? "B : REPRENDRE LA COMPÉTITION" : "HAUT/BAS PUIS A - START");   /* (3.47 : ou la compétition) */
     txt_at(4, 27, "(C) 2026 BRUNO MARTINOT");
     ppu_on();
     if (music_cur != MUS_TITLE) music_play(MUS_TITLE);   /* même marche qu'au menu, sans reprise */
@@ -510,7 +510,7 @@ static void menu_screen(void)
     build_visible();
     rd_row = rd_n = 0;
     screen_begin();
-    deco("REGLAGES", 1, 0);                      /* (2.96 : sans filet du bas) */
+    deco("RÉGLAGES", 1, 0);                      /* (2.96 : sans filet du bas) */
     bank_call(BANK_X2, mb_draw_f);               /* balle en fond, filet du haut effacé (extra2.c) */
     bank_call(BANK_PODIUM, port_load);
     for (i = 0; i < nvis; ++i) menu_draw_row(i, 1);
@@ -664,7 +664,7 @@ void present_screen(void)
     brk_t = 0; far_call(BANK_PODIUM, (void *)vs_anim, 0);   /* (« CONTRE » : écrit par l'entrée animée) */
     txt_at(5, 28, "A : JOUER   B : RETOUR");   /* (3.71 : centré ; une rangée plus bas, détachée du rappel des touches)*/
     /* (3.16) rappel des touches quand un joueur humain joue */
-    if (cfg.ctrl[0] != CTRL_CPU || cfg.ctrl[1] != CTRL_CPU) txt_at(4, 27, "EN JEU : A LIFTE, B COUPE");   /* (3.71 : rangée 27, une ligne vide sous les conditions) */
+    if (cfg.ctrl[0] != CTRL_CPU || cfg.ctrl[1] != CTRL_CPU) txt_at(4, 27, "EN JEU : A LIFTÉ, B COUPÉ");   /* (3.71 : rangée 27, une ligne vide sous les conditions) */
     ppu_on();
     scr_state = SS_PRESENT;
 }
@@ -736,7 +736,7 @@ static void comp_screen(void)
     txt_at(3, 22, "CODE :");
     vram_adr(NTADR(10, 22));
     for (o = 0; o < PW_LEN; ++o) { vram_put((u8)code_buf[o]); if (o == 3 || o == 7) vram_put(' '); }
-    if (c_dbl) txt_at(3, 23, c_hum2 ? "DOUBLE A 2 JOUEURS" : "COMPETITION EN DOUBLE");
+    if (c_dbl) txt_at(3, 23, c_hum2 ? "DOUBLE À 2 JOUEURS" : "COMPÉTITION EN DOUBLE");
     txt_at(3, 25, "A : JOUER   B : MENU");
     txt_at(3, 26, pg_max() == 2 ? "DROITE : LE CLASSEMENT" : "DROITE : LE TABLEAU");
 done:
@@ -754,7 +754,7 @@ static u8 was_unlocked;
 extern u8 pod_busy;             /* podium.c : cérémonie du Grand Martinot en cours */
 /* Fin de compétition : victoire = podium (banque BANK_PODIUM) ; sinon,
    classement et joueur déçu */
-static const char * const rank_txt[6] = { "", "VAINQUEUR !", "FINALISTE", "DEMI-FINALISTE", "4E", "ELIMINE" };
+static const char * const rank_txt[6] = { "", "VAINQUEUR !", "FINALISTE", "DEMI-FINALISTE", "4E", "ÉLIMINÉ" };
 void comp_end_screen(void)
 {
     char b[6];
@@ -830,7 +830,7 @@ static void code_screen(void)
     code_buf[PW_LEN] = 0;
     code_pos = 0;
     txt_at(9, 10, code_buf);
-    txt_at(3, 19, "HAUT/BAS : CARACTERE");
+    txt_at(3, 19, "HAUT/BAS : CARACTÈRE");
     txt_at(3, 20, "GAUCHE/DROITE : POSITION");
     txt_at(3, 21, "START : VALIDER");
     txt_at(3, 22, "B : RETOUR");
@@ -950,7 +950,7 @@ static void setbreak_screen(void)
     far_call(BANK_TRAIN, (void *)hl_time_rows, (u16)(7 | (sets_done() << 8)));   /* durées */
     team_label(cfg.chr[0], cfg.doubles ? cfg.chr[2] : 255, b); txt_at(19, 12, b);   /* (3.11 : en double, les équipes) */
     team_label(cfg.chr[1], cfg.doubles ? cfg.chr[3] : 255, b); txt_at(25, 12, b);
-    stat_row(13, "POINTS GAGNES", st_points[0], st_points[1]);
+    stat_row(13, "POINTS GAGNÉS", st_points[0], st_points[1]);
     stat_row(14, "ACES", st_aces[0], st_aces[1]);
     stat_row(15, "DOUBLES FAUTES", st_dfaults[0], st_dfaults[1]);
     stat_row(16, "COUPS GAGNANTS", st_winners[0], st_winners[1]);
@@ -979,7 +979,7 @@ static void results_screen(void)
     people_tiles((u8)(cfg.env == ENV_NUDE));
     pal_set_player(0, cfg.chr[0]);
     pal_set_player(1, cfg.chr[1]);
-    deco("RESULTAT", 0, 24);
+    deco("RÉSULTAT", 0, 24);
     txt_off = 0x40;                              /* en or */
     txt_at(8, 4, "VICTOIRE DE");
     if (cfg.doubles) { team_label(cfg.chr[w], cfg.chr[w + 2], line); txt_at(20, 4, line); }   /* (3.11 : en double, l'équipe) */
@@ -1017,17 +1017,17 @@ static void training_results(void)
 {
     char b[4];
     screen_begin();
-    deco("ENTRAINEMENT", 0, 24);
+    deco("ENTRAÎNEMENT", 0, 24);
     txt_at(8, 4, "FIN DE L'EXERCICE");
     txt_at(6, 7, ex_name[cfg.ex]);
-    txt_at(6, 10, cfg.ex == EX_STREAK ? "MEILLEURE SERIE :" : "POINTS :");
+    txt_at(6, 10, cfg.ex == EX_STREAK ? "MEILLEURE SÉRIE :" : "POINTS :");
     num2(b, tr_score); b[2] = 0; txt_at(24, 10, b);
     if (cfg.ex != EX_STREAK) { txt_at(6, 12, "BALLES :"); num2(b, tr_total); txt_at(24, 12, b); }
     SV(sv_after_train);
     txt_at(6, 14, "RECORD :");
     num2(b, cfg.ex == EX_PLACE ? sw_rec[10] : sv.best_train[cfg.ex]); txt_at(24, 14, b);
     if (cfg.ex == EX_PLACE && tr_total) {   /* (3.47) part des balles bien placées */
-        txt_at(6, 16, "BIEN PLACEES :");
+        txt_at(6, 16, "BIEN PLACÉES :");
         if (tr_score >= tr_total) txt_at(24, 16, "100 %"); else { num2(b, (u8)((u16)tr_score * 100 / tr_total)); b[2] = 0; txt_at(24, 16, b); txt_at(27, 16, "%"); }
     }
     txt_at(3, 25, "A : RECOMMENCER  B : MENU");
@@ -1044,7 +1044,7 @@ static void palmares_screen(void)
 {
     SV(sv_check);
     screen_begin();
-    deco("PALMARES", 0, 24);
+    deco("PALMARÈS", 0, 24);
     bank_call(BANK_PODIUM, palmares_build);
     ppu_on();
     scr_state = SS_PALMARES;

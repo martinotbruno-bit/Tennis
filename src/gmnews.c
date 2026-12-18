@@ -130,7 +130,7 @@ void news_build(void)
     /* titre du journal */
     big_txt(1, "LA GAZETTE MARTINOT");
     row_fill(3, 1, 30, N_RULE2);
-    txt_at(2, 4, "EDITION SPECIALE");
+    txt_at(2, 4, "ÉDITION SPÉCIALE");
     txt_at(24, 4, "1 EURO");
     row_fill(5, 1, 30, N_RULE);
     /* gros titre */

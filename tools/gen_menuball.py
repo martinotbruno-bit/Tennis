@@ -10,8 +10,7 @@ de l'écran (rangées 3 à 29) ; les lettres du menu masquent la balle dans
 leur case, et le code remplace les espaces du texte par la tuile de la balle.
 
 Tuiles rangées dans des places libres pendant l'écran des réglages : logo
-de l'écran titre ($CE-$FB), traits et accolades ($A5-$B1), fin des lettres
-du titre ($CA-$CD), puis tuiles vides de la police (caractères jamais
+de l'écran titre ($CE-$FB), traits et accolades ($A5-$B1), puis tuiles vides de la police (caractères jamais
 écrits) ; tout est rechargé en quittant l'écran (bg_dirty = 1).
 
 Écrit src/assets_mball.h (lu par extra2.c)."""
@@ -24,9 +23,9 @@ ROW0, ROW1 = 3, 30
 # (2.96 : aussi les traits dorés retirés $A0-$A3, et « # », « @ », « = »
 # et leurs versions surlignées, jamais écrits sur cet écran : mode
 # d'emploi, intro et générique seulement)
-SLOTS = (list(range(0xCE, 0xFC)) + list(range(0xA5, 0xB2)) + list(range(0xCA, 0xCE)) + list(range(0xA0, 0xA4)) +
-         [0x22, 0x24, 0x26, 0x3B, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F, 0x62, 0x64, 0x66, 0x7B, 0x9B, 0x9C, 0x9D, 0x9E, 0x9F,
-          0x23, 0x40, 0x3D, 0x60, 0x63, 0x80, 0x7D] +
+SLOTS = (list(range(0xCE, 0xFC)) + list(range(0xA5, 0xB2)) + list(range(0xA0, 0xA4)) +
+         [0x23, 0x40, 0x3D, 0x60, 0x63, 0x80, 0x7D, 0x2A, 0x6A, 0x3F, 0x7F] +   # (3.72 : « * » et « ? », jamais écrits ici, à la place de $CA-$CD : le titre RÉGLAGES a 7 lettres distinctes)
+           # (3.72 : plus les places " $ & ; [ \ ] ^ _, lettres accentuées, ni leurs versions surlignées)
          list(range(0x05, 0x20)) + [0xFC, 0xFD, 0xFE, 0xFF])
 # (3.71) tuiles du décor du match ($05-$1F) et vides ($FC-$FF), jamais
 # affichées sur cet écran : place pour la tête de rat
@@ -58,7 +57,7 @@ def pix(x, y):
     r2 = dx * dx + dy * dy
     if r2 >= 1:
         return 0
-    if r2 > 0.9 and dx + dy > 0.3:       # bord sombre côté ombre (en bas à droite)
+    if r2 > 0.92 and dx + dy > 0.7:      # bord sombre côté ombre (en bas à droite ; 3.72 : plus étroit, 105 tuiles au plus)
         dens = 0.5
     for sgn in (-1, 1):
         if abs(math.hypot(dx - sgn * 1.35, dy) - 1.0) < SEAM_W:

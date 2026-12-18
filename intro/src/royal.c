@@ -74,9 +74,9 @@ void knight(void)
     music_play(5);
     sword = 0;
     fade_in();
-    caption("LA REINE ELISABETH II RECOIT", "LE HEROS DE LONDRES...");
+    caption("LA REINE ÉLISABETH II REÇOIT", "LE HÉROS DE LONDRES...");
     hold_sw(300);
-    caption("PAR CETTE EPEE, JE VOUS FAIS", "CHEVALIER DU ROYAUME !");
+    caption("PAR CETTE ÉPÉE, JE VOUS FAIS", "CHEVALIER DU ROYAUME !");
     dub();
     dub();
     sword = 1; hold_sw(8);
@@ -117,8 +117,8 @@ static const char * const epilog[] = {
     "INVASION DE RATS DE 1903.",
     "",
     "POUR LUI RENDRE HOMMAGE,",
-    "LA REINE DECIDA QU'UN TOURNOI",
-    "SE TIENDRAIT CHAQUE ANNEE",
+    "LA REINE DÉCIDA QU'UN TOURNOI",
+    "SE TIENDRAIT CHAQUE ANNÉE",
     "EN SON NOM, AFIN QUE NUL",
     "N'OUBLIE JAMAIS CET EXPLOIT.",
 };

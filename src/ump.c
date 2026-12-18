@@ -96,7 +96,7 @@ u16 __fastcall__ ump_serve_f(u16 sp)
     if (!((tv_warn >> sc_server) & 1)) {
         tv_warn |= (u8)(1 << sc_server);
         ++st_warn[sc_server];
-        set_msg("AVERTISSEMENT", "TEMPS DEPASSE", 120);
+        set_msg("AVERTISSEMENT", "TEMPS DÉPASSÉ", 120);
         return 0;
     }
     ++st_sanc[sc_server];

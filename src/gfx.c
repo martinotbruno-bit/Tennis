@@ -8,8 +8,8 @@
 #include "audio.h"
 
 const char * const char_name[NCHARS] = {
-    "ALEX", "MAYA", "LEON", "NINA", "OMAR", "ZOE ", "HUGO", "EMMA",
-    "IVAN", "LINA", "TOM ", "JADE", "LUCA", "SARA", "NOAH", "INES", "MARGAUX",
+    "ALEX", "MAYA", "LÉON", "NINA", "OMAR", "ZOÉ ", "HUGO", "EMMA",
+    "IVAN", "LINA", "TOM ", "JADE", "LUCA", "SARA", "NOAH", "INÈS", "MARGAUX",
     "MAX ", "LOLA", "PAPI", "TITOU" };
 /* peau, tenue, sombre (cheveux/short/raquette) */
 const u8 char_pal_rom[NCHARS][3] = {
@@ -54,13 +54,13 @@ u8 cu_x[24];
 char *tl_out;                           /* (3.15) relais de team_label */
 #pragma bss-name(pop)
 const char * const style_name[NSTYLES] = {
-    "EQUILIBRE", "FOND DE COURT", "PUISSANCE", "FILET",
-    "DEFENSIF", "OFFENSIF", "TACTIQUE", "PLACEMENT", "FANTAISIE" };
+    "ÉQUILIBRÉ", "FOND DE COURT", "PUISSANCE", "FILET",
+    "DÉFENSIF", "OFFENSIF", "TACTIQUE", "PLACEMENT", "FANTAISIE" };
 const u8 char_style[NCHARS] = { 0, 1, 2, 3, 4, 5, 6, 7, 2, 3, 5, 4, 1, 7, 6, 0, 8, 2, 5, 4, 8 };
 
 const char * const surf_name[NSURF] = {
     "TERRE BATTUE", "GAZON       ", "DUR         ", "MOQUETTE    ", "PLAGE       ", "GLACE       " };
-const char * const env_name[NENV] = { "STADE", "CLUB ", "SALLE", "CLUB NUDISTE", "COURT MARGAUX", "CHATEAU", "PARC " };
+const char * const env_name[NENV] = { "STADE", "CLUB ", "SALLE", "CLUB NUDISTE", "COURT MARGAUX", "CHÂTEAU", "PARC " };
 /* fond universel, surface, lignes, filet */
 /* (3.12) palettes du court : corps et tables dans la banque 22
    (palbank.c) ; la banque fixe, pleine, garde ce relais */

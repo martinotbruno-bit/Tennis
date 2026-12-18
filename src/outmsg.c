@@ -51,10 +51,10 @@ static u8 starts(const char *a, const char *b)
 static const char * const nq_tab[] = {
     "JEU !", "TENUE : AUCUNE", "FAUTE", "PAS DE POCHE !", "ACE", "ACE AU NATUREL",
     "COUP GAGNANT", "BRONZAGE TOTAL", "SMASH", "PLEIN SOLEIL !", "AMORTIE", "EN DOUCEUR...",
-    "LOB", "VERS LE SOLEIL", "PASSING", "RIEN A CACHER", "VOLEE", "AIR FRAIS !",
-    "EGALITE", "NU A NU", "FILET", "ATTENTION...", "DEHORS", "COMME NOUS",
-    "QUEL ECHANGE", "TOUT EN NUDITE", "JEU, SET", "ET SERVIETTE !", "BALLE DE MATCH", "SANS FILET",
-    "LET", "CHATOUILLE", "CHANGEMENT", "ET DE CREME !"
+    "LOB", "VERS LE SOLEIL", "PASSING", "RIEN À CACHER", "VOLÉE", "AIR FRAIS !",
+    "ÉGALITÉ", "NU À NU", "FILET", "ATTENTION...", "DEHORS", "COMME NOUS",
+    "QUEL ÉCHANGE", "TOUT EN NUDITÉ", "JEU, SET", "ET SERVIETTE !", "BALLE DE MATCH", "SANS FILET",
+    "LET", "CHATOUILLE", "CHANGEMENT", "ET DE CRÈME !"
 };
 u16 __fastcall__ nude_quip_f(u16 u)
 {

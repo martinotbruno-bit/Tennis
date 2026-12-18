@@ -35,14 +35,18 @@ NESPAL = [
     (204, 210, 120), (180, 222, 120), (168, 226, 144), (152, 226, 180), (160, 214, 228), (160, 162, 160), (0, 0, 0), (0, 0, 0),
 ]
 
+# (3.72) lettres accentuées : places de la police du jeu (tools/gen_assets.py ;
+# ../tools/accents.py les convertit dans les sources C)
+ACCENTS = {'É': '"', 'È': '$', 'Ê': '&', 'À': ';', 'Â': '[', 'Ç': '\\', 'Î': ']', 'Ô': '^', 'Ù': '_'}
+
 def font_chars():
     """caractères ($20-$5F) des textes du scénario, l'espace en tête : la
     police n'occupe que les dernières tuiles, le reste va aux scènes"""
     used = set()
     for f in sorted(os.listdir(os.path.join(ROOT, 'src'))):
         if f.endswith('.c'):
-            for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', open(os.path.join(ROOT, 'src', f)).read()):
-                used |= {c for c in m.group(1) if 0x20 <= ord(c) < 0x60}
+            for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', open(os.path.join(ROOT, 'src', f), encoding='utf-8').read()):
+                used |= {ACCENTS.get(c, c) for c in m.group(1) if 0x20 <= ord(ACCENTS.get(c, c)) < 0x60}   # (3.72 : lettres accentuées, aux places de la police du jeu)
     used.discard(' ')
     return [' '] + sorted(used)
 

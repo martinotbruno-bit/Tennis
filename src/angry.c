@@ -35,7 +35,7 @@ u16 __fastcall__ ump_dead_f(u16 unused)
         u8 t = (u8)(p & 1);
         sfx_fault();
         if (!ang_v[t]) { ang_v[t] = 1; ++st_warn[t]; set_msg("AVERTISSEMENT", "ABUS RAQUETTE", 90); }
-        else { ++st_sanc[t]; set_msg("PENALITE", "UN POINT", 90); pen_pend = (u8)(1 + (t ^ 1)); }
+        else { ++st_sanc[t]; set_msg("PÉNALITÉ", "UN POINT", 90); pen_pend = (u8)(1 + (t ^ 1)); }
     }
     if (ang_t < 255) ++ang_t;
     return 0;

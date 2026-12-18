@@ -213,12 +213,12 @@ static u8 cond_ok(u8 v)
     if (opt_val[O_ENV] == ENV_HALL && v >= COND_RAIN) return 0;
     return (u8)(v != COND_SUNSET || (m != MODE_TRAIN && m != MODE_COMP));
 }
-static const char * const cond_nm[4] = { "JOUR", "NUIT", "PLUIE", "CREPUSCULE" };
+static const char * const cond_nm[4] = { "JOUR", "NUIT", "PLUIE", "CRÉPUSCULE" };
 
 /* les lignes du haut (zone du score) : curseur, nom, valeur entre flèches */
 static void rows_text(u8 now)
 {
-    static const char * const lbl[3] = { "LIEU", "SURFACE", "METEO" };
+    static const char * const lbl[3] = { "LIEU", "SURFACE", "MÉTÉO" };
     char b[29];
     const char *q, *t;
     u8 r, i, n, y = 1, rs = pk_rows();
@@ -228,7 +228,7 @@ static void rows_text(u8 now)
         b[28] = 0;
         if (pk_row == r) b[1] = '>';
         for (t = lbl[r], i = 3; *t; ) b[i++] = *t++;
-        q = r == 0 ? env_name[opt_val[O_ENV]] : r == 1 ? surf_name[opt_val[O_SURF]] : (opt_val[O_COND] == COND_NIGHT && opt_val[O_ENV] == ENV_HALL ? (const char *)"SOIREE" : cond_nm[opt_val[O_COND]]);   /* (en salle : soirée) */
+        q = r == 0 ? env_name[opt_val[O_ENV]] : r == 1 ? surf_name[opt_val[O_SURF]] : (opt_val[O_COND] == COND_NIGHT && opt_val[O_ENV] == ENV_HALL ? (const char *)"SOIRÉE" : cond_nm[opt_val[O_COND]]);   /* (en salle : soirée) */
         for (n = 0; q[n]; ++n) ;
         while (n && q[n - 1] == ' ') --n;               /* (noms de surface complétés d'espaces) */
         i = 11; b[i++] = '<'; b[i++] = ' ';               /* (13 caractères : COURT MARGAUX) */

@@ -15,14 +15,14 @@
    par set), sans perdre un set, au bout du suspense (set décisif), au jeu
    décisif (un set à 7-6), sinon la foule en délire. */
 static const char * const n_art[5] = {
-    "LA FOULE EN DELIRE !",
+    "LA FOULE EN DÉLIRE !",
     "DES MILLIERS DE SUPPORTERS",
-    "ONT ACCLAME LE CHAMPION LORS",
+    "ONT ACCLAMÉ LE CHAMPION LORS",
     "DE LA PARADE EN VILLE, CE",
     "LUNDI 8 SEPTEMBRE.",
 };
 static const char * const n_head[4] = {
-    "UNE DEMONSTRATION !", "SANS PERDRE UN SET !", "AU BOUT DU SUSPENSE !", "AU BOUT DU JEU DECISIF !",
+    "UNE DÉMONSTRATION !", "SANS PERDRE UN SET !", "AU BOUT DU SUSPENSE !", "AU BOUT DU JEU DÉCISIF !",
 };
 static u8 slen(const char *s)
 {

@@ -586,7 +586,7 @@ u8 __fastcall__ comp_who(u8 y)
 {
     char b[28];
     u8 i;
-    const char *q = "A TOI, JOUEUR 1 (MANETTE 1)";
+    const char *q = "À TOI, JOUEUR 1 (MANETTE 1)";
     if (c_nh < 2) return 0;
     for (i = 0; (b[i] = q[i]) != 0; ++i) ;
     b[14] = (char)('1' + c_me);
@@ -638,7 +638,7 @@ static void ent_at(u8 i, u8 x, u8 y)
 /* en-tête de tableau, en or */
 static void head_at(u8 x, u8 y, const char *s) { txt_off = 0x40; txt_at(x, y, s); txt_off = 0; }
 
-static const char * const ko_round_name[4] = { "FINALE", "DEMI-FINALE", "QUART DE FINALE", "HUITIEME DE FINALE" };
+static const char * const ko_round_name[4] = { "FINALE", "DEMI-FINALE", "QUART DE FINALE", "HUITIÈME DE FINALE" };
 static void copy_txt(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; }
 
 u8 __fastcall__ comp_stage_name(u8 unused)
@@ -649,11 +649,11 @@ u8 __fastcall__ comp_stage_name(u8 unused)
     l2[0] = 0;
     switch (c_type) {
     case CT_GROUPS:
-        if (c_stage < 3) { copy_txt(l1, "POULE A - JOURNEE"); l1[6] = (char)('A' + (HM >> 2)); l1[17] = ' '; l1[18] = (char)('1' + c_stage); l1[19] = '/'; l1[20] = '3'; l1[21] = 0; }
+        if (c_stage < 3) { copy_txt(l1, "POULE A - JOURNÉE"); l1[6] = (char)('A' + (HM >> 2)); l1[17] = ' '; l1[18] = (char)('1' + c_stage); l1[19] = '/'; l1[20] = '3'; l1[21] = 0; }
         else copy_txt(l1, c_stage == 3 ? "DEMI-FINALE" : "FINALE");
         break;
     case CT_LEAGUE:
-        copy_txt(l1, "JOURNEE  /5");
+        copy_txt(l1, "JOURNÉE  /5");
         l1[8] = (char)('1' + c_stage);
         break;
     case CT_SEASON:
@@ -829,7 +829,7 @@ u8 __fastcall__ comp_path(u8 y)
 }
 
 /* nom de chaque compétition (menu, écrans, palmarès), copié dans comp_l2 */
-static const char * const comp_name[NCT] = { "TOURNOI", "POULES", "CHAMPIONNAT", "SAISON", "PERSONNALISE", "GRAND RATINOT", "MW RAT TOUR" };
+static const char * const comp_name[NCT] = { "TOURNOI", "POULES", "CHAMPIONNAT", "SAISON", "PERSONNALISÉ", "GRAND RATINOT", "MW RAT TOUR" };
 u8 __fastcall__ comp_cname(u8 t)
 {
     const char *n = comp_name[t < NCT ? t : 0];
@@ -842,11 +842,11 @@ u8 __fastcall__ comp_cname(u8 t)
 /* Explication de chaque compétition, montrée en bas du menu quand le
    curseur est sur la ligne COMPETITION : 4 lignes de 28 signes au plus */
 static const char * const comp_help[NCT * 4 + 4] = {
-    /* tournoi */      "8 JOUEURS EN ELIMINATION", "DIRECTE : QUART, DEMI, PUIS", "FINALE. UNE DEFAITE ET", "C'EST FINI.",
-    /* poules */       "2 POULES DE 4 : 3 MATCHS.", "LES 2 PREMIERS DE CHAQUE", "POULE EN DEMI-FINALES", "CROISEES, PUIS LA FINALE.",
-    /* championnat */  "6 JOUEURS, CHACUN CONTRE", "TOUS (5 JOURNEES).", "LE PLUS DE VICTOIRES GAGNE,", "EGALITE : MATCH ENTRE EUX.",
-    /* saison */       "4 TOURNOIS DE 8 : TERRE,", "GAZON, DUR, MOQUETTE. UNE", "DEFAITE ARRETE LE TOURNOI.", "POINTS PAR TOUR, CLASSEMENT.",
-    /* personnalisé */ "VOTRE TOURNOI : 4 OU 8", "JOUEURS, ADVERSAIRES DE", "NIVEAU FIXE OU PROGRESSIF,", "SURFACE FIXE OU VARIEE.",
+    /* tournoi */      "8 JOUEURS EN ÉLIMINATION", "DIRECTE : QUART, DEMI, PUIS", "FINALE. UNE DÉFAITE ET", "C'EST FINI.",
+    /* poules */       "2 POULES DE 4 : 3 MATCHS.", "LES 2 PREMIERS DE CHAQUE", "POULE EN DEMI-FINALES", "CROISÉES, PUIS LA FINALE.",
+    /* championnat */  "6 JOUEURS, CHACUN CONTRE", "TOUS (5 JOURNÉES).", "LE PLUS DE VICTOIRES GAGNE,", "ÉGALITÉ : MATCH ENTRE EUX.",
+    /* saison */       "4 TOURNOIS DE 8 : TERRE,", "GAZON, DUR, MOQUETTE. UNE", "DÉFAITE ARRÊTE LE TOURNOI.", "POINTS PAR TOUR, CLASSEMENT.",
+    /* personnalisé */ "VOTRE TOURNOI : 4 OU 8", "JOUEURS, ADVERSAIRES DE", "NIVEAU FIXE OU PROGRESSIF,", "SURFACE FIXE OU VARIÉE.",
     /* Grand Martinot */ "4 TOURNOIS DE 16 JOUEURS :", "AUGUSTRALIE, DEBOGARROS,", "MARTINBLEDON, US OPAUL.", "POINTS. 4 TITRES : CHELEM !",
     /* Martinworld Tour */ "7 TOURNOIS DE 8, UN PAR", "SURFACE : DUR, GLACE, TERRE,", "GAZON, PLAGE, DUR, MOQUETTE.", "POINTS. 7 TITRES : CHELEM !",
     /* aide des touches du menu (k = NCT x 4 + 2 et 3) */ "", "", "HAUT/BAS : LIGNE <> : VALEUR", "START : JOUER   B : RETOUR",
@@ -884,7 +884,7 @@ u8 __fastcall__ pw_dec_far(u8 unused) { (void)unused; return pw_decode(pw_s, (Pw
 u16 __fastcall__ car_end_text(u16 row);   /* career.c */
 u8 __fastcall__ comp_lost(u8 a)
 {
-    txt_at(5, 21, "TROPHEES :");
+    txt_at(5, 21, "TROPHÉES :");
     num2(comp_l2, c_trophies); comp_l2[2] = 0;
     txt_at(16, 21, comp_l2);
     txt_at(6, 26, "A : RETOUR AU TITRE");   /* (3.71 : centré) */

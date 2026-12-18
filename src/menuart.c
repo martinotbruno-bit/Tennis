@@ -152,9 +152,9 @@ void deco_frame(void)
 /* ---------------------------------------------------------------------- */
 /* Palmarès (3 pages)                                                      */
 static const char * const ex_name[NEX] = {
-    "FRAPPES/CIBLES", "DEPLACEMENTS", "REGULARITE", "PRECISION", "VOLEE", "SERVICE",
-    "JOUEUR FIXE", "PERSONNALISE", "PLACEMENT" };   /* (3.47 : PLACEMENT à la place du TUTORIEL, sans record utile) */
-static const char * const rank_txt[6] = { "", "VAINQUEUR !", "FINALISTE", "DEMI-FINALE", "4E", "ELIMINE" };   /* (2.98 : colonne 18, après GRAND MARTINOT) */
+    "FRAPPES/CIBLES", "DÉPLACEMENTS", "RÉGULARITÉ", "PRÉCISION", "VOLÉE", "SERVICE",
+    "JOUEUR FIXE", "PERSONNALISÉ", "PLACEMENT" };   /* (3.47 : PLACEMENT à la place du TUTORIEL, sans record utile) */
+static const char * const rank_txt[6] = { "", "VAINQUEUR !", "FINALISTE", "DEMI-FINALE", "4E", "ÉLIMINÉ" };   /* (2.98 : colonne 18, après GRAND MARTINOT) */
 
 static void u16_at(u8 x, u8 y, u16 v)
 {
@@ -178,29 +178,29 @@ void palmares_build(void)
         /* (3.17) simple et double en lignes, colonnes alignées sur leurs
            titres ; les totaux qui suivent (tous les matchs) ont leur titre :
            ils ne se lisent plus comme la colonne DOUBLE */
-        txt_at(3, 5, "MATCHS  JOUES GAGNES PERDUS");
+        txt_at(3, 5, "MATCHS  JOUÉS GAGNÉS PERDUS");
         for (i = 0; i < 2; ++i) {
             txt_at(3, (u8)(6 + i), i ? "DOUBLE" : "SIMPLE");
             u16_at(11, (u8)(6 + i), sv.played[i]); u16_at(18, (u8)(6 + i), sv.won[i]); u16_at(25, (u8)(6 + i), (u16)(sv.played[i] - sv.won[i]));
         }
         txt_at(3, 8, "TOUS LES MATCHS :");
-        txt_at(3, 9, "POINTS GAGNES"); u16_at(22, 9, sv.pts_w);
+        txt_at(3, 9, "POINTS GAGNÉS"); u16_at(22, 9, sv.pts_w);
         txt_at(3, 10, "POINTS PERDUS"); u16_at(22, 10, sv.pts_l);
         txt_at(3, 11, "ACES"); u16_at(22, 11, sv.aces);
         txt_at(3, 12, "DOUBLES FAUTES"); u16_at(22, 12, sv.dfaults);
         txt_at(3, 13, "COUPS GAGNANTS"); u16_at(22, 13, sv.winners);
         txt_at(3, 14, "FAUTES"); u16_at(22, 14, sv.errors);
-        txt_at(3, 15, "1ERES BALLES"); if (sv.fs_tot) { u16_at(22, 15, pct16(sv.fs_in, sv.fs_tot)); txt_at(27, 15, "%"); } else txt_at(26, 15, "-");   /* (3.11 : aucun service : un tiret, pas « 0% ») */
+        txt_at(3, 15, "1ÈRES BALLES"); if (sv.fs_tot) { u16_at(22, 15, pct16(sv.fs_in, sv.fs_tot)); txt_at(27, 15, "%"); } else txt_at(26, 15, "-");   /* (3.11 : aucun service : un tiret, pas « 0% ») */
         txt_at(3, 16, "TITRES"); u16_at(22, 16, sv.titles);
-        txt_at(3, 17, "COMPETITIONS"); u16_at(22, 17, sv.comps);
-        txt_at(3, 18, "RECORD ECHANGE"); u16_at(22, 18, sv.best_rally);
+        txt_at(3, 17, "COMPÉTITIONS"); u16_at(22, 17, sv.comps);
+        txt_at(3, 18, "RECORD ÉCHANGE"); u16_at(22, 18, sv.best_rally);
         txt_at(3, 19, "RECORD ACES/MATCH"); u16_at(22, 19, sv.best_aces);
         /* nombre, puis pourcentage suivi de « % » (sans ligne d'en-tête, place du record) */
         txt_at(3, 20, "SERVICES CANON"); u16_at(17, 20, sx.ok); if (sx.tried) { u16_at(22, 20, pct16(sx.ok, sx.tried)); txt_at(27, 20, "%"); } else txt_at(26, 20, "-");
         txt_at(3, 21, "COUPS PARFAITS"); u16_at(17, 21, sx.pok); u16_at(22, 21, pct16(sx.pok, sx.ptry)); txt_at(27, 21, "%");
         bank_call(BANK_TRAIN, hl_rec_row);           /* RECORD SERVICE (highlight.c) */
     } else if (pal_page == 1) {
-        txt_at(3, 5, "MEILLEURS RESULTATS");
+        txt_at(3, 5, "MEILLEURS RÉSULTATS");
         for (i = 0; i < NCT; ++i) {
             COMP(comp_cname, i); txt_at(3, (u8)(6 + i), comp_l2);
             t = i < 5 ? sv.comp_best[i] : sw_best[i - 4];
@@ -218,7 +218,7 @@ void palmares_build(void)
     } else if (pal_page == 3) {
         bank_call(25, defis_build);                /* (3.16) défis (defis.c, banque 25 depuis la 3.62) */
     } else {
-        txt_at(3, 5, "RECORDS D'ENTRAINEMENT");
+        txt_at(3, 5, "RECORDS D'ENTRAÎNEMENT");
         for (i = 0; i < NEX_SV; ++i) {          /* (3.47 : rangées 6 à 14, puis les records de match) */
             txt_at(3, (u8)(6 + i), ex_name[i]);
             u16_at(20, (u8)(6 + i), i == 8 ? sw_rec[10] : sv.best_train[i]);

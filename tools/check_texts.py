@@ -16,6 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 gen = (ROOT / 'tools' / 'gen_assets.py').read_text(encoding='utf-8')
 font_src = gen[gen.index('FONT = {'):gen.index('\n}', gen.index('FONT = {'))]
 glyphs = set(re.findall(r"""^ ["'](.)["']:""", font_src, re.M)) | {' '}
+glyphs |= set('ÉÈÊÀÂÇÎÔÙ')   # (3.72) lettres accentuées (gen_assets.py, ACCENTS)
 
 STR = r'"((?:[^"\\]|\\.)*)"'
 problems = []

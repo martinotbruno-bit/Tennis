@@ -30,9 +30,9 @@ static u8 pre(const char *a, const char *b)
 u16 __fastcall__ cds_point_f(u16 w)
 {
     static const char *const nm[] = {
-        "PLONGEON", "PLONGEON GAGNANT", "SMASH SAUTE", "SMASH SAUTE", "PASSING", "PASSING GAGNANT",
+        "PLONGEON", "PLONGEON GAGNANT", "SMASH SAUTÉ", "SMASH SAUTÉ", "PASSING", "PASSING GAGNANT",
         "LOB", "LOB GAGNANT", "AMORTIE !", "AMORTIE GAGNANTE", "COUP PARFAIT", "COUP PARFAIT",
-        "VOLEE", "VOLEE GAGNANTE", "RETOUR", "RETOUR GAGNANT", "SMASH", "SMASH GAGNANT", "COUP GAGNANT", "COUP GAGNANT" };
+        "VOLÉE", "VOLÉE GAGNANTE", "RETOUR", "RETOUR GAGNANT", "SMASH", "SMASH GAGNANT", "COUP GAGNANT", "COUP GAGNANT" };
     static const u8 sc[] = { 90, 85, 75, 75, 70, 70, 60, 60, 50, 40 };
     const char *a = msg1, *d = 0;
     char b[16];
@@ -49,7 +49,7 @@ u16 __fastcall__ cds_point_f(u16 w)
         b[4] = (char)('0' + k / 100); b[5] = (char)('0' + k / 10 % 10); b[6] = (char)('0' + k % 10);
         b[7] = ' '; b[8] = 'K'; b[9] = 'M'; b[10] = '/'; b[11] = 'H'; b[12] = 0;
         d = b;
-    } else if (pre(a, "QUEL ECHANGE")) {
+    } else if (pre(a, "QUEL ÉCHANGE")) {
         s = (u8)(50 + rally_hits);
         b[0] = 'E'; b[1] = 'C'; b[2] = 'H'; b[3] = 'A'; b[4] = 'N'; b[5] = 'G'; b[6] = 'E'; b[7] = ' ';
         b[8] = 'D'; b[9] = 'E'; b[10] = ' '; i = 11;   /* « ECHANGE / DE 26 » (8 lettres au plus par ligne de sprites) */

@@ -20,7 +20,7 @@ u16 __fastcall__ pt_msg_f(u16 unused)
     else if (rules_is_set_point(0) || rules_is_set_point(1)) set_msg("BALLE DE SET", "", 70);
     else if (sc_tiebreak) ;
     else if (sc_points[r] >= 3 && sc_points[r] > sc_points[sc_server]) { set_msg("BALLE DE BREAK", "", 70); sfx_crowd(4); }   /* le relanceur à un point du jeu */
-    else if (sc_points[0] >= 3 && sc_points[0] == sc_points[1]) set_msg("EGALITE", "", 60);
+    else if (sc_points[0] >= 3 && sc_points[0] == sc_points[1]) set_msg("ÉGALITÉ", "", 60);
     else if (sc_points[0] >= 3 && sc_points[1] >= 3) {
         team_name((u8)(sc_points[0] > sc_points[1] ? 0 : 1), nm);
         set_msg("AVANTAGE", nm, 60);

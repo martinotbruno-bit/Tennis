@@ -82,6 +82,23 @@ FONT = {
  '@':["00000","01110","11111","11111","11111","01110","00000"],   # rond plein : set gagné
  '%':["11001","11010","00010","00100","01000","01011","10011"],
 }
+# (3.72) lettres accentuées, aux places des signes jamais écrits (" $ & ; [ \ ] ^ _) :
+# accent sur 2 lignes au-dessus d'une majuscule de 5 lignes ; Ç : le C entier
+# et la cédille sur la 8e ligne. Les sources C les écrivent en UTF-8
+# (tools/accents.py les remplace à la compilation ; ACCENTS : même table)
+ACCENTS = {'É': '"', 'È': '$', 'Ê': '&', 'À': ';', 'Â': '[', 'Ç': '\\', 'Î': ']', 'Ô': '^', 'Ù': '_'}
+# (3.72) majuscule sur 6 rangées (2 à 7 : un pixel sous les autres lettres,
+# sans ombre en bas) sous un accent de 2 rangées : sur 5 rangées, elle
+# ressemblait à une minuscule
+_A5 = {'E': ["11111","10000","11110","10000","10000","11111"], 'A': ["01110","10001","10001","11111","10001","10001"],
+       'I': ["01110","00100","00100","00100","00100","01110"], 'O': ["01110","10001","10001","10001","10001","01110"],
+       'U': ["10001","10001","10001","10001","10001","01110"]}
+_AC = {'aigu': ["00010","00100"], 'grave': ["01000","00100"], 'circ': ["00100","01010"]}
+for _l, _a, _b in (('É','aigu','E'), ('È','grave','E'), ('Ê','circ','E'), ('À','grave','A'), ('Â','circ','A'),
+                   ('Î','circ','I'), ('Ô','circ','O'), ('Ù','grave','U')):
+    FONT[ACCENTS[_l]] = _AC[_a] + _A5[_b]
+FONT[ACCENTS['Ç']] = FONT['C'] + ["00100"]
+FONT[ACCENTS['Î']] = _AC['circ'] + ["00000", "01110", "00100", "00100", "00100", "01110"]   # (3.72 : accent détaché : collé au I, il faisait une clé ou une flèche)
 
 def font_tile(ch):
     """Tuile 8x8 : texte couleur 3 avec ombre portée couleur 1."""
@@ -1983,7 +2000,14 @@ def size_of_row(ty):
     if sc >= 0.895: return 1             # 'small'
     return 2                             # 'tiny' : foule lointaine
 PERSP_FAM = {0: 'A', 1: 'B', 2: 'B', 5: 'B'}   # lieux avec du public animé
-PERSP_NOTXT = {ord(c) for c in '"$&[\\]^#%();<='}   # signes jamais écrits pendant un match (vérifié ci-dessous)
+# signes jamais écrits pendant un match (vérifié ci-dessous) ; (3.72) parmi
+# les lettres accentuées, seules É È À Ô (" $ ; ^) restent en match : les
+# autres (Ê Â Ç Î Ù) prennent la place de tuiles du court en perspective
+PERSP_NOTXT = {ord(c) for c in '#%()<=&[\\]_'}
+# (3.72) textes écrits seulement dans les menus, dans des modules aussi
+# employés en match : teint de l'éditeur de joueur (career.c), lieu (gfx.c
+# env_name, records.c : réglages, palmarès)
+PERSP_MENU_STR = {'HÂLÉE', 'CHÂTEAU'}
 def _persp_check_texts():
     """les signes de PERSP_NOTXT ne doivent apparaître dans aucun texte des
     modules du match (seuls les écrans de menu, qui rechargent la police, les
@@ -1995,8 +2019,10 @@ def _persp_check_texts():
         if b in menus or b.startswith('assets') or b == 'music_data.c': continue
         t = _re.sub(r'/\*.*?\*/', '', open(f, encoding='utf-8', errors='replace').read(), flags=_re.S)
         t = _re.sub(r'__asm__\(.*?\);', '', t)          # assembleur intégré (pas du texte)
+        t = _re.sub(r'#\s*(include|pragma).*', '', t)   # (3.72 : noms de fichiers, « _ »)
         for m in _re.finditer(r'"((?:[^"\\\n]|\\.)*)"|\'(.)\'', t):
-            bad = {c for c in (m.group(1) or m.group(2) or '') if ord(c) in PERSP_NOTXT}
+            if (m.group(1) or '') in PERSP_MENU_STR: continue
+            bad = {c for c in (m.group(1) or m.group(2) or '') if ord(ACCENTS.get(c, c)[0]) in PERSP_NOTXT}
             if bad: sys.exit('perspective : %s utilise %r pendant le match (PERSP_NOTXT)' % (b, ''.join(sorted(bad))))
 _persp_check_texts()
 

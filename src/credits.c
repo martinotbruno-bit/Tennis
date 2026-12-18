@@ -232,19 +232,21 @@ void credits_tick(void)
     u16 pp;
     vbuf_reset();
     canon_dyn();
+    if (cd_fade) {   /* (3.66) fondu : retour au titre dès que les violons se taisent */
+        if (++cd_fade >= 72 || !((mel_duty | harm_duty) & 15)) finish();
+        return;
+    }
+    if (pad1_new & PAD_START) { cd_fade = 1; return; }   /* (3.72) START : fin du générique à tout moment */
     if (halt) {
         /* fin : A pour revenir (3.66 : sans l'applaudissement timide, qui
          * coupait le Canon de Pachelbel) */
         ++wait_t;
-        if (cd_fade) {   /* (3.66) fondu : retour au titre dès que les violons se taisent */
-            if (++cd_fade >= 72 || !((mel_duty | harm_duty) & 15)) finish();
-        }
-        else if (wait_t > 60 && (pad1_new & (PAD_A | PAD_START))) cd_fade = 1;
+        if (wait_t > 60 && (pad1_new & PAD_A)) cd_fade = 1;
         if (wait_t == 255) wait_t = 254;
         return;
     }
-    /* 1 px toutes les 2 trames ; A ou START maintenu : 2 px par trame */
-    step = (u8)((pad1 & (PAD_A | PAD_START)) ? 2 : ((frame_cnt & 1) ? 1 : 0));
+    /* 1 px toutes les 2 trames ; A maintenu : 2 px par trame */
+    step = (u8)((pad1 & PAD_A) ? 2 : ((frame_cnt & 1) ? 1 : 0));
     for (; step; --step) {
         if ((tpos & 15) == 0) {
             p = (u8)(tpos >> 4);                    /* emplacement en haut de l'écran */

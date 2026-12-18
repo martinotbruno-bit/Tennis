@@ -22,7 +22,7 @@
 void team_name(u8 t, char *out);
 
 static const char * const ex_short[NEX] = {
-    "FRAP", "DEPL", "SERI", "PREC", "VOLE", "SERV", "ECHG", "PERS", "TUTO", "PLAC" };
+    "FRAP", "DÉPL", "SÉRI", "PRÉC", "VOLÉ", "SERV", "ÉCHG", "PERS", "TUTO", "PLAC" };
 
 /* Club nudiste : l'arbitre ajoute son grain de sel aux annonces. */
 /* (3.29) répliques du mode naturiste : nude_quip_f, banque 2 (outmsg.c) */
@@ -56,7 +56,7 @@ void hud_update(void)
             b[i] = 0;
             if (pause_cur == 2) b[0] = '>';
             vbuf_text(7, 2, b, 18);
-            q = cfg.view ? "  VUE PERSPECTIVE" : "  VUE A PLAT";
+            q = cfg.view ? "  VUE PERSPECTIVE" : "  VUE À PLAT";
             for (i = 0; q[i]; ++i) b[i] = q[i];
             b[i] = 0;
             if (pause_cur == 3) b[0] = '>';
@@ -103,7 +103,7 @@ void hud_update(void)
         vbuf_text(9, 2, msg2, 14);
     } else {
         vbuf_text(9, 1, "", 14);
-        vbuf_text(9, 2, sc_tiebreak ? " JEU DECISIF" : "", 14);
+        vbuf_text(9, 2, sc_tiebreak ? " JEU DÉCISIF" : "", 14);
     }
     /* panneau du club (masqué pendant la pause par la crème solaire) */
     /* (le nom du club est sur le panneau à côté du score) ; ligne 3 libérée
