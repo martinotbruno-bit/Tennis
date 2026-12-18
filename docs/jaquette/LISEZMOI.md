@@ -10,6 +10,10 @@ Format boîte NES : **133 × 184 mm** (format fini), plus **3 mm de fond perdu**
 | `dos.pdf` | dos de la boîte, même format, à imprimer à **100 %** |
 | `dos_300dpi.png` | dos de la boîte (1642 × 2244 px, 300 dpi) |
 
+| `livret_A5.pdf` | livret d'instructions, 12 pages A5 (148 × 210 mm) : imprimer en recto verso, mode « livret » de l'imprimante sur A4, puis plier et agrafer |
+
 Le dos montre de vraies captures de la version 3.72 (match en perspective, coup gagnant en gros plan, ouverture à Londres, nocturne, adoubement par la Reine).
 
 Polices libres (licence SIL OFL) : Bowlby One SC, Russo One, Anton, Barlow Condensed. Illustration originale ; aucun logo ni marque de console.
+
+Voir aussi `docs/promo/` : poster A3 et bande-annonce.
