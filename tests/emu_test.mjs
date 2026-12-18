@@ -962,10 +962,18 @@ console.log('Ralenti : gros plan et zoom');
   let rq = 0, hq = 0, zq = 0, zn = 0, pq = 0;
   for (let f = 0; f < 60 * 60 * 4; f++) { q.run(1); const m = q.peek('ms'); if (m === 5 && pq !== 5) rq++; if (q.peek('hl_mode') === 1) hq++; if (q.peek('hl_mode') === 2) { zq++; if (!q.peek('hl_quick')) zn++; } pq = m; }
   check(rq > 0 && hq === 0 && zn === 0, `RALENTIS « OUI, SIMPLE » : ralentis (${rq}) sans gros plan ; zoom seulement sur les balles limites (${zq} trames, dont ${zn} hors balle limite ; 3.49)`);
-  // plans télé HD (2.73) : ramasseuse au changement de côté (un sur deux), public après un long échange
-  {
+  // plans télé HD (2.73) : ramasseuse au changement de côté, public après un long échange
+  // (3.71 : la ramasseuse seulement quand il y a des balles neuves ; un
+  // changement de côté sans balles neuves n'a plus son plan)
+  for (const nb of [5, 1]) {
     const k = boot(); startWith(k, { FMT: 3, REPLAY: 1 }); allCpu(k);
-    k.cerSkip = false; k.poke('cer_skip', 0); k.poke('sc_games', 2); k.poke('sc_points', 3); k.poke('sc_points', 0, 1);
+    k.cerSkip = false; k.poke('cer_skip', 0); k.poke('sc_games', 2); k.poke('sc_points', 3); k.poke('sc_points', 0, 1); k.poke('sc_balls', nb);
+    if (nb === 5) {
+      let seen = false, sat = false; const rp5 = rePoke(k);
+      for (let f = 0; f < 60 * 60 * 3; f++) { rp5(); k.run(1); const c5 = k.peek('cer'); if (c5 === 5) { sat = true; if (k.peek('cer_t') < 240) k.poke('cer_t', 245); } if (k.peek('hl_mode') === 4) seen = true; if (sat && c5 === 0) break; }
+      check(sat && !seen, `changement de côté sans balles neuves : pas de plan de la ramasseuse (assis ${sat}, ramasseuse ${seen})`);
+      continue;
+    }
     let kid = false, pal = false, txt = '', back = false;
     const rpK = rePoke(k);
     for (let f = 0; f < 60 * 60 * 3 && !back; f++) {
@@ -976,7 +984,9 @@ console.log('Ralenti : gros plan et zoom');
         if (k.peek('hl_t') === 60) { pal = k.peek('pal_buf', 5) === 0x36 && k.peek('pal_buf', 9) === 0x2B; const a = []; for (let i = 0; i < 15 && k.peek('hl_txt', i); i++) a.push(k.peek('hl_txt', i)); txt = String.fromCharCode(...a); }
       } else if (kid) { k.run(20); back = k.peek('cer') === 6 && k.peek('ctrl_swap') === 0 && k.peek('scroll_x') === 0 && app(k) === AS.MATCH; }
     }
-    check(kid && pal && txt === 'LES BALLES' && back, `ramasseuse au changement de côté (« ${txt} », tenue verte ${pal}), puis retour au court (${back})`);
+    check(kid && pal && txt === 'BALLES NEUVES' && back, `ramasseuse au changement de côté avec balles neuves (« ${txt} », tenue verte ${pal}), puis retour au court (${back})`);
+  }
+  {
     const c = boot(); startWith(c, { FMT: 3, REPLAY: 1 }); allCpu(c);
     runUntil(c, () => c.peek('hl_mode') === 1, 60 * 60 * 15); c.poke('rally_hits', 22);   /* (20 frappes au moins depuis la 2.75) */
     runUntil(c, () => c.peek('hl_t') === 90, 200);
