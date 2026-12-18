@@ -41,10 +41,11 @@ extern u8 car_acc;            /* carrière : précision (career.c) */
 /* (3.02) timing_msg et serve_fb : banque 29 (play2.c), place pour les coups */
 u16 __fastcall__ timing_f(u16 a);   /* early | (n << 8) */
 #define timing_msg(e, n) far_call(BANK_PICK, (void *)timing_f, (u16)((e) | ((u16)(n) << 8)))
+extern u8 dive_t[4];   /* (3.72) frappe en plongeon : un sauvetage, jamais parfaite */
 u8 perfect_hit(u8 p, s16 dx)
 {
     u8 t = (u8)(p & 1), r = 0;
-    if (bounces == 0 || (last_shot != SH_DRIVE && last_shot != SH_FLAT && last_shot != SH_SLICE && last_shot != SH_SHORT && last_shot != SH_LOB)) return 0;
+    if (bounces == 0 || dive_t[p] || (last_shot != SH_DRIVE && last_shot != SH_FLAT && last_shot != SH_SLICE && last_shot != SH_SHORT && last_shot != SH_LOB)) return 0;
     if (cfg.ctrl[p] != CTRL_CPU) ++st_ptry[t];
     /* balle à côté du corps : ni collée (< 5 px), ni en extension (> 14 px) ;
        la frappe part dès que la balle entre dans la zone, sa position en

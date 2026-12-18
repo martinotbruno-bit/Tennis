@@ -2069,7 +2069,7 @@ console.log('Frappe parfaite');
 {
   // balle qui arrive sur le joueur du bas après rebond ; A maintenu puis relâché k trames avant
   // son entrée dans la zone de frappe : seules 3 trames consécutives donnent une frappe parfaite
-  const trial = (k, x = 138) => {
+  const trial = (k, x = 138, dive = 0) => {
     const e = boot(); startWith(e, { FMT: 3, SURF: 1 });   // gazon : le joueur ne glisse pas après sa mise en place
     runUntil(e, () => e.peek('ms') === 0, 300);
     const s16 = (n, v, o = 0) => { e.poke(n, v & 255, o); e.poke(n, (v >> 8) & 255, o + 1); };
@@ -2079,7 +2079,7 @@ console.log('Frappe parfaite');
     s16('bx', x * 64); s16('by', 155 * 64); s16('bz', 6 * 64); s16('bvx', 0); s16('bvy', 128); s16('bvz', 0);
     // la balle entre dans la zone (dy >= -15) quand by >= 185 : 15 trames
     e.down('A'); e.run(Math.max(1, 15 - k)); e.up('A');
-    for (let i = 0; i < 40 && e.peek('hitter') !== 0; i++) e.run(1);
+    for (let i = 0; i < 40 && e.peek('hitter') !== 0; i++) { if (dive) e.poke('dive_t', dive, 0); e.run(1); }   /* (3.72) dive : joueur en plongeon à la frappe */
     return { hit: e.peek('hitter') === 0, perf: e.peek('hit_perf'), vy: Math.abs(e.peekS16('bvy')), n: e.peek('st_perf', 0), tries: e.peek('st_ptry', 0) };
   };
   const res = []; for (let k = 0; k <= 8; k++) res.push([k, trial(k)]);
@@ -2087,6 +2087,9 @@ console.log('Frappe parfaite');
   check(ks.length === 3 && ks[2] === ks[0] + 2 && res.every(([, r]) => r.hit), `fenêtre de la frappe parfaite : 3 trames consécutives (relâché ${ks.join(', ')} trames avant)`);
   const p = res.find(([, r]) => r.perf)[1];
   check(p.n === 1 && p.tries === 1, 'frappe parfaite comptée');
+  // (3.72) la même frappe, joueur en plongeon (sauvetage) : jamais parfaite
+  const dv = ks.map(k => trial(k, 138, 2));   /* (fin du plongeon, au sol : le joueur ne bouge plus) */
+  check(dv.every(r => r.hit && !r.perf && r.n === 0), `en plongeon, même lâcher : frappe jamais parfaite (${dv.map(r => (r.hit ? 'frappée' : 'ratée') + (r.perf ? ' PARFAITE' : '')).join(', ')})`);
   // nettement plus rapide qu'une frappe normale relâchée une trame plus tôt
   const nrm = res.find(([k]) => k === ks[2] + 1)[1];
   check(p.vy > nrm.vy * 1.3, `frappe parfaite plus puissante (${p.vy} contre ${nrm.vy}, +${Math.round((p.vy / nrm.vy - 1) * 100)} %)`);
@@ -2674,7 +2677,8 @@ console.log('Plongeon');
       if (!ok) continue;
       const pred = () => { let x = e.peekS16('bx'), y = e.peekS16('by'); const vx = e.peekS16('bvx'), vy = e.peekS16('bvy'), py = e.peekS16('ply', 0);
         for (let n = 0; n < 60; n++) { const d = y - py; if (d > -14 * 64 && d < 9 * 64) return { n, x: x / 64 }; x += vx; y += vy; } return null; };
-      let placed = false, pressed = false, r = { dove: false, hit: false, hitAt: 0, before: false, shot: -1, kneel: false, still: true, startX: 0, rel: -1 };
+      let placed = false, pressed = false, r = { dove: false, hit: false, hitAt: 0, before: false, shot: -1, kneel: false, still: true, startX: 0, rel: -1, perf: false, bnc: 0 };
+      const sp0 = e.peek('st_perf', 0);
       const rh0 = e.peek('rally_hits');
       for (let f = 0; f < 150; f++) {
         const p = pred();
@@ -2688,7 +2692,8 @@ console.log('Plongeon');
         }
         e.run(1);
         const t = e.peek('dive_t', 0);
-        if (t > 0 && !r.dove) { r.dove = true; r.before = e.peek('rally_hits') === rh0; }
+        if (t > 0 && !r.dove) { r.dove = true; r.before = e.peek('rally_hits') === rh0; r.bnc = e.peek('bounces'); }
+        if (t > 0 && e.peek('st_perf', 0) !== sp0) r.perf = true;   /* (3.72) frappe parfaite en plongeon */
         if (r.dove && t === 33) r.startX = e.peekS16('plx', 0);
         if (r.dove && t < 33 && t >= 8 && e.peekS16('plx', 0) !== r.startX) r.still = false;
         if ((e.peek('pose_now', 0) & 31) === 27) r.kneel = true;
@@ -2718,15 +2723,17 @@ console.log('Plongeon');
     check(c.length >= 2 && c.filter(r => r.hit).length * 4 <= c.length, `balle à 46 px ou plus au lâcher : hors de portée, même en plongeant, 3 fois sur 4 au moins (3.46 : la balle peut se rapprocher pendant le plongeon, qui l'atteint alors) (${c.length} essai(s) : ${c.map(r => r.rel + ' px' + (r.hit ? ' touchée' : '')).join(', ')})`);
   }
   // ordinateur contre ordinateur : il plonge, touche la balle, jamais sur une balle qui sort
-  let dives = 0, touched = 0, outDive = 0;
+  let dives = 0, touched = 0, outDive = 0, perfDive = 0;
   for (const surf of [0, 1, 5]) {
   const e = boot(); startWith(e, { FMT: 3, SURF: surf }); allCpu(e);
   for (let i = 0; i < 4; i++) e.poke('cfg', 2, CFG.LEVEL + i);
   let prev = [0, 0], rh = 0, cur = -1;
   for (let f = 0; f < 30000 && app(e) === AS.MATCH; f++) {
+    const sp = [e.peek('st_perf', 0), e.peek('st_perf', 1)];
     e.run(1);
     for (let p = 0; p < 2; p++) {
       const t = e.peek('dive_t', p);
+      if (t > 0 && e.peek('st_perf', p) !== sp[p]) perfDive++;   /* (3.72) frappe parfaite en plongeon */
       if (t > prev[p]) {
         dives++; cur = p; rh = e.peek('rally_hits');
         const lx = e.peekS16('land_x'), ly = e.peekS16('land_y');
@@ -2737,6 +2744,7 @@ console.log('Plongeon');
     }
   }
   }
+  check(perfDive === 0, `ordinateur : aucune frappe parfaite en plongeon (${perfDive} ; 3.72)`);
   check(dives >= 5 && touched * 5 >= dives * 3 && outDive === 0,   /* (3.42 : 60 % au moins ; de 62 à 80 % selon les matchs tirés, sur une vingtaine de plongeons) */ `ordinateur : ${dives} plongeons, ${touched} balles touchées, ${outDive} sur une balle qui sort`);
 }
 }
