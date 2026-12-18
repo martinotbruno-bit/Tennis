@@ -400,9 +400,9 @@ void cer_tick(void)
         if (cfg.mode == GM_MATCH && seat_human()) { if (band_hold == 2) { band_hold = 0; cer_t = 250; } else if (cer_t > 200) cer_t = 200; }
         if (cer_t >= (cfg.mode == GM_MATCH ? 250 : 130)) {
             cer = CER_BACK; cer_t = 0;
-            /* un changement sur deux : la ramasseuse de balles, plan télé */
-            if (cfg.mode == GM_MATCH && cfg.replays == 1 && !cfg.demo &&
-                (((sc_games[0] + sc_games[1]) & 2) || (sc_balls & 0x30) == 0x20)) hl_mode = 4;   /* (3.49 : et à chaque changement de balles) */
+            /* la ramasseuse de balles, plan télé : (3.71) seulement au
+               changement de balles (avant : aussi un changement de côté sur deux) */
+            if (cfg.mode == GM_MATCH && cfg.replays == 1 && !cfg.demo && (sc_balls & 0x30) == 0x20) hl_mode = 4;
             /* crépuscule : la lumière change, plan du soleil couchant */
             if (sun_pend) hl_mode = 5;
             for (p = 0; p < npl; ++p) stage[p] = 0;

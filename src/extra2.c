@@ -86,11 +86,19 @@ void score_line(u8 t, char *out)
     out[k] = 0;                     /* les deux lignes ont la même longueur : centrées ensemble */
 }
 
+extern u8 cer, hl_mode;
 /* bandeau : le score set par set pendant 2 secondes */
 static char recap_a[16], recap_b[16];
 void score_recap(void)
 {
-    if (recap_pend == 2) { set_msg("BALLES NEUVES", "", 90); recap_pend = 0; return; }   /* (3.49) changement de balles */
+    if (recap_pend == 2) {   /* (3.49) changement de balles */
+        recap_pend = 0;
+        /* (3.71) hors changement de côté (celui-là la montre au retour des
+           chaises, cer.c) : le plan de la ramasseuse, titré « BALLES NEUVES » */
+        if (!cer && (ms == MS_DEAD || ms == MS_SERVE) && cfg.mode == GM_MATCH && cfg.replays == 1 && !cfg.demo) hl_mode = 4;
+        else set_msg("BALLES NEUVES", "", 90);
+        return;
+    }
     score_line(0, recap_a);
     score_line(1, recap_b);
     set_msg(recap_a, recap_b, 120);
@@ -147,7 +155,7 @@ u16 __fastcall__ hd_backdrop_f(u16 z)
 /*   prolonge ; au club, au parc et au                                     */
 /*   château, des applaudissements polis suivent les beaux points.         */
 /* ---------------------------------------------------------------------- */
-extern u8 cer, hl_mode, sun_st;
+extern u8 sun_st;
 extern u8 band_hold;
 #pragma zpsym("band_hold")
 extern u8 ola_on;

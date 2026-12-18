@@ -505,7 +505,7 @@ static void do_hit(u8 p, u8 pad, u8 btn, u8 power, u8 spread)
     pl_hit[p] = 1;
     pl_flip[p] = (u8)(dx < 0);
     launch(tx, ty, T, grav);
-    if (hit_perf) { sfx_perfect(); hit_stop = 3; hs_col = pal_buf[29]; pal_buf[29] = 0x30; pal_dirty = 1; shk_t = 4; shk_big = 0; }   /* (3.69) gel avec effet : balle blanche, écran qui tremble (3.71 : tout l'écran, 4 trames, mdraw.c) */ else far_call(BANK_X2, (void *)hit_snd_f, (u16)((power >> 3) | ((u16)last_shot << 8)));   /* impact selon le coup et sa puissance (extra2.c) */
+    if (hit_perf) { sfx_perfect(); hit_stop = 3; hs_col = pal_buf[29]; pal_buf[29] = 0x30; pal_dirty = 1; shk_t = 4; shk_big = 0; }   /* (3.69) gel avec effet : balle blanche, écran qui tremble (3.71 : tout l'écran, 4 trames, mdraw.c) */ else far_call(BANK_X2, (void *)hit_snd_f, (u16)((power >> 3) | ((u16)(bspin == SPIN_DROP ? SH_DROP : last_shot) << 8)));   /* impact selon le coup et sa puissance (extra2.c ; 3.71 : l'amortie haute, smash amorti, sonne comme l'amortie) */
     /* IA adaptative : on note les habitudes des joueurs humains */
     if (cfg.ctrl[p] != CTRL_CPU && ad_n[t] < 250) {
         ++ad_n[t];
