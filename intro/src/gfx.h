@@ -1,7 +1,7 @@
 /* généré par tools/gen_gfx.py : ne pas modifier */
 #ifndef GFX_H
 #define GFX_H
-#define FONT_FIRST 0xD6
+#define FONT_FIRST 0xD9
 extern const u8 font_chr[];
 extern const u8 font_map[];   /* code ASCII - $20 -> tuile */
 extern const u8 spr_chr[];

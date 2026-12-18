@@ -2,3 +2,4 @@ build/
 tests/node_modules/
 __pycache__/
 dist/*.lbl
+assets/preview_*.png

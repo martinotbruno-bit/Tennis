@@ -17,7 +17,7 @@ Les couleurs de ciel communes à deux palettes voisines permettent un
 dégradé tramé continu. Le reflet du soleil sur la mer scintille pendant
 le plan (couleur 2 de la palette 3).
 
-Sortie : src/assets_sun.c (banque 22), docs/soleil_276.png (aperçu)."""
+Sortie : src/assets_sun.c (banque 22), docs/img/soleil_276.png (aperçu)."""
 import math, os
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -535,7 +535,7 @@ def main():
                 for x in range(W):
                     c = img[y][x]
                     im.putpixel((ox + x, oy + y), NES[pal[p * 4 + c] if c else 0x0F])
-        im.save(os.path.join(ROOT, 'docs', 'soleil_276.png'))
+        im.save(os.path.join(ROOT, 'docs', 'img', 'soleil_276.png'))
     except ImportError:
         pass
 

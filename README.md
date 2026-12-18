@@ -25,14 +25,14 @@ Commandes de base :
 - **A** (maintenir puis relâcher) : frappe liftée ;
 - **B** : coupé ;
 - **+ HAUT/BAS** : frappe à plat, croisé court, lob, amortie ;
-- **START** : pause.
+- **START** : pause ; passe aussi les cinématiques.
 
 Tout est expliqué dans le **mode d'emploi** du jeu (écran titre) et dans le [manuel](docs/MANUEL.md).
 
 ## Documentation
 
 - [Cahier des charges du jeu, version 3.34](docs/CAHIER_DES_CHARGES_3.34.md) : spécification du jeu tel qu'il est livré
-- [Cahier des charges d'origine](CAHIER_DES_CHARGES.md) (novembre 2026)
+- [Cahier des charges d'origine](docs/CAHIER_DES_CHARGES_ORIGINE.md) (novembre 2026)
 - [Manuel du joueur](docs/MANUEL.md), avec l'historique des versions
 - [Documentation technique](docs/TECHNIQUE.md) : cartouche, banques, mémoire, physique, IA, compétitions, codes, optimisations
 - [Rapport de réalisation](docs/RAPPORT.md) : conformité au CDC, tests, limitations
@@ -54,14 +54,15 @@ La compilation est reproductible : deux compilations propres donnent la même RO
 
 ```
 src/        code du jeu (C cc65 + assembleur 6502), modules répartis dans 31 banques MMC3 de 16 Ko
-tools/      génération des graphismes, de la musique et des voix, contrôles (textes, contrastes), occupation mémoire
-assets/     CHR généré et aperçus
+intro/      séquence d'ouverture « Londres 1903 » (sources, générateurs, cartes mémoire) : intégrée au jeu, et ROM seule dist/intro_londres.nes
+tools/      générateurs (graphismes, musique, voix, aides), contrôles (textes, contrastes), occupation mémoire ; tools/equiv : banc d'équivalence
+assets/     police et décors générés (tiles.chr) ; les aperçus preview_*.png sont produits à la compilation (non suivis)
 cfg/        carte mémoire ld65 (MMC3, mmc3.cfg)
-tests/      tests unitaires, tests sur émulateur (plus de 500 vérifications), banc d'équivalence, profileur CPU
-docs/       manuel, cahier des charges, documentation technique, rapport, captures
-dist/       ROM finale
+tests/      tests unitaires (règles, codes), suite sur émulateur (plus de 600 vérifications), bancs de mesure (bench.sh)
+docs/       manuel, cahiers des charges, documentation technique, rapport, vérification console ; docs/img : captures
+dist/       ROM finales : royal_martinot.nes (le jeu), intro_londres.nes (l'ouverture seule)
 ```
 
 ## État
 
-Version 3.49b (changement de balles 7/9 avec service plus vif sur balles neuves, balle cassée, caméra x 2 des balles limites au point de rebond exact, trace au sol dans les ralentis, option COTE FIXE, repère de placement, exercice PLACEMENT, personnalités et effets plus marqués, l'ordinateur vise votre point faible, records de match, reprise rapide de la compétition) : tout le contenu du cahier des charges est réalisé et testé **en émulation** (jsnes, et FCEUX pour les effets sensibles). Les tests sur console réelle restent à faire : suivez la [liste de vérification](docs/VERIFICATION_CONSOLE.md).
+Version 3.72, version définitive : tout le contenu du cahier des charges est réalisé et testé en émulation (jsnes, et FCEUX pour les effets sensibles), et le jeu a été joué sur vraie console. L'historique des versions est à la fin du [manuel](docs/MANUEL.md).

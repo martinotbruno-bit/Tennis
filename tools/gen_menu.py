@@ -78,8 +78,7 @@ brk = b''.join(tile(r) for r in BRK)
 
 # lettres doublées des titres : 4 tuiles par caractère (haut-gauche,
 # haut-droite, bas-gauche, bas-droite), pour ' - 0-9 A-Z
-BIG_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ" + '"$&;[\\]^_'   # (3.72 : lettres accentuées É È Ê À Â Ç Î Ô Ù, aux places de la police ;
-                                                    #  plus de chiffres ni de ' -, absents des titres)
+BIG_CHARS = "'-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 big = bytearray()
 for ch in BIG_CHARS:
     t = ord(ch) * 16
@@ -172,7 +171,7 @@ open(os.path.join(ROOT, 'src', 'assets_menu.c'), 'w').write('\n'.join(L))
 # caractères des lettres doublées : lus directement par menuart.c (banque 8)
 open(os.path.join(ROOT, 'src', 'assets_menu8.c'), 'w').write('\n'.join([
     '/* Fichier généré par tools/gen_menu.py — ne pas modifier. */', '',
-    'const char menu_bigchars[] = "%s";' % ''.join(c if c.isalnum() else '\\%03o' % ord(c) for c in BIG_CHARS), '']))
+    'const char menu_bigchars[] = "%s";' % BIG_CHARS, '']))
 # lettres doublées : banque 12 (place libre)
 L2 = ['/* Fichier généré par tools/gen_menu.py — ne pas modifier. */',
       '/* Lettres doublées des titres des menus (4 tuiles par caractère), banque 12. */', '']

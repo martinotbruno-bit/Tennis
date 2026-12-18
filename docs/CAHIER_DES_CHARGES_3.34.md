@@ -8,7 +8,7 @@
 | Version du jeu | 3.34 (ROM `dist/royal_martinot.nes`) |
 | Date | 2 décembre 2026 |
 | Auteur du projet | Bruno Martinot |
-| Document d'origine | [`CAHIER_DES_CHARGES.md`](../CAHIER_DES_CHARGES.md) : cahier des charges initial (novembre 2026), conservé tel quel |
+| Document d'origine | [`CAHIER_DES_CHARGES_ORIGINE.md`](CAHIER_DES_CHARGES_ORIGINE.md) : cahier des charges initial (novembre 2026), conservé tel quel |
 
 Ce document décrit ce que le jeu doit faire et fait : il sert de référence pour les évolutions, les tests et la vérification sur console. Les détails de réalisation sont dans la [documentation technique](TECHNIQUE.md), le mode d'emploi complet dans le [manuel](MANUEL.md), l'historique dans le [rapport](RAPPORT.md).
 

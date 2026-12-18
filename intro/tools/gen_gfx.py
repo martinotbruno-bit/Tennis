@@ -37,7 +37,7 @@ NESPAL = [
 
 # (3.72) lettres accentuées : places de la police du jeu (tools/gen_assets.py ;
 # ../tools/accents.py les convertit dans les sources C)
-ACCENTS = {'É': '"', 'È': '$', 'Ê': '&', 'À': ';', 'Â': '[', 'Ç': '\\', 'Î': ']', 'Ô': '^', 'Ù': '_'}
+ACCENTS = {'É': 'E', 'È': 'E', 'Ê': 'E', 'À': 'A', 'Â': 'A', 'Ç': 'C', 'Î': 'I', 'Ô': 'O', 'Ù': 'U'}   # (3.72 : sans accents, lettres de base)
 
 def font_chars():
     """caractères ($20-$5F) des textes du scénario, l'espace en tête : la
@@ -46,7 +46,7 @@ def font_chars():
     for f in sorted(os.listdir(os.path.join(ROOT, 'src'))):
         if f.endswith('.c'):
             for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', open(os.path.join(ROOT, 'src', f), encoding='utf-8').read()):
-                used |= {ACCENTS.get(c, c) for c in m.group(1) if 0x20 <= ord(ACCENTS.get(c, c)) < 0x60}   # (3.72 : lettres accentuées, aux places de la police du jeu)
+                used |= {ACCENTS.get(c, c) for c in m.group(1) if 0x20 <= ord(ACCENTS.get(c, c)) < 0x60}   # (3.72 : lettres accentuées : leur lettre de base)
     used.discard(' ')
     return [' '] + sorted(used)
 
