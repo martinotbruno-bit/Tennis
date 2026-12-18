@@ -827,6 +827,7 @@ Outils de mise au point :
 | `tests/run_tests.mjs` | Lanceur de la suite : `make test` (ou `node run_tests.mjs rom`) répartit les 44 sections sur un processus par cœur, en équilibrant les durées mesurées au passage précédent (`tests/section_times.json`), et affiche les résultats dans l'ordre ; `make test-only T=bande-annonce,plongeon` (ou `--only=`) ne lance que les sections dont le nom contient l'un des mots : contrôle en quelques secondes d'une modification localisée. `emu_test.mjs` accepte aussi `--only=`, `--sections=0,4,7` et `--list`. Règle suivie : tests ciblés pour une retouche localisée ; suite complète pour toute modification du moteur commun (minutage, chargements, règles, aléatoire) et avant chaque livraison |
 | `tools/contrast.py 25` | Contraste (ΔE ≥ 25) de chaque personnage avec chaque court, de jour, de nuit et sous la pluie ; balle ; tenue de Margaux face à toutes les autres tenues. Lancé par `make test` |
 | `tools/check_texts.py` | Relecture des textes : caractères présents dans la police, colonnes, lignes du mode d'emploi, annonces de 14 caractères au plus |
+| `tools/accents.py` | (3.72) Avant cc65 (jeu et ouverture), ramène les lettres accentuées des sources UTF-8 à leur lettre de base : les textes peuvent s'écrire accentués, la police n'a que des majuscules sans accents |
 
 Les résultats détaillés sont dans le [rapport](RAPPORT.md).
 
