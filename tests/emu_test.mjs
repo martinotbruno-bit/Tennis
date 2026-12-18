@@ -2828,6 +2828,20 @@ console.log('Séquences animées du match');
     check(seated && chair && bottle && towel, 'changement de côté : assis de profil sur leur chaise, près de l\'arbitre (chaise, gourde, serviette)');
     check(e.peek('cer') === 0 && before[0] !== after[0] && before[1] !== after[1], 'changement de côté : chacun rejoint l\'autre côté du court');
   }
+  {
+    // (3.72) double : les 4 joueurs assis pendant la pause (dessin une trame
+    // sur deux : un joueur sur deux n'était plus recalculé et restait figé en
+    // pleine course, tourné vers le public) ; chaises symétriques autour du filet
+    const e = boot(true); e.cerSkip = false; toMenu(e);
+    setOpts(e, { MODE: MODE.TEAM, TYPE: 1, VIEW: 0, FMT: 1, REPLAY: 0, SURF: 1 });
+    e.tap('START'); e.run(10); e.tap('A');
+    runUntil(e, () => app(e) === AS.MATCH, 600); allCpu(e);
+    runUntil(e, () => e.peek('cer') === 5, 60 * 60 * 3, () => { if (e.peek('ms') === 0 && !e.peek('cer') && e.peek('sc_games', 0) + e.peek('sc_games', 1) === 0) { e.poke('sc_points', 3, 0); e.poke('sc_points', 0, 1); } });
+    let all = 0, n = 0;
+    for (let f = 0; f < 120 && e.peek('cer') === 5; f++) { e.run(1); if (f >= 30) { n++; if ([0, 1, 2, 3].every(p => (e.peek('pose_now', p) & 63) === 42)) all++; } }
+    const ys = [0, 1, 2, 3].map(p => e.peekS16('ply', p * 2) / 64);
+    check(n > 60 && all === n && ys[0] + ys[1] === ys[2] + ys[3] && ys[0] + ys[1] === 265, `double : les 4 joueurs assis pendant toute la pause (${all}/${n} trames), chaises symétriques autour du filet (${ys.join(', ')})`);
+  }
   for (const dbl of [0, 1]) {
     // fin du match : à genoux, allongé (raquette au sol), poignée de main, salut
     const e = boot(); startWith(e, { FMT: 3, SURF: 1, TYPE: dbl }); allCpu(e); e.run(20);

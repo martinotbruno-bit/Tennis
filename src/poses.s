@@ -90,6 +90,7 @@ CFG_SURF = 14
 
 .segment "WBSS"
 _pose_now: .res 4
+pa_cnt:    .res 1     ; (3.72) appels de poses_all (alternance des joueurs en double)
 _slide_t:  .res 4
 _dr_on:    .res 1
 _dr_x:     .res 1
@@ -144,6 +145,7 @@ mod3:   .byte 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1
 .endmacro
 
 _poses_all:
+    inc pa_cnt
     jsr anim_mv             ; (3.14) mouvement depuis l'image précédente (animation)
     lda #0
     sta _dr_on
@@ -173,13 +175,15 @@ _poses_all:
     sta pt
     lda _pl_state,x
     sta pst
-    ; en double, chaque joueur est recalculé une trame sur deux (les
-    ; compteurs avancent à chaque trame) : moitié moins de calcul
+    ; en double, chaque joueur est recalculé un appel sur deux (les
+    ; compteurs avancent à chaque trame) : moitié moins de calcul ; (3.72)
+    ; compteur des appels et non des trames : dessiné une trame sur deux
+    ; (pause aux chaises), un joueur sur deux n'était plus jamais recalculé
     lda _npl
     cmp #4
     bne @calc
     txa
-    eor _frame_cnt
+    eor pa_cnt
     and #1
     bne @next
 @calc:
