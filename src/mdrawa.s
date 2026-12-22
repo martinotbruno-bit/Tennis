@@ -11,7 +11,7 @@
 .export _draw_players
 .import _npl, _dr_ord, _dr_xs, _dr_ys, _jump_d, _pose_now, _pose_cache
 .import _flip_cache, _pose_force, _cfg, _sc_winner, _sc_swap, _ms_timer
-.import _lean_t, _oam_buf
+.import _lean_t, _oam_buf, _cer
 .import _spr_person_v, _pv_x, _pv_y, _pv_c, _pv_front, _pv_pose, _pv_flip
 .importzp _pj_sg, tmp1, tmp2, sp, _frame_cnt, _spr_rot, _oam_i
 .import _ms, _bx, _by, _bz, _b_vis, _spr_ball, decsp4
@@ -193,9 +193,11 @@ _draw_players:
 _draw_head:
         lda #0
         sta _spr_rot
-        lda _npl
-        cmp #4
-        bne @nrot
+        lda _cer                ; (3.74) pas de rotation pendant les séquences
+        bne @nrot               ; (fin du match, pauses) : à 4 joueurs, 8 sprites
+        lda _npl                ; par ligne au plus, dessinés en premier ;
+        cmp #4                  ; seuls confettis, drapeaux ou arbitre, après
+        bne @nrot               ; eux, peuvent manquer (avant : les joueurs clignotaient)
         ldy _dr_ord
         ldx _dr_ord+2
         lda _dr_ys,y
@@ -222,9 +224,14 @@ _draw_head:
         sta _spr_rot
 @nrot:  lda _spr_rot            ; spr_begin
         sta _oam_i
+        lda _cer                ; (3.74) fin du match (joie, filet, poignée de
+        sec                     ; main, salut : 7 à 10) : balle cachée ; posée
+        sbc #7                  ; au bord du court, elle prenait 2 des 8 places
+        cmp #4                  ; de la ligne des 4 joueurs du double
+        bcc @nb
         lda _b_vis
         bne :+
-        rts
+@nb:    rts
 :       lda #0                  ; sy = bz < 0 ? 0 : PX(bz)
         sta syl
         sta syh

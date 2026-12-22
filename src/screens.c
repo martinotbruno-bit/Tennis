@@ -142,10 +142,11 @@ static u8 c_pg;                /* écran de la compétition : 0 le match, 1 le t
 static u8 pg_max(void) { return (u8)(c_type == CT_SEASON || c_type >= CT_GRAND ? 2 : 1); }
 static void comp_next(void)
 {
-    /* l'image du tournoi (premier tour) s'affiche juste avant le début du
-       match, après sa présentation (gm_ev : $FF = aucune) */
+    /* l'image du tournoi (premier tour ; gm_ev : $FF = aucune) s'affiche
+       avant le tableau (3.74 ; avant : après la présentation du match) */
     gm_ev = COMP(comp_gm_intro, 0);
     c_pg = COMP(comp_open_pg, 0);       /* ouverture du tournoi : d'abord le tableau (celui du tournoi en cours) */
+    if (gm_ev != 0xFF) { screen_begin(); bank_call(BANK_GMI, gm_intro_build); ppu_on(); scr_state = SS_GMI; return; }
     comp_screen();
 }
 u8 vis[NOPT];        /* (lu par menuart.c : accolades des groupes) */
@@ -1201,13 +1202,10 @@ void screens_tick(void)
         break;
     case SS_GMI:
         bank_call(BANK_GMI, gm_intro_tick);
-        if (pad1_new & (PAD_A | PAD_START)) { sfx_menu_ok(); gm_ev = 0xFF; ppu_off(); chr_reload(); go_match(); }
+        if (pad1_new & (PAD_A | PAD_START)) { sfx_menu_ok(); gm_ev = 0xFF; ppu_off(); chr_reload(); comp_screen(); }   /* (3.74) puis le tableau */
         break;
     case SS_PRESENT:
         if (pad1_new & (PAD_A | PAD_START)) {
-            if (last_mode == MODE_COMP && gm_ev != 0xFF) {   /* l'image du tournoi, puis le match */
-                screen_begin(); bank_call(BANK_GMI, gm_intro_build); ppu_on(); scr_state = SS_GMI; break;
-            }
             go_match(); break;
         }
         if (pad1_new & PAD_B) { sfx_menu_back(); if (last_mode == MODE_COMP) comp_screen(); else menu_screen(); break; }

@@ -244,6 +244,21 @@ function toPresent(e, max) {
   runUntil(e, () => scr(e) === SS.PRESENT || scr(e) === 12, max);
   if (scr(e) === 12) { e.run(10); e.tap('A'); runUntil(e, () => scr(e) === SS.PRESENT, 120); }
 }
+// (3.74) image du tournoi (premier tour d'un tournoi du Grand Martinot),
+// avant le tableau : relève fanfare et textes, puis A (0 / '' sans image)
+function gmImage(e) {
+  const row = (y) => e.text(0, y, 32).replace(/\0/g, ' ').trim();
+  runUntil(e, () => litScr(e), 120);
+  const ann = { mus: 0, name: '', rank: '', head: '', tiles: 0 };
+  if (app(e) === AS.SCREENS && scr(e) === 10) {
+    const rom2 = e.nes.rom.rom[2];
+    for (let i = 0x600; i < 0x1000; i++) if (e.nes.ppu.vramMem[i] !== rom2[i]) ann.tiles++;
+    Object.assign(ann, { mus: e.peek('music_cur'), name: row(4), rank: row(23), head: row(2) });
+    e.run(20); ann.pal = [e.nes.ppu.vramMem[0x3F01], e.nes.ppu.vramMem[0x3F03]];   /* (3.68) texte, après le fondu : ombre, lettre */
+    e.tap('A'); runUntil(e, () => scr(e) !== 10 && litScr(e), 120);
+  }
+  return ann;
+}
 function toMatch(e) {
   const row = (y) => e.text(0, y, 32).replace(/\0/g, ' ').trim();
   e.tap('A'); runUntil(e, () => scr(e) === SS.PRESENT || scr(e) === 12, 60);
@@ -1193,28 +1208,28 @@ console.log('Compétitions');
   // le Grand Martinot : 4 tournois de 16 (huitièmes, quarts, demis, finale),
   // dur, terre battue, gazon, dur ; les 16 matchs gagnés : Grand Chelem
   const g = boot(); startWith(g, { MODE: MODE.COMP, COMP: 5, FMT: 3, ENV: 2, COND: 2 });
-  // l'écran d'étape d'abord (plus d'image juste après la bande-annonce)
-  runUntil(g, () => litScr(g), 90);
-  check(scr(g) === SS.COMP && g.text(3, 5, 18) === "OPEN D'AUGUSTRALIE", "Grand Martinot : l'écran d'étape directement après la bande-annonce");
+  // (3.74) l'image du tournoi (fanfare) d'abord, puis l'écran d'étape (le tableau)
+  const ga = gmImage(g);
+  check(ga.mus === 11 && ga.name === "OPEN D'AUGUSTRALIE" && ga.tiles > 500 && scr(g) === SS.COMP && g.text(3, 5, 18) === "OPEN D'AUGUSTRALIE",
+    `Grand Martinot : image de l'Open d'Augustralie (fanfare ${ga.mus}, ${ga.tiles} octets d'image) après la bande-annonce, puis le tableau`);
   check(g.peek('c_env') === 0 && g.peek('c_cond') === 0, 'Grand Martinot : toujours au stade, de jour (lieu et conditions imposés)');
   check(scr(g) === SS.COMP && g.peek('c_n') === 16 && g.text(3, 5, 18) === "OPEN D'AUGUSTRALIE" && g.text(3, 6, 18) === 'HUITIEME DE FINALE',
     `Grand Martinot : 16 joueurs, « ${g.text(3, 5, 18)} », ${g.text(3, 6, 18)}`);
   const names = new Set(); for (let i = 0; i < 16; i++) names.add(g.peek('c_pl', i));
   check(names.size === 16, `Grand Martinot : 16 joueurs différents`);
-  // présentation du match, puis l'image du tournoi (fanfare), puis le match
-  const ga = toMatch(g);
-  check(ga.mus === 11 && ga.name === "OPEN D'AUGUSTRALIE" && ga.tiles > 500 && app(g) === AS.MATCH,
-    `Grand Martinot : image de l'Open d'Augustralie (fanfare ${ga.mus}, ${ga.tiles} octets d'image) juste avant le match, puis le match`);
+  // présentation du match, puis le match (sans image : déjà montrée)
+  const gb = toMatch(g);
+  check(gb.mus === 0 && app(g) === AS.MATCH, `Grand Martinot : du tableau au match sans repasser par l'image (${gb.mus})`);
   {
-    const h = boot(); startWith(h, { MODE: MODE.COMP, COMP: 5, FMT: 3 }); skipIntro(h);
+    const h = boot(); startWith(h, { MODE: MODE.COMP, COMP: 5, FMT: 3 });
     const seen = [];
     for (let m = 0; m < 5; m++) {
-      seen.push(toMatch(h).mus);
+      seen.push(gmImage(h).mus); toMatch(h);
       h.poke('sc_winner', 0); h.poke('sc_over', 1); h.poke('ms', 4); h.poke('hl_fin', 1); h.poke('ms_timer', 2);
       runUntil(h, () => app(h) === AS.SCREENS, 60); runUntil(h, () => scr(h) === SS.RESULTS && litScr(h), 120);
       h.tap('A'); runUntil(h, () => scr(h) !== SS.RESULTS && litScr(h), 120);
     }
-    check(seen.join(',') === '11,0,0,0,12', `image au premier match de chaque tournoi seulement (Debogarros au 5e match : ${seen})`);
+    check(seen.join(',') === '11,0,0,0,12', `image avant le tableau du premier tour de chaque tournoi seulement (Debogarros au 5e : ${seen})`);
   }
   const { e, matches } = playComp(5, {}, () => true);
   for (let k = 0; k < 5 && scr(e) !== SS.COMP_END; k++) { e.tap('A'); e.run(60); }
@@ -1244,15 +1259,15 @@ console.log('Compétitions');
   check(g.peek('c_env') === 0 && g.peek('c_cond') === 0 && g.peek('c_n') === 8 && g.peek('c_type') === 6,
     'Martinworld Tour : 8 joueurs, au stade, de jour');
   {
-    const ga = toMatch(g);
-    check(ga.mus === 11 && ga.name === "OPEN D'AUGUSTRALIE" && ga.head === 'MARTINWORLD RAT TOUR' && ga.rank === 'TOURNOI 1/7 : DUR' && app(g) === AS.MATCH,
-      `Martinworld Tour : image du 1er tournoi juste avant le match (« ${ga.rank} »)`);
+    const ga = gmImage(g);
+    check(ga.mus === 11 && ga.name === "OPEN D'AUGUSTRALIE" && ga.head === 'MARTINWORLD RAT TOUR' && ga.rank === 'TOURNOI 1/7 : DUR' && scr(g) === SS.COMP,
+      `Martinworld Tour : image du 1er tournoi avant le tableau (« ${ga.rank} »)`);
   }
   // chaque tournoi : annonce (image, fanfare, rang), surface, nom ; une défaite au 1er tour à chaque fois
   const h = boot(); startWith(h, { MODE: MODE.COMP, COMP: 6, FMT: 3 });
   const seen = [], surfs = [], names = [], ranks = [], pals = [];
   for (let m = 0; m < 7; m++) {
-    const an = toMatch(h);
+    const an = gmImage(h); toMatch(h);
     seen.push(an.mus); if (an.mus) { ranks.push(an.rank); names.push(an.name); pals.push(an.pal); }
     surfs.push(h.peek('cfg', 14));
     h.poke('sc_winner', 1); h.poke('sc_over', 1); h.poke('ms', 4); h.poke('hl_fin', 1); h.poke('ms_timer', 2);
@@ -2966,13 +2981,14 @@ for (const type of [5, 6]) {
     if (!dur && e.peek('teaser_done')) dur = (e.frames - t0) / 60;
     return false;
   }, 700);
+  gmImage(e);   /* (3.74) l'image du tournoi, puis le tableau */
   runUntil(e, () => scr(e) === SS.COMP && litScr(e), 120);
   const name = type === 5 ? 'Grand Martinot' : 'Martinworld Tour';
   check(cuts.size === 5 && rock && big > 140 && cam && dur > 5 && dur < 6.5 && title.includes('TOURNOIS') && scr(e) === SS.COMP,
     `${name} : bande-annonce courte (4 plans en haute définition jusqu'à ${big} tuiles, travellings, riff de rock, ${dur.toFixed(1)} s, titre tenu une seconde de plus, « ${title} »), puis l'écran de la compétition`);
   const a = boot(); a.cerSkip = false; toMenu(a); setOpts(a, { MODE: MODE.COMP, COMP: type, FMT: 3 }); a.tap('START'); passCustom(a);
-  runUntil(a, () => scr(a) === 11, 120); a.run(20); a.tap('A'); runUntil(a, () => scr(a) === SS.COMP, 60);
-  check(scr(a) === SS.COMP, `${name} : A passe la bande-annonce`);
+  runUntil(a, () => scr(a) === 11, 120); a.run(20); a.tap('A'); runUntil(a, () => scr(a) === SS.COMP || scr(a) === 10, 60);
+  check(scr(a) === 10, `${name} : A passe la bande-annonce (puis l'image du tournoi)`);
 }
 }
 if (sec('Cérémonies de fin de compétition')) {
@@ -3533,7 +3549,7 @@ console.log('Version 2.77 : compétition à 4 joueurs');
   const out = [];
   for (const [ct, want] of [[5, 15], [3, 7]]) {
     const e = boot(); toMenu(e); setOpts(e, { MODE: MODE.COMP, COMP: ct, TYPE: 0, CPART: 0, P1: 0, FMT: 3 }); e.tap('START');
-    runUntil(e, () => scr(e) === SS.COMP, 1500); skipIntro(e); e.run(30);
+    runUntil(e, () => scr(e) === SS.COMP || scr(e) === 10, 1500); skipIntro(e); e.run(30);   /* (3.74 : l'image du tournoi d'abord) */
     const pg0 = e.peek('c_pg'), n0 = brk(e, 8, 23);
     e.tap('LEFT'); e.run(30); const t1 = e.text(3, 10, 10);
     e.tap('LEFT'); e.run(30); const pg2 = e.peek('c_pg');

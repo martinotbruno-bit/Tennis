@@ -8,7 +8,7 @@ Sorties :
 
 Tout est dessiné par programme : aucune ressource externe.
 """
-import os, sys, random
+import os, sys, random, math
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 random.seed(1234)  # génération déterministe (compilation reproductible)
@@ -1860,6 +1860,7 @@ assert next_spr <= 256, "trop de tuiles de sprites (%d)" % next_spr
 # table d'origine est rétablie hors du match.
 # --------------------------------------------------------------------------
 PERSP_A = 1 / 0.85 - 1
+PERSP_SOFT = 0          # (3.74) demi-largeur de la zone adoucie autour de chaque marche (0 : marches franches)
 PERSP_NETFIX = False      # alignement forcé des lignes au filet (utile avec les marches de 8 lignes, avant la 2.64)
 PERSP_K = 168 * (1 + PERSP_A)
 def persp_d(ys):
@@ -1955,12 +1956,20 @@ def persp_lines(w):
         sc = 1 / (1 + PERSP_A * persp_d(ys + 0.5))
         for (X, y0, y1) in verts:
             if y0 <= Y < y1 + 1:
-                xs = int(round(128.5 + (X + 0.5 - 128.5) * sc - 0.5))
+                xf = 128.5 + (X + 0.5 - 128.5) * sc - 0.5
+                xs = int(round(xf))
                 f = fix.get(X, {}).get(ys // 8)
                 if f is not None and f != xs:
                     w[ys][xs] = w[ys][xs + (2 if f < xs else -2)]   # efface la ligne échantillonnée
                     xs = f
                 w[ys][xs] = 2
+                # (3.74) marches adoucies : là où la ligne passe d'une colonne
+                # à l'autre (position à mi-chemin entre deux pixels), le pixel
+                # voisin s'allume aussi ; la marche d'un pixel devient une
+                # courte rampe de 2 px de large
+                fr = xf - math.floor(xf)
+                if PERSP_SOFT and X != CENTER_X and 0.5 - PERSP_SOFT <= fr <= 0.5 + PERSP_SOFT:
+                    w[ys][xs + (1 if xs == math.floor(xf) else -1)] = 2
 
 KEEP = set(range(0x60)) | set(crowd_idx) | set(cheer_idx) | set(crowdb_idx) | set(cheerb_idx) | \
        set(crowd_idx3) | set(crowd_idx4) | set(SIGN_IDX) | set(SIGN2_IDX) | set(NET_IDX)

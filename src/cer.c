@@ -433,7 +433,7 @@ void cer_tick(void)
             for (p = 0; p < npl; ++p) {
                 top = (u8)(((p & 1) ^ sc_swap) != 0);
                 tx[p] = (s16)((CENTER_X + (top ? 7 : -7) - (p >= 2 ? 26 : 0)) * FP);
-                ty[p] = (s16)((top ? NET_Y - 4 : NET_Y + 9) * FP);
+                ty[p] = (s16)((top ? NET_Y - 4 - (p >= 2 ? 8 : 0) : NET_Y + 9 + (p >= 2 ? 8 : 0)) * FP);   /* (3.74) en double, la 2e paire un peu en retrait : moins de 8 sprites par ligne (sinon clignotement) */
                 stage[p] = 1;
             }
             cer = CER_NET; cer_t = 0;
