@@ -41,6 +41,14 @@ extern u8 sc_games[2], pal_buf[32], inc_off;
 void set_msg(const char *a, const char *b, u8 t);
 u8 rand8(void);
 void rain_tick(void);        /* banque 3 (extras.c) */
+/* (3.73) peau d'un joueur de la couleur du court (hâlée $26 sur la terre
+   battue $26) : un ton plus claire, sinon le joueur se fond dans le court
+   (après pal_players_match ; aussi appelée par game.c) */
+void skin_fix(void)
+{
+    u8 i;
+    for (i = 17; i < 25; i += 4) if (pal_buf[i] == pal_buf[1]) pal_buf[i] ^= 0x10;
+}
 u16 __fastcall__ venue_pal_f(u16 cw);   /* banque 30 */
 #pragma bss-name(push, "RAINBUF")   /* (variables locales statiques : code plus court) */
 #pragma static-locals(on)
@@ -109,6 +117,7 @@ u16 __fastcall__ rain_delay_f(u16 unused)
         pal_set_court(cfg.surface, COND_DAY, cfg.env);
         far_call(BANK_X2, (void *)venue_pal_f, COND_DAY);
         pal_players_match(cfg.chr[0], cfg.chr[1]);
+        skin_fix();
         rd_net = pal_buf[pi]; pal_buf[pi] = TARP_C;   /* (la toile reste grise jusqu'à la fin de l'enroulement) */
         rd_back = 1; rd_k = n; rd_sc = 1;
     }

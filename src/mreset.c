@@ -14,7 +14,7 @@ extern u16 st_vsum[2];
 extern u8 srv_slot[2], pl_flip[4], pose_cache[4], st_lim[2], st_close;
 extern s16 plx[4], ply[4];
 extern u8 tr_score, tr_total, tr_best, tr_streak, tr_done, tr_human_serves, feed_px_set, tgt_x;
-extern u8 faults, paused, pause_cur, match_quit, msg_timer, recap_pend, brk_pend;
+extern u8 faults, paused, pause_cur, match_quit, msg_timer, recap_pend, brk_pend, nb_pend;
 void cds_reset(void);
 void ump_reset(void);
 void rain_reset(void);
@@ -53,7 +53,7 @@ void match_reset(void)
     msg_timer = 0;
     crowd_timer = 0;
     rp_pending = 0;
-    recap_pend = brk_pend = 0;
+    recap_pend = brk_pend = nb_pend = 0;
     bank_call(BANK_CDS, cds_reset);
     bank_call(BANK_UMP, ump_reset);   /* (3.37) */
     bank_call(BANK_RAIN, rain_reset);   /* (3.39) */

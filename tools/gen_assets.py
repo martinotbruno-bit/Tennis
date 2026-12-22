@@ -1152,7 +1152,7 @@ def draw_person(view, legs, arms, female, nude=False):
         # l'avant ; le bras de lancer redescend devant la poitrine
         line(c, 4, 8, 6, 11, 1); put(c, 7, 11, 1)
         line(c, 11, 7, 12, 3, 1)
-        racket(c, 12, 3, 14, 2, 5)
+        racket(c, 12, 3, 13, 2, 5)          # (3.73 : centré en x 13, tamis entier ; en 14, sa colonne de droite sortait du cadre)
     elif arms == 'backhand':
         # revers à deux mains (dessin vu en miroir : le sprite est retourné
         # quand la balle est à gauche) : les deux bras partent du même côté,
@@ -1303,8 +1303,8 @@ def draw_person(view, legs, arms, female, nude=False):
         # dans la main droite, tamis au-dessus de l'épaule
         line(c, 4, 9, 2, 3, 1); line(c, 3, 9, 1, 3, 1)
         fill(c, 1, 1, 2, 2, 1)
-        line(c, 11, 9, 13, 5, 1); line(c, 12, 9, 14, 5, 1)
-        racket(c, 13, 4, 13, 1, 5)
+        line(c, 11, 9, 13, 6, 1); line(c, 12, 9, 14, 6, 1)
+        racket(c, 13, 6, 13, 2, 5)          # (3.73 : tamis entier dans le cadre, rangées 0 à 4 ; centré en 1, sa rangée du haut était coupée)
     elif arms == 'victory':
         # victoire à genoux : les deux poings levés au ciel, raquette lâchée
         line(c, 4, 9, 2, 3, 1); line(c, 3, 9, 1, 3, 1)

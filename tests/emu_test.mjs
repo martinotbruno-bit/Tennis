@@ -865,7 +865,7 @@ console.log('Version 2.73 : bandes du ralenti, survol, bandeau, dehors de peu');
     && v(0x2400 + 25 * 32 + 14) === 0xCE && v(0x2400 + 11 * 32) < 0xCB
     && [12, 13, 19, 25].every(y => [0xCB, 0xCC, 0xCD].includes(v(0x2400 + y * 32)));
   runUntil(e, () => scr(e) === SS.PRESENT, 400);
-  check(fly && sky === 0 && st === ct && st === 128 - (((255 - t) * (255 - t)) >> 9) && st > 0 && title && court && scr(e) === SS.PRESENT,
+  check(fly && sky === 0 && st === ct && st === 128 - (((128 - t) * (128 - t)) >> 7)   /* (3.73 : balayage en 128 trames, puis le court tenu) */ && st > 0 && title && court && scr(e) === SS.PRESENT,
     `finale : survol du stade (bandeau fixe ${sky}, stade ${st}/${ct}, titre ${title}, court ${court}), puis l'affiche`);
 }
 }
@@ -5074,9 +5074,8 @@ console.log('Version 3.48 : caméra x 2 des balles limites');
           // la balle à l'écran : sur sa trame du ralenti (x 2, moins la caméra)
           // (trame dessinée : la courante, ou la précédente si le ralenti vient d'avancer)
           x0 = mem[zb + 3]; cam = mem[zb + 4];
-          // (3.49b : recalage du point exact du rebond, T_DX / T_DY = zb_nt + 28 / + 29,
-          // signés, appliqué à toute la trajectoire et non plus à la seule image tenue)
-          const dx = (mem[zb + 28] << 24) >> 24, dy = (mem[zb + 29] << 24) >> 24;
+          // (3.73 : plus de recalage, la balle est à sa place exacte pendant tout le vol)
+          const dx = 0, dy = 0;
           const at = (k) => { const fr = e.addr('rp_buf') + k * 16; return e.peek('oam_buf', 3) === ((((mem[fr] - x0) * 2 - 3) + dx) & 255) && y === (mem[fr + 1] - mem[fr + 2]) * 2 - 4 - cam + dy; };
           if (at(mem[zb]) || at((mem[zb] + 159) % 160)) near++;
         }
@@ -5124,8 +5123,19 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
     };
     // pixels de la ligne autour de la balle : rangées (ou colonnes) à l'écart
     // de la balle, où la ligne fait une bande étroite d'une autre couleur que la surface
+    /* (3.73) une bande n'est retenue que si deux rangées (ou colonnes)
+       la trouvent : une seule peut traverser un joueur ou sa raquette */
     const band = (ax, a0, a1, cAt) => {
-      for (const o of [-16, 18, -20, 22, -24, 26, -12, 14]) {   /* (à l'écart de la balle et de sa traînée) */
+      const seen = new Map(); let first = null;
+      for (const o of [-16, 18, -20, 22, -24, 26, -12, 14]) {
+        const r = band1(a0, a1, cAt, o); if (!r) continue;
+        const key = r.join(','); first = first || r;
+        if (seen.has(key)) return r; seen.set(key, 1);
+      }
+      return first;
+    };
+    const band1 = (a0, a1, cAt, o) => {
+      {   /* (à l'écart de la balle et de sa traînée) */
         const cols = []; const cnt = new Map();
         for (let a = a0; a <= a1; a++) { const c = cAt(a, o); cnt.set(c, (cnt.get(c) || 0) + 1); }
         const surf = [...cnt.entries()].sort((p, q) => q[1] - p[1])[0][0];
@@ -5150,12 +5160,12 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
       if (e.peek('hl_trk') && !got2 && mem[zb] === e.peek('hl_sbi') && mem[zb + 2] === 8) {
         got2 = 1;
         { const d = dev(); if (d) devs.add(d); devN++; if (devs.size !== 1) jumps++; }
-        const ox = e.peek('oam_buf', 3) + 2, oy = e.peek('oam_buf', 0) + 1 + 2;   /* (3.49b) balle tenue de 5 px (tuile 3) : ox à ox + 4, oy à oy + 4 */
+        const ox = e.peek('oam_buf', 3), oy = e.peek('oam_buf', 0) + 1;   /* (3.73) balle tenue : disque de 8 px (tuile 3), la balle jugée x 2 : ox à ox + 7, oy à oy + 7 */
         if (e.peek('oam_buf', 1) !== 3) small3++;
         const l = ax ? band(1, Math.max(0, oy - 22), Math.min(239, oy + 24), (a, o) => px(Math.min(255, Math.max(0, ox + 1 + o)), a))
                      : band(0, Math.max(0, ox - 22), Math.min(255, ox + 24), (a, o) => px(a, Math.min(239, Math.max(0, oy + 1 + o))));
-        const g = l ? (ax ? gapOf(oy, oy + 4, l) : gapOf(ox, ox + 4, l)) : NaN;
-        const ok = l && want(k, g, cm, 7.07);
+        const g = l ? (ax ? gapOf(oy, oy + 7, l) : gapOf(ox, ox + 7, l)) : NaN;
+        const ok = l && (k === 2 ? g < 0 : g >= 1);   /* (3.73 : l'image tenue est la trame du rebond agrandie, à sa place exacte : touchée, la balle mord sur la ligne ; sinon un écart ; la distance en cm est donnée par la vue x 4) */
         if (!ok) { bad++; if (process.env.SHOT) e.screenshot(`${process.env.SHOT}_x2_${n}.png`); }
         out.push(`x2 ${['', 'dehors', 'ligne', 'bonne'][k]} ${cm} cm : ${g} px${ok ? '' : ' (FAUX)'}`);
       }
@@ -5253,7 +5263,7 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
     }
     check(reps >= 2 && before === 0, `ace : le ralenti commence à la frappe de ce service, pas à la fin du point précédent (${reps} ralentis d'un point sans retour, ${before} commencé(s) plus tôt ; au plus ${worst} trame(s) avant la frappe)`);
   }
-  check(n >= 16 && kinds[1] && kinds[2] && bad === 0 && !small3 && !jumps, `balles limites : même verdict et même distance en x 2 et en x 4, balle de 5 px tenue en x 2, sans recalage au rebond (${jumps} balle(s) sur ${devN} déplacées d'un coup à l'arrêt ; ${small3} fois une autre tuile ; ${n} balles : ${kinds[1]} dehors, ${kinds[2]} touchées, ${kinds[3]} bonnes ; ${bad} différence(s) ; ${out.join(' ; ')})`);
+  check(n >= 16 && kinds[1] && kinds[2] && bad === 0 && !small3 && !jumps, `balles limites : même verdict et même distance en x 2 et en x 4, balle tenue en x 2 à sa place exacte, sans recalage au rebond (${jumps} balle(s) sur ${devN} déplacées d'un coup à l'arrêt ; ${small3} fois une autre tuile ; ${n} balles : ${kinds[1]} dehors, ${kinds[2]} touchées, ${kinds[3]} bonnes ; ${bad} différence(s) ; ${out.join(' ; ')})`);
 }
 }
 if (sec('Version 3.49 : balles neuves')) {
@@ -5271,7 +5281,7 @@ console.log('Version 3.49 : balles neuves');
   for (let f = 0; f < 60 * 60 * 25 && games < 6 && app(e) === AS.MATCH; f++) {
     e.run(1);
     if (e.peek('cer') === 5 && e.peek('cer_t') < 240) e.poke('cer_t', 245);
-    if (msgText(e) === 'BALLES NEUVES') msg = 1;
+    if (msgText(e) === 'BALLES NEUVES' || (e.peek('mp_t') && e.peek('mp_nb'))) msg = 1;   /* (3.73 : plus d'annonce en haut ; le bandeau du centre, mais pas en double du plan de la ramasseuse) */
     if (e.peek('hl_mode') === 4 && e.peek('hl_t') === 30) { let t = ''; for (let i = 0; i < 15 && e.peek('hl_txt', i); i++) t += String.fromCharCode(e.peek('hl_txt', i)); kid += (kid ? ', ' : '') + t + ' (' + games + ')'; }
     const b = e.peek('sc_balls'); if ((b & 0x30) === 0x20 && b === 0x29) fresh2 = 1;
     games = e.peek('sc_games', 0) + e.peek('sc_games', 1) + 6 * (e.peek('sc_sets', 0) + e.peek('sc_sets', 1));
@@ -5288,7 +5298,7 @@ console.log('Version 3.49 : balles neuves');
   const base = (k) => (k & 1) ? 96 : (k >> 1) === 2 ? 44 : 64;
   const fits = (k, fr, x) => { let v = base(k); if (fr) v += v >> 4; return x - f(v) >= 0 && x - f(v) <= 7; };
   const cmp = Object.entries(spd).filter(([, v]) => v[0].length && v[1].length).map(([k, v]) => [k, v[1].every(x => fits(+k, 1, x)) && v[0].every(x => fits(+k, 0, x)), v[1].length, v[0].length]);
-  check(fresh2 && msg && kid.startsWith('BALLES NEUVES (1)') && !kid.includes('NEUVES', 20), `balles neuves après le 1er jeu : annonce (${msg ? 'oui' : 'non'}), plan de la ramasseuse (« ${kid} »)`);
+  check(fresh2 && !msg && kid.startsWith('BALLES NEUVES (1)') && !kid.includes('NEUVES', 20), `balles neuves après le 1er jeu : plan de la ramasseuse seul, sans annonce en double (${msg ? 'annonce' : 'aucune'}), plan de la ramasseuse (« ${kid} »)`);
   // balle cassée (1 rebond sur 2048 en plein échange) : chance forcée à 1
   // (brk_odds, extra2.c, banque 30) ; le point est rejoué, au même score, en
   // premier service

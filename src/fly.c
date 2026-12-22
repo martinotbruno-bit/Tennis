@@ -4,8 +4,9 @@
  * large (512 px, miroir vertical) : tribunes tout autour (côtés et
  * virages), panneaux, et au centre le court en perspective (lignes de
  * double et de simple, carrés de service, filet et poteaux). La caméra
- * balaie le stade du virage gauche jusqu'au court centré en 256 trames
- * (3.71 : en ralentissant ; avant, d'un virage à l'autre, 1 px par trame).
+ * balaie le stade du virage gauche jusqu'au court centré en 128 trames,
+ * en ralentissant, puis le tient 1 s (3.73 ; 3.71 : 256 trames ; avant,
+ * d'un virage à l'autre, 1 px par trame).
  * Le bandeau du haut (rangées 0 à 4 : nom du tournoi, « LA FINALE », filet
  * doré) reste fixe : défilement 0 par la NMI ; le stade défile par
  * l'interruption de ligne du MMC3 (crt0.s, split_on 4, lignes 40 et 80,
@@ -137,10 +138,12 @@ void fly_build(void)
     fly_on(39);                         /* stade : lignes 40 (et 80, même décalage) */
     /* (3.67) plus de bruits de foule : la Sarabande seule */
 }
-/* à chaque trame ; 1 quand le survol est fini (A ou START, ou 256 trames) */
+/* à chaque trame ; 1 quand le survol est fini (A ou START, ou FLY_END trames) */
+#define FLY_GO  128                     /* (3.73) trames du balayage */
+#define FLY_END (FLY_GO + 60)           /* puis le court centré, tenu 1 s */
 u16 __fastcall__ fly_tick(u16 pad)
 {
-    if ((pad & (PAD_A | PAD_START)) || fly_t >= 255) {
+    if ((pad & (PAD_A | PAD_START)) || fly_t >= FLY_END) {
         ppu_off();                      /* (fondu d'abord, bandes actives : le stade reste où il est) */
         split_stop();
         scroll_x = 0; scroll_nt = 0;
@@ -150,8 +153,10 @@ u16 __fastcall__ fly_tick(u16 pad)
     if (fade_lvl) return 0;             /* (le balayage attend la fin du fondu : virage gauche visible) */
     ++fly_t;
     /* (3.71) le stade glisse du virage gauche jusqu'au court centré (filet
-       au milieu de l'écran, défilement 128), en ralentissant : avant, de 0
-       à 255, le filet finissait au bord gauche ; le bandeau reste */
-    { u16 r = 255 - fly_t; fly_x[0] = fly_x[1] = (u8)(128 - (u8)((r * r) >> 9)); }
+       au milieu de l'écran, défilement 128), en ralentissant ; le bandeau
+       reste. (3.73) Deux fois plus vif : 2 px par trame au départ, arrivée
+       en 128 trames (avant : 1 px par trame au plus, 255 trames, la fin
+       au pas), puis le court tenu 1 s */
+    if (fly_t <= FLY_GO) { u8 r = (u8)(FLY_GO - fly_t); fly_x[0] = fly_x[1] = (u8)(128 - (u8)(((u16)r * r) >> 7)); }
     return 0;
 }

@@ -101,7 +101,7 @@ static u8 dr_t, dr_n;
 #pragma bss-name(pop)                      /* (3.69) couleur de la balle pendant le gel (rendue à la fin) */
 /* (3.69) fin de l'effet du gel : écran à sa place, balle de sa couleur */
 /* (3.71) tremblement de tout l'écran, court et sprites : mdraw.c (shk_t) */
-extern u8 shk_t, shk_big;
+extern u8 shk_t;
 static void hs_end(void) { hit_stop = 0; pal_buf[29] = hs_col; pal_dirty = 1; }
 u8 hit_now;                            /* une frappe a eu lieu dans cette trame (lu par mdraw.c) */
 u8 pl_jump[4];                         /* smash sauté : trames de saut restantes */
@@ -230,6 +230,7 @@ u16 __fastcall__ ump_point_f(u16 r);   /* (3.37, ump.c, banque 7) l'arbitre viva
 u16 __fastcall__ ump_serve_f(u16 sp);
 void ump_reset(void);
 void rain_reset(void);
+void skin_fix(void);   /* (3.73) banque 9 (rain.c) */
 void chal_reset(void);                 /* (3.41, chal.c, banque 24) juge de ligne, contestation */
 u16 __fastcall__ chal_judge_f(u16 xy);
 u16 __fastcall__ chal_open_f(u16 t);
@@ -505,7 +506,7 @@ static void do_hit(u8 p, u8 pad, u8 btn, u8 power, u8 spread)
     pl_hit[p] = 1;
     pl_flip[p] = (u8)(dx < 0);
     launch(tx, ty, T, grav);
-    if (hit_perf) { sfx_perfect(); hit_stop = 3; hs_col = pal_buf[29]; pal_buf[29] = 0x30; pal_dirty = 1; shk_t = 4; shk_big = 0; }   /* (3.69) gel avec effet : balle blanche, écran qui tremble (3.71 : tout l'écran, 4 trames, mdraw.c) */ else far_call(BANK_X2, (void *)hit_snd_f, (u16)((power >> 3) | ((u16)(bspin == SPIN_DROP ? SH_DROP : last_shot) << 8)));   /* impact selon le coup et sa puissance (extra2.c ; 3.71 : l'amortie haute, smash amorti, sonne comme l'amortie) */
+    if (hit_perf) { sfx_perfect(); hit_stop = 3; hs_col = pal_buf[29]; pal_buf[29] = 0x30; pal_dirty = 1; shk_t = 4; }   /* (3.69) gel avec effet : balle blanche, écran qui tremble (3.71 : tout l'écran, 4 trames, mdraw.c) */ else far_call(BANK_X2, (void *)hit_snd_f, (u16)((power >> 3) | ((u16)(bspin == SPIN_DROP ? SH_DROP : last_shot) << 8)));   /* impact selon le coup et sa puissance (extra2.c ; 3.71 : l'amortie haute, smash amorti, sonne comme l'amortie) */
     /* IA adaptative : on note les habitudes des joueurs humains */
     if (cfg.ctrl[p] != CTRL_CPU && ad_n[t] < 250) {
         ++ad_n[t];
@@ -1052,6 +1053,7 @@ static void court_load(void)
     far_call(BANK_X2, (void *)venue_pal_f, (u16)(0x100 | cfg.cond));   /* (tuiles des animations du lieu ; court Margaux selon la surface, soirée en salle : extra2.c) */
     bank_call(BANK_HL, court_post);    /* bandeau du score (écran 1) ; crépuscule : lumière selon les jeux joués (highlight.c) */
     pal_players_match(cfg.chr[0], cfg.chr[1]);               /* (contour, raquette et cheveux noirs) */
+    bank_call(BANK_RAIN, skin_fix);   /* (3.73, rain.c) peau de la couleur du court : un ton plus claire */
 }
 
 /* Retour au court après un gros plan ou un zoom du ralenti (highlight.c,

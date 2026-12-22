@@ -41,8 +41,6 @@ T_X0  = _zb_nt+3        ; bord gauche de la bande (px du court)
 T_CAM = _zb_nt+4        ; caméra : haut de l'écran dans l'image (0 à 240)
 T_BK  = _zb_nt+5        ; couleur de fond
 T_N   = _zb_nt+6        ; trames montrées depuis le départ
-T_DX  = _zb_nt+28       ; (3.49b) recalage de la balle tenue (trk_hold), appliqué
-T_DY  = _zb_nt+29       ; à toute la trajectoire (x, y ; signés)
 bR    = _zb_nt+8
 bC    = _zb_nt+9
 bK    = _zb_nt+10
@@ -63,15 +61,14 @@ ROW   = _zb_nt+32       ; une rangée de la bande (16 tuiles)
 ; ---------------------------------------------------------------------------
 .segment "RODATA22"
 ; sprites (palette de la balle) : balle (couleur 1), ombre (2), point (1)
-;  (3.49b) balle en vol : la même balle ronde de 5 x 5 px, crème et sans
-;  contour, que la balle tenue au rebond (tuile 3) : même aspect du vol au
-;  rebond (le disque de 8 px à contour noir d'avant changeait à l'arrêt)
-t_spr:  .byte $00, $00, $1C, $3E, $3E, $3E, $1C, $00,  $00, $00, $00, $00, $00, $00, $00, $00
+;  (3.73) balle en vol et balle tenue au rebond : disque crème de 8 px,
+;  colonnes et rangées 0 à 7, centre au milieu du pixel doublé : la balle
+;  jugée (4 px du court, rayon BALL_R) agrandie deux fois, comme les lignes
+t_spr:  .byte $3C, $7E, $FF, $FF, $FF, $FF, $7E, $3C,  $00, $00, $00, $00, $00, $00, $00, $00
         .byte $00, $00, $00, $00, $00, $00, $00, $00,  $00, $00, $00, $38, $7C, $38, $00, $00
         .byte $00, $00, $00, $18, $18, $00, $00, $00,  $00, $00, $00, $00, $00, $00, $00, $00
-        ; (3.49b) tuile 3 : balle ronde de 5 x 5 px (colonnes et rangées 2 à 6,
-        ; centre 4) tenue au rebond (trk_hold) ; couleur 1 (jaune crème, plan 0 seul)
-        .byte $00, $00, $1C, $3E, $3E, $3E, $1C, $00,  $00, $00, $00, $00, $00, $00, $00, $00
+        ; tuile 3 : la même balle, tenue au rebond ; couleur 1 (jaune crème, plan 0 seul)
+        .byte $3C, $7E, $FF, $FF, $FF, $FF, $7E, $3C,  $00, $00, $00, $00, $00, $00, $00, $00
 
 .segment "BANK22"
 ; A : indice de trame -> ptr1 = rp_buf + A * 16
@@ -766,9 +763,7 @@ put:    sta _oam_buf+1,x
         sbc T_X0
         asl a
         sec
-        sbc #3                  ; (3.49 : centre de la balle sur le pixel doublé)
-        clc
-        adc T_DX                ; (3.49b) recalage du rebond, sur tout le vol
+        sbc #3                  ; (3.49 : centre de la balle sur le pixel doublé ; 3.73 : position exacte, sans recalage)
         sta _oam_buf+3,x
         lda tY
         sec
@@ -787,7 +782,6 @@ put:    sta _oam_buf+1,x
         lda tY
         cmp #232
         bcs @off
-        adc T_DY                ; (C = 0)
         .byte $2C               ; (saute lda #$FF)
 @off:   lda #$FF
         sta _oam_buf,x
@@ -815,29 +809,7 @@ ballv:  ldy #1
 
 ; u16 __fastcall__ trk_tick_f(u16)
 _trk_tick_f:
-        ; (3.49b) au départ : recalage de la balle tenue au rebond (trk_hold,
-        ; relatif : balle fictive en 100, 100), ajouté par put à la balle, à
-        ; son ombre et à sa traînée pendant tout le vol : la balle arrive sur
-        ; sa place tenue sans sauter
-        lda T_N
-        bne @d0
-        lda #100
-        sta _oam_buf
-        sta _oam_buf+3
-        lda #23
-        jsr pusha
-        lda #<trk_hold
-        ldx #>trk_hold
-        jsr _bank_call
-        lda _oam_buf+3
-        sec
-        sbc #100
-        sta T_DX
-        lda _oam_buf
-        sec
-        sbc #100
-        sta T_DY
-@d0:    lda T_K
+        lda T_K
         jsr rpad19
         ; caméra : l'ombre au milieu de l'écran, 4 px par trame au plus
         ldy #1
@@ -942,8 +914,8 @@ _trk_tick_f:
         jsr _sfx_crowd
         jmp @hold
 :       jsr _sfx_out
-@hold:  lda #3                   ; (3.49b) balle tenue : déjà recalée (T_DX, T_DY) ; tuile 3,
-        sta _oam_buf+1          ; ombre retirée (la balle est au sol)
+@hold:  lda #3                   ; balle tenue au point de rebond exact (3.73 : la position
+        sta _oam_buf+1          ; du ralenti, sans recalage) ; tuile 3, ombre retirée (au sol)
         lda #$FF
         sta _oam_buf+4
         inc T_H
@@ -981,144 +953,6 @@ _trk_tick_f:
         rts
 
 ; ---------------------------------------------------------------------------
-.segment "BANK23"
-trk_hold: ; (3.49b) balle sur son point de rebond exact (fractions de pixel :
-        ; demi-pixel du court), arrondi du côté qui garde le verdict de la
-        ; vue x 4 : dehors et bonne sans toucher, loin de la ligne ; touchée,
-        ; vers elle (put : centre au milieu du pixel doublé, + q - 1) ;
-        ; balle au sol : son ombre (sprite 1) est dessous, retirée
-        lda #$FF
-        sta _oam_buf+4
-        lda _hl_sfr
-        and #63
-        ldx #0
-        jsr qcalc
-        clc
-        adc _oam_buf+3
-        sec
-        sbc #1
-        sta _oam_buf+3
-        lda _oam_buf
-        cmp #$FF
-        beq @hd
-        lda _hl_sfr+1
-        and #15
-        sta tmp2
-        lda _hl_sfr
-        asl a
-        rol tmp2
-        asl a
-        rol tmp2
-        lda tmp2
-        ldx #8
-        jsr qcalc
-        clc
-        adc _oam_buf
-        sec
-        sbc #1
-        sta _oam_buf
-@hd:    ; (3.49b) balle de 5 px (tuile 3, colonnes et rangées 2 à 6) : son bord
-        ; tourné vers la ligne reste où était celui du disque de 8 px (même
-        ; écart, même verdict que la vue x 4) ; centrée sur l'autre axe
-        lda #3
-        sta _oam_buf+1
-        ldx #3                  ; axe x (ligne verticale)
-        lda _hl_sbd+1
-        and #$08
-        beq :+
-        ldx #0                  ; axe y (ligne horizontale)
-        lda _oam_buf
-        cmp #$FF
-        beq @h3
-:       lda _hl_sbd+1
-        and #$C0
-        cmp #$80
-        bne @nt
-        ; touchée : centre (colonne 4) sur le bord de la ligne tourné vers la
-        ; balle, à q = m / 32 px doublés du bord du disque (m : de combien la
-        ; balle mord sur la ligne, 1/64 px du court, bits 0 à 9)
-        lda _hl_sbd+1
-        and #3
-        asl a
-        asl a
-        asl a
-        sta tmp1
-        lda _hl_sbd
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        ora tmp1
-        sta tmp1
-        lda _hl_sbd+1
-        and #$10
-        beq @tl
-        lda _oam_buf,x          ; bord gauche / haut + q - 4
-        clc
-        adc tmp1
-        sec
-        sbc #4
-        sta _oam_buf,x
-        rts
-@tl:    lda _oam_buf,x          ; bord droit / bas (+ 7) - q - 4
-        clc
-        adc #3
-        sec
-        sbc tmp1
-        sta _oam_buf,x
-        rts
-@nt:    lda _hl_sbd+1
-        and #$10                ; balle à droite / en bas de la ligne : bord gauche / haut (0 -> 2)
-        beq :+
-        lda _oam_buf,x
-        sec
-        sbc #2
-        sta _oam_buf,x
-        rts
-:       lda _oam_buf,x          ; à gauche / en haut : bord droit / bas (7 -> 6)
-        clc
-        adc #1
-        sta _oam_buf,x
-@h3:    rts
-
-; (3.49b) A : fraction (0 à 63, 1/64 px du court), X : 0 axe x, 8 axe y
-; (bit 3 du poids fort de hl_sbd : ligne horizontale) -> A : q (0 à 2),
-; pixels doublés à ajouter. Axe de la ligne jugée : plafond si la balle est
-; à droite / en bas de la ligne (sd, bit 12), plancher sinon, inversé pour
-; une balle touchée (k = 2 : vers la ligne) ; autre axe : arrondi
-qcalc:  sta tmp1
-        txa
-        eor _hl_sbd+1
-        and #$08
-        bne @rnd
-        lda _hl_sbd+1
-        and #$10
-        sta tmp2                ; sd
-        lda _hl_sbd+1
-        and #$C0
-        cmp #$80
-        bne :+
-        lda tmp2                ; touchée (k = 2) : vers la ligne
-        eor #$10
-        sta tmp2
-:       ldx #0
-        lda tmp2
-        beq @add
-        ldx #31
-        bne @add
-@rnd:   ldx #16
-@add:   txa
-        clc
-        adc tmp1
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        rts
-
-
 ; ---------------------------------------------------------------------------
 ; (3.49b) joueurs dans la caméra x 2, animés. Leurs tuiles (table $1000)
 ; seraient écrasées par la bande agrandie, et la copie pendant le VBlank

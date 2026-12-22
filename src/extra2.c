@@ -71,6 +71,7 @@ extern u16 hl_bf, hl_sbf;
 /* hl_out, near_in, srv_near : en banque 29 depuis la 3.17 (palbank.c) */
 
 extern u8 recap_pend;
+extern u8 nb_pend;   /* (3.73, train.c) */
 void team_name(u8 t, char *out);   /* gamefix.c */
 void score_line(u8 t, char *out)
 {
@@ -96,7 +97,7 @@ void score_recap(void)
         /* (3.71) hors changement de côté (celui-là la montre au retour des
            chaises, cer.c) : le plan de la ramasseuse, titré « BALLES NEUVES » */
         if (!cer && (ms == MS_DEAD || ms == MS_SERVE) && cfg.mode == GM_MATCH && cfg.replays == 1 && !cfg.demo) hl_mode = 4;
-        else set_msg("BALLES NEUVES", "", 90);
+        else if (!cer || cfg.replays != 1 || cfg.demo || cfg.mode != GM_MATCH) nb_pend = 1;   /* (3.73) sinon : le bandeau au centre de l'écran (mp_tick, train.c), plus visible que l'annonce du haut ; pas au changement de côté avec ralentis, où le plan de la ramasseuse l'annonce (cer.c) */
         return;
     }
     score_line(0, recap_a);
