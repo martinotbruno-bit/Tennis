@@ -1093,16 +1093,13 @@ _spr_ball:
     jmp @put
 @size:
     ldx #0                  ; taille : 0 petite (4 px), 4 moyenne (5 px),
-    lda bz_px               ; 17 balle de 6 px, 8 grande (7 px)
-    cmp #12
-    bcc @sz
+    lda bz_px               ; 17 balle de 6 px ; (3.73) un cran plus petite
+    cmp #20                 ; en l'air (4, 5 puis 6 px ; avant jusqu'à 7 px,
+    bcc @sz                 ; tuile 8) ; au sol, 4 px : la taille jugée
     ldx #4
-    cmp #20
-    bcc @sz
-    ldx #17
     cmp #40
     bcc @sz
-    ldx #8
+    ldx #17
 @sz:
     stx tmp1
     ; derrière le filet : camp du haut, centre de la balle dans la bande du
