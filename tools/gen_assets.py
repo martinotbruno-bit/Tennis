@@ -2167,6 +2167,10 @@ def st_color(tier, d, v, view):
     if view == 'up' and (v, u) in up: c = up[(v, u)]
     if view == 'cheer' and (v, u) in ch: c = ch[(v, u)]
     return {'_': 0, 'h': hair, 'f': 2, 'e': 1, 's': shirt, 'a': 2, '#': 1}[c]
+def st_pal(bx, by):
+    """(3.77b) palette d'un bloc de tribune au stade en perspective : maillots
+    blancs (3) ou de couleur (2, palbank.c), répartis au hasard (tirage fixe)"""
+    return 2 if random.Random(bx * 31 + by * 7 + 5).random() < 0.5 else 3
 def st_words(tier, view):
     """32 octets : plans 0 puis 1, lignes 0-7, mot de 16 bits (bit d = pixel à la distance d)"""
     out = bytearray()
@@ -2393,7 +2397,8 @@ def persp_sides(e, bmp, w):
                     X = ce * 8 + x
                     inside = x < off if side == 0 else x > off
                     if x == off:
-                        v = 3                                     # (3.70 : club nudiste aussi en trait plein ; le pointillé hachait le bord de l'herbe)
+                        v = 2 if e == 0 else 3                    # (3.77b : stade, rambarde beige clair, couleur 2 des palettes 2 et 3 : le public peut prendre l'une ou l'autre partout)
+                                                                  # (3.70 : club nudiste aussi en trait plein ; le pointillé hachait le bord de l'herbe)
                     elif inside:
                         v = hall_half[y][x] if hall_half else filler(X, ty * 8 + y)
                     else:
@@ -2431,7 +2436,7 @@ def persp_sides(e, bmp, w):
                     sc = 1 / (1 + PERSP_A * persp_d(y))
                     xe = 128 + ((DBL_L - 6 if side == 0 else DBL_R + 6) - 128) * sc
                     assert (xe > bxi * 16 + 15) if side == 0 else (xe < bxi * 16), ('tribune et court dans un même bloc', e, by)
-                fix[(bxi, by)] = 3 if e == 0 else court_attr(bxo, by, e)   # (3.76 : stade, palette 3)
+                fix[(bxi, by)] = st_pal(bxi, by) if e == 0 else court_attr(bxo, by, e)   # (3.76 : stade, palette 3)
     # (salle, 2.79) : public en palette 3, bandeaux lumineux en palette 2,
     # sur tous les blocs de la tribune (jamais de surface de jeu dedans)
     if e == 0:   # (3.76) stade : toute la tribune en palette 3 (spectateurs vus de côté)
@@ -2439,10 +2444,7 @@ def persp_sides(e, bmp, w):
             for bx in (0, 1, 14, 15):
                 if (bx, by) in fix: continue
                 if bx == chair_x() // 16 and CHAIR_Y // 16 <= by < CHAIR_Y // 16 + 2: continue   # (chaise : palette 3 aussi)
-                side_ = 0 if bx < 8 else 1
-                rail_ = any(bx * 16 - 1 <= (31 if side_ == 0 else 225) <= bx * 16 + 16 or bx * 16 - 1 <= persp_rail(t_, side_) <= bx * 16 + 16
-                            for t_ in (by * 2, by * 2 + 1)) if 4 <= by * 2 < 30 else False   # (la rambarde garde son blanc)
-                fix[(bx, by)] = 3 if (bx + by * 2) % 3 == 0 or rail_ else 2   # (3.77b : en damier, maillots blancs (palette 3) ou de couleur (palette 2 au stade en perspective, palbank.c))
+                fix[(bx, by)] = st_pal(bx, by)   # (3.77b : en damier, maillots blancs (palette 3) ou de couleur (palette 2 au stade en perspective, palbank.c))
     if e == 2:   # (tribune pleine : public en palette 3, bandeaux en palette 2)
         for by in range(2, 15):
             for side in (0, 1):
