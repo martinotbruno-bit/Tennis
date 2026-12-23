@@ -2119,8 +2119,8 @@ def st_color(tier, d, v, view):
     k = d // P
     if P == 4:                                         # au fond : deux spectateurs par case en hauteur
         r = v // 4; v %= 4
-        shirt, hair = 3, (1, 1, 3)[(r + k) % 3]          # (3.77b : même tenue partout : maillot blanc, cheveux noirs, parfois blancs)
-        if u == 3: return 1 if v >= 2 else 0           # dossier
+        shirt, hair = (3, 1)[r], (1, 1, 3)[(r + k) % 3]   # (3.77b : maillot clair ou noir, un sur deux ; cheveux noirs, parfois blancs)
+        if u == 3: return 0                            # (3.77b : sans dossier : il passait au bleu dans les blocs en palette 2)
         if view == 'cheer' and u == 2 and v <= 1: return 2   # bras levé
         if S == 0:                                     # (densité qui croît régulièrement du fond au premier plan)
             if v == 0: return hair if u == 0 else 0
@@ -2132,7 +2132,7 @@ def st_color(tier, d, v, view):
         if v == 2: return shirt if u <= 2 else 0
         return 0
     # 8 px : une tête, des épaules, un buste ; paire (16 px) : deux tenues
-    hair, shirt = 1, 3
+    hair, shirt = 1, (3, 1)[k]                       # (paire : maillot clair ou noir)
     if S == 4:
         img = ("_hhhh___",
                "fhhhhh__",
@@ -2166,7 +2166,7 @@ def st_color(tier, d, v, view):
     c = img[v][u]
     if view == 'up' and (v, u) in up: c = up[(v, u)]
     if view == 'cheer' and (v, u) in ch: c = ch[(v, u)]
-    return {'_': 0, 'h': hair, 'f': 2, 'e': 1, 's': shirt, 'a': 2, '#': 1}[c]
+    return {'_': 0, 'h': hair, 'f': 2, 'e': 1, 's': shirt, 'a': 2, '#': 0}[c]
 def st_pal(bx, by):
     """(3.77b) palette d'un bloc de tribune au stade en perspective : maillots
     blancs (3) ou de couleur (2, palbank.c), répartis au hasard (tirage fixe)"""
