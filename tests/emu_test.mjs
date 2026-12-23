@@ -3228,13 +3228,14 @@ console.log('Joueur personnalisé en compétition (2.75)');
   e.tap('A');
   e.tap('START'); e.run(20);
   const second = scr(e), t2 = e.text(4, 4, 20);
-  e.tap('START'); runUntil(e, () => scr(e) === SS.PICK, 120); e.run(40);
+  e.tap('START'); e.run(20); const still = scr(e);   /* (3.75 : la page du joueur 2 ne lit que la manette 2) */
+  e.tap('START', 2); runUntil(e, () => scr(e) === SS.PICK, 120); e.run(40);
   // (2.77h) plus de page de choix du joueur en compétition : la page du court
   const poster = scr(e), t3 = e.text(0, 0, 32) + e.text(0, 1, 32) + e.text(0, 2, 32);
   e.tap('A'); e.tap('A'); e.tap('A'); runUntil(e, () => scr(e) === SS.COMP, 200);
   const name = [...Array(30).keys()].map(r => e.text(0, r, 32)).filter(l => /\bZ/.test(l)).length;
-  check(first === SS.CUSTOM && t1.startsWith('JOUEUR 1') && second === SS.CUSTOM && t2.startsWith('JOUEUR 2') && poster === SS.PICK && !t3.includes('TON JOUEUR') && t3.includes('LIEU') && scr(e) === SS.COMP && name >= 1,
-    `compétition : TON JOUEUR (« ${t1.trim()} », « ${t2.trim()} »), puis la page du court sans choix du joueur (${poster}, « ${t3.replace(/\s+/g, ' ').trim()} »), puis le tableau (${scr(e)}, ${name})`);
+  check(first === SS.CUSTOM && t1.startsWith('JOUEUR 1') && second === SS.CUSTOM && t2.startsWith('JOUEUR 2') && still === SS.CUSTOM && poster === SS.PICK && !t3.includes('TON JOUEUR') && t3.includes('LIEU') && scr(e) === SS.COMP && name >= 1,
+    `compétition : TON JOUEUR (« ${t1.trim()} », « ${t2.trim()} », le joueur 2 à la manette 2 seule : ${still === SS.CUSTOM}), puis la page du court sans choix du joueur (${poster}, « ${t3.replace(/\s+/g, ' ').trim()} »), puis le tableau (${scr(e)}, ${name})`);
   // (profil remis d'origine pour la suite)
   e.poke('cu_sav', 0, 0);
 }
@@ -5995,6 +5996,24 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
   const [a, b] = res;
   check(a.hit && b.hit && !a.perf && !b.perf && b.sp === a.sp + 9 && b.v === a.v - (a.v >> 3) && b.d === a.d - 8 && a.next === 0 && b.next === 0,
     `balle lourde (3.75) : retour d'un coup parfait moins précis (écart ${a.sp} -> ${b.sp}), moins vif (${a.v} -> ${b.v}), plus court (${a.d} -> ${b.d})`);
+}
+{
+  // (3.75) 2 joueurs : page de choix du joueur 2 à la manette 2 (elle
+  // change le personnage et valide, la manette 1 n'y fait rien)
+  const e = boot(); toMenu(e);
+  for (let k = 0; k < 20 && e.peek('cursor') !== rowOf(e, O.MODE); k++) e.tap('DOWN');
+  for (let k = 0; k < 8 && e.peek('opt_val', O.MODE) !== MODE.P2; k++) { e.tap('RIGHT'); e.run(10); }
+  e.run(20);
+  e.pickSkip = false; e.run(1);                       /* (pages de choix sans saut automatique) */
+  e.tap('START'); runUntil(e, () => scr(e) === SS.PICK, 120); e.run(40);
+  e.tap('A'); e.run(40);                              /* (page du joueur 1 validée à la manette 1) */
+  const st = e.peek('pk_i'), q0 = e.peek('opt_val', O.P2);
+  e.tap('RIGHT'); e.run(10); const q1 = e.peek('opt_val', O.P2);
+  e.tap('A'); e.run(40); const st1 = e.peek('pk_i');
+  e.tap('RIGHT', 2); e.run(10); const q2 = e.peek('opt_val', O.P2);
+  e.tap('A', 2); e.run(40); const st2 = e.peek('pk_i');
+  check(e.peek('opt_val', O.MODE) === MODE.P2 && st === 1 && q1 === q0 && st1 === 1 && q2 !== q0 && st2 === 2,
+    `2 joueurs : page du joueur 2 à la manette 2 (manette 1 : ${q0} -> ${q1}, page ${st} -> ${st1} ; manette 2 : -> ${q2}, page -> ${st2})`);
 }
 {
   // (3.75) noms des joueurs toujours à la même place : l'équipe 1 à gauche,

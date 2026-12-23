@@ -56,7 +56,8 @@ extern u8 cu_c[4];                      /* (gfx.c, page zéro : personnages des 
 #define R_COND  4
 
 #pragma bss-name(push, "WBSS")
-static u8 pk_i, pk_t, pk_ev, pk_row;
+u8 pk_i;                                 /* (page en cours ; lue par les tests) */
+static u8 pk_t, pk_ev, pk_row;
 u8 pk_off;                              /* (banc d'essai : pages sautées, parcours d'avant) */
 #pragma bss-name(pop)
 
@@ -336,6 +337,9 @@ u16 __fastcall__ pick_tick(u16 pad)
 {
     u8 p = (u8)pad, st = pk_stage(), l[6], n, v, o;
     s8 d;
+    /* (3.75) 2 joueurs : la page du joueur 2 se règle à la manette 2
+       (START de la manette 1 valide toujours tout) */
+    if (st == PK_P2 && opt_val[O_MODE] == MODE_2P) p = (u8)(pad2_new | (p & PAD_START));
     if (p & PAD_START) { sfx_menu_ok(); return leave(1); }
     if (p & PAD_A) {
         sfx_menu_ok();

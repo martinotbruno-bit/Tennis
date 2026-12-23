@@ -582,9 +582,12 @@ u16 __fastcall__ cust_build(u16 first)
 
 /* à chaque trame : 0 continuer, 1 terminé, 2 page suivante (partenaire),
    3 retour au menu */
-u16 __fastcall__ cust_tick(u16 pad)
+u16 __fastcall__ cust_tick(u16 pad16)
 {
     u8 *s = cu_slot(cu_k), r = cu_row, i, ch;
+    /* (3.75) pad16 : les deux manettes ; le joueur 2 se règle à la manette 2
+       seule, les autres aux deux manettes comme avant */
+    u8 pad = (u8)(cu_k == 1 ? pad2_new : (u8)pad16);
     spr_begin();
     spr_person(212, 150, cu_c[cu_k], 1, (frame_cnt & 64) ? POSE_JOY : POSE_IDLE, 0, 0);
     spr_end();

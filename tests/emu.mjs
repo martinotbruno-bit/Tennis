@@ -137,8 +137,9 @@ class Emu {
       }
       if ((this.customSkip || this.pickSkip) && this.scrAddr !== undefined) {
         const m = this.nes.cpu.mem;
-        if (this._cuPress) { this.nes.buttonUp(1, BTN.START); this._cuPress = false; }
-        else if (((this.customSkip && m[this.scrAddr] === 13) || (this.pickSkip && m[this.scrAddr] === 15)) && m[this.appAddr] === 0 && !this.held[0].has('START')) { this.nes.buttonDown(1, BTN.START); this._cuPress = true; }
+        /* (3.75 : START sur les deux manettes : la page TON JOUEUR du joueur 2 ne lit que la manette 2) */
+        if (this._cuPress) { this.nes.buttonUp(1, BTN.START); if (!this.held[1].has('START')) this.nes.buttonUp(2, BTN.START); this._cuPress = false; }
+        else if (((this.customSkip && m[this.scrAddr] === 13) || (this.pickSkip && m[this.scrAddr] === 15)) && m[this.appAddr] === 0 && !this.held[0].has('START')) { this.nes.buttonDown(1, BTN.START); this.nes.buttonDown(2, BTN.START); this._cuPress = true; }
         if (this.labels['_pk_off'] !== undefined) m[this.labels['_pk_off']] = this.pickSkip ? 1 : 0;   /* (2.76 : pages de choix sautées, comme avant) */
       }
       // (2.76) tirage au sort : le gagnant humain choisit de servir (A, sur
