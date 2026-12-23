@@ -3609,7 +3609,7 @@ console.log('Version 2.77 : compétition à 4 joueurs');
   const lbl = rowOf(e, O.CPART) >= 0 ? e.text(3, menuY(e, rowOf(e, O.CPART)), 7) : '';
   e.tap('START'); e.run(30);
   const pages = [];
-  for (let k = 0; k < 5 && scr(e) === SS.CUSTOM; k++) { pages.push(e.text(4, 4, 20).replace(/\0/g, ' ').trim()); e.tap('START'); e.run(30); }
+  for (let k = 0; k < 5 && scr(e) === SS.CUSTOM; k++) { pages.push(e.text(4, 4, 20).replace(/\0/g, ' ').trim()); e.tap('START', (k & 1) ? 2 : 1); e.run(30); }   // (3.75 : joueurs 2 et 4 à la manette 2)
   runUntil(e, () => scr(e) === SS.COMP, 600); skipIntro(e);
   const hum = [0, 1, 2, 3].map(k => e.peek('hum_e', k));
   const log = [];
