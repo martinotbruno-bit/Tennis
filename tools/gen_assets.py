@@ -2110,36 +2110,63 @@ ST_VIEWS = ('down', 'up', 'cheer')
 def st_tier(ty):
     return 0 if ty <= 7 else 1 if ty <= 11 else 2 if ty <= 16 else 3 if ty <= 22 else 4
 def st_color(tier, d, v, view):
-    """couleur du motif à la distance d de la rambarde (0 : le plus près), ligne v"""
+    """couleur du motif à la distance d de la rambarde (0 : le plus près), ligne v
+    (3.77b : silhouettes de profil tournées vers le court : cheveux, visage
+    avec un oeil, épaules et buste, une ligne vide sous chacun, dossier court)"""
     P, S = ST_TIERS[tier]
     d %= ST_PER[tier]
     u = d % P
-    if u == P - 1: return 1                            # marche (côté extérieur)
-    if P == 4:
-        k = v // 4; v %= 4
-        shirt = 3 if k == 0 else 1                     # (une rangée sur deux en maillot noir)
-        if view == 'cheer' and v <= 1 and u == 2: return 2   # bras levé
-        if S == 0:
-            if v == 1 and u == 0: return 1 if view == 'up' else 2
-            if v == 1 and u == 1: return 1
-            if v >= 2 and u <= 1: return shirt
+    k = d // P
+    if P == 4:                                         # au fond : deux spectateurs par case en hauteur
+        r = v // 4; v %= 4
+        shirt, hair = 3, (1, 1, 3)[(r + k) % 3]          # (3.77b : même tenue partout : maillot blanc, cheveux noirs, parfois blancs)
+        if u == 3: return 1 if v >= 2 else 0           # dossier
+        if view == 'cheer' and u == 2 and v <= 1: return 2   # bras levé
+        if S == 0:                                     # (densité qui croît régulièrement du fond au premier plan)
+            if v == 0: return hair if u == 0 else 0
+            if v == 1: return 2 if u <= 1 else 0
+            if v == 2: return shirt if u <= 1 else 0
             return 0
-        if v == 0 and u in (0, 1): return 1
-        if v == 1 and u == 0: return 1 if view == 'up' else 2
-        if v == 1 and u == 1: return 2
-        if v >= 2 and u <= 2: return shirt
+        if v == 0: return hair if u <= 1 else 0
+        if v == 1: return (2 if view == 'up' else 1) if u == 0 else 2 if u == 1 else 0
+        if v == 2: return shirt if u <= 2 else 0
         return 0
-    k = d // 8
-    hw, top, bw = {2: (3, 2, 5), 3: (3, 1, 6), 4: (4, 0, 7)}[S]
-    shirt, hair = 3, (1, 3)[k]                        # (paire : cheveux noirs ou blancs ; maillots noirs : taches sombres)
-    if view == 'cheer' and u == hw and max(0, top - 1) <= v <= top + 2: return 2
-    if v == top and u < hw: return hair
-    if top + 1 <= v <= top + 2 and u < hw:
-        if v == top + 1 and u == 0: return 2 if view == 'up' else 1      # oeil, côté court
-        if v == top + 1 and u == hw - 1 and view == 'up': return hair    # tête tournée
-        return 2
-    if top + 3 <= v <= 6 and u < bw: return shirt
-    return 0
+    # 8 px : une tête, des épaules, un buste ; paire (16 px) : deux tenues
+    hair, shirt = 1, 3
+    if S == 4:
+        img = ("_hhhh___",
+               "fhhhhh__",
+               "efffh___",
+               "ffff____",
+               "_sssss__",
+               "assssss#",
+               "assssss#",
+               "_ssssss#")
+    elif S == 3:
+        img = ("_hhh____",
+               "fhhhh___",
+               "effh____",
+               "fff_____",
+               "_ssss___",
+               "asssss_#",
+               "_sssss_#",
+               "_______#")
+    else:
+        img = ("________",
+               "_hh_____",
+               "fhhh____",
+               "efh_____",
+               "ssss____",
+               "ssss___#",
+               "ssss___#",
+               "________")
+    e = 3 if S == 2 else 2                             # ligne de l'oeil (regard vers le bas)
+    up = {(e, 0): 'f', (e - 1, 0): 'e'}
+    ch = {(r, 5): 'a' for r in range(0, e + 1)}        # bras levé derrière la tête
+    c = img[v][u]
+    if view == 'up' and (v, u) in up: c = up[(v, u)]
+    if view == 'cheer' and (v, u) in ch: c = ch[(v, u)]
+    return {'_': 0, 'h': hair, 'f': 2, 'e': 1, 's': shirt, 'a': 2, '#': 1}[c]
 def st_words(tier, view):
     """32 octets : plans 0 puis 1, lignes 0-7, mot de 16 bits (bit d = pixel à la distance d)"""
     out = bytearray()

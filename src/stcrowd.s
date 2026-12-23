@@ -50,7 +50,7 @@ S_PAR    = _st_map + 139
 S_NOW    = _st_map + 297
 S_CNT    = _st_map + 298
 S_ONE    = _st_map + 299
-S_ROWP   = _st_map + 300      ; regard seul : ligne des yeux ($FF : tuile entière)
+S_ROWP   = _st_map + 300      ; regard seul : lignes des yeux 1 et 2 (0 : tuile entière)
 S_HI     = _st_map + 301      ; adresse de la tuile au PPU
 S_LO     = _st_map + 302
 ST_UPR   = _st_map      ; rangées debout (une par octet ; à la place de ST_TMP après le chargement)
@@ -142,7 +142,7 @@ tile:
         lda #1
         rts
 @buf:   lda S_ROWP
-        bpl @part
+        bne @part
         lda _vram_len
         clc
         adc #20
@@ -150,9 +150,9 @@ tile:
         bcc @room
 @full:  lda #0
         rts
-@part:  lda _vram_len           ; regard seul : la ligne des yeux, 2 octets (plans 0 et 1)
+@part:  lda _vram_len           ; regard seul : lignes 1 et 2, plans 0 et 1
         clc
-        adc #9
+        adc #11
         cmp #VBUF_MAX + 1
         bcs @full
         lda S_ROWP
@@ -163,16 +163,23 @@ tile:
         lda S_LO
         ora tmp3
         sta _vram_buf+1,x
-        lda #1
+        lda #2
         sta _vram_buf+2,x
         lda tmp3
         jsr srcy
         jsr gen1
         ldx _vram_len
         sta _vram_buf+3,x
+        ldy tmp3
+        iny
+        tya
+        jsr srcy
+        jsr gen1
+        ldx _vram_len
+        sta _vram_buf+4,x
         txa
         clc
-        adc #4
+        adc #5
         sta _vram_len
         lda tmp3
         clc
@@ -280,9 +287,8 @@ _st_load_f:
         sta ST_PG
         lda #1
         sta S_NOW
-        lda #$FF
-        sta S_ROWP
         lda #0
+        sta S_ROWP
         sta S_V
         sta S_G
 @g:     lda S_G
@@ -354,15 +360,11 @@ _st_tick_f:
         beq @out
 @found: sta ST_PV
         stx ST_PG
-        ora ST_CUR,x            ; regard seul (poses 0 et 1) : la ligne des yeux, 5 - taille
-        and #2
-        bne @fl
-        lda #5
-        sec
-        sbc _st_grp+1,y
-        bne @rw
-@fl:    lda #$FF
-@rw:    sta S_ROWP
+        ora ST_CUR,x            ; regard seul (poses 0 et 1) : lignes des yeux 1 et 2
+        and #2                  ; (1 : lignes 1 et 2 ; 0 : tuile entière)
+        lsr a
+        eor #1
+        sta S_ROWP
         lda #0
         sta ST_PR
 @cont:  lda ST_PG
