@@ -136,9 +136,11 @@ extern u8 mresume, pod_buf[];
 void msave_restore(void);
 extern u16 tm_set[5];
 extern u8 tm_last, tm_sub;
+void pad_use(void);   /* (3.77b) padblk.s */
 void cer_entry(void)
 {
     u8 p;
+    pad_use();   /* (3.77b) en match, seules les manettes des joueurs humains (padblk.s) */
     cer_skip = 0;
     for (p = 0; p < 5; ++p) tm_set[p] = 0;   /* chronomètre du match */
     tm_last = frame_cnt; tm_sub = 0;

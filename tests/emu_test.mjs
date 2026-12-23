@@ -1041,6 +1041,21 @@ console.log('Présentation et pause');
   check(app(e) === AS.SCREENS && scr(e) === SS.MENU, 'QUITTER ramène au menu');
 }
 {
+  // (3.77b) en match, seules les manettes des joueurs humains : à 1 joueur,
+  // START de la manette 2 ne fait rien ; à 2 joueurs, la manette 2 met la
+  // pause et la règle ; après le match, les deux manettes de nouveau
+  const e = boot(); toMenu(e); e.tap('START'); runUntil(e, () => scr(e) === SS.PRESENT, 40); e.tap('A'); e.run(30);
+  const blk = [e.peek('pad_blk'), e.peek('pad_blk', 1)];
+  e.tap('START', 2); const a = e.peek('paused');
+  e.tap('START'); const b = e.peek('paused');
+  e.tap('RIGHT'); e.tap('A'); runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.MENU, 40);
+  const after = [e.peek('pad_blk'), e.peek('pad_blk', 1)];
+  const e2 = boot(); startWith(e2, { MODE: MODE.P2, FMT: 3 }); e2.run(30);
+  e2.tap('START', 2); const c = e2.peek('paused'); e2.tap('DOWN', 2); const cur = e2.peek('pause_cur'); e2.tap('START', 2); e2.run(5); const d = e2.peek('paused');
+  check(blk[0] === 0 && blk[1] === 255 && a === 0 && b === 1 && after[0] === 0 && after[1] === 0 && c === 1 && cur === 2 && d === 0,
+    `manettes en match : 1 joueur, manette 2 bloquée (${blk}), START manette 2 ${a}, manette 1 ${b} ; après le match ${after} ; 2 joueurs, pause par la manette 2 (${c}, curseur ${cur}, reprise ${d})`);
+}
+{
   // (2.98) pause : VUE change la vue du court (à plat / perspective), retenue
   const e = boot(); e.bandSkip = false; startWith(e, { FMT: 3, VIEW: 0, REPLAY: 0 }); allCpu(e); e.run(200);
   e.tap('START'); e.tap('DOWN'); e.tap('DOWN');

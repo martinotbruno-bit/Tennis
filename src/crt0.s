@@ -8,7 +8,7 @@
 .export _oam_buf, _vram_buf, _vram_len
 .export _frame_cnt, _nmi_ready, _pal_buf, _pal_dirty, _ppu_mask, _fade_lvl, _fade_skip, _ppu_emph
 .import _audio_tick, _is_pal
-.export _pad1, _pad2, _pad1_new, _pad2_new, _region_cnt
+.export _pad1, _pad2, _pad1_new, _pad2_new, _pad_blk, _region_cnt
 .export _wait_frame, _pad_poll, _ppu_off, _ppu_on, _vram_adr, _vram_put
 .export _swap_put, _vram_fill, _vram_unrle, _rand8, _rand_seed
 .export _scroll_y, _scroll_nt, _mirror_h, _scroll_x, _tz_bank, _tz_n, _tz_unpack, _tz_copy, _tz_src
@@ -132,6 +132,7 @@ split_n:  .res 1
 
 .segment "BSS"
 _pal_buf:   .res 32
+_pad_blk:   .res 2      ; (3.77b) boutons bloqués des manettes 1 et 2 (match : manette sans joueur humain)
 
 .segment "STARTUP"
 reset:
@@ -948,12 +949,10 @@ _pad_poll:
     sta pad_tmp
     jsr read_pads
     lda pad_tmp
+    ora _pad_blk           ; (3.77b) boutons bloqués : jamais « nouveaux »
     eor #$FF
     and _pad1
     sta _pad1_new
-    lda _pad2
-    pha
-    pla
     rts
 
 read_pads:
@@ -979,6 +978,7 @@ read_pads:
     bne @again
 @ok:
     pla
+    ora _pad_blk+1
     eor #$FF
     and _pad2
     sta _pad2_new

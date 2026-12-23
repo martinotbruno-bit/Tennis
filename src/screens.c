@@ -1052,9 +1052,11 @@ static void palmares_screen(void)
 }
 
 /* ---------------------------------------------------------------------- */
+extern u8 pad_blk[2];
 static void after_match(void)
 {
     pod_buf[0] = 0;                     /* match fini ou abandonné : plus de reprise */
+    pad_blk[0] = pad_blk[1] = 0;        /* (3.77b) les deux manettes de nouveau (cer_entry) */
     if (match_quit == 2) { title_screen(); return; }        /* démonstration */
     if (match_quit) {
         music_play(MUS_NONE);
@@ -1290,7 +1292,7 @@ void screens_tick(void)
         code_tick();
         break;
     case SS_CUSTOM:
-        v = (u8)far_call(BANK_CAR, (void *)cust_tick, (u16)(pad1_new | pad2_new));
+        v = (u8)far_call(BANK_CAR, (void *)cust_tick, pad1_new);   /* (3.77b : manette 1 seule ; manette 2 pour ses pages, career.c) */
         if (v == 1) { if (far_call(BANK_PICK, (void *)pick_begin, 1)) scr_state = SS_PICK; else start_comp(); }   /* (puis l'affiche) */
         else if (v == 2) { fade_skip = 1; cust_screen(0); }
         else if (v == 3) menu_screen();

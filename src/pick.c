@@ -337,9 +337,9 @@ u16 __fastcall__ pick_tick(u16 pad)
 {
     u8 p = (u8)pad, st = pk_stage(), l[6], n, v, o;
     s8 d;
-    /* (3.75) 2 joueurs : la page du joueur 2 se règle à la manette 2
-       (START de la manette 1 valide toujours tout) */
-    if (st == PK_P2 && opt_val[O_MODE] == MODE_2P) p = (u8)(pad2_new | (p & PAD_START));
+    /* (3.75) 2 joueurs : la page du joueur 2 se règle à la manette 2 ;
+       (3.77b) à elle seule */
+    if (st == PK_P2 && opt_val[O_MODE] == MODE_2P) p = pad2_new;
     if (p & PAD_START) { sfx_menu_ok(); return leave(1); }
     if (p & PAD_A) {
         sfx_menu_ok();

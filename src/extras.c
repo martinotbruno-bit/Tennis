@@ -596,7 +596,7 @@ void rp_play(void)
 {
     u8 *e = rp_buf[rp_pos];
     u8 ord[4], i, j, k, p;
-    if (pad1_new & (PAD_A | PAD_B | PAD_START)) { rp_done = 1; rp_count = 0; return; }
+    if ((pad1_new | pad2_new) & (PAD_A | PAD_B | PAD_START)) { rp_done = 1; rp_count = 0; return; }   /* (3.77b : manettes des joueurs humains, match_tick) */
     swap_tick();                     /* jeu des revers pendant le ralenti */
     spr_begin();
     if (e[3]) spr_ball(e[0], (s16)e[1] - e[2] - 3, e[1], e[2]);
@@ -812,20 +812,21 @@ void ai_tactic(void)
 extern u8 opt_val[];                     /* (screens.c ; 10 : RALENTIS) */
 u16 __fastcall__ pause_input(u16 unused)
 {
+    u8 pd = (u8)(pad1_new | pad2_new);   /* (3.77b) manettes des joueurs humains (pad_use, padblk.s) */
     (void)unused;
     /* (2.98) JOUER / QUITTER (ligne 1 : GAUCHE/DROITE aussi), RALENTI, VUE */
-    if (pad1_new & PAD_UP) { pause_cur = (u8)(pause_cur < 2 ? 3 : pause_cur == 2 ? 0 : 2); hud_dirty = 1; sfx_menu_move(); }
-    if (pad1_new & PAD_DOWN) { pause_cur = (u8)(pause_cur < 2 ? 2 : pause_cur == 2 ? 3 : 0); hud_dirty = 1; sfx_menu_move(); }
-    if (pause_cur < 2 && (pad1_new & (PAD_LEFT | PAD_RIGHT))) { pause_cur ^= 1; hud_dirty = 1; sfx_menu_move(); }
-    else if (pause_cur == 2 && (pad1_new & (PAD_LEFT | PAD_RIGHT | PAD_A))) {
-        cfg.replays = (u8)((cfg.replays + ((pad1_new & PAD_LEFT) ? 2 : 1)) % 3);
+    if (pd & PAD_UP) { pause_cur = (u8)(pause_cur < 2 ? 3 : pause_cur == 2 ? 0 : 2); hud_dirty = 1; sfx_menu_move(); }
+    if (pd & PAD_DOWN) { pause_cur = (u8)(pause_cur < 2 ? 2 : pause_cur == 2 ? 3 : 0); hud_dirty = 1; sfx_menu_move(); }
+    if (pause_cur < 2 && (pd & (PAD_LEFT | PAD_RIGHT))) { pause_cur ^= 1; hud_dirty = 1; sfx_menu_move(); }
+    else if (pause_cur == 2 && (pd & (PAD_LEFT | PAD_RIGHT | PAD_A))) {
+        cfg.replays = (u8)((cfg.replays + ((pd & PAD_LEFT) ? 2 : 1)) % 3);
         opt_val[10] = cfg.replays; hud_dirty = 1; sfx_menu_val(1);
     }
-    else if (pause_cur == 3 && (pad1_new & (PAD_LEFT | PAD_RIGHT | PAD_A))) {
+    else if (pause_cur == 3 && (pd & (PAD_LEFT | PAD_RIGHT | PAD_A))) {
         cfg.view ^= 1; opt_val[24] = cfg.view; hud_dirty = 1; sfx_menu_val(1);
         return 2;                                   /* court rechargé dans l'autre vue (game.c) */
     }
-    else if ((pad1_new & PAD_SELECT) || ((pad1_new & PAD_A) && pause_cur == 1)) return 1;
-    else if (pad1_new & (PAD_START | PAD_B) || ((pad1_new & PAD_A) && !pause_cur)) { paused = 0; pause_cur = 4; hud_dirty = 1; }
+    else if ((pd & PAD_SELECT) || ((pd & PAD_A) && pause_cur == 1)) return 1;
+    else if (pd & (PAD_START | PAD_B) || ((pd & PAD_A) && !pause_cur)) { paused = 0; pause_cur = 4; hud_dirty = 1; }
     return 0;
 }

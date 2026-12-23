@@ -5,7 +5,7 @@
 #include "audio.h"
 #include "gfx.h"
 
-extern u8 ang_p, ang_t, ang_v[2], pen_pend, ms, st_warn[2], st_sanc[2];
+extern u8 ang_p, ang_t, ang_v[2], pen_pend, ms, st_warn[2], st_sanc[2], ang_w, ch_st, ms_timer;
 extern u8 pose_force[4], perf_t, perf_x, perf_y;
 extern s16 plx[4], ply[4];
 void set_msg(const char *a, const char *b, u8 t);
@@ -18,6 +18,10 @@ u16 __fastcall__ ump_dead_f(u16 unused)
 {
     u8 p = ang_p, k;
     (void)unused;
+    /* (3.77b) colère retenue pendant la contestation (ptover.c) : elle a lieu
+       quand la fenêtre se ferme et que l'appel reste (balle bonne : chal.c
+       efface ang_w) */
+    if (ang_w) { if (ch_st) return 0; ang_w = 0; ang_t = 1; ms_timer = 140; }   /* (vidéo : ch_st 2 ; fermée, toujours au point mort) */
     if (ms != MS_DEAD) { pose_force[p] = 0xFF; ang_t = 0; return 0; }
     k = (u8)(ang_t - 1);
     if (k < 60) {

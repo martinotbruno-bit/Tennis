@@ -585,9 +585,8 @@ u16 __fastcall__ cust_build(u16 first)
 u16 __fastcall__ cust_tick(u16 pad16)
 {
     u8 *s = cu_slot(cu_k), r = cu_row, i, ch;
-    /* (3.75) pad16 : les deux manettes ; les pages « MANETTE 2 » (joueurs 2
-       et 4, partenaire) se règlent à la manette 2 seule, les autres aux deux
-       manettes comme avant */
+    /* (3.75) les pages « MANETTE 2 » (joueurs 2 et 4, partenaire) se règlent
+       à la manette 2 seule ; (3.77b) les autres à la manette 1 seule (pad16) */
     u8 pad = (u8)((cu_k & 1) ? pad2_new : (u8)pad16);
     spr_begin();
     spr_person(212, 150, cu_c[cu_k], 1, (frame_cnt & 64) ? POSE_JOY : POSE_IDLE, 0, 0);

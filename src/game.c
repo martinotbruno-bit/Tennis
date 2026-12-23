@@ -1164,9 +1164,9 @@ u8 match_tick(void)
     if (cfg.demo && (pad1_new & (PAD_A | PAD_START))) { match_quit = 2; return 1; }
 
     /* menu de pause (START) : JOUER / QUITTER ; SELECT = quitter directement */
-    if ((pad1_new & PAD_START) && ms != MS_OVER && ms != MS_REPLAY && !paused && cer != 5 && ch_st != 1) {   /* (3.75 : pendant « SELECT : VIDÉO », START refuse la vidéo, chal.c) */
+    if (((pad1_new | pad2_new) & PAD_START) && ms != MS_OVER && ms != MS_REPLAY && !paused && cer != 5 && ch_st != 1) {   /* (3.75 : pendant « SELECT : VIDÉO », START refuse la vidéo, chal.c) */
       /* (assis au changement de côté, START passe les statistiques) */
-        paused = 1; pause_cur = 0; hud_dirty = 1; pad1_new = 0;
+        paused = 1; pause_cur = 0; hud_dirty = 1; pad1_new = pad2_new = 0;   /* (3.77b : START d'une manette de joueur humain, pad_use) */
         if (hit_stop) hs_end();               /* (3.69) pause pendant le gel : effet terminé */
         hit_now = 0;                          /* pause sur une trame de frappe : le dessin (et le bandeau) reprend */
     }
@@ -1278,7 +1278,7 @@ u8 match_tick(void)
         if (p == 1) serve_fault("TEMPS");
         else if (p == 2) { point_pen((u8)(pen_pend - 1)); pen_pend = 0; }
     }
-    if (ang_t) far_call(BANK_ANGRY, (void *)ump_dead_f, 0);   /* (3.38) scène de colère */
+    if (ang_t | ang_w) far_call(BANK_ANGRY, (void *)ump_dead_f, 0);   /* (3.38) scène de colère ; (3.77b) ou colère retenue pendant la vidéo */
     bank_call(BANK_EXTRAS, slip_tick);   /* dérapages : glace, terre battue, sable (src/slip.s) */
 
     if (ms == MS_TOSS) {
@@ -1297,7 +1297,6 @@ u8 match_tick(void)
 
     if (ms == MS_DEAD) {
         if (ch_st) far_call(BANK_CHAL, (void *)chal_tick_f, 0);   /* (3.41) fenêtre de contestation (chal.c) */
-        if (ang_w && !ch_st) { ang_w = 0; ang_t = 1; ms_timer = 140; }   /* (3.77b) colère retenue pendant la vidéo : l'appel reste */
         if (rp_pending && ms_timer == 50) {
             bank_call(BANK_EXTRAS, rp_start);
             ms = MS_REPLAY;
