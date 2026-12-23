@@ -525,8 +525,9 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
   check(e.peek('ppu_emph') === 0 && e.peek('band_vis') === 0 || scr(e) === SS.RESULTS && e.peek('ppu_emph') === 0, `hors du court : pas d'accentuation (${e.peek('ppu_emph')})`);
   if (scr(e) === SS.RESULTS) {   /* (3.47) fautes directes / provoquées à l'écran des résultats */
     e.run(100);   /* (3.70 : lignes qui apparaissent une à une) */
-    const row = e.text(0, 15, 32).replace(/\0/g, ' '), er = [0, 1].map(t => e.peek('st_errors', t)), fo = [0, 1].map(t => e.peek('st_forced', t));
-    const m = row.match(/^  FAUTES DIR\/PROV +(\d+)\/(\d+) +(\d+)\/(\d+) *$/), got = m ? m.slice(1).map(Number) : [];
+    /* (3.78 : deux lignes, FAUTES DIRECTES rangée 20 et FAUTES PROVOQ. rangée 21) */
+    const r20 = e.text(0, 20, 32).replace(/\0/g, ' '), r21 = e.text(0, 21, 32).replace(/\0/g, ' '), row = r20.trim() + ' / ' + r21.trim(), er = [0, 1].map(t => e.peek('st_errors', t)), fo = [0, 1].map(t => e.peek('st_forced', t));
+    const m1 = r20.match(/^  FAUTES DIRECTES +(\d+) +(\d+) *$/), m2 = r21.match(/^  FAUTES PROVOQ\. +(\d+) +(\d+) *$/), got = m1 && m2 ? [m1[1], m2[1], m1[2], m2[2]].map(Number) : [];
     check(fo.every((f, t) => f <= er[t]) && fo[0] + fo[1] > 0 && fo[0] + fo[1] < er[0] + er[1] && JSON.stringify(got) === JSON.stringify([er[0] - fo[0], fo[0], er[1] - fo[1], fo[1]]), `résultats : fautes directes / provoquées (« ${row.trim()} » ; fautes ${er.join('-')}, dont provoquées ${fo.join('-')})`);
   }
 }
@@ -558,7 +559,7 @@ for (const view of [0, 1]) {
   }
   runUntil(e, () => scr(e) === SS.RESULTS, 600); e.run(100);
   const v = e.peek('st_vmax', 0) + 80, rec = e.peek('sw_spd', 1) + 80;
-  check(e.peek('sp_new') === 1 && rec === v && e.text(2, 19, 16).startsWith('KM/H : RECORD'), `record de vitesse au palmarès (${rec} km/h), annoncé aux résultats (« ${e.text(2, 19, 16).trim()} »)`);
+  check(e.peek('sp_new') === 1 && rec === v && e.text(2, 16, 16).startsWith('RECORD KM/H !'), `record de vitesse au palmarès (${rec} km/h), annoncé aux résultats (« ${e.text(2, 16, 16).trim()} »)`);   /* (3.78 : rangée 16, bloc SERVICE) */
   // (3.47) records détaillés (échange, aces, série de points), avec l'adversaire et le lieu ; palmarès, page 2
   {
     const R = [1, 4, 7].map(i => e.peek('sw_rec', i)), want = [e.peek('st_longest'), e.peek('st_aces', 0), e.peek('st_brun')];
@@ -573,9 +574,9 @@ for (const view of [0, 1]) {
     check(e.peek('sw_rec', 0) === 0x52 && JSON.stringify(R) === JSON.stringify(want) && ctx[0] < 21 && ctx[1] === 0 && rows[0] === 'RECORDS DE MATCH' && rows[1].startsWith('ECHANGE ' + want[0]) && rows[1].endsWith('STADE') && (want[2] ? rows[3].startsWith('SERIE ' + want[2]) && ctx[4] === ctx[0] : rows[3] === 'SERIE -'),   /* (série : 0 si le joueur, qui ne fait que servir, ne gagne aucun point) */
       `records détaillés : échange ${R[0]}, aces ${R[1]}, série ${R[2]} ; palmarès : « ${rows.join(' / ')} »`);
   }
-  // (2.75) échange le plus long : ligne à part, sous le tableau
-  const L = e.peek('st_longest'), lg = [20, 21, 22].map(r => e.text(8, r, 16).replace(/\0/g, ' ').trim()).join(' / ');
-  check(lg === `PLUS LONG / ECHANGE / ${L} FRAPPE${L > 1 ? 'S' : ''}`, `résultats : « ${lg} », à part, entre les deux joueurs`);
+  // (2.75) échange le plus long : ligne à part, sous le tableau (3.78 : rangée 25, au-dessus des touches)
+  const L = e.peek('st_longest'), lg = e.text(1, 25, 30).replace(/\0/g, ' ').trim();
+  check(lg === `PLUS LONG ECHANGE : ${L} FRAPPE${L > 1 ? 'S' : ''}`, `résultats : « ${lg} », sous les statistiques`);
 }
 }
 if (sec('Version 2.72 : carrière, fiche, reprise, cérémonie')) {
@@ -2228,10 +2229,11 @@ console.log('Récapitulatif du score');
   }, 60 * 60 * 4);
   e.run(30);
   const tx = (x, y, n) => e.text(x, y, n).replace(/\0/g, ' ');
-  check(scr(e) === SS.SETBREAK && tx(8, 4, 12) === '1ER SET POUR' && tx(8, 7, 4) === 'SETS', 'fin du 1er set : écran récapitulatif (titre, tableau des sets, statistiques)');
-  const l0 = tx(8, 7, 9), l1 = tx(8, 8, 9);
-  check(/^[A-Z]{4}\s+\d/.test(l0) && /^[A-Z]{4}\s+\d/.test(l1), `tableau des sets : « ${l0.trim()} » / « ${l1.trim()} »`);
-  check(tx(2, 21, 14) === 'BALLES LIMITES' && /\d/.test(tx(19, 21, 8)), `(3.18c) fin de set : ligne des balles limites (« ${tx(2, 21, 28).trim()} »)`);
+  check(scr(e) === SS.SETBREAK && tx(8, 4, 12) === '1ER SET POUR' && tx(4, 6, 3) === 'SET' && tx(25, 6, 5) === 'MATCH' && tx(4, 9, 3) === 'MIN', 'fin du 1er set : écran récapitulatif (titre, tableau des sets, statistiques)');
+  const l0 = tx(4, 7, 24), l1 = tx(4, 8, 24);   /* (3.78 : nom, jeux du set, sets gagnés) */
+  check(/^[A-Z]{4}\s+\d\s+[01]$/.test(l0.trim()) && /^[A-Z]{4}\s+\d\s+[01]$/.test(l1.trim()), `tableau des sets : « ${l0.trim()} » / « ${l1.trim()} »`);
+  check(tx(2, 23, 14) === 'BALLES LIMITES' && /\d/.test(tx(19, 23, 9)), `(3.18c) fin de set : ligne des balles limites (« ${tx(2, 23, 28).trim()} »)`);
+  check(tx(2, 25, 12) === 'AU SERVICE :' && tx(5, 27, 21) === 'UN BOUTON : REPRENDRE', `(3.78) fin de set : serveur du set suivant (« ${tx(2, 25, 28).trim()} »), touche sous le filet`);
   check(e.peek('music_cur') === 8, 'petite musique sur l\'écran de fin de set');
   // n'importe quel bouton (ici B) ferme l'écran aussitôt, sans fondu
   e.tap('B', 1, 1, 0); let n = 0;
@@ -3705,7 +3707,7 @@ console.log('Version 2.76 : parcours, tirage, fin de set, compétition à deux')
   let st = 0, seated = false, toScreen = false;
   runUntil(e, () => { if (e.peek('brk_pend') && e.peek('st_t') === 8) st = 1; if (e.peek('cer') === 5 && e.peek('brk_pend')) seated = true; return app(e) === AS.SCREENS && scr(e) === SS.SETBREAK; }, 60 * 60 * 15,
     () => { if (e.peek('cer') === 1 || e.peek('cer') === 2 || e.peek('cer') === 3 || e.peek('cer') === 11) e.poke('cer_skip', 1); });
-  toScreen = scr(e) === SS.SETBREAK && e.text(8, 7, 4) === 'SETS';
+  toScreen = scr(e) === SS.SETBREAK && e.text(25, 6, 5) === 'MATCH';   /* (3.78 : en-tête du tableau des sets) */
   e.run(30); e.tap('A'); runUntil(e, () => app(e) === AS.MATCH, 60); e.run(2);
   check(st && seated && toScreen && e.peek('cer') === 6, `fin de set : bandeau du set (${st}), assis (${seated}), écran du set (${toScreen}), retour aux places depuis les chaises (cer ${e.peek('cer')})`);
 }
@@ -4068,7 +4070,7 @@ console.log('Version 3.11 : revue complète');
   const e = boot(); startWith(e, { MODE: MODE.P2, TYPE: 1, FMT: 3, REPLAY: 0 }); allCpu(e);
   runUntil(e, () => app(e) !== AS.MATCH, 60 * 60 * 30);
   runUntil(e, () => scr(e) === SS.RESULTS, 600); e.run(30);
-  const head = e.text(8, 4, 20), cols = e.text(19, 10, 11);
+  const head = e.text(8, 4, 20), cols = e.text(15, 11, 14);   /* (3.78 : noms au-dessus des colonnes, rangée 11) */
   check(head.includes('VICTOIRE') && /(AL\/LE|MA\/NI)/.test(head) && cols.includes('/'), `double : résultats par équipe (« ${head.trim()} », colonnes « ${cols.trim()} »)`);
 }
 {
@@ -4386,11 +4388,11 @@ console.log('Version 3.18 : podium animé, pas de réception du service, distanc
   runUntil(e, () => app(e) !== AS.MATCH, 60 * 60 * 20, () => e.poke('cer_skip', 1));
   runUntil(e, () => scr(e) === SS.RESULTS, 600); e.run(10);
   if (!e.peek('st_close')) e.poke('st_close', 0x84);
-  const row = (y) => e.text(8, y, 16).replace(/[\0 ]/g, ' ').trim();
+  const row = (y) => e.text(1, y, 30).replace(/[\0 ]/g, ' ').trim();
   const faces = new Set();
-  for (let f = 0; f < 600; f++) { e.run(1); faces.add(row(20) + '|' + row(21) + '|' + row(22)); }
+  for (let f = 0; f < 600; f++) { e.run(1); faces.add(row(25)); }   /* (3.78 : une seule ligne, rangée 25) */
   const fs2 = [...faces];
-  check(fs2.some((t) => t.startsWith('PLUS LONG|ECHANGE|')) && fs2.some((t) => /^PLUS SERREE\|DEHORS \d+ [CM]M\|PAR /.test(t)), `résultats : échange le plus long et balle la plus serrée en alternance (${fs2.join(' / ')})`);
+  check(fs2.some((t) => t.startsWith('PLUS LONG ECHANGE : ')) && fs2.some((t) => /^BALLE DEHORS DE \d+ [CM]M PAR /.test(t)), `résultats : échange le plus long et balle la plus serrée en alternance (${fs2.join(' / ')})`);
   // calcul (palbank.c, bdist_f) : position exacte au 1/64 px, comparée au
   // jugement au pixel (game.c, srv_box) ; échanges et services, carrés
   // visés gauche et droit
@@ -4878,12 +4880,12 @@ console.log('Version 3.41 : option INCIDENTS');
     `option INCIDENTS : « ${before} » puis « ${after} » ; en match (${f} images ; humain ${idle} images sans servir ; ${chg} changements de côté sous la pluie après 7 jeux) : colère ${ang}, avertissement ${warn}, interruption ${rain} ; gardée (${sv})`);
 }
 {
-  // (3.41) écran des résultats : avertissements et sanctions, rangée 23
+  // (3.41) écran des résultats : avertissements et sanctions, rangée 23 (3.78 : 24)
   const e = boot(); startWith(e, { FMT: 0, REPLAY: 0, SURF: 2 }); allCpu(e);
   e.run(30); e.poke('st_warn', 1, 0); e.poke('st_sanc', 2, 1);
   runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.RESULTS, 60 * 60 * 20);
   e.run(100);
-  const row = e.text(2, 23, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
+  const row = e.text(2, 24, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
   const want = `AVERT./SANCTIONS ${e.peek('st_warn', 0)}/${e.peek('st_sanc', 0)} ${e.peek('st_warn', 1)}/${e.peek('st_sanc', 1)}`;
   check(row === want && e.peek('st_warn', 0) >= 1 && e.peek('st_sanc', 1) >= 2, `résultats : « ${row} » (compteurs : ${want.slice(17)})`);
 }

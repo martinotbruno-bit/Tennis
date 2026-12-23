@@ -379,32 +379,32 @@ extern u8 st_longest;
 #pragma static-locals(push, off)
 static u8 cat(char *d, u8 n, const char *s) { while (*s) d[n++] = *s++; return n; }
 static u8 num(char *d, u8 n, u8 v) { if (v >= 10) d[n++] = (char)('0' + v / 10); d[n++] = (char)('0' + v % 10); return n; }
-static void alt_row(u8 y, char *s, u8 n)
+/* (3.77b) une seule ligne, rangée 25, centrée sur 30 colonnes ; a bit 1 :
+   écrite directement (écran en construction, rendu coupé) */
+u16 __fastcall__ res_alt_f(u16 a)
 {
-    char b[16];
-    u8 i, o = (u8)((16 - n) >> 1);
-    for (i = 0; i < 16; ++i) b[i] = (char)(i >= o && i < o + n ? s[i - o] : ' ');
-    vbuf_text(8, y, b, 16);
-}
-u16 __fastcall__ res_alt_f(u16 ph)
-{
-    char l[16];
-    u8 n, c = (u8)(st_close & 0x7F), t = (u8)(st_close >> 7);
+    char l[31];
+    u8 n, i, o, c = (u8)(st_close & 0x7F), t = (u8)(st_close >> 7);
     txt_off = 0x40;
-    if (!ph || !st_close) {
-        alt_row(20, l, cat(l, 0, "PLUS LONG"));
-        alt_row(21, l, cat(l, 0, "ÉCHANGE"));
-        n = num(l, 0, st_longest);
+    if (!(a & 1) || !st_close) {
+        n = num(l, cat(l, 0, "PLUS LONG ÉCHANGE : "), st_longest);
         n = cat(l, n, st_longest > 1 ? " FRAPPES" : " FRAPPE");
     } else {
-        alt_row(20, l, cat(l, 0, "PLUS SERRÉE"));
-        n = num(l, cat(l, 0, "DEHORS "), (u8)(c >= 10 ? c - 10 : c));
-        alt_row(21, l, cat(l, n, c >= 10 ? " CM" : " MM"));
-        team_label(cfg.chr[t], cfg.doubles ? cfg.chr[t + 2] : 255, l + 4);
-        cat(l, 0, "PAR ");
-        for (n = 4; l[n] && l[n] != ' ' && n < 12; ++n) ;
+        n = num(l, cat(l, 0, "BALLE DEHORS DE "), (u8)(c >= 10 ? c - 10 : c));
+        n = cat(l, n, c >= 10 ? " CM PAR " : " MM PAR ");
+        team_label(cfg.chr[t], cfg.doubles ? cfg.chr[t + 2] : 255, l + n);
+        while (l[n] && n < 30) ++n;
+        while (l[n - 1] == ' ') --n;
     }
-    alt_row(22, l, n);
+    o = (u8)((30 - n) >> 1);
+    for (i = 30; i > n; --i) l[i] = ' ';
+    l[n] = ' '; l[30] = 0;
+    if (a & 2) txt_at((u8)(1 + o), 25, l);       /* (écran vide : rien à effacer à gauche) */
+    else {
+        char b[30];
+        for (i = 0; i < 30; ++i) b[i] = (char)(i < o ? ' ' : l[i - o]);
+        vbuf_text(1, 25, b, 30);
+    }
     txt_off = 0;
     return 0;
 }

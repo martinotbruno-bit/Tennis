@@ -346,43 +346,6 @@ void win_msg(void) { set_msg(win_label(last_shot, hit_pass, hit_jump), "", 70); 
 /* ---------------------------------------------------------------------- */
 extern u8 sp_new;      /* nouveau record de vitesse (stats.c) */
 extern u8 st_vmax[2];  /* (highlight.c) */
-/* ligne « SERVICE MAX KM/H » des écrans de statistiques (screens.c), « --- » sans service */
-u16 __fastcall__ hl_vmax_row(u16 y)
-{
-    u8 t;
-    u16 k;
-    char n[4];
-    if (sp_new & 1) { txt_off = 0x40; txt_at(2, (u8)y, "KM/H : RECORD !"); txt_off = 0; }   /* (palmarès, en or) */
-    else txt_at(2, (u8)y, "SERVICE MAX KM/H");
-    n[3] = 0;
-    for (t = 0; t < 2; ++t) {
-        k = (u16)st_vmax[t] + 80;
-        if (st_vmax[t]) { n[0] = (char)('0' + k / 100); n[1] = (char)('0' + (k / 10) % 10); n[2] = (char)('0' + k % 10); }
-        else n[0] = n[1] = n[2] = '-';
-        txt_at((u8)(19 + t * 6), (u8)y, n);
-    }
-    return 0;
-}
-/* écran des résultats : l'échange le plus long est commun aux deux
-   joueurs ; hors du tableau, en or, centré entre les deux joueurs :
-   « PLUS LONG / ECHANGE / 20 FRAPPES » */
-extern u8 st_longest;
-u16 __fastcall__ hl_rally_row(u16 y)
-{
-    char n[3];
-    u8 x = 0, v = st_longest;
-    txt_off = 0x40;
-    txt_at(11, (u8)y, "PLUS LONG");
-    txt_at(12, (u8)(y + 1), "ÉCHANGE");
-    if (v >= 10) n[x++] = (char)('0' + v / 10);
-    n[x++] = (char)('0' + v % 10); n[x] = 0;
-    x = (u8)(v > 1 ? 11 - (x >> 1) : 12 - (x >> 1));      /* (centré sur la colonne 15,5) */
-    txt_at(x, (u8)(y + 2), n);
-    txt_at((u8)(x + (v >= 10 ? 3 : 2)), (u8)(y + 2), v > 1 ? "FRAPPES" : "FRAPPE");
-    if (sp_new & 2) txt_at(5, 26, "NOUVEAU DÉFI RÉUSSI !");   /* (3.62) palmarès, page DEFIS (stats.c) ; (3.71 : rangée 26, sous les touches ; avant 24, sur le filet doré) */
-    txt_off = 0;
-    return 0;
-}
 /* palmarès, rangée 22 (menuart.c) : « RECORD SERVICE  212 KM/H ALEX » */
 extern u8 sw_spd[4];
 void hl_rec_row(void)
@@ -576,108 +539,123 @@ u16 __fastcall__ srv_box(u16 unused)
     return (u16)(y >= NET_Y && y <= IN_BSRV);
 }
 
-/* écrans de fin de set et de résultat : « DUREE DU MATCH 1H05 » au-
-   dessus du tableau des sets (rangée y - 1), minutes de chaque set dessous
-   (rangée y + 3), dans la colonne du set. a : y | (sets joués << 8) */
-static void tm_put(u8 x, u8 y, u16 v)          /* nombre à droite de x */
+/* (3.77b) statistiques de la fin de set (mode 0) et des résultats (1) :
+   tableau des sets (rangées 6 à 9 : en-tête, une ligne par équipe, minutes),
+   blocs SERVICE (11 à 16) et JEU (17 à 23), avertissements (24) ; chiffres
+   à droite sous chaque nom (colonnes 21 et 27), en or pour l'équipe en tête
+   (vainqueur du match, ou du plus de sets) */
+extern u8 st_lim[2], st_warn[2], st_sanc[2], st_errors[2], st_forced[2];
+#pragma bss-name(push, "SAVEWK")
+static u8 sp_g;
+#pragma bss-name(pop)
+static void sp_num(u8 x, u8 y, u16 v)          /* nombre, dernier chiffre en colonne x */
 {
-    char n[4];
-    u8 i = 3;
-    n[3] = 0;
+    char n[6];
+    u8 i = 5;
+    n[5] = 0;
     do { n[--i] = (char)('0' + v % 10); v /= 10; } while (v && i);
-    txt_at((u8)(x - (3 - i) + 1), y, n + i);
+    txt_at((u8)(x + i - 4), y, n + i);
 }
-u16 __fastcall__ hl_time_rows(u16 a)
+static void sp_gold(u8 t) { txt_off = (u8)(t == sp_g ? 0x40 : 0); }
+static void sp_val(u8 y, u8 t, u16 v)
 {
-    u8 y = (u8)a, n = (u8)(a >> 8), i;
-    u16 tot = 0, m;
-    for (i = 0; i < 5; ++i) tot += tm_set[i];
-    m = (tot + 30) / 60;
-    txt_at(8, (u8)(y - 1), "DURÉE DU MATCH");
-    if (m >= 60) { tm_put(24, (u8)(y - 1), m / 60); txt_at(25, (u8)(y - 1), "H"); m %= 60; txt_at(26, (u8)(y - 1), m < 10 ? "0" : ""); tm_put(27, (u8)(y - 1), m); }
-    else { tm_put(25, (u8)(y - 1), m); txt_at(27, (u8)(y - 1), "MIN"); }
-    if (n) {
-        txt_at(8, (u8)(y + 3), "MIN");
-        for (i = 0; i < n && i < 5; ++i) tm_put((u8)(15 + i * 3), (u8)(y + 3), (tm_set[i] + 30) / 60);
-    }
-    return 0;
+    sp_gold(t);
+    sp_num((u8)(21 + t * 6), y, v);
+    txt_off = 0;
 }
-
-/* (déplacé de screens.c, banque 1 pleine) statistiques de l'écran des
-   résultats : noms (rangée 10), lignes 11 à 18, vitesse (19) */
-static void st_row(u8 y, const char *label, u8 a, u8 b)
+static void sp_row(u8 y, const char *l, u8 a, u8 b)
 {
-    char n[4];
-    u8 t, v;
-    n[3] = 0;
-    txt_at(2, y, label);
-    for (t = 0; t < 2; ++t) {
-        v = t ? b : a;
-        n[0] = (char)(v >= 100 ? '0' + v / 100 : ' ');
-        n[1] = (char)(v >= 10 ? '0' + (v / 10) % 10 : ' ');
-        n[2] = (char)('0' + v % 10);
-        txt_at((u8)(19 + t * 6), y, n);
-    }
+    txt_at(2, y, l);
+    sp_val(y, 0, a); sp_val(y, 1, b);
 }
-static const char st_pc[2] = { 0x25, 0 };   /* « % » */
-static u8 st_pct(u8 a, u8 b) { return b ? (u8)(((u16)a * 100) / b) : 0; }
-/* (3.40) avertissements et sanctions de l'arbitre (rangée y), seulement s'il
-   y en a eu : « 1/0 » par équipe */
-extern u8 st_warn[2], st_sanc[2];
-u16 __fastcall__ inc_row(u16 y)
-{
-    char n[4];
-    u8 t;
-    if (!(st_warn[0] | st_warn[1] | st_sanc[0] | st_sanc[1])) return 0;
-    txt_at(2, (u8)y, "AVERT./SANCTIONS");
-    n[1] = '/'; n[3] = 0;
-    for (t = 0; t < 2; ++t) {
-        n[0] = (char)('0' + (st_warn[t] > 9 ? 9 : st_warn[t]));
-        n[2] = (char)('0' + (st_sanc[t] > 9 ? 9 : st_sanc[t]));
-        txt_at((u8)(20 + t * 6), (u8)y, n);
-    }
-    return 1;
-}
-/* (3.47) fautes : directes / provoquées (rangée y), « 9/4 » par équipe ;
-   provoquée : la dernière frappe du fautif était en difficulté (plongeon,
-   balle collée ou en extension, en course, balle reçue rapide) */
-extern u8 st_errors[2], st_forced[2];
-u16 __fastcall__ err_row(u16 y)
-{
-    char n[4];
-    u8 t, v, f;
-    txt_at(2, (u8)y, "FAUTES DIR/PROV");
-    for (t = 0; t < 2; ++t) {
-        f = st_forced[t]; v = (u8)(st_errors[t] - f);
-        n[0] = (char)(v >= 100 ? '0' + v / 100 : ' ');
-        n[1] = (char)(v >= 10 ? '0' + (v / 10) % 10 : ' ');
-        n[2] = (char)('0' + v % 10); n[3] = 0;
-        txt_at((u8)(19 + t * 6), (u8)y, n);
-        n[0] = '/';
-        if (f >= 10) { n[1] = (char)('0' + f / 10 % 10); n[2] = (char)('0' + f % 10); }
-        else { n[1] = (char)('0' + f); n[2] = 0; }
-        txt_at((u8)(22 + t * 6), (u8)y, n);
-    }
-    return 0;
-}
-u16 __fastcall__ res_stats(u16 unused)
+static void sp_name(u8 x, u8 y, u8 t, u8 right)  /* nom de l'équipe (« AL/MA » en double) */
 {
     char b[6];
-    (void)unused;
-    team_label(cfg.chr[0], cfg.doubles ? cfg.chr[2] : 255, b); txt_at(19, 10, b);   /* (3.11 : en double, les équipes) */
-    team_label(cfg.chr[1], cfg.doubles ? cfg.chr[3] : 255, b); txt_at(25, 10, b);
-    st_row(11, "POINTS GAGNÉS", st_points[0], st_points[1]);
-    st_row(12, "ACES", st_aces[0], st_aces[1]);
-    st_row(13, "DOUBLES FAUTES", st_dfaults[0], st_dfaults[1]);
-    st_row(14, "COUPS GAGNANTS", st_winners[0], st_winners[1]);
-    err_row(15);   /* (3.47) fautes directes / provoquées */
-    st_row(16, "1ÈRES BALLES", st_pct(st_first_in[0], st_first_tot[0]), st_pct(st_first_in[1], st_first_tot[1]));
-    txt_at(22, 16, st_pc); txt_at(28, 16, st_pc);
-    if (!st_first_tot[0]) txt_at(21, 16, "- ");   /* (3.11 : n'a pas servi : un tiret, pas « 0% ») */
-    if (!st_first_tot[1]) txt_at(27, 16, "- ");  /* (symbole après chaque pourcentage ; écran des résultats, hors match : la tuile n'y dessine pas le court) */
-    st_row(17, "SERVICES CANON", st_canon[0], st_canon[1]);
-    st_row(18, "COUPS PARFAITS", st_perf[0], st_perf[1]);
-    hl_vmax_row(19);
+    team_label(cfg.chr[t], cfg.doubles ? cfg.chr[t + 2] : 255, b);
+    sp_gold(t);
+    txt_at(right ? (u8)(x + 1 - strlen(b)) : x, y, b);
+    txt_off = 0;
+}
+static void sp_min(u8 x, u8 y, u16 sec)         /* minutes, dernier chiffre en colonne x (« 1H05 » à partir d'une heure) */
+{
+    u16 m = (sec + 30) / 60;
+    char b[5];
+    if (m < 60) { sp_num(x, y, m); return; }
+    b[0] = (char)('0' + (m / 60) % 10); b[1] = 'H'; m %= 60;
+    b[2] = (char)('0' + m / 10); b[3] = (char)('0' + m % 10); b[4] = 0;
+    txt_at((u8)(x - 3), y, b);
+}
+u16 __fastcall__ stats_page_f(u16 mode)
+{
+    u8 n = 0, i, t, w[2];
+    u16 tot = 0, k;
+    char b[4];
+    while (n < 5 && (sc_hist[n][0] | sc_hist[n][1])) ++n;
+    w[0] = w[1] = 0;
+    for (i = 0; i < n; ++i) ++w[sc_hist[i][1] > sc_hist[i][0]];
+    sp_g = (u8)(mode ? sc_winner : (w[0] != w[1] ? w[1] > w[0] : sc_hist[n - 1][1] > sc_hist[n - 1][0]));
+    /* tableau des sets */
+    txt_off = 0x40;
+    txt_at(4, 6, "SET");
+    for (i = 0; i < n; ++i) sp_num((u8)(12 + i * 3), 6, (u16)(i + 1));
+    txt_at(25, 6, "MATCH");
+    txt_off = 0;
+    for (t = 0; t < 2; ++t) {
+        sp_name(4, (u8)(7 + t), t, 0);
+        sp_gold(t);
+        for (i = 0; i < n; ++i) sp_num((u8)(12 + i * 3), (u8)(7 + t), sc_hist[i][t]);
+        sp_num(27, (u8)(7 + t), w[t]);
+        txt_off = 0;
+    }
+    txt_at(4, 9, "MIN");
+    for (i = 0; i < 5; ++i) { tot += tm_set[i]; if (i < n) sp_min((u8)(12 + i * 3), 9, tm_set[i]); }
+    sp_min(28, 9, tot);
+    /* SERVICE */
+    txt_off = 0x40;
+    txt_at(2, 11, "SERVICE");
+    txt_at(2, 17, "JEU");
+    txt_off = 0;
+    sp_name(21, 11, 0, 1); sp_name(27, 11, 1, 1);
+    sp_row(12, "ACES", st_aces[0], st_aces[1]);
+    sp_row(13, "DOUBLES FAUTES", st_dfaults[0], st_dfaults[1]);
+    txt_at(2, 14, "1ÈRES BALLES");
+    sp_row(15, "SERVICES CANON", st_canon[0], st_canon[1]);
+    if (sp_new & 1) { txt_off = 0x40; txt_at(2, 16, "RECORD KM/H !"); txt_off = 0; }
+    else txt_at(2, 16, "SERVICE MAX");
+    for (t = 0; t < 2; ++t) {
+        if (st_first_tot[t]) { k = (u16)(((u16)st_first_in[t] * 100) / st_first_tot[t]); sp_gold(t); sp_num((u8)(20 + t * 6), 14, k); txt_at((u8)(21 + t * 6), 14, "%"); }
+        else txt_at((u8)(21 + t * 6), 14, "-");
+        if (st_vmax[t]) sp_val(16, t, (u16)st_vmax[t] + 80); else txt_at((u8)(21 + t * 6), 16, "-");
+        txt_off = 0;
+    }
+    /* JEU */
+    sp_row(18, "POINTS GAGNÉS", st_points[0], st_points[1]);
+    sp_row(19, "COUPS GAGNANTS", st_winners[0], st_winners[1]);
+    sp_row(20, "FAUTES DIRECTES", (u8)(st_errors[0] - st_forced[0]), (u8)(st_errors[1] - st_forced[1]));
+    sp_row(21, "FAUTES PROVOQ.", st_forced[0], st_forced[1]);
+    sp_row(22, "COUPS PARFAITS", st_perf[0], st_perf[1]);
+    sp_row(23, "BALLES LIMITES", st_lim[0], st_lim[1]);
+    /* (3.40) avertissements et sanctions de l'arbitre, s'il y en a eu */
+    if (st_warn[0] | st_warn[1] | st_sanc[0] | st_sanc[1]) {
+        txt_at(2, 24, "AVERT./SANCTIONS");
+        b[1] = '/'; b[3] = 0;
+        for (t = 0; t < 2; ++t) {
+            b[0] = (char)('0' + (st_warn[t] > 9 ? 9 : st_warn[t]));
+            b[2] = (char)('0' + (st_sanc[t] > 9 ? 9 : st_sanc[t]));
+            sp_gold(t); txt_at((u8)(19 + t * 6), 24, b); txt_off = 0;
+        }
+    }
+    if (mode && (sp_new & 2)) { txt_off = 0x40; txt_at(5, 28, "NOUVEAU DÉFI RÉUSSI !"); txt_off = 0; }   /* (3.62) palmarès, page DEFIS (stats.c) */
+    /* filet descendu de la rangée 24 à la 26 : la palette du filet et des
+       touches passe aux rangées 26-27, celle du texte aux rangées 24-25
+       (moitiés haute et basse des attributs $23F0-$23F7 échangées) */
+    for (i = 0; i < 8; ++i) {
+        vram_adr(0x23F0 + i);
+        t = *(volatile u8 *)0x2007;
+        t = *(volatile u8 *)0x2007;
+        vram_adr(0x23F0 + i);
+        *(volatile u8 *)0x2007 = (u8)((t >> 4) | (t << 4));
+    }
     return 0;
 }
 
@@ -722,7 +700,7 @@ u16 __fastcall__ fw_draw(u16 t16)
 /* pour chaque rangée de texte.                                           */
 /* ---------------------------------------------------------------------- */
 #define RS_R0 5
-#define RS_R1 24
+#define RS_R1 26   /* (3.77b : tableau des sets, statistiques, ligne d'information 25) */
 #pragma bss-name(push, "SAVEWK")     /* (après les blocs sauvegardés : leurs adresses ne bougent pas) */
 static u8 rs_row, rs_t;
 #pragma bss-name(pop)

@@ -879,55 +879,17 @@ static void code_go(void)
 
 /* ---------------------------------------------------------------------- */
 /* Résultats                                                               */
-static void stat_row(u8 y, const char *label, u8 a, u8 b)
-{
-    char n[4];
-    u8 t, v;
-    n[3] = 0;
-    txt_at(2, y, label);
-    /* jusqu'à 3 chiffres (100 % de premières balles, plus de 99 points en 5 sets) */
-    for (t = 0; t < 2; ++t) {
-        v = t ? b : a;
-        n[0] = (char)(v >= 100 ? '0' + v / 100 : ' ');
-        num2(n + 1, v);
-        txt_at((u8)(19 + t * 6), y, n);
-    }
-}
-
-u16 __fastcall__ hl_vmax_row(u16 y);                 /* (highlight.c, banque 15) */
-u16 __fastcall__ hl_rally_row(u16 y);
-u16 __fastcall__ hl_time_rows(u16 a);                /* (train.c) */
-u16 __fastcall__ res_stats(u16 unused);
-u16 __fastcall__ err_row(u16 y);
-u16 __fastcall__ inc_row(u16 y);       /* (3.40, train.c) */
-extern u8 st_lim[2], st_close;
+u16 __fastcall__ stats_page_f(u16 mode);   /* (3.77b) tableau des sets et statistiques (train.c, banque 20) */
+extern u8 st_close;
 u16 __fastcall__ res_alt_f(u16 ph);   /* (3.18c, palbank.c) */                /* (train.c, banque 20) */
 
 
-/* Tableau des sets terminés : en-tête puis une ligne par équipe (rangées
-   y à y+2), noms au format des panneaux (« ALEX », « MXAL » en double) */
 static u8 sets_done(void)
 {
     u8 n = 0;
     while (n < 5 && (sc_hist[n][0] | sc_hist[n][1])) ++n;
     return n;
 }
-static void set_table(u8 y)
-{
-    u8 i, t, n = sets_done();
-    txt_at(8, y, "SETS");
-    for (i = 0; i < n; ++i) { line[0] = (char)('1' + i); line[1] = 0; txt_at((u8)(15 + i * 3), y, line); }
-    for (t = 0; t < 2; ++t) {
-        if (cfg.doubles) team_label(cfg.chr[t], cfg.chr[t + 2], line);
-        else team_label(cfg.chr[t], 255, line);
-        txt_at(8, (u8)(y + 1 + t), line);
-        for (i = 0; i < n; ++i) {
-            line[0] = (char)('0' + sc_hist[i][t]); line[1] = 0;
-            txt_at((u8)(15 + i * 3), (u8)(y + 1 + t), line);
-        }
-    }
-}
-
 /* Fin d'un set : récapitulatif, puis reprise du match (A, ou après 10 s) */
 static void setbreak_screen(void)
 {
@@ -935,7 +897,7 @@ static void setbreak_screen(void)
     char b[6];
     cds_sc = 0;                         /* (3.34) un nouveau set commence : nouveau coup du set */
     screen_begin();
-    deco("FIN DE SET", 0, 24);          /* (titre et cadre comme les autres écrans) */
+    deco("FIN DE SET", 0, 26);          /* (titre et cadre comme les autres écrans ; 3.77b : filet rangée 26) */
     n = sets_done();
     b[0] = (char)('0' + n); b[1] = 0;
     txt_off = 0x40;                     /* en or : « 1ER SET POUR ALEX » */
@@ -947,24 +909,11 @@ static void setbreak_screen(void)
     if (cfg.doubles) team_label(cfg.chr[n], cfg.chr[n + 2], line); else team_label(cfg.chr[n], 255, line);
     txt_at(21, 4, line);
     txt_off = 0;
-    set_table(7);                       /* (durée rangée 6, sets 7-9, minutes 10, lignes libres 5 et 11) */
-    far_call(BANK_TRAIN, (void *)hl_time_rows, (u16)(7 | (sets_done() << 8)));   /* durées */
-    team_label(cfg.chr[0], cfg.doubles ? cfg.chr[2] : 255, b); txt_at(19, 12, b);   /* (3.11 : en double, les équipes) */
-    team_label(cfg.chr[1], cfg.doubles ? cfg.chr[3] : 255, b); txt_at(25, 12, b);
-    stat_row(13, "POINTS GAGNÉS", st_points[0], st_points[1]);
-    stat_row(14, "ACES", st_aces[0], st_aces[1]);
-    stat_row(15, "DOUBLES FAUTES", st_dfaults[0], st_dfaults[1]);
-    stat_row(16, "COUPS GAGNANTS", st_winners[0], st_winners[1]);
-    far_call(BANK_TRAIN, (void *)err_row, 17);   /* (3.47) fautes directes / provoquées (train.c) */
-    stat_row(18, "SERVICES CANON", st_canon[0], st_canon[1]);
-    stat_row(19, "COUPS PARFAITS", st_perf[0], st_perf[1]);
-    far_call(BANK_TRAIN, (void *)hl_vmax_row, 20);
-    stat_row(21, "BALLES LIMITES", st_lim[0], st_lim[1]);   /* (3.18c) à 30 cm ou moins de la ligne */
-    far_call(BANK_TRAIN, (void *)inc_row, 23);   /* (3.40) avertissements et sanctions de l'arbitre */
-    txt_at(2, 22, "AU SERVICE :");
+    far_call(BANK_TRAIN, (void *)stats_page_f, 0);   /* (3.77b) tableau des sets et statistiques (train.c) */
+    txt_at(2, 25, "AU SERVICE :");
     if (cfg.doubles) team_label(cfg.chr[sc_server], cfg.chr[sc_server + 2], line); else team_label(cfg.chr[sc_server], 255, line);
-    txt_at(15, 22, line);
-    txt_at(5, 25, "UN BOUTON : REPRENDRE");   /* (3.71 : centré) */
+    txt_at(15, 25, line);
+    txt_at(5, 27, "UN BOUTON : REPRENDRE");   /* (3.71 : centré ; 3.77b : sous le filet, rangée 26) */
     ppu_on();
     music_play(MUS_BREAK);              /* petit interlude, coupé à la reprise */
     brk_t = 0;
@@ -980,19 +929,16 @@ static void results_screen(void)
     people_tiles((u8)(cfg.env == ENV_NUDE));
     pal_set_player(0, cfg.chr[0]);
     pal_set_player(1, cfg.chr[1]);
-    deco("RÉSULTAT", 0, 24);
+    deco("RÉSULTAT", 0, 26);
     txt_off = 0x40;                              /* en or */
     txt_at(8, 4, "VICTOIRE DE");
     if (cfg.doubles) { team_label(cfg.chr[w], cfg.chr[w + 2], line); txt_at(20, 4, line); }   /* (3.11 : en double, l'équipe) */
     else txt_at(20, 4, chr_nm(cfg.chr[w]));
     txt_off = 0;
-    set_table(6);                       /* (rangées 6 à 8 : sous le titre ; rangées 2 à 4 avant, sous les lettres du titre) */
-    far_call(BANK_TRAIN, (void *)hl_time_rows, (u16)(6 | (sets_done() << 8)));   /* durées : match (rangée 5), sets (rangée 9) */
-    far_call(BANK_TRAIN, (void *)res_stats, 0);   /* statistiques : banque 20 (train.c) */
-    far_call(BANK_TRAIN, (void *)hl_rally_row, 20);
-    far_call(BANK_TRAIN, (void *)inc_row, 23);   /* (3.40) avertissements et sanctions de l'arbitre */
-    if (last_mode == MODE_COMP) txt_at(4, 25, "A : CONTINUER");
-    else txt_at(4, 25, "A : REVANCHE   B : MENU");
+    far_call(BANK_TRAIN, (void *)stats_page_f, 1);   /* (3.77b) tableau des sets et statistiques (train.c) */
+    far_call(BANK_PICK, (void *)res_alt_f, 2);   /* plus long échange, rangée 25 (palbank.c) */
+    if (last_mode == MODE_COMP) txt_at(4, 27, "A : CONTINUER");
+    else txt_at(4, 27, "A : REVANCHE   B : MENU");
     far_call(BANK_TRAIN, (void *)res_hide_f, 0);   /* (3.70) le tableau se remplit ligne par ligne (train.c) */
     ppu_on();
     scr_state = SS_RESULTS;
@@ -1003,14 +949,12 @@ static void results_sprites(void)
 {
     u8 w = sc_winner, joy = (u8)((frame_cnt >> 4) & 1 ? POSE_JOY : POSE_SERVE);
     u8 sad = (u8)(cfg.env == ENV_NUDE ? POSE_IDLE : POSE_SAD);   /* (pas de pose triste au naturel : le perdant était rhabillé) */
+    (void)sad;
     spr_begin();
-    /* sous les statistiques (rangées 20 à 23, libres), loin du tableau des sets */
-    spr_person(60, 188, cfg.chr[w], 1, joy, 0, w);
-    spr_person(196, 188, cfg.chr[w ^ 1], 1, sad, 0, (u8)(w ^ 1));
-    if (cfg.doubles) {
-        spr_person(36, 188, cfg.chr[w + 2], 1, joy, 1, w);      /* (à gauche ; l'échange le plus long est au centre) */
-        spr_person(220, 188, cfg.chr[(w ^ 1) + 2], 1, sad, 1, (u8)(w ^ 1));
-    }
+    /* (3.77b) le vainqueur à gauche du tableau des sets (et son partenaire
+       à droite, en double) */
+    spr_person(16, 78, cfg.chr[w], 1, joy, 0, w);
+    if (cfg.doubles) spr_person(242, 78, cfg.chr[w + 2], 1, joy, 1, w);
     spr_end();
 }
 
