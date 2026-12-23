@@ -1319,20 +1319,20 @@ def draw_person(view, legs, arms, female, nude=False):
     elif arms == 'trophy':
         # (3.19) vainqueur au podium : les deux bras levés vers la coupe,
         # sans raquette (posée), comme 'victory' debout
-        line(c, 4, 9, 2, 3, 1); line(c, 3, 9, 1, 3, 1)
-        line(c, 11, 9, 13, 3, 1); line(c, 12, 9, 14, 3, 1)
+        line(c, 4, 9, 2, 3, 1)
+        line(c, 11, 9, 13, 3, 1)
         fill(c, 1, 1, 2, 2, 1); fill(c, 13, 1, 14, 2, 1)
     elif arms == 'cheer':
         # (3.40) bras levés debout : poing gauche au ciel, raquette brandie
         # dans la main droite, tamis au-dessus de l'épaule
-        line(c, 4, 9, 2, 3, 1); line(c, 3, 9, 1, 3, 1)
+        line(c, 4, 9, 2, 3, 1)
         fill(c, 1, 1, 2, 2, 1)
-        line(c, 11, 9, 13, 6, 1); line(c, 12, 9, 14, 6, 1)
+        line(c, 11, 9, 13, 6, 1)
         racket(c, 13, 6, 13, 2, 5)          # (3.73 : tamis entier dans le cadre, rangées 0 à 4 ; centré en 1, sa rangée du haut était coupée)
     elif arms == 'victory':
         # victoire à genoux : les deux poings levés au ciel, raquette lâchée
-        line(c, 4, 9, 2, 3, 1); line(c, 3, 9, 1, 3, 1)
-        line(c, 11, 9, 13, 3, 1); line(c, 12, 9, 14, 3, 1)
+        line(c, 4, 9, 2, 3, 1)
+        line(c, 11, 9, 13, 3, 1)
         fill(c, 1, 1, 2, 2, 1); fill(c, 13, 1, 14, 2, 1)
         # la raquette, lâchée, reste au sol près du genou : mêmes pixels que
         # la pose à genou (rangée des jambes commune, déjà chargée)
@@ -1860,6 +1860,8 @@ def flag():
             yy = y + wave[x - 1]
             if yy < 6: t[yy][x] = 2
     return t
+SPR_FREE = list(range(next_spr, 0xFB))   # (3.75) tuiles libres avant les tuiles en dur (drapeau 0xFB, trace 0xFC)
+next_spr = max(next_spr, 0xFB)
 FLAG_TILE = next_spr
 spr_tile(FLAG_TILE, flag()); next_spr += 1
 # (3.49b) trace au sol des ralentis (ptover.c rp_mark_f, tuile 0xFC en dur,

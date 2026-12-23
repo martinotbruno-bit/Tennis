@@ -216,7 +216,7 @@ const unsigned char pose_fb[43] = {
   0x20,0x21,0x01,0x02,0x00,0x06,0x00,0x00,0x08,0x08,0x1B,
 };
 
-const unsigned char swap_base = 0xC1, swap_ntile[3] = { 58, 41, 29 };
+const unsigned char swap_base = 0xC1, swap_ntile[3] = { 56, 41, 29 };
 const unsigned char ice_tile = 0xBF;
 
 const unsigned char small_normA[192] = {
