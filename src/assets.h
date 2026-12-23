@@ -50,7 +50,8 @@ extern const unsigned char * const persp_rle[7], * const persp_chr[7], * const p
 extern const unsigned char * const ump_flat[7], * const ump_persp[7], * const ump_fd;
 extern const unsigned char persp_ntile[7], persp_flags[7];
 extern const unsigned char * const persp_ps[7];   /* spectateurs de la perspective : 1re des 24 places (banque 11) */
-extern const unsigned char small_normA[192], small_upA[192], small_normB[192], small_upB[192];   /* 3 tailles x 4 dessins */
+extern const unsigned char small_normB[192], small_upB[192];   /* 3 tailles x 4 dessins */
+extern const unsigned char st_grp[157], st_rows[60];   /* (3.77) stade en perspective (banque 3) : groupes, groupes par rangée (copiés en st_map) ; dessins de base st_bas en banque 27 (stcrowd.s) */
 extern const unsigned char proj_tab[512 + 640];   /* y', m (signé), puis produits v x |m| / 128 */
 
 /* jeu de tuiles par phase (version 2.42) : banque 3 pour les tables,

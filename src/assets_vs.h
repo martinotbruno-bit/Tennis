@@ -35,7 +35,7 @@ extern const unsigned char vs_mrn_chr[], vs_mrn_map[], vs_mrn_ab[];
 #define VS_MRN_BANK 6
 extern const unsigned char vs_fln_chr[], vs_fln_map[], vs_fln_ab[];
 #define VS_FLN_N 69
-#define VS_FLN_BANK 27
+#define VS_FLN_BANK 11
 extern const unsigned char vs_frn_chr[], vs_frn_map[], vs_frn_ab[];
 #define VS_FRN_N 69
 #define VS_FRN_BANK 10

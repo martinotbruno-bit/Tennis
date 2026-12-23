@@ -340,7 +340,7 @@ void net_tick(void)
  *  - Court Margaux et club nudiste : leurs motifs scintillent ou se lèvent,
  *    comme avant. */
 #pragma bss-name(push, "WBSS")
-static u8 st_map[26 * 12];           /* tribunes : rangées 4 à 29, colonnes 0-5 et 26-31 */
+u8 st_map[26 * 12];                  /* tribunes : rangées 4 à 29, colonnes 0-5 et 26-31 */
 static u8 cr_cur[18], rowbuf[6];
 extern u8 crowd_big;
 #pragma zpsym("crowd_big")
@@ -348,7 +348,25 @@ u8 ola_on;                          /* (0 rien, 1 ola, 2 à 4 standing ovation :
 u8 ola_o, cr_react;                  /* (3.62 : lus par ump_bubble, ubub.c) */
 extern u8 ub_st;
 static u8 cr_prev_t, cr_prev_ms, cr_df, cr_mp, cr_clap, cr_all;
+static u8 st_on;                     /* (3.77) stade en perspective : public fabriqué par stcrowd.s */
 #pragma bss-name(pop)
+/* (3.77) stade en perspective (stcrowd.s, banque 27) : st_map ne sert pas
+   aux rangées (ola_row) ; il garde les groupes de chaque rangée, les poses
+   affichées, l'ola et le regard (mêmes décalages que stcrowd.s) */
+#define BANK_ST 27
+u16 __fastcall__ st_load_f(u16 a);
+u16 __fastcall__ st_tick_f(u16 v);
+u16 __fastcall__ st_row_f(u16 a);
+
+static void st_load(void)
+{
+    st_on = (u8)(persp && cfg.env == ENV_STADIUM);
+    if (!st_on) return;
+    memcpy(st_map + 16, st_rows, 52);
+    if (ump_side) memcpy(st_map + 36, st_rows + 52, 8);   /* (chaise à droite : rangées 14 à 17) */
+    memcpy(st_map + 140, st_grp, 157);
+    far_call(BANK_ST, (void *)st_load_f, 0);
+}
 
 #define PPU_DATA (*(volatile u8 *)0x2007)
 /* écran du court construit (rendu coupé) : copie des tribunes, tuiles de
@@ -378,8 +396,9 @@ static void crowd_load(void)
     else if (ps_idx[0])
         for (c = 0; c < 12; ++c) {
             vram_adr((u16)(ps_idx[0] + ((c >> 2) << 3) + (c & 3)) << 4);
-            for (r = 0; r < 16; ++r) vram_put((cfg.env == ENV_STADIUM ? small_normA : small_normB)[c * 16 + r]);
+            for (r = 0; r < 16; ++r) vram_put(small_normB[c * 16 + r]);
         }
+    st_load();
     ola_on = 0; crowd_big = 0; cr_prev_t = 0; cr_prev_ms = 0xFF; cr_mp = 0; cr_clap = 0; cr_react = 0; cr_all = 0; ub_st = 0;   /* (3.62, ub_st : bulle de l'arbitre à réécrire, ubub.c) */
     cr_df = (u8)(st_dfaults[0] + st_dfaults[1]);
 }
@@ -390,6 +409,7 @@ static u8 ola_row(u8 o, u8 up)
 {
     u8 s, c, t, n = (u8)(persp ? 6 : 4), k = ps_idx[0];
     const u8 *m = st_map + o * 12;
+    if (st_on) return (u8)far_call(BANK_ST, (void *)st_row_f, o | (up ? 256 : 0));   /* (3.77) stade en perspective : les groupes de la rangée lèvent les bras */
     for (s = 0; s < 2; ++s) {
         for (c = 0; c < n; ++c) {
             t = m[s ? 6 + (6 - n) + c : c];
@@ -479,9 +499,10 @@ void crowd_tick(void)
             }
         }
         /* le public suit la balle du regard */
-        if (b_vis) {
-            /* jeu A au stade, jeu B au club et en salle (3.76 : au stade en
-               perspective, les petits spectateurs du jeu A sont vus de côté) */
+        if (st_on) far_call(BANK_ST, (void *)st_tick_f, b_vis ? (u16)(1 + (by < NET_Y * FP)) : 0);
+        else if (b_vis) {
+            /* jeu A au stade, jeu B au club et en salle (3.77 : au stade en
+               perspective, st_tick) */
             u8 a = (u8)(cfg.env == ENV_STADIUM), n = (u8)(ps_idx[0] ? 18 : 6);
             m = (u8)(by < NET_Y * FP);
             if (cr_all != m) {
@@ -494,7 +515,7 @@ void crowd_tick(void)
                                       (a ? (m ? crowd_up : crowd_norm) : (m ? crowdb_up : crowdb_norm)) + (k << 4), 16);
                     else      /* petits spectateurs (perspective) */
                         ok = vbuf_raw((u16)(ps_idx[0] + (((k - 6) >> 2) << 3) + ((k - 6) & 3)) << 4,
-                                      (a ? (m ? small_upA : small_normA) : (m ? small_upB : small_normB)) + ((k - 6) << 4), 16);
+                                      (m ? small_upB : small_normB) + ((k - 6) << 4), 16);
                     if (ok) cr_cur[k] = m;
                     break;
                 }

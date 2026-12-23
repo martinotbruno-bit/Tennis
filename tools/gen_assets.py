@@ -2094,63 +2094,94 @@ persp_rles, persp_tiles, persp_ps, persp_flags, persp_nets = [], [], [], [], []
 SIZES = ('med', 'small', 'tiny')
 SMALL = {fam: {sz: {v: [spectator(d, v, fam == 'B', sz) for d in range(DESIGNS)] for v in ('down', 'up', 'cheer')}
                for sz in SIZES} for fam in ('A', 'B')}
-# (3.76) stade en perspective : les tribunes longent les lignes de côté ; les
-# marches (traits noirs verticaux, côté extérieur de chaque colonne de sièges)
-# suivent la rambarde, et les spectateurs, tournés vers le court, sont plus
-# petits vers le fond : 'med' un par tuile (premier plan), 'small' et 'tiny'
-# quatre par tuile (2 colonnes x 2 rangées). Palette 3 : 1 noir, 2 peau,
-# 3 blanc ; 0 : sièges (couleur des abords). Dessins 0-1 : tribune de gauche
-# (regard vers la droite) ; 2-3 : tribune de droite (miroir).
-def side_tile(d, view, size):
+# (3.77) stade en perspective : tribunes vues de côté, gradins parallèles à la
+# rambarde. Chaque rangée de tuiles est décalée avec la rambarde (au pixel
+# près) : le motif se répète tous les 4, 8 ou 16 px, et le jeu fabrique ses
+# tuiles décalées (et retournées pour la tribune de droite) au chargement du
+# court et pendant le match (stgen.s : rotation de chaque ligne de pixels),
+# à partir d'un seul dessin par taille et par pose (st_bas : regard vers le
+# bas, vers le haut, bras levés). Un groupe = une taille et un décalage :
+# 1 à 4 tuiles (motif simple ou paire, gauche, droite). L'ola et le regard
+# qui suit la balle redessinent les tuiles du groupe (extras.c, st_tick).
+# Couleurs (palette 3) : 0 sièges, 1 noir, 2 peau, 3 blanc.
+ST_TIERS = ((4, 0), (4, 1), (8, 2), (8, 3), (8, 4))    # (pas, taille), du fond au premier plan
+ST_PER = (4, 4, 8, 8, 16)                            # période du motif (16 : paire de tuiles)
+ST_VIEWS = ('down', 'up', 'cheer')
+def st_tier(ty):
+    return 0 if ty <= 7 else 1 if ty <= 11 else 2 if ty <= 16 else 3 if ty <= 22 else 4
+def st_color(tier, d, v, view):
+    """couleur du motif à la distance d de la rambarde (0 : le plus près), ligne v"""
+    P, S = ST_TIERS[tier]
+    d %= ST_PER[tier]
+    u = d % P
+    if u == P - 1: return 1                            # marche (côté extérieur)
+    if P == 4:
+        k = v // 4; v %= 4
+        shirt = 3 if k == 0 else 1                     # (une rangée sur deux en maillot noir)
+        if view == 'cheer' and v <= 1 and u == 2: return 2   # bras levé
+        if S == 0:
+            if v == 1 and u == 0: return 1 if view == 'up' else 2
+            if v == 1 and u == 1: return 1
+            if v >= 2 and u <= 1: return shirt
+            return 0
+        if v == 0 and u in (0, 1): return 1
+        if v == 1 and u == 0: return 1 if view == 'up' else 2
+        if v == 1 and u == 1: return 2
+        if v >= 2 and u <= 2: return shirt
+        return 0
+    k = d // 8
+    hw, top, bw = {2: (3, 2, 5), 3: (3, 1, 6), 4: (4, 0, 7)}[S]
+    shirt, hair = 3, (1, 3)[k]                        # (paire : cheveux noirs ou blancs ; maillots noirs : taches sombres)
+    if view == 'cheer' and u == hw and max(0, top - 1) <= v <= top + 2: return 2
+    if v == top and u < hw: return hair
+    if top + 1 <= v <= top + 2 and u < hw:
+        if v == top + 1 and u == 0: return 2 if view == 'up' else 1      # oeil, côté court
+        if v == top + 1 and u == hw - 1 and view == 'up': return hair    # tête tournée
+        return 2
+    if top + 3 <= v <= 6 and u < bw: return shirt
+    return 0
+def st_words(tier, view):
+    """32 octets : plans 0 puis 1, lignes 0-7, mot de 16 bits (bit d = pixel à la distance d)"""
+    out = bytearray()
+    for p in (0, 1):
+        for v in range(8):
+            w = 0
+            for d in range(16):
+                if (st_color(tier, d, v, view) >> p) & 1: w |= 1 << d
+            out += bytes((w & 255, w >> 8))
+    return bytes(out)
+def st_gen(words, off, j, mir):
+    """tuile 8x8 comme la fabrique stgen.s : rotation de off px, octet j, miroir"""
     t = [[0] * 8 for _ in range(8)]
-    right = d < 2                                   # tribune de gauche : le court est à droite
-    def px(x, y, v):
-        if 0 <= x < 8 and 0 <= y < 8: t[y][x if right else 7 - x] = v
-    def person(ox, oy, k, big):
-        shirt = 1 if (d * 3 + k) % 4 == 1 else 3
-        hair = 3 if (d + k * 2) % 5 == 3 else 1
-        if big:
-            shirt = 1 if d % 2 else 3                   # (un dessin sur deux : maillot noir)
-            for y in range(8): px(ox, oy + y, 1)    # marche (côté extérieur)
-            for x in range(3, 7): px(x, 0, hair)    # tête 4 x 3, vers le court
-            if view == 'up':
-                for x in range(3, 7): px(x, 1, hair)
-                px(3, 2, hair); px(4, 2, 2); px(5, 2, 2); px(6, 2, 2)
-            else:
-                px(3, 1, hair); px(4, 1, 2); px(5, 1, 2); px(6, 1, 1)   # oeil côté court
-                for x in range(3, 7): px(x, 2, 2)
-            for x in range(2, 8): px(x, 3, shirt)
-            for y in (4, 5, 6):
-                for x in range(1, 8): px(x, y, shirt)
-            if view == 'cheer':
-                for y in (0, 1, 2): px(1, y, 2)
-                px(7, 0, 2); px(7, 1, 2)
-            return
-        for y in range(4): px(ox, oy + y, 1)        # marche
-        tiny = big is None
-        if tiny:
-            px(ox + 2, oy + 1, hair if view == 'up' else 2)
-            px(ox + 3, oy + 1, 2 if view != 'up' else hair)
-            px(ox + 2, oy + 2, shirt); px(ox + 3, oy + 2, shirt)
-            px(ox + 1, oy + 3, shirt); px(ox + 2, oy + 3, shirt); px(ox + 3, oy + 3, shirt)
-            if view == 'cheer': px(ox + 1, oy, 2); px(ox + 3, oy, 2)
-        else:
-            px(ox + 2, oy, hair); px(ox + 3, oy, hair)
-            px(ox + 2, oy + 1, hair if view == 'up' else 2); px(ox + 3, oy + 1, 2)
-            for y in (2, 3):
-                for x in (1, 2, 3): px(ox + x, oy + y, shirt)
-            if view == 'cheer': px(ox + 1, oy, 2); px(ox + 1, oy + 1, 2)
-    if size == 'med':
-        person(0, 0, 0, True)
-    else:
-        for k, (ox, oy) in enumerate(((0, 0), (4, 0), (0, 4), (4, 4))):
-            person(ox, oy, k + (1 if oy else 0), False if size == 'small' else None)
+    for p in (0, 1):
+        for v in range(8):
+            w = words[p * 16 + v * 2] | (words[p * 16 + v * 2 + 1] << 8)
+            w = ((w >> off) | (w << (16 - off))) & 0xFFFF
+            b = (w >> (8 * j)) & 255
+            for x in range(8):
+                bit = (b >> x) & 1 if mir else (b >> (7 - x)) & 1
+                t[v][x] |= bit << p
     return t
-SMALL['A'] = {sz: {v: [side_tile(d, v, sz) for d in range(DESIGNS)] for v in ('down', 'up', 'cheer')} for sz in SIZES}
-def stand_tile(ty, side, k):
-    """(3.76) tuile de tribune du stade en perspective (rangée ty, côté, place k)"""
-    sz = size_of_row(ty)
-    return [r[:] for r in SMALL['A'][SIZES[sz or 0]]['down'][side * 2 + ((ty * 5 + k * 7 + side * 2) % 3 == 0)]]
+ST_BAS = {(tr, vw): st_words(tr, vw) for tr in range(5) for vw in ST_VIEWS}
+def st_layout(cs):
+    """[(ty, côté, taille, décalage, colonne du bord, inversion)] : rangées des deux tribunes"""
+    out = []
+    for side in (0, 1):
+        for ty in range(4, 30):
+            xr = persp_rail(ty, side)
+            if side == cs and CHAIR_Y // 8 <= ty < CHAIR_Y // 8 + 4:
+                xr = 31 if side == 0 else 225
+            ce = xr // 8
+            off = xr % 8 if side == 0 else 7 - xr % 8
+            tr = st_tier(ty)
+            out.append((ty, side, tr, off % ST_PER[tr] if ST_PER[tr] < 16 else off, ce, (ty * 5 + side * 2) % 3 == 0))
+    return out
+def st_roles(tr):
+    return (0, 1, 2, 3) if ST_PER[tr] == 16 else (0, 2)          # bit 0 : octet j ; bit 1 : miroir (droite)
+def st_cell(tr, off, m, side, flip):
+    """rôle de la m-ième colonne depuis la rambarde"""
+    j = (m + flip) % 2 if ST_PER[tr] == 16 else 0
+    return j + 2 * side
 def size_of_row(ty):
     """taille des spectateurs selon l'échelle de la rangée (perspective)"""
     sc = persp_row_scale(ty)
@@ -2186,6 +2217,9 @@ def persp_rail(ty, side):
         return round(x)
     return 2 * round(x / 2) + (1 if side == 0 else 0)   # gauche : impair (31, 33...) ; droite : pair
 
+ST_GROUPS = sorted({(tr, off) for cs in (0, 1) for _, _, tr, off, _, _ in st_layout(cs)})
+assert len(ST_GROUPS) <= 26, ('stade en perspective : trop de groupes', len(ST_GROUPS))   # (extras.c : st_map)
+
 def tile_at(bmp, ty, tx):
     return [list(bmp[ty * 8 + y][tx * 8:tx * 8 + 8]) for y in range(8)]
 
@@ -2207,7 +2241,7 @@ def persp_sides(e, bmp, w):
     Renvoie {(ty, tx): palette} pour les blocs d'attributs à corriger."""
     fam = PERSP_FAM.get(e)
     rng = random.Random(100 + e)
-    if CS == 0: persp_sides.rst = {}
+    if CS == 0: persp_sides.rst = {}; persp_sides.stcells = {}
     for side in (0, 1):
         for ty in range(4, 30):
             # (3.47) chaise à droite : même tirage du public, rangée par rangée, que le court de base
@@ -2219,8 +2253,6 @@ def persp_sides(e, bmp, w):
             ce = xr // 8                                  # colonne du bord
             nins = (ce - 3) if side == 0 else (28 - ce)  # colonnes ajoutées
             outer = [tile_at(bmp, ty, (o if side == 0 else 31 - o)) for o in range(4)]
-            if e == 0:                                    # (3.76) stade : spectateurs vus de côté (side_tile)
-                outer = [stand_tile(ty, side, o) if o < 3 else t for o, t in enumerate(outer)]   # (toutes les places, drapeaux compris)
             # (2.79) salle : comme à plat, gradins au bord de l'écran, mur gris et
             # panneaux verts (en 2.76-2.78, du public sur toute la tribune : elle
             # ressemblait au stade en perspective)
@@ -2239,7 +2271,7 @@ def persp_sides(e, bmp, w):
                 col = 3 + k                               # colonne « virtuelle » du décor à plat
                 if e == 0:
                     rng.randrange(6)                          # (même tirage qu'avant pour la suite)
-                    return stand_tile(ty, side, col)
+                    return None
                 if e == 2:                                # salle : gradins prolongés (côté extérieur)
                     return [r[:] for r in CROWDB[(ty * 5 + col * 2 + side) % 6]]
                 if e in (1, 5) and crowd_row:
@@ -2299,6 +2331,18 @@ def persp_sides(e, bmp, w):
                 seq = outer[:3 + nins]                    # (2.98 : comme à plat, le bord de la rambarde coupe le panneau)
             else:
                 seq = outer[:ia] + [ext(k) for k in range(nins)] + outer[ia:3]
+            if e == 0:                                    # (3.77) stade : tuiles fabriquées par le jeu (st_layout)
+                tr = st_tier(ty)
+                off = (xr % 8 if side == 0 else 7 - xr % 8)
+                off = off % ST_PER[tr] if ST_PER[tr] < 16 else off
+                flip = (ty * 5 + side * 2) % 3 == 0
+                n_ = ce if side == 0 else 31 - ce
+                seq = []
+                for o in range(n_):
+                    m = (ce - 1 - o) if side == 0 else (30 - o - ce)
+                    role = st_cell(tr, off, m, side, flip)
+                    seq.append(st_gen(ST_BAS[(tr, 'down')], off, role & 1, role >> 1))
+                    if CS == 0: persp_sides.stcells[(ty, o if side == 0 else 31 - o)] = (ST_GROUPS.index((tr, off)), role)
             edge = [[0] * 8 for _ in range(8)]
             off = xr - ce * 8
             # (2.98) salle, rambarde dans la colonne du panneau (aucune colonne
@@ -2448,7 +2492,17 @@ def persp_build(e):
     new = {}
     fam = PERSP_FAM.get(e)
     ps = []
-    if fam:
+    persp_build.st = {}
+    if e == 0:
+        # (3.77) stade : une place par tuile de groupe (dessin fabriqué par le jeu)
+        for g, (tr, off) in enumerate(ST_GROUPS):
+            for r in st_roles(tr):
+                if not cand: raise OverflowError
+                k = cand.pop(0)
+                persp_build.st[(g, r)] = k
+                t = st_gen(ST_BAS[(tr, 'down')], off, r & 1, r >> 1)
+                if tkey(t) not in new: new[tkey(t)] = (k, [list(x) for x in t])
+    elif fam:
         # petits spectateurs : 4 dessins distincts à 4 places consécutives, et
         # leurs « bras levés » aux 4 suivantes (ola_row : t + 4, comme pour
         # crowd_idx / cheer_idx)
@@ -2467,7 +2521,9 @@ def persp_build(e):
         ps = [base] + [0] * 11
     for (ty, tx), t in tiles.items():
         k = tkey(t)
-        if k in known and known[k] in keep:
+        if e == 0 and (ty, tx) in persp_sides.stcells:
+            nt[ty * 32 + tx] = persp_build.st[persp_sides.stcells[(ty, tx)]]
+        elif k in known and known[k] in keep:
             nt[ty * 32 + tx] = known[k]
         else:
             if k not in new:
@@ -2563,7 +2619,11 @@ for e in range(6):
         sys.exit('perspective : plus de place pour les tuiles (lieu %d)' % e)
     print('perspective, lieu %d : %d tuiles nouvelles, %d places restantes, rambarde au pas de %d px, tuiles libérées %d' % (e, len(new), len(cand), PERSP_STEP, persp_build.flags))
     persp_rles.append(bytes(nt))   # (RLE à l'écriture)
-    persp_tiles.append(sorted(new.values()) + uextra)
+    _rt = set(persp_build.st.values())                    # (3.77 : stade, dessins fabriqués par le jeu)
+    persp_tiles.append(sorted(v for v in new.values() if v[0] not in _rt) + uextra)
+    if e == 0:
+        ST_SLOTS = dict(persp_build.st)
+        print('stade en perspective : %d groupes, %d tuiles fabriquées, %d places restantes' % (len(ST_GROUPS), len(_rt), len(cand)))
     ump_persp.append((upatch, ureuse))
     print('perspective, lieu %d, chaise à droite : %d changements, %d tuiles nouvelles, %d aux places de la chaise de gauche' % (e, len(upatch), len(uextra), len(ureuse)))
     persp_ps.append(ps if ps else [0] * 12)
@@ -2758,7 +2818,7 @@ src.append('const unsigned char swap_base = 0x%02X, swap_ntile[3] = { %d, %d, %d
 open(os.path.join(ROOT, 'src', 'assets_swap.h'), 'w').write(
     '/* Fichier généré par tools/gen_assets.py — ne pas modifier. */\n#define SWAP_BASE 0x%02X   /* = swap_base (banque 3), lisible de toutes les banques */\n' % SWAP0)
 # petits spectateurs (vue en perspective) : regard vers le bas / vers le haut
-for fam in ('A', 'B'):
+for fam in ('B',):                                         # (3.77 : plus de jeu A, le stade fabrique ses tuiles)
     src.append(c_array('small_norm%s' % fam, b''.join(encode_tile(t) for sz in SIZES for t in SMALL[fam][sz]['down'])))
     src.append(c_array('small_up%s' % fam, b''.join(encode_tile(t) for sz in SIZES for t in SMALL[fam][sz]['up'])))
 with open(os.path.join(ROOT, 'src', 'assets_court.c'), 'w') as f:
@@ -2820,6 +2880,30 @@ for e in range(6):
     src.append(c_array('persp_slot%d' % e, bytes([k for k, _ in persp_tiles[e]])))
     src.append(c_array('persp_ps%d' % e, bytes(persp_ps[e])))   # petits spectateurs : 6 places, puis 6 « bras levés »
 src.append(c_array('proj_tab', bytes(proj_tab) + bytes(mul_tab)))
+_sts = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
+        '/* (3.77) Stade en perspective : public fabriqué par stcrowd.s (banque 27). */', '#include "assets.h"', '']
+# (3.77) stade en perspective (banque 27, stcrowd.s) : dessins de base (taille x pose), groupes
+# (taille, décalage, places des 4 tuiles : paire gauche, paire droite ; 0 :
+# aucune), groupes de chaque rangée (4 à 29 : gauche, droite), puis rangées
+# 14 à 17 avec la chaise à droite
+# (tailles 0 à 3 : un octet par ligne, motif de 4 ou 8 px ; taille 4 : mots)
+for tr in range(4):
+    for vw in ST_VIEWS:
+        assert all(ST_BAS[(tr, vw)][i] == ST_BAS[(tr, vw)][i + 1] for i in range(0, 32, 2)), (tr, vw)
+_sts.append(c_array('st_bas', b''.join(ST_BAS[(tr, vw)][::2] for tr in range(4) for vw in ST_VIEWS) + b''.join(ST_BAS[(4, vw)] for vw in ST_VIEWS)))
+assert ST_PER[4] == 16 and all(p_ <= 8 for p_ in ST_PER[:4])
+_g = bytearray([len(ST_GROUPS)])
+for g, (tr, off) in enumerate(ST_GROUPS):
+    _g += bytes([tr, off] + [ST_SLOTS.get((g, r), 0) for r in range(4)])
+ST_GRP_B = bytes(_g)   # (banque 3, assets_persp3.c : copiés en st_map par extras.c)
+_r = bytearray()
+for cs, rows in ((0, range(4, 30)), (1, range(CHAIR_Y // 8, CHAIR_Y // 8 + 4))):
+    lay = {(ty, sd): ST_GROUPS.index((tr, off)) for ty, sd, tr, off, _, _ in st_layout(cs)}
+    for ty in rows:
+        _r += bytes([lay[(ty, 0)], lay[(ty, 1)]])
+ST_ROWS_B = bytes(_r)
+with open(os.path.join(ROOT, 'src', 'assets_st.c'), 'w') as f:
+    f.write('\n'.join(_sts) + '\n')
 with open(os.path.join(ROOT, 'src', 'assets_persp.c'), 'w') as f:
     f.write('\n'.join(src) + '\n')
 src = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
@@ -2827,6 +2911,9 @@ src = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
        '#include "assets.h"', '']
 for e in range(6):
     src.append('extern const unsigned char persp_rle%d[], persp_chr%d[], persp_slot%d[], persp_ps%d[];' % (e, e, e, e))
+src.append('/* (3.77) stade en perspective : groupes (nombre, puis taille, décalage, 4 places), groupes de chaque rangée 4 à 29 (gauche, droite), puis rangées 14 à 17 avec la chaise à droite ; copiés en st_map (extras.c) */')
+src.append(c_array('st_grp', ST_GRP_B + bytes(157 - len(ST_GRP_B))))
+src.append(c_array('st_rows', ST_ROWS_B))
 src.append('/* 6 : le parc reprend le court du club */')
 src.append('const unsigned char * const persp_rle[7] = { %s, persp_rle1 };' % ', '.join('persp_rle%d' % e for e in range(6)))
 src.append('const unsigned char * const persp_chr[7] = { %s, persp_chr1 };' % ', '.join('persp_chr%d' % e for e in range(6)))
