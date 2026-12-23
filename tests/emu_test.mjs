@@ -1045,7 +1045,7 @@ console.log('Présentation et pause');
   const e = boot(); e.bandSkip = false; startWith(e, { FMT: 3, VIEW: 0, REPLAY: 0 }); allCpu(e); e.run(200);
   e.tap('START'); e.tap('DOWN'); e.tap('DOWN');
   const lbl = e.text(7, 3, 18).trim();
-  e.tap('A'); e.run(20);
+  e.tap('A'); e.run(30);   /* (3.77 : 22 trames, le stade fabrique les tuiles de son public) */
   const p1 = e.peek('persp'), lbl2 = e.text(7, 3, 18).trim(), saved = e.peek('opt_val', 24);
   e.tap('START'); e.run(10);
   const clear = e.text(7, 3, 18).trim() === '' && e.peek('paused') === 0;
@@ -2638,20 +2638,25 @@ console.log('Vue en perspective (option VUE)');
   let diff = 0; for (let y = 4; y < 30; y++) for (let x = 4; x < 28; x++) if (nt(f, x, y) !== nt(flat, x, y)) diff++;
   check(f.peek('persp') === 1 && flat.peek('persp') === 0 && diff > 100,
     `court en perspective (${diff} tuiles du court changées) ; vue à plat inchangée`);
-  // tribunes en perspective : elles s'avancent vers le court au fond, petits
-  // spectateurs dans la moitié du fond, ola jusqu'aux colonnes ajoutées
-  // 3 tailles plus petites vers le fond : 24 places dès ps_idx (4 dessins, puis 4 bras levés)
-  const base = f.peek('ps_idx'), sizeOf = (t) => ((t - base) & 255) < 24 && !((t - base) & 4) ? ((t - base) >> 3) : -1;
-  const isUp = (t) => ((t - base) & 255) < 24 && ((t - base) & 4);
-  const sizes = [0, 0, 0]; let wide = 0;
-  for (let y = 4; y < 30; y++) for (let x = 0; x < 32; x++) { const k = sizeOf(nt(f, x, y)); if (k >= 0) sizes[k]++; }
+  // tribunes en perspective (3.77, stade) : public fabriqué par le jeu
+  // (stcrowd.s), groupes (taille, décalage) en st_map + 140 : nombre, puis
+  // taille, décalage, 4 places ; pose affichée de chaque groupe en st_map + 78
+  // (0 regard vers le bas, 1 vers le haut, 2 bras levés) ; 5 tailles, plus
+  // petites vers le fond ; tribunes avancées ; ola jusqu'aux colonnes ajoutées
+  const sm = f.addr('st_map'), mem = f.nes.cpu.mem, ng = mem[sm + 140];
+  const tierOf = {};
+  for (let g = 0; g < ng; g++) for (let r = 0; r < 4; r++) { const k = mem[sm + 141 + g * 6 + 2 + r]; if (k) tierOf[k] = mem[sm + 141 + g * 6]; }
+  const sizes = [0, 0, 0, 0, 0]; let wide = 0, order = true;
+  for (let y = 4; y < 30; y++) for (let x = 0; x < 32; x++) { const k = tierOf[nt(f, x, y)]; if (k !== undefined) sizes[k]++; }
+  for (let y = 5; y < 30; y++) { const a = tierOf[nt(f, 0, y)], b = tierOf[nt(f, 0, y - 1)]; if (a !== undefined && b !== undefined && a < b) order = false; }
   for (let y = 4; y < 8; y++) for (const x of [4, 27]) if (nt(f, x, y) !== nt(flat, x, y)) wide++;
-  f.poke('crowd_timer', 60); f.run(20);
-  let cheer = 0; for (let y = 4; y < 30; y++) for (let x = 0; x < 32; x++) if (isUp(nt(f, x, y))) cheer++;
-  f.run(80);
-  let rest = 0; for (let y = 4; y < 30; y++) for (let x = 0; x < 32; x++) if (isUp(nt(f, x, y))) rest++;
-  check(base > 0 && sizes.every((n) => n > 10) && wide === 8 && cheer > 0 && rest === 0,
-    `tribunes en perspective : spectateurs de 3 tailles réduites (${sizes.join(', ')}), tribunes avancées, ola (${cheer} debout) puis rétablie`);
+  const posed = (v) => { let n = 0; for (let g = 0; g < ng; g++) if (mem[sm + 78 + g] === v) n++; return n; };
+  f.poke('crowd_timer', 60); f.run(40);
+  const cheer = posed(2);
+  runUntil(f, () => posed(2) === 0, 400);
+  const rest = posed(2);
+  check(ng >= 20 && sizes.every((n) => n > 10) && order && wide === 8 && cheer > 3 && rest === 0,
+    `tribunes en perspective : spectateurs de 5 tailles, plus petits vers le fond (${sizes.join(', ')}), tribunes avancées, ola (${cheer} groupes debout) puis rétablie`);
   // projection : un joueur placé au fond, près du couloir, apparaît plus près du centre qu'à plat
   const s16 = (g, n, v, o = 0) => { g.poke(n, v & 255, o); g.poke(n, (v >> 8) & 255, o + 1); };
   for (const g of [f, flat]) { g.poke('ms', 2); g.poke('b_live', 0); g.poke('b_vis', 0); s16(g, 'plx', 70 * 64, 2); s16(g, 'ply', 50 * 64, 2); g.run(3); }
@@ -4086,7 +4091,7 @@ if (sec('Version 3.14 : double fluide, animations, logique indépendante')) {
 console.log('Version 3.14 : double fluide, animations, logique indépendante');
 {
   // double à plat et en perspective sur moquette : presque plus d'image sautée
-  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 1.5], [1, 0, 1.3]]) {   /* (3.75 : 1,3 % : le plongeon en 4 étapes charge ses tuiles pendant l'échange ; 354 images sur 30 544 en 3.75 sans lui, 377 sur 30 150 avec) */   /* (3.33 : 1,5 % : 0,3 à 0,7 % mesuré ; 3.31 : 2,0 à 2,4 % ; 3.42 : terre battue en perspective, 3,5 % en moyenne sur 8 matchs avant le rattrapage immédiat, 0,78 % après, de 0,5 à 1,1 % selon le match) */
+  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 1.5], [1, 0, 1.5]]) {   /* (3.77 : 1,5 % : le public du stade suit la balle du regard en refaisant ses tuiles, 0,15 % de plus ; 304 images sur 31 212 sans aucune animation du public, 424 sur 31 661 avec) */   /* (3.75 : 1,3 % : le plongeon en 4 étapes charge ses tuiles pendant l'échange ; 354 images sur 30 544 en 3.75 sans lui, 377 sur 30 150 avec) */   /* (3.33 : 1,5 % : 0,3 à 0,7 % mesuré ; 3.31 : 2,0 à 2,4 % ; 3.42 : terre battue en perspective, 3,5 % en moyenne sur 8 matchs avant le rattrapage immédiat, 0,78 % après, de 0,5 à 1,1 % selon le match) */
     /* (3.50) terre battue en perspective : 4 matchs (graine d'origine, puis 3
        graines fixes) : sur un seul match, la mesure variait de 76 à 106 images
        d'une graine à l'autre, pour la même ROM */

@@ -354,6 +354,7 @@ static u8 st_on;                     /* (3.77) stade en perspective : public fab
    aux rangées (ola_row) ; il garde les groupes de chaque rangée, les poses
    affichées, l'ola et le regard (mêmes décalages que stcrowd.s) */
 #define BANK_ST 27
+#define BANK_STROW 21   /* (st_row_f, strow.s) */
 u16 __fastcall__ st_load_f(u16 a);
 u16 __fastcall__ st_tick_f(u16 v);
 u16 __fastcall__ st_row_f(u16 a);
@@ -362,8 +363,8 @@ static void st_load(void)
 {
     st_on = (u8)(persp && cfg.env == ENV_STADIUM);
     if (!st_on) return;
-    memcpy(st_map + 16, st_rows, 52);
-    if (ump_side) memcpy(st_map + 36, st_rows + 52, 8);   /* (chaise à droite : rangées 14 à 17) */
+    memcpy(st_map + 26, st_rows, 52);
+    if (ump_side) memcpy(st_map + 46, st_rows + 52, 8);   /* (chaise à droite : rangées 14 à 17) */
     memcpy(st_map + 140, st_grp, 157);
     far_call(BANK_ST, (void *)st_load_f, 0);
 }
@@ -409,7 +410,7 @@ static u8 ola_row(u8 o, u8 up)
 {
     u8 s, c, t, n = (u8)(persp ? 6 : 4), k = ps_idx[0];
     const u8 *m = st_map + o * 12;
-    if (st_on) return (u8)far_call(BANK_ST, (void *)st_row_f, o | (up ? 256 : 0));   /* (3.77) stade en perspective : les groupes de la rangée lèvent les bras */
+    if (st_on) return (u8)far_call(BANK_STROW, (void *)st_row_f, o | (up ? 256 : 0));   /* (3.77) stade en perspective : les groupes de la rangée lèvent les bras */
     for (s = 0; s < 2; ++s) {
         for (c = 0; c < n; ++c) {
             t = m[s ? 6 + (6 - n) + c : c];
@@ -499,8 +500,10 @@ void crowd_tick(void)
             }
         }
         /* le public suit la balle du regard */
-        if (st_on) far_call(BANK_ST, (void *)st_tick_f, b_vis ? (u16)(1 + (by < NET_Y * FP)) : 0);
-        else if (b_vis) {
+        if (st_on) {
+            if ((frame_cnt & 1) || ola_on)   /* (regard : une image sur deux) */
+                far_call(BANK_ST, (void *)st_tick_f, (u16)((b_vis ? 1 + (by < NET_Y * FP) : 0) | (ola_on && ms != MS_RALLY ? 4 : 0)));   /* (ola : 3 tuiles par trame, une seule pendant l'échange) */
+        } else if (b_vis) {
             /* jeu A au stade, jeu B au club et en salle (3.77 : au stade en
                perspective, st_tick) */
             u8 a = (u8)(cfg.env == ENV_STADIUM), n = (u8)(ps_idx[0] ? 18 : 6);

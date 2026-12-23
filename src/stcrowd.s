@@ -17,40 +17,43 @@
 ; u16 __fastcall__ st_load_f(u16)  rendu coupé : toutes les tuiles, regard
 ;                                  vers le bas (groupes et rangées déjà
 ;                                  copiés en st_map par extras.c)
-; u16 __fastcall__ st_tick_f(u16 v) une trame (v : 0 balle cachée, 1 regard
-;                                  vers le bas, 2 vers le haut) : jusqu'à 2
+; u16 __fastcall__ st_tick_f(u16 v) une trame (v & 3 : 0 balle cachée, 1 regard
+;                                  vers le bas, 2 vers le haut ; v & 4 : ola) : 1 ou 3
 ;                                  tuiles du premier groupe dont la pose
 ;                                  voulue (bras levés si une de ses rangées
 ;                                  est debout, sinon le regard) diffère
-; u16 __fastcall__ st_row_f(u16 a) rangée a & 255 (0 à 25) debout si a > 255
+; (st_row_f : strow.s, banque 21)
 ;
 ; État dans st_map (extras.c, WRAM) : voir ST_* ci-dessous (les mêmes
 ; décalages dans extras.c).
 
-.export _st_load_f, _st_tick_f, _st_row_f
+.export _st_load_f, _st_tick_f
 .import _st_map, _st_bas, _vram_buf
 .importzp _vram_len, ptr1, ptr2, tmp1, tmp2, tmp3, tmp4
 
 VBUF_MAX = 96
 
 ST_TMP   = _st_map            ; tuile fabriquée (chargement)
-ST_ROW   = _st_map + 16       ; groupes de chaque rangée 4 à 29 (gauche, droite)
-ST_CUR   = _st_map + 68       ; pose affichée de chaque groupe
-ST_UPC   = _st_map + 94       ; rangées debout de chaque groupe (ola)
-ST_UP    = _st_map + 120      ; rangées debout (bits)
-ST_LOOK  = _st_map + 124      ; regard voulu (0 bas, 1 haut)
-ST_DIRTY = _st_map + 125      ; une pose a peut-être changé
-ST_PG    = _st_map + 126      ; groupe en cours ($FF : aucun)
-ST_PR    = _st_map + 127      ; sa prochaine tuile
-ST_PV    = _st_map + 128      ; sa pose
-S_G      = _st_map + 129
-S_R      = _st_map + 130
-S_V      = _st_map + 131
-S_SLOT   = _st_map + 132
-S_PAR    = _st_map + 133
-S_NOW    = _st_map + 134
-S_CNT    = _st_map + 135
-S_ONE    = _st_map + 136
+ST_ROW   = _st_map + 26       ; groupes de chaque rangée 4 à 29 (gauche, droite)
+ST_CUR   = _st_map + 78       ; pose affichée de chaque groupe
+ST_UPC   = _st_map + 104       ; rangées debout de chaque groupe (ola)
+ST_LOOK  = _st_map + 130      ; regard voulu (0 bas, 1 haut)
+ST_DIRTY = _st_map + 131      ; une pose a peut-être changé
+ST_PG    = _st_map + 132      ; groupe en cours ($FF : aucun)
+ST_PR    = _st_map + 133      ; sa prochaine tuile
+ST_PV    = _st_map + 134      ; sa pose
+S_G      = _st_map + 135
+S_R      = _st_map + 136
+S_V      = _st_map + 137
+S_SLOT   = _st_map + 138
+S_PAR    = _st_map + 139
+S_NOW    = _st_map + 297
+S_CNT    = _st_map + 298
+S_ONE    = _st_map + 299
+S_ROWP   = _st_map + 300      ; regard seul : ligne des yeux ($FF : tuile entière)
+S_HI     = _st_map + 301      ; adresse de la tuile au PPU
+S_LO     = _st_map + 302
+ST_UPR   = _st_map      ; rangées debout (une par octet ; à la place de ST_TMP après le chargement)
 _st_grp  = _st_map + 140      ; groupes (copiés par extras.c, 157 octets)
 
 .segment "BANK27"
@@ -71,12 +74,25 @@ tile:
         lda #1
         rts
 @go:    sta S_SLOT
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta S_HI
+        lda S_SLOT
+        asl a
+        asl a
+        asl a
+        asl a
+        sta S_LO
         lda S_R
         asl a
         asl a
         asl a                   ; bit 3 : octet haut ; bit 4 : miroir
         ora _st_grp+2,y         ; décalage
         sta S_PAR
+        ldx #0                  ; (X : S_ONE ; tmp2 : retenue de l'adresse)
+        stx tmp2
         lda _st_grp+1,y         ; taille
         cmp #4
         bcc @small
@@ -87,13 +103,11 @@ tile:
         asl a
         asl a
         adc #192
+        bcc @src
+        inc tmp2
+        bcs @src
+@small: inx                     ; (taille * 3 + pose) * 16 (octets)
         sta tmp1
-        lda #0
-        adc #0
-        sta tmp2
-        lda #0
-        beq @src
-@small: sta tmp1                ; (taille * 3 + pose) * 16 (octets)
         asl a
         adc tmp1
         adc S_V
@@ -101,12 +115,7 @@ tile:
         asl a
         asl a
         asl a
-        sta tmp1
-        lda #0
-        sta tmp2
-        lda #1
-@src:   sta S_ONE
-        lda tmp1
+@src:   stx S_ONE
         clc
         adc #<_st_bas
         sta ptr1
@@ -120,17 +129,9 @@ tile:
         lda #>ST_TMP
         sta ptr2+1
         jsr gen
-        lda S_SLOT
-        lsr a
-        lsr a
-        lsr a
-        lsr a
+        lda S_HI
         sta $2006
-        lda S_SLOT
-        asl a
-        asl a
-        asl a
-        asl a
+        lda S_LO
         sta $2006
         ldy #0
 @w:     lda ST_TMP,y
@@ -140,25 +141,54 @@ tile:
         bne @w
         lda #1
         rts
-@buf:   lda _vram_len
+@buf:   lda S_ROWP
+        bpl @part
+        lda _vram_len
         clc
         adc #20
         cmp #VBUF_MAX + 1
         bcc @room
-        lda #0
+@full:  lda #0
+        rts
+@part:  lda _vram_len           ; regard seul : la ligne des yeux, 2 octets (plans 0 et 1)
+        clc
+        adc #9
+        cmp #VBUF_MAX + 1
+        bcs @full
+        lda S_ROWP
+        sta tmp3
+@pl:    ldx _vram_len
+        lda S_HI
+        sta _vram_buf,x
+        lda S_LO
+        ora tmp3
+        sta _vram_buf+1,x
+        lda #1
+        sta _vram_buf+2,x
+        lda tmp3
+        jsr srcy
+        jsr gen1
+        ldx _vram_len
+        sta _vram_buf+3,x
+        txa
+        clc
+        adc #4
+        sta _vram_len
+        lda tmp3
+        clc
+        adc #8
+        sta tmp3
+        cmp #16
+        bcc @pl
+        ldx _vram_len
+        lda #$FF
+        sta _vram_buf,x
+        lda #1
         rts
 @room:  ldx _vram_len
-        lda S_SLOT
-        lsr a
-        lsr a
-        lsr a
-        lsr a
+        lda S_HI
         sta _vram_buf,x
-        lda S_SLOT
-        asl a
-        asl a
-        asl a
-        asl a
+        lda S_LO
         sta _vram_buf+1,x
         lda #16
         sta _vram_buf+2,x
@@ -180,18 +210,14 @@ tile:
         lda #1
         rts
 
-; 16 octets en (ptr2) depuis les 16 mots en (ptr1), selon S_PAR
-gen:    ldy #0
-        sty tmp4
-@loop:  lda (ptr1),y
+; un octet de la tuile : Y = place du mot (ou de l'octet si S_ONE) en (ptr1)
+gen1:   lda (ptr1),y
         sta tmp1
         ldx S_ONE
         bne @one
         iny
         lda (ptr1),y
 @one:   sta tmp2
-        iny
-        sty tmp3
         lda S_PAR
         and #7
         beq @norot
@@ -204,17 +230,16 @@ gen:    ldy #0
         sta tmp2
 @nc:    dex
         bne @rot
-@norot: lda S_PAR
+@norot: ldx tmp1                ; octet bas, ou haut si S_PAR & 8
+        lda S_PAR
         and #8
-        beq @lo
-        lda tmp2
-        jmp @got
-@lo:    lda tmp1
-@got:   tax
+        beq @got
+        ldx tmp2
+@got:
         lda S_PAR
         and #$10
         beq @put
-        stx tmp1
+        stx tmp1                ; miroir
         ldx #8
 @rev:   lsr tmp1
         rol a
@@ -222,18 +247,32 @@ gen:    ldy #0
         bne @rev
         tax
 @put:   txa
+        rts
+
+; place du mot A (0-15) dans le dessin de base -> Y
+srcy:   ldx S_ONE
+        bne @o
+        asl a
+@o:     tay
+        rts
+
+; 16 octets en (ptr2)
+gen:    lda #0
+        sta tmp4
+@l:     lda tmp4
+        jsr srcy
+        jsr gen1
         ldy tmp4
         sta (ptr2),y
         inc tmp4
-        ldy tmp3
         lda tmp4
         cmp #16
-        bne @loop
+        bne @l
         rts
 
 _st_load_f:
         lda #0
-        ldx #57                 ; ST_CUR à ST_DIRTY
+        ldx #53                 ; ST_CUR à ST_DIRTY
 @z:     sta ST_CUR,x
         dex
         bpl @z
@@ -241,6 +280,8 @@ _st_load_f:
         sta ST_PG
         lda #1
         sta S_NOW
+        lda #$FF
+        sta S_ROWP
         lda #0
         sta S_V
         sta S_G
@@ -258,10 +299,20 @@ _st_load_f:
         bne @g
 @end:   lda #0
         sta S_NOW
+        ldx #25
+@u:     sta ST_UPR,x
+        dex
+        bpl @u
         tax
         rts
 
 _st_tick_f:
+        ldx #1                  ; tuiles cette trame : une pendant l'échange (temps de calcul),
+        cmp #4                  ; trois pendant l'ola (v + 4 : entre les points)
+        bcc @n1
+        ldx #3
+@n1:    stx S_CNT
+        and #3
         tax
         beq @hid
         dex
@@ -270,23 +321,32 @@ _st_tick_f:
         stx ST_LOOK
         lda #1
         sta ST_DIRTY
-@hid:   lda #2
-        sta S_CNT               ; tuiles restantes cette trame
+@hid:
 @k:     lda ST_PG
         cmp #$FF
         bne @cont
         lda ST_DIRTY
-        beq @out
-        ldx #0
+        bne @scan
+        jmp @out
+@scan:  ldx #0
+        ldy #0                  ; (g * 6)
 @s:     cpx _st_grp
         bcs @clean
         lda ST_UPC,x
         beq @look
         lda #2
         bne @w
-@look:  lda ST_LOOK
+@look:  lda _st_grp+1,y         ; tailles 0 à 2 : regard toujours vers le bas (trop petits pour le voir ; temps de calcul)
+        cmp #3
+        lda #0
+        bcc @w
+        lda ST_LOOK
 @w:     cmp ST_CUR,x
         bne @found
+        tya
+        clc
+        adc #6
+        tay
         inx
         bne @s
 @clean: lda #0
@@ -294,6 +354,15 @@ _st_tick_f:
         beq @out
 @found: sta ST_PV
         stx ST_PG
+        ora ST_CUR,x            ; regard seul (poses 0 et 1) : la ligne des yeux, 5 - taille
+        and #2
+        bne @fl
+        lda #5
+        sec
+        sbc _st_grp+1,y
+        bne @rw
+@fl:    lda #$FF
+@rw:    sta S_ROWP
         lda #0
         sta ST_PR
 @cont:  lda ST_PG
@@ -315,59 +384,9 @@ _st_tick_f:
         lda #$FF
         sta ST_PG
 @next:  dec S_CNT
-        bne @k
+        beq @out
+        jmp @k
 @out:   lda #0
         tax
         rts
 
-_st_row_f:
-        stx tmp2                ; debout ?
-        tay
-        and #7
-        tax
-        lda #0
-        sec
-@b:     rol a
-        dex
-        bpl @b
-        sta tmp1                ; bit de la rangée
-        tya
-        lsr a
-        lsr a
-        lsr a
-        tax
-        lda ST_UP,x
-        and tmp1
-        beq @was0
-        lda tmp2                ; était debout
-        bne @same
-        lda ST_UP,x
-        eor tmp1
-        sta ST_UP,x
-        lda #$FF                ; -1
-        bne @add
-@was0:  lda tmp2
-        beq @same
-        lda ST_UP,x
-        ora tmp1
-        sta ST_UP,x
-        lda #1
-@add:   sta tmp1
-        tya
-        asl a
-        tay
-        ldx ST_ROW,y
-        lda ST_UPC,x
-        clc
-        adc tmp1
-        sta ST_UPC,x
-        ldx ST_ROW+1,y
-        lda ST_UPC,x
-        clc
-        adc tmp1
-        sta ST_UPC,x
-        lda #1
-        sta ST_DIRTY
-@same:  lda #1
-        ldx #0
-        rts
