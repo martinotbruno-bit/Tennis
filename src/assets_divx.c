@@ -1,0 +1,5 @@
+/* Fichier généré par tools/gen_assets.py — ne pas modifier. */
+/* (3.75) plongeon (banque 30) : numéros des tuiles des jeux A et B */
+const unsigned char dive_tl[12] = {
+  0xEA,0xEB,0xEC,0xED,0xEE,0xEF,0xF0,0xF1,0xF2,0xF3,0xF4,0xF5,
+};

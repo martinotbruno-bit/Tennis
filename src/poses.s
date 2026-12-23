@@ -847,8 +847,10 @@ choose:
     lda #P_SAD
     rts
 @notover:
-    ; plongeon (_dive_t de 41 à 8) : élan en fente (41-40), vol puis au sol
-    ; (39-18), relevé un genou à terre (17-10) puis en garde (9-8)
+    ; plongeon (_dive_t de 41 à 8) : élan en fente (41-40), envol, vol,
+    ; réception et glissade au sol puis appui sur la main (39-13 : pose 21,
+    ; étapes chargées par dive_tick, extra2.c), un genou à terre (12-10)
+    ; puis en garde (9-8)
     lda _dive_t,x
     cmp #8
     bcc @nodive2
@@ -857,7 +859,7 @@ choose:
     lda _dive_t,x
     cmp #40
     bcs @dreach
-    cmp #18
+    cmp #13
     bcs @ddive
     cmp #10
     bcc @dprep

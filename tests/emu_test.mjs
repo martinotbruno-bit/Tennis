@@ -1347,8 +1347,8 @@ console.log('Compétitions');
   // big player : chaque tuile agrandie = tuile du personnage dont chaque pixel est doublé
   const chr = e.nes.ppu.vramMem, f0 = e.nes.cpu.mem;
   let okz = true;
-  { const c = e.peek('c_pl', 0), fem = e.peek('char_female', c), base = e.peek('row_l', e.peek(fem ? 'person_map_f' : 'person_map_m', e.peek('person_row', 1) + 6 * 3));   /* (3.22 : rangée -> tuile de gauche) */
-    for (let y = 0; y < 8; y++) { const s0 = e.chr1[base * 16 + (y >> 1)], d0 = chr[0x60 * 16 + y];
+  { const c = e.peek('c_pl', 0), fem = e.peek('char_female', c), base = e.peek('row_l', e.peek(fem ? 'person_map_f' : 'person_map_m', e.peek('person_row', 1) + 6 * 3 + 2));   /* (3.22 : rangée -> tuile de gauche ; 3.75 : rangée des jambes, droites, que l'adoucissement ne touche pas — la tête redessinée a des coins adoucis) */
+    for (let y = 0; y < 8; y++) { const s0 = e.chr1[base * 16 + (y >> 1)], d0 = chr[0x70 * 16 + y];
       let exp = 0; for (let b = 0; b < 4; b++) if (s0 & (0x80 >> b)) exp |= 0xC0 >> (b * 2);
       if (d0 !== exp) okz = false; } }
   check(okz, 'podium : agrandissement exact (pixel doublé, sans décalage de lecture)');
@@ -2761,6 +2761,38 @@ console.log('Plongeon');
   }
   check(perfDive === 0, `ordinateur : aucune frappe parfaite en plongeon (${perfDive} ; 3.72)`);
   check(dives >= 5 && touched * 5 >= dives * 3 && outDive === 0,   /* (3.42 : 60 % au moins ; de 62 à 80 % selon les matchs tirés, sur une vingtaine de plongeons) */ `ordinateur : ${dives} plongeons, ${touched} balles touchées, ${outDive} sur une balle qui sort`);
+}
+{
+  // (3.75) plongeon en 4 étapes : envol (39-37), vol (36-34), réception au
+  // sol (33-18), appui sur la main (17-13) ; chaque étape est chargée dans
+  // le jeu de tuiles qui n'est pas affiché (A de dos, B de face) avant
+  // d'être montrée : à chaque image, la pose 21 montre une étape complète
+  const e = boot(); toMenu(e); e.poke('opt_val', 1, 24); setOpts(e, { FMT: 3, SURF: 1, REPLAY: 0 }); e.tap('START'); e.run(10); e.tap('A');
+  runUntil(e, () => app(e) === AS.MATCH, 300);
+  let ok = false;
+  for (let f = 0; f < 3000 && !ok; f++) {
+    if (e.peek('ms') === 0 && e.peek('sc_server') === 0) { e.tap('A'); e.run(20); e.tap('A'); }
+    e.run(1);
+    ok = e.peek('ms') === 2 && e.peek('b_live') === 1 && e.peek('rally_hits') >= 1;
+  }
+  const base = fs.readFileSync(rom)[16 + 30 * 0x4000 + e.addr('dive_tl') - 0x8000];
+  e.poke('dive_t', 42, 0);
+  const seen = {}; let bad = 0, kneel = false;
+  for (let f = 0; f < 45; f++) {
+    e.run(1);
+    const t = e.peek('dive_t', 0);
+    if (t >= 10 && t <= 12 && (e.peek('pose_now', 0) & 63) === 27) kneel = true;
+    if (t < 13 || t > 39) continue;
+    const b = e.peek('view_x', 0) ^ (e.peek('sc_swap') & 1), v = e.nes.ppu.vramMem;
+    let h = '';
+    for (let k = 0; k < 96; k++) h += v[0x1000 + (base + b * 6) * 16 + k].toString(16);
+    const st = t >= 37 ? 'envol' : t >= 34 ? 'vol' : t >= 18 ? 'réception' : 'appui';
+    (seen[st] ??= new Set()).add(h);
+    if ((e.peek('pose_now', 0) & 63) !== 21 || /^0+$/.test(h)) bad++;
+  }
+  const st = Object.keys(seen), dist = new Set(st.map(k => [...seen[k]][0]));
+  check(ok && st.length === 4 && st.every(k => seen[k].size === 1) && dist.size === 4 && !bad && kneel,
+    `plongeon en 4 étapes (3.75) : ${st.map(k => k + (seen[k].size === 1 ? '' : ' (' + seen[k].size + ' images différentes)')).join(', ')}, ${dist.size} images distinctes, chacune complète${bad ? ' — ' + bad + ' image(s) fausse(s)' : ''}, puis un genou à terre${kneel ? '' : ' (absent)'}`);
 }
 }
 if (sec('Séquences animées du match')) {
@@ -5480,10 +5512,11 @@ console.log('Version 3.52 : podium, sauts sur les marches');
   const { e } = playComp(0, {}, () => true);
   for (let k = 0; k < 5 && scr(e) !== SS.COMP_END; k++) { e.tap('A'); e.run(30); }
   const m = e.nes.ppu.vramMem, o = e.addr('oam_buf'), M = e.nes.cpu.mem;
-  // raquette : couleur 3 à droite du corps (colonnes 24-31, rangées 28-47
-  // du joueur agrandi au repos, tuiles $60..)
+  // raquette : couleur 3 à droite du corps (colonnes 25-31, rangées 28-47
+  // du joueur agrandi au repos, tuiles $60.. ; 3.75 : la chaussure droite
+  // redessinée atteint la colonne 24)
   let racket = 0;
-  for (let y = 28; y < 48; y++) for (let x = 24; x < 32; x++) {
+  for (let y = 28; y < 48; y++) for (let x = 25; x < 32; x++) {
     const t = 0x60 + ((y >> 4) * 2 + (x >> 4)) * 4 + ((y >> 3) & 1) * 2 + ((x >> 3) & 1);
     const a = m[t * 16 + (y & 7)], b = m[t * 16 + 8 + (y & 7)], bit = 7 - (x & 7);
     if (((a >> bit) & 1) && ((b >> bit) & 1)) racket++;
@@ -5692,8 +5725,9 @@ console.log('Version 3.60 : contours, manches de polo, coupe');
   for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const v = cup[y][x]; if (!v) continue;
     const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const X = x + dx, Y = y + dy; return X >= 0 && X < 32 && Y >= 0 && Y < 32 && cup[Y][X] === 0; });
     if (edge) { if (v === 2) c2++; else if (v === 1) cb++; } }   /* (bords de l'image et reflets clairs : sans contour) */
-  // manches de polo : rangée 16 du vainqueur bras levés, haut des bras couleur 2
-  const w = img(0x0000, 0xCB, 32, 48), polo = [5, 6, 7, 8, 9].every(x => w[16][x] === 2) && [22, 23, 24, 25, 26].every(x => w[16][x] === 2);
+  // manches de polo : rangée 14 du vainqueur bras levés (3.75 : bras
+  // redessinés, manches aux rangées 14-15), haut des bras couleur 2
+  const w = img(0x0000, 0xCB, 32, 48), polo = [6, 7, 8, 9].every(x => w[14][x] === 2) && [22, 23, 24, 25].every(x => w[14][x] === 2);
   check(b1 === 0 && b2 === 0 && b3 === 0 && cb === 0 && c2 > 40 && polo,
     `contours : applaudissements (buste ${b1}, jambe ${b2}, 3e ${b3} pixels sans contour), coupe brune (${c2} pixels de bord, ${cb} autres), manches de polo ${polo}`);
 }
@@ -5717,8 +5751,8 @@ console.log('Version 3.61 : coupe dans les mains, médaille, banderole du bus');
   // vainqueur au repos (T_PLAYER $60, table $0000) : bas du corps symétrique (la main de la raquette entière)
   const vm = e.nes.ppu.vramMem, px = (x, y) => { const r = y >> 3, c = x >> 3, t = 0x60 + ((r >> 1) * 2 + (c >> 1)) * 4 + (r & 1) * 2 + (c & 1), a = t * 16 + (y & 7), b = 7 - (x & 7); return ((vm[a] >> b) & 1) | (((vm[a + 8] >> b) & 1) << 1); };
   let asym = 0, hand = 0; for (let y = 16; y < 48; y++) for (let x = 0; x < 16; x++) if (px(x, y) !== px(31 - x, y)) asym++;
-  for (let y = 26; y < 31; y++) for (let x = 22; x < 28; x++) if (px(x, y)) hand++;
-  check(asym === 0 && hand > 8, `podium : vainqueur au repos, bas du corps symétrique (${asym} écarts), main droite entière (${hand} pixels)`);
+  for (let y = 26; y < 31; y++) for (let x = 22; x < 28; x++) if (px(x, y)) hand++;   /* (3.75 : bras redessinés, main en rangées 26-27 ; la symétrie avec la main gauche prouve qu'elle est entière) */
+  check(asym === 0 && hand > 5, `podium : vainqueur au repos, bas du corps symétrique (${asym} écarts), main droite entière (${hand} pixels)`);
   check(!wp.has(1) && rib.size === 1 && rib.has(0x23) && held > 50 && hid === held && back === held && okY,
     `podium : ruban derrière la tête (${[...rib].map(v => v.toString(16))}), pas de poing serré (poses ${[...wp].join(', ')}), coupe tenue par le socle (y ${[...ys].join('/')}, poings ${hid}/${held}, coupe entière devant ${back}/${held})`);
   // avant-bras droits jusqu'aux poings (vainqueur bras levés $CB, rangées 0-3)

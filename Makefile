@@ -31,20 +31,20 @@ BANK19 = career angry assets_nz19
 BANK20 = fly assets_tz20 train mkset
 BANK21 = teaser
 BANK22 = sunset mdraw assets_sun gmnews2 aiweak
-BANK23 = assets_sun23 assets_nz23 rain4 chalj gmtour defis2 gmsky3 gmparpal gmskyb23 ptmsg aisig parx newsart credits sardyn
+BANK23 = assets_sun23 assets_dive assets_nz23 rain4 chalj gmtour defis2 gmsky3 gmparpal gmskyb23 ptmsg aisig parx newsart credits sardyn
 BANK24 = assets_sun24 assets_nz24 chal ubub gmskyb24
 BANK25 = assets_sun25 assets_nz25 rain5 assets_redge gmnews3 defis
 BANK26 = assets_sun26 assets_nz26 cds gmspin joy gmsky2
 BANK27 = assets_nz27 gmshow gmpar perfadj shake
 BANK28 =
 BANK29 = pick assets_port play2 palbank pmark ptover
-BANK30 = extra2
+BANK30 = extra2 assets_divx
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/intro_blobs.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/intro_blobs.o
 
 all: $(ROM)
 
-assets/tiles.chr src/assets_data.c src/assets_court.c src/assets_nude.c src/assets_persp.c src/assets_persp3.c src/assets_pnet.c src/assets_courts12.c src/assets_swap.c src/assets_clap.c src/assets_redge.c: tools/gen_assets.py
+assets/tiles.chr src/assets_data.c src/assets_court.c src/assets_nude.c src/assets_persp.c src/assets_persp3.c src/assets_pnet.c src/assets_courts12.c src/assets_swap.c src/assets_clap.c src/assets_redge.c src/assets_dive.c src/assets_divx.c: tools/gen_assets.py
 	python3 tools/gen_assets.py
 src/assets_gm.c src/assets_gm2.c: tools/gen_gm.py
 	python3 tools/gen_gm.py
@@ -134,6 +134,8 @@ $(BUILD)/mdrawa.o: src/mdrawa.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/mdrawa.s
 $(BUILD)/trk.o: src/trk.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/trk.s
+$(BUILD)/divet.o: src/divet.s | $(BUILD)
+	$(CA65) -t nes -g -o $@ src/divet.s
 $(BUILD)/podwide.o: src/podwide.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/podwide.s
 $(BUILD)/poddecor.o: src/poddecor.s | $(BUILD)

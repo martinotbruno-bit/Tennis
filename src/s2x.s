@@ -916,8 +916,10 @@ ff_rd:  lda ff_t,y
         sta ptr4+1
         rts
 ; rangée, colonne de tuile, masque, plan 1 attendu (masque : couleur 3, 0 : peau)
-ff_t:   .byte 7, 1, $03, $03,   7, 2, $30, $30
-        .byte 9, 1, $01, $00,   9, 2, $20, $00,   10, 2, $C0, $00
+; (3.75 : nouveau visage, yeux en x 12-13 et 18-19 ; coins de la bouche en
+; rangée 9, x 13 et 18, puis rangée 10, x 16-17 à côté de la bouche dessinée)
+ff_t:   .byte 7, 1, $0C, $0C,   7, 2, $30, $30
+        .byte 9, 1, $04, $00,   9, 2, $20, $00,   10, 2, $C0, $00
 
 ; (3.63) void font_flat(void) : la police sans son ombre claire (tuiles $21
 ; à $5A : plan 0 = plan 1, lettres en couleur 3 seule), texte net au podium.

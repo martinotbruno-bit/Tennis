@@ -994,6 +994,84 @@ def draw_dive(view, female, nude=False):
     line(c, 6, 22, 7, 23, 1)                            # main d'appui au sol
     return c
 
+# (3.75) plongeon en 4 étapes (envol, vol, réception, relevé), tourné vers
+# la droite (miroir à gauche). La pose 21 a deux jeux de 6 tuiles à elle,
+# en fin de zone partagée après les cases des bustes (libres pendant
+# l'échange : jeu R) : A (vue de dos) et B (vue de face), communs au joueur
+# et à la joueuse ; pendant un plongeon, dive_tick (extra2.c) charge
+# l'étape suivante dans le jeu qui n'est pas affiché et montre l'autre par
+# la vue (view_x). Au club nudiste : le plongeon d'origine (draw_dive)
+def headR(c, x, y, female):
+    """tête 5x5 tournée vers la droite, coin haut-gauche x,y"""
+    fill(c, x, y, x + 4, y + 4, 1)
+    fill(c, x, y, x + 4, y, 3); fill(c, x, y, x + 1, y + 3, 3)   # cheveux
+    fill(c, x + 1, y + 1, x + 4, y + 1, 2) if not female else None   # bandeau
+    put(c, x + 2, y + 2, 1); put(c, x + 2, y + 3, 1)             # oreille (dans les cheveux)
+    put(c, x + 4, y + 2, 3)                                      # oeil
+    if female: put(c, x - 1, y + 1, 3); put(c, x - 1, y + 2, 3); put(c, x - 2, y + 2, 3)
+
+def body_diag(c, x, y, n, dx, dy, w=4):
+    """buste en diagonale : n pas depuis (x,y), épaisseur w"""
+    for k in range(n):
+        for t in range(w):
+            put(c, x + k * dx + (t if dy else 0), y + k * dy + (0 if dy else t), 2)
+
+def dive_up(female):
+    """1. envol : corps incliné vers la balle, poussée de la jambe d'appui"""
+    c = new_canvas()
+    line(c, 3, 21, 5, 17, 1); line(c, 4, 21, 6, 17, 1)          # jambe d'appui
+    fill(c, 2, 23, 5, 23, 2); fill(c, 2, 22, 4, 22, 3)          # chaussure
+    line(c, 4, 16, 1, 15, 1); line(c, 4, 17, 1, 16, 1); fill(c, 0, 14, 0, 16, 3)   # jambe libre en arrière
+    fill(c, 4, 14, 7, 16, 3)                                    # short
+    for k in range(5):                                          # buste incliné à 45°
+        fill(c, 6 + k, 13 - k, 8 + k, 15 - k, 2)
+    headR(c, 9, 4, female)
+    line(c, 13, 9, 14, 6, 1); line(c, 14, 9, 15, 6, 1)          # bras tendu
+    racket(c, 15, 5, 14, 2, 5)
+    line(c, 7, 12, 5, 10, 1)                                    # bras libre
+    return c
+
+def dive_fly(female):
+    """2. vol : corps à l'horizontale, genoux pliés derrière"""
+    c = new_canvas()
+    fill(c, 2, 15, 3, 15, 1); fill(c, 2, 17, 3, 17, 1)          # jambes tendues à l'horizontale (deux jambes, écart entre elles)
+    put(c, 1, 15, 2); put(c, 1, 17, 2)                          # chaussettes
+    fill(c, 0, 14, 0, 15, 3); fill(c, 0, 17, 0, 18, 3)          # chaussures
+    fill(c, 4, 15, 5, 18, 3)                                    # short
+    fill(c, 6, 15, 9, 18, 2)                                    # buste
+    headR(c, 10, 14, female)
+    line(c, 14, 17, 15, 16, 1)                                  # bras tendu
+    racket(c, 15, 15, 13, 10, 5)
+    line(c, 7, 19, 8, 21, 1); line(c, 8, 19, 9, 21, 1)          # bras libre vers le sol
+    return c
+
+def dive_land(female):
+    """3. réception : à plat ventre, glisse, pieds en l'air, raquette en avant"""
+    c = new_canvas()
+    fill(c, 2, 20, 3, 20, 1); fill(c, 2, 22, 3, 22, 1)          # jambes à plat au sol (deux jambes, écart entre elles)
+    put(c, 1, 20, 2); put(c, 1, 22, 2)                          # chaussettes
+    fill(c, 0, 19, 0, 20, 3); fill(c, 0, 22, 0, 23, 3)          # chaussures
+    fill(c, 4, 19, 5, 22, 3)                                    # short
+    fill(c, 6, 19, 9, 22, 2)                                    # buste au sol
+    headR(c, 10, 18, female)
+    fill(c, 14, 22, 15, 22, 1)                                  # bras tendu au sol
+    racket(c, 15, 21, 13, 16, 5)
+    fill(c, 6, 23, 8, 23, 1)                                    # main d'appui
+    return c
+
+def dive_push(female):
+    """4. relevé : appui sur la main, buste redressé, genoux au sol"""
+    c = new_canvas()
+    fill(c, 0, 21, 4, 22, 1); fill(c, 0, 23, 2, 23, 3)          # tibias au sol
+    fill(c, 3, 18, 6, 21, 3)                                    # short
+    for k in range(4):                                          # buste qui se redresse
+        fill(c, 5 + k, 16 - k * 2, 8 + k, 18 - k * 2, 2)
+    headR(c, 9, 5, female)
+    line(c, 11, 13, 12, 22, 1); line(c, 12, 13, 13, 22, 1)      # bras d'appui
+    racket(c, 13, 21, 14, 17, 5)
+    return c
+
+
 def draw_supine(view, female, nude=False):
     """Allongé sur le dos (victoire) : corps à l'horizontale, tête à
     gauche, visage vers le ciel, bras écartés, sans raquette (lâchée).
@@ -1448,6 +1526,7 @@ def row_keys(cv, nv):
         out.append(key)
     return out
 def row_class(key):
+    if key[0] in ('DA', 'DB'): return 'X'    # (3.75) plongeon : tuiles chargées par dive_tick
     u = row_use[key]
     if u <= SET_C: return 'C'
     if u <= SET_R: return 'R'
@@ -1459,7 +1538,11 @@ for female in (0, 1):
         for k, (legs, arms) in enumerate(POSES):
             cv = draw_person(view, legs, arms, female)
             preview_people.append(cv)
-            for key in row_keys(cv, draw_person(view, legs, arms, female, nude=True)):
+            keys = row_keys(cv, draw_person(view, legs, arms, female, nude=True))
+            if k == 21:                      # (3.75) jeux A (de dos) et B (de face) du plongeon
+                tag = 'DA' if view == 'back' else 'DB'
+                keys = [(tag, r) for r in range(3)]
+            for key in keys:
                 row_use.setdefault(key, set()).add(k)
                 person_keys.append(key)
 for female in (0, 1):
@@ -1816,7 +1899,11 @@ for cls in ('C', 'R', 'F'):
         PROP0 = idx
         tiles += PROPS; nude += PROPS; idx += len(PROPS)
     swap_sets[cls] = (tiles, nude)
-NSWAP = max(len(swap_sets['C'][0]), len(swap_sets['R'][0]) + 4, len(swap_sets['F'][0]))   # (3.29 : + les 4 cases des bustes vus de dos après le jeu R)
+NSWAP = max(len(swap_sets['C'][0]), len(swap_sets['R'][0]) + 4 + 12, len(swap_sets['F'][0]))   # (3.29 : + les 4 cases des bustes vus de dos après le jeu R)
+DIVE_T0 = SWAP0 + len(swap_sets['R'][0]) + 4          # (3.75) jeux A puis B du plongeon
+for j, tag in enumerate(('DA', 'DB')):
+    for r in range(3):
+        pool[(tag, r)] = DIVE_T0 + j * 6 + 2 * r; poolr[(tag, r)] = DIVE_T0 + j * 6 + 2 * r + 1
 # (3.22) les tables des poses donnent un numéro de rangée ; row_l / row_r
 # donnent ses tuiles de gauche et de droite (plus forcément voisines)
 row_ids, row_l, row_r = {}, [], []
@@ -1841,6 +1928,7 @@ def _chk_tile(t, a, n, cls):
         tl, nl = swap_sets[cls]
         assert T(tl[t - SWAP0]) == T(a) and T(nl[t - SWAP0]) == T(n), 'tuile %d (jeu %s)' % (t, cls)
 for k in dict.fromkeys(person_keys + prof_keys):
+    if row_class(k) == 'X': continue
     (a0, a1), (n0, n1) = row_data[k]
     c = row_class(k)
     _chk_tile(row_l[row_ids[k]], a0, n0, c); _chk_tile(row_r[row_ids[k]], a1, n1, c)
@@ -2520,7 +2608,7 @@ src.append(c_array('row_r', bytes(row_r)))   # (3.22) rangée -> tuile de droite
 src.append(c_array('marg_map', bytes(marg_map)))
 src.append('const unsigned char person_row[2] = {0,%d};\n' % (NPOSE * 3))
 src.append('#if NPOSE != %d\n#error "NPOSE (assets.h) ne correspond pas a tools/gen_assets.py"\n#endif\n' % NPOSE)
-src.append('const unsigned int people_bytes = %d;\n' % ((POOL_END - POOL0) * 16))
+src.append('#pragma rodata-name(push, "RODATA29")   /* (3.75) lu seulement par palbank.c (banque 29) : place en banque fixe */\nconst unsigned int people_bytes = %d;\n#pragma rodata-name(pop)\n' % ((POOL_END - POOL0) * 16))
 src.append('const unsigned char marg_prof_l = 0x%02X;\nconst unsigned char marg_prof_r = 0x%02X;\n' % (MARG_PROF_L, MARG_PROF_R))
 src.append('const unsigned char trophy_tile = 0x%02X;\nconst unsigned char confetti_tile = 0x%02X;\nconst unsigned char ball_base = 0x%02X;\n' % (TROPHY_TILE, CONFETTI_TILE, BALL_BASE))
 src.append('const unsigned char flag_tile = 0x%02X;   /* drapeau des supporters (2.74) */\n' % FLAG_TILE)
@@ -2591,9 +2679,9 @@ src.append(c_array('crowd_norm', b''.join(encode_tile(t) for t in CROWD)))
 # jeu de tuiles par phase : poses de chaque jeu, pose de secours tant que le
 # jeu n'est pas chargé, place et taille de la zone partagée
 POSE_FALLBACK = {7: 0, 15: 0, 16: 6, 17: 0, 18: 0, 22: 8, 23: 12, 24: 4, 25: 8, 26: 12,
-                 28: 9, 29: 27, 30: 21, 31: 6, 34: 1, 35: 2, 36: 0, 37: 6, 38: 0, 39: 0, 40: 8, 41: 8}   # (3.25 : secours toujours permanents)
+                 21: 27, 28: 9, 29: 27, 30: 27, 31: 6, 34: 1, 35: 2, 36: 0, 37: 6, 38: 0, 39: 0, 40: 8, 41: 8}   # (3.25 : secours toujours permanents)
 POSE_SIT = NPOSE   # (3.40) assise, dessinée de profil (jeu F), secours : à genou (27)
-src.append(c_array('pose_set', bytes([1 if k in SET_C else 2 if k in SET_R else 3 if k in SET_F else 0 for k in range(NPOSE)] + [3])))
+src.append(c_array('pose_set', bytes([1 if k in SET_C else 2 if k in SET_R else 3 if k in SET_F else 2 if k == 21 else 0 for k in range(NPOSE)] + [3])))
 src.append(c_array('pose_fb', bytes([POSE_FALLBACK.get(k, k) for k in range(NPOSE)] + [27])))
 src.append('const unsigned char swap_base = 0x%02X, swap_ntile[3] = { %d, %d, %d };\nconst unsigned char ice_tile = 0x%02X;\n' % (
     SWAP0, len(swap_sets['C'][0]), len(swap_sets['R'][0]), len(swap_sets['F'][0]), ICE_TILE))
@@ -2754,6 +2842,32 @@ _tr = []
 for _f in (0, 1):
     for _n in (False, True):
         _tr += canvas_tiles(draw_person('front', 'stand', 'trophy', _f, _n))
+# (3.75) étapes du plongeon : [étape * 2 + joueuse] (envol, vol, réception,
+# relevé ; 8-9 : au naturel), 6 tuiles chacune ; tuiles distinctes (la 0 :
+# vide) et index en banque 23, numéros des tuiles A et B en banque 30
+_dfr = []
+for st in (dive_up, dive_fly, dive_land, dive_push):
+    for fem in (0, 1):
+        ARM_THICK = False
+        _dfr.append(canvas_tiles(st(fem)))
+for fem in (0, 1):
+    _dfr.append(canvas_tiles(draw_dive('back', fem, nude=True)))
+_dt = {tuple(map(tuple, [[0] * 8] * 8)): 0}; _dchr = [[[0] * 8] * 8]; _didx = []
+for fr in _dfr:
+    for t in fr:
+        k = tuple(map(tuple, t))
+        if k not in _dt: _dt[k] = len(_dchr); _dchr.append(t)
+        _didx.append(_dt[k])
+with open(os.path.join(ROOT, 'src', 'assets_dive.c'), 'w') as f:
+    f.write('/* Fichier généré par tools/gen_assets.py — ne pas modifier. */\n'
+            '/* (3.75) tuiles des étapes du plongeon et leurs index (banque 23, dive_tick : divet.s) */\n')
+    f.write(c_array('dive_chr', b''.join(encode_tile(t) for t in _dchr)))
+    f.write(c_array('dive_idx', bytes(_didx)))
+with open(os.path.join(ROOT, 'src', 'assets_divx.c'), 'w') as f:
+    f.write('/* Fichier généré par tools/gen_assets.py — ne pas modifier. */\n'
+            '/* (3.75) plongeon (banque 30) : numéros des tuiles des jeux A et B */\n')
+    f.write(c_array('dive_tl', bytes(range(DIVE_T0, DIVE_T0 + 12))))
+print('plongeon : %d tuiles distinctes, jeux A/B en $%02X' % (len(_dchr), DIVE_T0))
 with open(os.path.join(ROOT, 'src', 'assets_clap.c'), 'w') as f:
     f.write('/* Fichier généré par tools/gen_assets.py — ne pas modifier. */\n'
             '/* Podium (3.18c, banque 12) : [homme, homme nu, femme, femme nue] ; applaudissements des finalistes\n'
