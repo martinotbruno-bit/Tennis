@@ -109,6 +109,9 @@ u16 __fastcall__ chal_tick_f(u16 a)
         go = (u8)(ch_cpu && !--ch_cpu);
         if (cfg.ctrl[t] != CTRL_CPU && (((cfg.ctrl[t] == CTRL_PAD1 ? pad1_new : pad2_new) & PAD_SELECT))) go = 1;
         if (cfg.doubles && cfg.ctrl[t + 2] != CTRL_CPU && (((cfg.ctrl[t + 2] == CTRL_PAD1 ? pad1_new : pad2_new) & PAD_SELECT))) go = 1;
+        /* (3.75) START (manette 1 ou 2) : pas de vidéo, l'appel reste et le
+           jeu reprend aussitôt */
+        if ((pad1_new | pad2_new) & PAD_START) { ch_st = 0; ch_bad = 0; msg_timer = 1; ms_timer = 30; return 0; }
         if (go) {
             ch_st = 2;
             /* (3.45) qui conteste : le nom du joueur (en double, l'équipe,

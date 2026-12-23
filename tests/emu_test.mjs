@@ -4904,6 +4904,28 @@ for (const rep of [0, 1]) {
   check(len >= 200 && st === 2 && msg === 'SELECT : VIDEO', `contestation d'un humain : fenêtre de ${len} trames, « ${msg} » encore affiché après 2,5 s, appui bref sur SELECT pris (état ${st})`);
 }
 {
+  // (3.75) START pendant « SELECT : VIDÉO » : pas de vidéo ni de pause,
+  // l'appel reste et le jeu reprend aussitôt (au lieu d'attendre 3,75 s)
+  let st = -1, pz = -1, tm = -1, back = -1;
+  for (const surf of [2, 0, 1, 3]) {
+  if (st >= 0) break;
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: surf }); allCpu(e);
+  for (let f = 0; f < 60 * 60 * 25 && app(e) === AS.MATCH && st < 0; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+    e.run(1);
+    if (e.peek('ch_st') === 1 && !e.peek('ch_cpu') && (e.nes.cpu.REG_PC + 1 - e.addr('wait_frame') & 0xFFFF) <= 16) {
+      const t = e.peek('ch_team'), c = e.addr('cfg') + CFG.CTRL + t, ob = e.peek('cur_bank');
+      e.nes.cpu.mem[c] = 0; e.poke('ch_st', 0); const cpu = e.nes.cpu, rg = ['REG_PC', 'REG_ACC', 'REG_X', 'REG_Y', 'REG_SP', 'REG_STATUS'].map(k => [k, cpu[k]]), fl = ['F_CARRY', 'F_ZERO', 'F_INTERRUPT', 'F_DECIMAL', 'F_OVERFLOW', 'F_SIGN'].map(k => [k, cpu[k]]); fcall(e, 'chal_open_f', { a: t, x: 0, bank: 24 }); fcall(e, 'set_bank', { a: ob }); for (const [k, v] of [...rg, ...fl]) cpu[k] = v;
+      e.run(30); e.down('START'); e.run(3); e.up('START'); e.run(1);
+      st = e.peek('ch_st'); pz = e.peek('paused'); tm = e.peek('ms_timer');
+      back = 0; for (let q = 0; q < 120 && !back; q++) { e.run(1); if (e.peek('ms') !== 3) back = q + 1; }
+      e.nes.cpu.mem[c] = 2;
+    }
+  }
+  }
+  check(st === 0 && pz === 0 && tm <= 30 && back > 0 && back <= 60, `START pendant « SELECT : VIDEO » : fenêtre fermée (état ${st}), pas de pause (${pz}), jeu repris en ${back} trame(s)`);
+}
+{
   // (3.46) appel faux du juge de ligne sur une balle bonne à plus de 10 cm
   // de la ligne (il se trompe jusqu'à 2 px, environ 28 cm) : la vidéo a son
   // zoom (hl_quick = 2) ; avant, seulement à moins de 10 cm, et la

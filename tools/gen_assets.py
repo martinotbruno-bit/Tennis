@@ -930,14 +930,26 @@ def put(c, x, y, v):
         c[y][x] = v
 
 def fill(c, x0, y0, x1, y1, v):
+    if ARM_THICK and v == 1 and x0 == x1 and y1 - y0 >= 2:
+        return line(c, x0, y0, x1, y1, v)     # (3.75) bras vertical : 2 px
     for y in range(y0, y1+1):
         for x in range(x0, x1+1):
             put(c, x, y, v)
 
+ARM_THICK = False
 def line(c, x0, y0, x1, y1, v):
     n = max(abs(x1-x0), abs(y1-y0), 1)
     for i in range(n+1):
         put(c, round(x0 + (x1-x0)*i/n), round(y0 + (y1-y0)*i/n), v)
+    if ARM_THICK and v == 1:
+        # (3.75) bras de 2 px : un second trait accolé, vers l'intérieur
+        # du corps (vers x 7,5), manche courte (tenue) à l'épaule
+        d = 1 if (x0 + x1) / 2 < 7.5 else -1
+        if abs(x1 - x0) >= abs(y1 - y0): dx, dy = 0, 1
+        else: dx, dy = d, 0
+        for i in range(n+1):
+            x, y = round(x0 + (x1-x0)*i/n) + dx, round(y0 + (y1-y0)*i/n) + dy
+            if 0 <= x < 16 and 0 <= y < 24 and c[y][x] == 0: c[y][x] = 1
 
 def racket(c, hx, hy, cx, cy, h=7):
     """Raquette bien visible : manche (couleur 3) de la main (hx, hy) jusqu'au
@@ -1002,6 +1014,18 @@ def draw_supine(view, female, nude=False):
     line(c, 6, 14, 4, 10, 1); line(c, 6, 20, 4, 23, 1)  # bras écartés
     return c
 
+def shoes(c):
+    """(3.75) chaussures sombres à semelle claire, chaussettes (couleur de
+    la tenue) au-dessus de la chaussure"""
+    for y in range(23, 19, -1):
+        for x in range(16):
+            if c[y][x] == 3 and c[y - 1][x] == 3 and (y == 23 or c[y + 1][x] == 0):
+                c[y][x] = 2
+    for y in range(18, 23):
+        for x in range(16):
+            if c[y][x] == 1 and c[y + 1][x] == 3:
+                c[y][x] = 2
+
 HIDE_ARM = False
 def draw_person(view, legs, arms, female, nude=False):
     if legs == 'dive':
@@ -1009,45 +1033,43 @@ def draw_person(view, legs, arms, female, nude=False):
     if legs == 'supine':
         return draw_supine(view, female, nude)
     c = new_canvas()
-    # --- tête
-    fill(c, 6, 1, 9, 5, 1)
-    put(c, 5, 2, 1); put(c, 10, 2, 1); put(c, 5, 3, 1); put(c, 10, 3, 1); put(c, 5, 4, 1); put(c, 10, 4, 1)
-    # cheveux
-    fill(c, 6, 0, 9, 0, 3); fill(c, 5, 1, 10, 1, 3)
+    # --- (3.75) tête redessinée : crâne arrondi, oreilles, bandeau couleur
+    # tenue ; de dos, chevelure pleine et nuque ; de face, mèche, yeux, bouche
+    fill(c, 6, 1, 9, 6, 1); fill(c, 5, 2, 10, 5, 1)
+    put(c, 4, 3, 1); put(c, 11, 3, 1)                       # oreilles
     if view == 'back':
-        fill(c, 5, 1, 10, 4, 3); fill(c, 6, 5, 9, 5, 3)
-        put(c, 6, 5, 1); put(c, 9, 5, 1)
+        fill(c, 6, 0, 9, 0, 3); fill(c, 5, 1, 10, 5, 3)     # chevelure
+        put(c, 4, 2, 3); put(c, 11, 2, 3)
+        fill(c, 5, 2, 10, 2, 2); put(c, 7, 3, 2)            # bandeau, noeud
+        fill(c, 6, 6, 9, 6, 1); put(c, 6, 6, 3); put(c, 9, 6, 3)   # nuque
         if female:
-            fill(c, 7, 6, 8, 7, 3)  # queue de cheval (s'arrête à y 7 : bustes communs aux deux vues)
+            fill(c, 7, 5, 8, 7, 3)  # queue de cheval (s'arrête à y 7 : bustes communs aux deux vues)
     else:
-        put(c, 5, 2, 3); put(c, 10, 2, 3)
-        put(c, 7, 3, 3); put(c, 9, 3, 3)  # yeux
+        fill(c, 6, 0, 9, 0, 3); fill(c, 5, 1, 10, 1, 3)
+        put(c, 5, 2, 3); put(c, 10, 2, 3); put(c, 6, 2, 3)  # mèche
+        if not female: fill(c, 5, 1, 10, 1, 2)              # bandeau
+        put(c, 6, 3, 3); put(c, 9, 3, 3)                    # yeux
+        put(c, 7, 5, 3)                                     # bouche
         if female:
-            fill(c, 4, 2, 4, 6, 3); fill(c, 11, 2, 11, 6, 3)
-            put(c, 5, 5, 3); put(c, 10, 5, 3)
+            fill(c, 4, 1, 4, 6, 3); fill(c, 11, 1, 11, 6, 3)
     # cou
-    fill(c, 7, 6, 8, 6, 1)
-    if female and view == 'back':
-        put(c, 7, 6, 3); put(c, 8, 6, 3)
+    fill(c, 7, 7, 8, 7, 1)
     # torse
     if nude:
         # au naturel : silhouette couleur peau, sans détail anatomique ;
         # seule une serviette en écharpe (couleur de l'équipe) distingue les camps
-        fill(c, 5, 7, 10, 15, 1)
-        fill(c, 4, 8, 11, 9, 1)
+        fill(c, 4, 8, 11, 10, 1); fill(c, 5, 11, 10, 15, 1)
         for k in range(6):
-            put(c, 5 + k, 7 + k, 2); put(c, 6 + k, 7 + k, 2)
+            put(c, 5 + k, 8 + k, 2); put(c, 6 + k, 8 + k, 2)
     else:
-        fill(c, 5, 7, 10, 13, 2)
-        fill(c, 4, 8, 11, 9, 2)
-        put(c, 7, 7, 1) if view == 'front' else None
+        fill(c, 4, 8, 11, 10, 2); fill(c, 5, 11, 10, 13, 2)   # polo : épaules larges, taille plus fine
     # short / jupe
     if nude:
         pass
     elif female:
-        fill(c, 4, 14, 11, 15, 2); fill(c, 4, 15, 11, 15, 3)
+        fill(c, 4, 14, 11, 15, 2); fill(c, 3, 15, 12, 15, 2); put(c, 7, 15, 3); put(c, 8, 15, 3)   # jupe évasée, plis
     else:
-        fill(c, 5, 14, 10, 15, 3)
+        fill(c, 5, 14, 10, 15, 3); put(c, 7, 15, 0); put(c, 8, 15, 0)   # short, écart entre les jambes
     # jambes
     if legs == 'stand':
         fill(c, 5, 16, 6, 21, 1); fill(c, 9, 16, 10, 21, 1)
@@ -1120,7 +1142,9 @@ def draw_person(view, legs, arms, female, nude=False):
             for x in range(16):
                 if c[y][x] == 3:
                     c[y][x] = 1
-    # bras + raquette (main droite côté écran droit)
+    # bras + raquette (main droite côté écran droit) ; (3.75) bras de 2 px
+    global ARM_THICK
+    ARM_THICK = not (legs in ('sit',))
     if arms in ('ready', 'slide'):
         if arms == 'slide':
             # (3.22) glissade : bras gauche écarté pour l'équilibre, vers
@@ -1317,6 +1341,8 @@ def draw_person(view, legs, arms, female, nude=False):
         for y in range(16, 24):
             for x in range(16):
                 if tmp[y][x]: c[y][x] = tmp[y][x]
+    ARM_THICK = False
+    if not nude: shoes(c)
     if HIDE_ARM and not nude:
         # variante « vu de dos » : un bras (ou le manche) qui passe devant le
         # buste est caché par le corps (sinon une barre couleur chair barre le
@@ -1451,6 +1477,7 @@ def draw_profile(frame, female, nude=False):
     put(c, 11, 3, 1)                    # nez
     if female:
         fill(c, 3, 2, 4, 4, 3); put(c, 4, 1, 3)   # queue de cheval
+    fill(c, 6, 1, 10, 1, 2)             # (3.75) bandeau (aussi pour la joueuse : tuile de droite commune)
     fill(c, 7, 6, 8, 6, 1)              # cou
     # buste de profil (plus étroit)
     if nude:
@@ -1509,6 +1536,7 @@ def draw_profile(frame, female, nude=False):
         fill(c, 7, 16, 8, 21, 1)
         line(c, 7, 16, 5, 20, 1)
         fill(c, 7, 22, 9, 23, 1 if nude else 3); put(c, 4, 21, 1 if nude else 3)
+    if not nude and frame != 4: shoes(c)
     return c
 
 prof_keys = []

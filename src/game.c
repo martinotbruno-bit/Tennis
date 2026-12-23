@@ -1164,7 +1164,8 @@ u8 match_tick(void)
     if (cfg.demo && (pad1_new & (PAD_A | PAD_START))) { match_quit = 2; return 1; }
 
     /* menu de pause (START) : JOUER / QUITTER ; SELECT = quitter directement */
-    if ((pad1_new & PAD_START) && ms != MS_OVER && ms != MS_REPLAY && !paused && cer != 5) {   /* (assis au changement de côté, START passe les statistiques) */
+    if ((pad1_new & PAD_START) && ms != MS_OVER && ms != MS_REPLAY && !paused && cer != 5 && ch_st != 1) {   /* (3.75 : pendant « SELECT : VIDÉO », START refuse la vidéo, chal.c) */
+      /* (assis au changement de côté, START passe les statistiques) */
         paused = 1; pause_cur = 0; hud_dirty = 1; pad1_new = 0;
         if (hit_stop) hs_end();               /* (3.69) pause pendant le gel : effet terminé */
         hit_now = 0;                          /* pause sur une trame de frappe : le dessin (et le bandeau) reprend */
