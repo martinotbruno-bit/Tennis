@@ -4965,6 +4965,38 @@ for (const rep of [0, 1]) {
   check(st === 0 && pz === 0 && tm <= 30 && back > 0 && back <= 60, `START pendant « SELECT : VIDEO » : fenêtre fermée (état ${st}), pas de pause (${pz}), jeu repris en ${back} trame(s)`);
 }
 {
+  // (3.77b) coup de colère tiré sur une faute avec contestation possible :
+  // retenu (ang_w) pendant la fenêtre et la vidéo ; il a lieu si l'appel
+  // reste (START, ou vidéo qui confirme la faute), pas si la balle était
+  // bonne. Seule la manette de l'équipe concernée agit dans la fenêtre.
+  const res = {};
+  for (const mode of ['start', 'faute', 'bonne']) {
+  for (const surf of [2, 0, 1, 3]) {
+  if (res[mode]) break;
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: surf }); allCpu(e);
+  for (let f = 0; f < 60 * 60 * 25 && app(e) === AS.MATCH && !res[mode]; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
+    e.run(1);
+    if (e.peek('ch_st') === 1 && !e.peek('ch_cpu') && (e.nes.cpu.REG_PC + 1 - e.addr('wait_frame') & 0xFFFF) <= 16) {
+      const t = e.peek('ch_team'), c = e.addr('cfg') + CFG.CTRL + t, ob = e.peek('cur_bank');
+      e.nes.cpu.mem[c] = 0; e.poke('ch_st', 0); const cpu = e.nes.cpu, rg = ['REG_PC', 'REG_ACC', 'REG_X', 'REG_Y', 'REG_SP', 'REG_STATUS'].map(k => [k, cpu[k]]), fl = ['F_CARRY', 'F_ZERO', 'F_INTERRUPT', 'F_DECIMAL', 'F_OVERFLOW', 'F_SIGN'].map(k => [k, cpu[k]]); fcall(e, 'chal_open_f', { a: t, x: 0, bank: 24 }); fcall(e, 'set_bank', { a: ob }); for (const [k, v] of [...rg, ...fl]) cpu[k] = v;
+      e.poke('ang_w', 1); e.poke('ang_t', 0); e.poke('ch_bad', mode === 'bonne' ? 1 : 0);
+      e.run(20); const held = e.peek('ang_t');
+      const key = mode === 'start' ? 'START' : 'SELECT';
+      e.down(key, 2); e.run(5); e.up(key, 2); e.run(2); const p2 = e.peek('ch_st');   /* (manette 2 : pas la sienne) */
+      e.down(key); e.run(5); e.up(key); e.run(1);
+      let ang = 0, early = 0, gone = 0;
+      for (let q = 0; q < 700 && !ang && !gone; q++) { e.run(1); if (e.peek('ang_t')) { ang = 1; early = e.peek('ch_st'); } else if (!e.peek('ch_st') && e.peek('ms') !== 3 && e.peek('ms') !== 5) gone = 1; }
+      res[mode] = { held, p2, ang, early, w: e.peek('ang_w') };
+      e.nes.cpu.mem[c] = 2;
+    }
+  }
+  }
+  }
+  const r = res, ok = r.start && r.faute && r.bonne && r.start.held === 0 && r.start.p2 === 1 && r.start.ang === 1 && r.faute.p2 === 1 && r.faute.ang === 1 && !r.faute.early && r.bonne.ang === 0 && r.bonne.w === 0;
+  check(ok, `colère retenue pendant la contestation : ${JSON.stringify(r)}`);
+}
+{
   // (3.46) appel faux du juge de ligne sur une balle bonne à plus de 10 cm
   // de la ligne (il se trompe jusqu'à 2 px, environ 28 cm) : la vidéo a son
   // zoom (hl_quick = 2) ; avant, seulement à moins de 10 cm, et la

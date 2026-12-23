@@ -40,11 +40,11 @@ BANK28 =
 BANK29 = pick assets_port play2 palbank pmark ptover
 BANK30 = extra2 assets_divx
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/hawkbg.o $(BUILD)/stcrowd.o $(BUILD)/strow.o $(BUILD)/intro_blobs.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/hawkbg.o $(BUILD)/stcrowd.o $(BUILD)/strow.o $(BUILD)/stedge.o $(BUILD)/intro_blobs.o
 
 all: $(ROM)
 
-assets/tiles.chr src/assets_data.c src/assets_court.c src/assets_nude.c src/assets_persp.c src/assets_persp3.c src/assets_pnet.c src/assets_courts12.c src/assets_swap.c src/assets_clap.c src/assets_redge.c src/assets_st.c src/assets_dive.c src/assets_divx.c: tools/gen_assets.py
+assets/tiles.chr src/assets_data.c src/assets_court.c src/assets_nude.c src/assets_persp.c src/assets_persp3.c src/assets_pnet.c src/assets_courts12.c src/assets_swap.c src/assets_clap.c src/assets_redge.c src/assets_st.c src/st_edge.inc src/assets_dive.c src/assets_divx.c: tools/gen_assets.py
 	python3 tools/gen_assets.py
 src/assets_gm.c src/assets_gm2.c: tools/gen_gm.py
 	python3 tools/gen_gm.py
@@ -180,6 +180,8 @@ $(BUILD)/stcrowd.o: src/stcrowd.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/stcrowd.s
 $(BUILD)/strow.o: src/strow.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/strow.s
+$(BUILD)/stedge.o: src/stedge.s src/st_edge.inc | $(BUILD)
+	$(CA65) -t nes -g -I src -o $@ src/stedge.s
 
 $(BUILD)/flya.o: src/flya.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/flya.s

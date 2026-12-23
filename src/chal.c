@@ -27,6 +27,7 @@ u8 ch_bad;            /* appel DEHORS faux (balle bonne) au point en cours */
 u8 ch_st;             /* 1 : fenêtre de contestation ouverte ; 2 : contestation en cours */
 u8 ch_team, ch_cpu, ch_zoom, ch_set;
 u8 ch_left[2];        /* contestations restantes dans le set */
+u8 ang_w;             /* (3.77b) coup de colère tiré, retenu jusqu'à la fin de la contestation */
 #pragma bss-name(pop)
 
 extern u8 hl_quick, rp_pending, pending_winner, ms, ms_timer, inc_off, cer;
@@ -52,7 +53,7 @@ u8 rand8(void);
 #pragma bss-name(push, "RAINBUF")   /* (variables locales statiques : code plus court ; zone de la pluie, libre pendant le point mort) */
 #pragma static-locals(on)
 
-void chal_reset(void) { ch_bad = 0; ch_st = 0; ch_left[0] = ch_left[1] = 3; ch_set = 0; }
+void chal_reset(void) { ch_bad = 0; ch_st = 0; ang_w = 0; ch_left[0] = ch_left[1] = 3; ch_set = 0; }
 /* (le juge de ligne, chal_judge_f : chalj.c, banque 23) */
 
 static u8 human(u8 t)
@@ -86,6 +87,7 @@ static void verdict(void)
     u8 t = ch_team;
     ch_st = 0;
     if (ch_bad) {
+        ang_w = 0;   /* (3.77b) balle bonne : pas de colère (sinon elle a lieu à la fermeture : game.c) */
         far_call(BANK_CHALJ, (void *)chal_fix_f, t);   /* (3.47b) appel faux : point rejoué ou coup gagnant (chalj.c) */
         sfx_crowd(6);
     } else {
@@ -101,17 +103,18 @@ static void verdict(void)
    a = 1 : fin de la vidéo (zoom terminé) */
 u16 __fastcall__ chal_tick_f(u16 a)
 {
-    u8 t = ch_team, go;
+    u8 t = ch_team, go, pd = 0;
     char nm[12];
     if (a) { if (ch_st == 2) verdict(); return 0; }
     if (ms != MS_DEAD) return 0;
     if (ch_st == 1) {
         go = (u8)(ch_cpu && !--ch_cpu);
-        if (cfg.ctrl[t] != CTRL_CPU && (((cfg.ctrl[t] == CTRL_PAD1 ? pad1_new : pad2_new) & PAD_SELECT))) go = 1;
-        if (cfg.doubles && cfg.ctrl[t + 2] != CTRL_CPU && (((cfg.ctrl[t + 2] == CTRL_PAD1 ? pad1_new : pad2_new) & PAD_SELECT))) go = 1;
-        /* (3.75) START (manette 1 ou 2) : pas de vidéo, l'appel reste et le
-           jeu reprend aussitôt */
-        if ((pad1_new | pad2_new) & PAD_START) { ch_st = 0; ch_bad = 0; msg_timer = 1; ms_timer = 30; return 0; }
+        /* (3.77b) seules les manettes de l'équipe dont la balle est annoncée dehors */
+        if (cfg.ctrl[t] != CTRL_CPU) pd = cfg.ctrl[t] == CTRL_PAD1 ? pad1_new : pad2_new;
+        if (cfg.doubles && cfg.ctrl[t + 2] != CTRL_CPU) pd |= cfg.ctrl[t + 2] == CTRL_PAD1 ? pad1_new : pad2_new;
+        if (pd & PAD_SELECT) go = 1;
+        /* (3.75) START : pas de vidéo, l'appel reste et le jeu reprend aussitôt */
+        if (pd & PAD_START) { ch_st = 0; ch_bad = 0; msg_timer = 1; ms_timer = 30; return 0; }
         if (go) {
             ch_st = 2;
             /* (3.45) qui conteste : le nom du joueur (en double, l'équipe,

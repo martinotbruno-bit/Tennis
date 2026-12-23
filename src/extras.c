@@ -410,7 +410,7 @@ static u8 ola_row(u8 o, u8 up)
 {
     u8 s, c, t, n = (u8)(persp ? 6 : 4), k = ps_idx[0];
     const u8 *m = st_map + o * 12;
-    if (st_on) return (u8)far_call(BANK_STROW, (void *)st_row_f, o | (up ? 256 : 0));   /* (3.77) stade en perspective : les groupes de la rangée lèvent les bras */
+    if (st_on) return (u8)far_call(BANK_STROW, (void *)st_row_f, o | (up ? 256 : 0));   /* (3.77) stade en perspective : les groupes de la rangée lèvent les bras ; (3.77b) rangées 4 et 5 : case de la rambarde (stedge.s) */
     for (s = 0; s < 2; ++s) {
         for (c = 0; c < n; ++c) {
             t = m[s ? 6 + (6 - n) + c : c];

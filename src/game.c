@@ -235,7 +235,7 @@ void chal_reset(void);                 /* (3.41, chal.c, banque 24) juge de lign
 u16 __fastcall__ chal_judge_f(u16 xy);
 u16 __fastcall__ chal_open_f(u16 t);
 u16 __fastcall__ chal_tick_f(u16 a);
-extern u8 ch_st, ch_bad;
+extern u8 ch_st, ch_bad, ang_w;
 u16 __fastcall__ bdist_f(u16 a);        /* (palbank.c) distance de la balle à la ligne, position exacte */
 /* (3.47) le juge de ligne ne se trompe que sur une balle bonne qui touche la
    ligne ou tombe à moins de 14 cm (un pixel) : chal_judge_f (pixels entiers)
@@ -1297,6 +1297,7 @@ u8 match_tick(void)
 
     if (ms == MS_DEAD) {
         if (ch_st) far_call(BANK_CHAL, (void *)chal_tick_f, 0);   /* (3.41) fenêtre de contestation (chal.c) */
+        if (ang_w && !ch_st) { ang_w = 0; ang_t = 1; ms_timer = 140; }   /* (3.77b) colère retenue pendant la vidéo : l'appel reste */
         if (rp_pending && ms_timer == 50) {
             bank_call(BANK_EXTRAS, rp_start);
             ms = MS_REPLAY;

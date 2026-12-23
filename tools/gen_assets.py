@@ -2205,8 +2205,10 @@ def st_pal(bx, by):
             st_pal.map[b] = col[r]
     return st_pal.map.get((bx, by), 3)
 def st_top_full(ty, side, xr, cs):
-    """(3.77b) rangées du fond où le public remplit la case de la rambarde"""
-    return ty <= 6                                    # (mêmes rangées des deux côtés : implantation symétrique)
+    """(3.77b) rangées du fond où le public va jusqu'à la rambarde : la case de
+    la rambarde reçoit la suite du public (dessin fixe, rambarde exacte) ;
+    pendant l'ola, ola_row (extras.c) y met la case de public fabriquée"""
+    return ty <= 5                                    # (mêmes rangées des deux côtés : implantation symétrique)
 def st_words(tier, view):
     """32 octets : plans 0 puis 1, lignes 0-7, mot de 16 bits (bit d = pixel à la distance d)"""
     out = bytearray()
@@ -2308,7 +2310,7 @@ def persp_sides(e, bmp, w):
     Renvoie {(ty, tx): palette} pour les blocs d'attributs à corriger."""
     fam = PERSP_FAM.get(e)
     rng = random.Random(100 + e)
-    if CS == 0: persp_sides.rst = {}; persp_sides.stcells = {}
+    if CS == 0: persp_sides.rst = {}; persp_sides.stcells = {}; persp_sides.stedge = {}
     for side in (0, 1):
         for ty in range(4, 30):
             # (3.47) chaise à droite : même tirage du public, rangée par rangée, que le court de base
@@ -2442,12 +2444,13 @@ def persp_sides(e, bmp, w):
                         v = 0
                     edge[y][x] = v
             if e == 0 and st_top_full(ty, side, xr, CS):
-                # (3.77b) haut de la tribune : la case de la rambarde est une case
-                # de public comme les autres (fabriquée par le jeu : elle participe
-                # à l'ola) ; la rambarde y commence plus bas
+                # (3.77b) haut de la tribune : suite du public jusqu'à la rambarde
                 role = st_cell(tr, off_st, -1, side, flip)
-                edge = st_gen(ST_BAS[(tr, 'down')], off_st, role & 1, role >> 1)
-                if CS == 0: persp_sides.stcells[(ty, ce)] = (ST_GROUPS.index((tr, off_st)), role)
+                if CS == 0: persp_sides.stedge[(ty, side)] = (ce, (ST_GROUPS.index((tr, off_st)), role))
+                for y in range(8):
+                    for x in range(8):
+                        if (x < off) if side == 0 else (x > off):
+                            edge[y][x] = st_color(tr, (off - 1 - x) if side == 0 else (x - off - 1), y, 'down')
             if nins != -1:
                 seq.append(edge)
             sz = size_of_row(ty)
@@ -2699,6 +2702,18 @@ for e in range(6):
     persp_tiles.append(sorted(v for v in new.values() if v[0] not in _rt) + uextra)
     if e == 0:
         ST_SLOTS = dict(persp_build.st)
+        # (3.77b) cases de la rambarde des rangées du fond : colonne, dessin fixe, case fabriquée (ola_row)
+        _ed = []
+        for ty in (4, 5):
+            for sd in (0, 1):
+                c_, gr_ = persp_sides.stedge[(ty, sd)]
+                assert ty * 32 + c_ < 256
+                _ed += [ty * 32 + c_, nt[ty * 32 + c_], persp_build.st[gr_]]
+        with open(os.path.join(ROOT, 'src', 'st_edge.inc'), 'w') as f_:
+            f_.write('; Fichier généré par tools/gen_assets.py — ne pas modifier.\n'
+                     '; (3.77b) cases de la rambarde, rangées 4 et 5, gauche puis droite :\n'
+                     '; adresse ($20xx), dessin fixe (assis), case fabriquée (debout)\n'
+                     'st_edge: .byte ' + ', '.join('$%02X' % v for v in _ed) + '\n')
         print('stade en perspective : %d groupes, %d tuiles fabriquées, %d places restantes' % (len(ST_GROUPS), len(_rt), len(cand)))
     ump_persp.append((upatch, ureuse))
     print('perspective, lieu %d, chaise à droite : %d changements, %d tuiles nouvelles, %d aux places de la chaise de gauche' % (e, len(upatch), len(uextra), len(ureuse)))
