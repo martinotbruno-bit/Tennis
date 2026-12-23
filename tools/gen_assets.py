@@ -1124,7 +1124,8 @@ def draw_person(view, legs, arms, female, nude=False):
             fill(c, 7, 5, 8, 7, 3)  # queue de cheval (s'arrête à y 7 : bustes communs aux deux vues)
     else:
         fill(c, 6, 0, 9, 0, 3); fill(c, 5, 1, 10, 1, 3)
-        put(c, 5, 2, 3); put(c, 10, 2, 3); put(c, 6, 2, 3)  # mèche
+        # (3.75 : pas de mèche sur le front : en diagonale des yeux, le lissage
+        # du podium agrandi les reliait aux cheveux)
         if not female: fill(c, 5, 1, 10, 1, 2)              # bandeau
         put(c, 6, 3, 3); put(c, 9, 3, 3)                    # yeux
         put(c, 7, 5, 3)                                     # bouche
