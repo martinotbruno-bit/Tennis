@@ -2169,8 +2169,38 @@ def st_color(tier, d, v, view):
     return {'_': 0, 'h': hair, 'f': 2, 'e': 1, 's': shirt, 'a': 2, '#': 0}[c]
 def st_pal(bx, by):
     """(3.77b) palette d'un bloc de tribune au stade en perspective : maillots
-    blancs (3) ou de couleur (2, palbank.c), répartis au hasard (tirage fixe)"""
-    return 2 if random.Random(bx * 31 + by * 7 + 5).random() < 0.5 else 3
+    blancs et noirs (3) ou rouges et bleus (2, palbank.c), au hasard (tirage
+    fixe), mais deux blocs voisins coupés par un même spectateur prennent la
+    même (jamais de spectateur coloré à moitié)"""
+    if getattr(st_pal, 'map', None) is None:
+        cells = persp_sides.stcells
+        def px(x, y):
+            ty, tx = y // 8, x // 8
+            if (ty, tx) not in cells: return 0
+            gid, role = cells[(ty, tx)]
+            tr, off = ST_GROUPS[gid]
+            m = 0
+            for vw in ST_VIEWS:
+                m |= st_gen(ST_BAS[(tr, vw)], off, role & 1, role >> 1)[y % 8][x % 8]
+            return m
+        blocks = {(tx // 2, ty // 2) for ty, tx in cells}
+        par = {b: b for b in blocks}
+        def find(b):
+            while par[b] != b: b = par[b]
+            return b
+        for (bx_, by_) in blocks:
+            if (bx_ + 1, by_) not in blocks: continue
+            x = bx_ * 16 + 15
+            if any(px(x, y) and px(x + 1, y) for y in range(by_ * 16, by_ * 16 + 16)):
+                par[find((bx_, by_))] = find((bx_ + 1, by_))
+        rng = random.Random(377)
+        col = {}
+        st_pal.map = {}
+        for b in sorted(blocks):
+            r = find(b)
+            if r not in col: col[r] = 2 if rng.random() < 0.5 else 3
+            st_pal.map[b] = col[r]
+    return st_pal.map.get((bx, by), 3)
 def st_words(tier, view):
     """32 octets : plans 0 puis 1, lignes 0-7, mot de 16 bits (bit d = pixel à la distance d)"""
     out = bytearray()
