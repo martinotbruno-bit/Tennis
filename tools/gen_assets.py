@@ -2439,7 +2439,10 @@ def persp_sides(e, bmp, w):
             for bx in (0, 1, 14, 15):
                 if (bx, by) in fix: continue
                 if bx == chair_x() // 16 and CHAIR_Y // 16 <= by < CHAIR_Y // 16 + 2: continue   # (chaise : palette 3 aussi)
-                fix[(bx, by)] = 3
+                side_ = 0 if bx < 8 else 1
+                rail_ = any(bx * 16 - 1 <= (31 if side_ == 0 else 225) <= bx * 16 + 16 or bx * 16 - 1 <= persp_rail(t_, side_) <= bx * 16 + 16
+                            for t_ in (by * 2, by * 2 + 1)) if 4 <= by * 2 < 30 else False   # (la rambarde garde son blanc)
+                fix[(bx, by)] = 3 if (bx + by * 2) % 3 == 0 or rail_ else 2   # (3.77b : en damier, maillots blancs (palette 3) ou de couleur (palette 2 au stade en perspective, palbank.c))
     if e == 2:   # (tribune pleine : public en palette 3, bandeaux en palette 2)
         for by in range(2, 15):
             for side in (0, 1):

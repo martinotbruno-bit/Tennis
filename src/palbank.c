@@ -83,6 +83,11 @@ u16 __fastcall__ pal_court_f(u16 sc)
         if (env == ENV_CASTLE) pal_buf[10] = 0x0F;   /* joints noirs : la pierre ($00) garde son relief */
         pal_buf[16 + 8] = pal_buf[16 + 12] = pal_buf[0];
     }
+    if (persp && env == ENV_STADIUM) {
+        /* (3.77b) stade en perspective : la moitié du public (en damier)
+           en maillots de couleur, même de nuit (la palette 3 n'est pas assombrie) */
+        pal_buf[9] = 0x0F; pal_buf[10] = 0x37; pal_buf[11] = (u8)(s == 5 ? 0x27 : 0x21);
+    }
     pal_buf[16] = pal_buf[20] = pal_buf[0];
     pal_dirty = 1;
     return 0;
