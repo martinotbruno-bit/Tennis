@@ -65,4 +65,4 @@ dist/       ROM finales : royal_martinot.nes (le jeu), intro_londres.nes (l'ouve
 
 ## État
 
-Version 3.74 (retours de jeu sur mini NES, après la version définitive 3.72) : tout le contenu du cahier des charges est réalisé et testé en émulation (jsnes, et FCEUX pour les effets sensibles), et le jeu a été joué sur vraie console. L'historique des versions est à la fin du [manuel](docs/MANUEL.md).
+Version 3.75 (retours de jeu sur mini NES, après la version définitive 3.72) : tout le contenu du cahier des charges est réalisé et testé en émulation (jsnes, et FCEUX pour les effets sensibles), et le jeu a été joué sur vraie console. L'historique des versions est à la fin du [manuel](docs/MANUEL.md).
