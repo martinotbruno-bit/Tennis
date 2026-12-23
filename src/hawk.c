@@ -15,13 +15,19 @@
    (couleur 2), tuile mixte du bord de la ligne. Balle : 3 x 3 tuiles en
    $1000 (40 à 48), disque à contour sombre (palette 3 des sprites).
    a : palette du fond. Rend le centre de la balle (x | y << 8). */
-extern u16 hl_sbd;
+extern u16 hl_sbd, hl_sfr;
+extern u8 hl_sbx, hl_sby;
 #define HK_L 120                        /* bord gauche (ou haut) de la ligne */
-#pragma static-locals(push, off)
+/* (3.75) fond (tuiles, écran 1), avec dans un angle la seconde ligne :
+   hawkbg.s, même banque ; rend la balle sur l'autre axe */
+extern u8 hk_ax, hk_s, hk_lw;
+u8 hawk_bg(void);
+#pragma static-locals(push, on)       /* (3.75 : variables en RAM de cartouche, SAVEWK : code plus court) */
+#pragma bss-name(push, "SAVEWK")
 u16 __fastcall__ hawk_build_f(u16 a)
 {
     u8 b[16], k = (u8)(hl_sbd >> 14), ax = (u8)((hl_sbd >> 11) & 1), sd = (u8)((hl_sbd >> 12) & 1);
-    u8 S, lw, m, i, j, x, y, c0, c1;
+    u8 S, lw, i, j, x, y, c0;
     u16 v = hl_sbd & 0x3FF, g10, r10, cen, d2, ri, ro;
     s8 dx, dy;
     /* échelle : l'écart et la balle doivent tenir à côté de la ligne */
@@ -48,22 +54,9 @@ u16 __fastcall__ hawk_build_f(u16 a)
         cen = sd ? (u16)((HK_L + lw) * 10 + g10 + r10) : (u16)(HK_L * 10 - g10 - r10);
     }
     cen = (u16)((cen + 5) / 10);
-    /* tuiles du fond : surface, ligne, bord (m px de ligne) */
-    m = (u8)(lw & 7);
-    vram_adr(0x0000);
-    for (i = 0; i < 8; ++i) vram_put(0xFF); for (i = 0; i < 8; ++i) vram_put(0);
-    for (i = 0; i < 8; ++i) vram_put(0); for (i = 0; i < 8; ++i) vram_put(0xFF);
-    if (ax) { for (i = 0; i < 8; ++i) { b[i] = (u8)(i < m ? 0 : 0xFF); b[i + 8] = (u8)~b[i]; } }
-    else { x = (u8)(0xFF00 >> m); for (i = 0; i < 8; ++i) { b[i] = (u8)~x; b[i + 8] = x; } }
-    for (i = 0; i < 16; ++i) vram_put(b[i]);
-    /* écran 1 : la ligne en colonne (ou rangée) 15 et 16 */
-    c0 = (u8)(lw >= 8 ? 1 : 2); c1 = (u8)(lw >= 8 && m ? 2 : 0);
-    vram_adr(0x2400);
-    for (y = 0; y < 30; ++y)
-        for (x = 0; x < 32; ++x) {
-            j = ax ? y : x;
-            vram_put(j == HK_L / 8 ? c0 : j == HK_L / 8 + 1 ? c1 : 0);
-        }
+    hk_ax = ax; hk_s = S; hk_lw = lw;
+    i = hawk_bg();
+    if (ax) cen = (u16)(cen << 8) | i; else cen |= (u16)i << 8;
     vram_fill((u8)((a & 3) * 0x55), 64);
     /* balle : disque de rayon r (pixels de 24 x 24 centrés sur 12, 12 ;
        distances en demi-pixels) */
@@ -83,7 +76,8 @@ u16 __fastcall__ hawk_build_f(u16 a)
         }
         for (i = 0; i < 16; ++i) vram_put(b[i]);
     }
-    return ax ? (u16)(128 | (cen << 8)) : (u16)(cen | (120 << 8));
+    return cen;                         /* (3.75 : x | y << 8, autre axe compris) */
 }
+#pragma bss-name(pop)
 #pragma static-locals(pop)
 
