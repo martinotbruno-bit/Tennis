@@ -440,6 +440,25 @@ def spectator(d, view, b=False, size='big'):
         if 0 <= x < 8 and 0 <= y < 8: t[y][x] = v
     if not b and size != 'tiny':
         for x in range(8): t[0][x] = 3                  # marche du gradin (3.70 : noire ; la couleur 0, celle des abords du court, zébrait le public de bleu ou de vert)
+    if b:
+        for x in range(8): t[0][x] = 1                  # (3.76) jeu B : marche noire du gradin à chaque rangée
+    if size == 'tiny' and b:
+        # (3.76) foule lointaine du jeu B : une rangée de deux spectateurs
+        # (avant : 4 têtes de 2 x 2 sur deux rangées, une bouillie de points)
+        for k, ox in enumerate((0, 4)):
+            dd = (d + k) % DESIGNS
+            hc = 3 if dd == 3 else hair
+            sh = 1 if dd == 1 else 3
+            if view == 'up':
+                px(ox + 1, 2, hc); px(ox + 2, 2, hc); px(ox + 1, 3, hc); px(ox + 2, 3, hc)
+            else:
+                px(ox + 1, 2, hc); px(ox + 2, 2, hc); px(ox + 1, 3, skin); px(ox + 2, 3, skin)
+            for y in (4, 5, 6):
+                for x in range(ox, ox + 4):
+                    if x != ox + 3 or y == 6: px(x, y, sh if x != ox + 3 else 0)
+            if view == 'cheer':
+                px(ox, 2, skin); px(ox + 3, 2, skin); px(ox, 1, skin); px(ox + 3, 1, skin)
+        return t
     if size == 'tiny':
         # deux rangées de deux petites têtes (2 x 2) et bustes (3 x 2)
         for k, (ox, oy) in enumerate(((0, 0), (4, 0), (2, 4), (6, 4))):
@@ -2101,7 +2120,7 @@ def size_of_row(ty):
     if sc >= 0.93: return 0              # 'med'
     if sc >= 0.895: return 1             # 'small'
     return 2                             # 'tiny' : foule lointaine
-PERSP_FAM = {0: 'A', 1: 'B', 2: 'B', 5: 'B'}   # lieux avec du public animé
+PERSP_FAM = {0: 'B', 1: 'B', 2: 'B', 5: 'B'}   # lieux avec du public animé (3.76 : stade aussi en jeu B, palette 3 : maillots blancs, cheveux noirs, peau ; le jeu A, maillots noirs ou couleur peau sur gradins rouges, était illisible)
 PERSP_NOTXT = {ord(c) for c in '"$&[\\]^#%();<='}   # signes jamais écrits pendant un match (vérifié ci-dessous)
 def _persp_check_texts():
     """les signes de PERSP_NOTXT ne doivent apparaître dans aucun texte des
@@ -2162,13 +2181,16 @@ def persp_sides(e, bmp, w):
             ce = xr // 8                                  # colonne du bord
             nins = (ce - 3) if side == 0 else (28 - ce)  # colonnes ajoutées
             outer = [tile_at(bmp, ty, (o if side == 0 else 31 - o)) for o in range(4)]
+            if e == 0:                                    # (3.76) stade : spectateurs du jeu B (même place)
+                ka = [tkey(t) for t in CROWD]
+                outer = [[r[:] for r in CROWDB[ka.index(tkey(t))]] if tkey(t) in ka else t for t in outer]
             # (2.79) salle : comme à plat, gradins au bord de l'écran, mur gris et
             # panneaux verts (en 2.76-2.78, du public sur toute la tribune : elle
             # ressemblait au stade en perspective)
             crowd_row = (e == 0) or (e == 1 and ty in CLUB_ROWS) or (e == 5 and ty in CASTLE_ROWS)
             # fond du décor (colonne du bord et colonnes ajoutées sans public)
             def filler(x, y):
-                if e == 0: return 2
+                if e == 0: return 0                              # (3.76 : abords, palette 3)
                 if e in (1, 5) and crowd_row: return 0
                 if e == 2: return 1                              # salle : allée sombre le long de la rambarde (2.79 : le public va jusqu'à elle)
                 if e == 1: return 1 if (((x % 8) * 7 + (y % 8) * 3) % 11) else 2
@@ -2179,7 +2201,7 @@ def persp_sides(e, bmp, w):
             def ext(k):
                 col = 3 + k                               # colonne « virtuelle » du décor à plat
                 if e == 0:
-                    return [r[:] for r in CROWD[rng.randrange(6)]]
+                    return [r[:] for r in CROWDB[rng.randrange(6)]]
                 if e == 2:                                # salle : gradins prolongés (côté extérieur)
                     return [r[:] for r in CROWDB[(ty * 5 + col * 2 + side) % 6]]
                 if e in (1, 5) and crowd_row:
@@ -2252,6 +2274,12 @@ def persp_sides(e, bmp, w):
                     for rx in ((7,) if side == 0 else (0, 1)):
                         for y in range(8):
                             hall_half[y][rx] = filler((3 * 8 + rx) if side == 0 else (224 + rx), ty * 8 + y)
+            if e == 0 and hall_half is None and not (side == CS and CHAIR_Y // 8 <= ty < CHAIR_Y // 8 + 4):
+                # (3.76) stade : le public va jusqu'à la rambarde (la case du
+                # bord, vide, faisait une bande sombre le long de la tribune)
+                sz0 = size_of_row(ty)
+                pool = CROWDB if sz0 is None else SMALL['B'][SIZES[sz0]]['down']
+                hall_half = [r[:] for r in pool[(ty * 3 + side) % len(pool)]]
             if hall and hall_half is None and side == CS and CHAIR_Y // 8 <= ty < CHAIR_Y // 8 + 4:
                 # (3.70) salle, rangées de la chaise : la rambarde recule d'une
                 # colonne ; celle-ci garde le public (l'allée sombre y faisait
@@ -2300,9 +2328,15 @@ def persp_sides(e, bmp, w):
                     sc = 1 / (1 + PERSP_A * persp_d(y))
                     xe = 128 + ((DBL_L - 6 if side == 0 else DBL_R + 6) - 128) * sc
                     assert (xe > bxi * 16 + 15) if side == 0 else (xe < bxi * 16), ('tribune et court dans un même bloc', e, by)
-                fix[(bxi, by)] = court_attr(bxo, by, e)
+                fix[(bxi, by)] = 3 if e == 0 else court_attr(bxo, by, e)   # (3.76 : stade, palette 3)
     # (salle, 2.79) : public en palette 3, bandeaux lumineux en palette 2,
     # sur tous les blocs de la tribune (jamais de surface de jeu dedans)
+    if e == 0:   # (3.76) stade : toute la tribune en palette 3 (jeu B)
+        for by in range(2, 15):
+            for bx in (0, 1, 14, 15):
+                if (bx, by) in fix: continue
+                if bx == chair_x() // 16 and CHAIR_Y // 16 <= by < CHAIR_Y // 16 + 2: continue   # (chaise : palette 3 aussi)
+                fix[(bx, by)] = 3
     if e == 2:   # (tribune pleine : public en palette 3, bandeaux en palette 2)
         for by in range(2, 15):
             for side in (0, 1):
