@@ -1067,7 +1067,7 @@ def draw_person(view, legs, arms, female, nude=False):
     if nude:
         pass
     elif female:
-        fill(c, 4, 14, 11, 15, 2); fill(c, 3, 15, 12, 15, 2); put(c, 7, 15, 3); put(c, 8, 15, 3)   # jupe évasée, plis
+        fill(c, 4, 14, 11, 15, 2); fill(c, 3, 15, 12, 15, 2)   # jupe évasée
     else:
         fill(c, 5, 14, 10, 15, 3); put(c, 7, 15, 0); put(c, 8, 15, 0)   # short, écart entre les jambes
     # jambes
