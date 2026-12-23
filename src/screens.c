@@ -531,7 +531,7 @@ static void menu_sprites(void)
     spr_begin();
     /* balle qui rebondit (sur la première ligne, sans monter : elle
        croiserait le bas des portraits, 9 sprites sur une même ligne) */
-    spr1(9, (u8)(MY0 * 8 + cursor * 8 - 1 - (cursor || MY0 > 5 ? bounce[(frame_cnt >> 2) & 7] : 0)), (u8)(ball_base + 8), 3);
+    spr1(9, (u8)(MY0 * 8 + cursor * 8 - 1 - (cursor || MY0 > 5 ? bounce[(frame_cnt >> 2) & 7] : 0)), (u8)(ball_base + 8), 2);   /* (3.76 : balle jaune, palette 2) */
     bank_call(BANK_X2, menu_marks);          /* pastille de la surface, vignette du lieu (extra2.c) */
     /* plus de portraits des joueurs de part et d'autre du titre : les
        joueurs se choisissent sur l'affiche VS, après les réglages (pick.c) */
@@ -1108,7 +1108,7 @@ void screens_tick(void)
            (contrôle des cérémonies sans jouer une compétition entière) */
         if (pad2_new & PAD_START) { seq_from = 1; sfx_menu_ok(); screen_begin(); bank_call(26, seq_build); break; }
         spr_begin();
-        spr1(64, (u8)((16 + title_cur * 2) * 8 - 1 - ((frame_cnt >> 3) & 1)), (u8)(ball_base + 8), 3);   /* balle qui sautille */
+        spr1(64, (u8)((16 + title_cur * 2) * 8 - 1 - ((frame_cnt >> 3) & 1)), (u8)(ball_base + 8), 2);   /* balle qui sautille (3.76 : jaune, palette 2) */
         spr_end();
         {   /* reflet qui passe sur le logo et la balle ; scintillement de l'édition */
             static const u8 glint[8] = { 0x28, 0x38, 0x30, 0x30, 0x38, 0x28, 0x28, 0x28 };

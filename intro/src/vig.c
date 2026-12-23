@@ -37,11 +37,8 @@ void vig_run(u16 n, u8 mode)
             zl0 = 29; zr0 = 103; zl1 = 141; zr1 = 223;
             spr_zone(k ? m_ratg1 : m_ratg2, (u8)(t * 3), 226, 0);
             spr_zone(k ? m_ratg2 : m_ratg1, (u8)(200 - t * 2), 226, 1);
-            k = (u8)(t & 31);
-            if (k < 20) {
-                spr_x(m_sweat, 30 - (k >> 1), (u8)(92 + k), 0);
-                spr_x(m_sweat, 236 - (k >> 1), (u8)(100 + k), 0);
-            }
+            /* (3.76 : plus de gouttes de sueur : sur le mur et les bustes, elles
+               passaient pour de petits rats qui courent) */
             break;
         case V_RAT:                         /* le rat fou : yeux qui tournent, gueule, bave */
             if ((t & 3) == 0) nt_patch(ratmad_fr[rand8() % RATMAD_FRAMES]);

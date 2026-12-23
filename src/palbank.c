@@ -100,7 +100,8 @@ void pal_menu_f(void)
     u8 i;
     for (i = 0; i < 16; ++i) pal_buf[i] = (i & 3) ? mp[i] : menu_bk;
     if (menu_bk == 0x07) pal_buf[13] = 0x0F;          /* fond terre battue : ombre de l'or en noir */
-    pal_buf[16 + 8] = 0x0F; pal_buf[16 + 9] = 0x38; pal_buf[16 + 10] = 0x00; pal_buf[16 + 11] = 0x30;
+    pal_buf[16 + 8] = 0x0F; pal_buf[16 + 9] = 0x28;   /* (3.76 : balle des menus jaune) */
+    pal_buf[16 + 10] = 0x00; pal_buf[16 + 11] = 0x30;
     pal_buf[16 + 12] = 0x0F; pal_buf[16 + 13] = 0x30; pal_buf[16 + 14] = 0x21; pal_buf[16 + 15] = 0x28;
     pal_buf[16] = pal_buf[20] = menu_bk;
     pal_dirty = 1;
