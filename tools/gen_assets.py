@@ -2279,7 +2279,9 @@ _persp_check_texts()
 def persp_row_scale(ty):
     return 1 / (1 + PERSP_A * persp_d(ty * 8 + 4))
 PERSP_STEP = 1
+PERSP_TOP = False             # (3.77b) stade : rangée 4 alignée sur la 5 (cases de la rambarde identiques : place pour leurs dessins debout)
 def persp_rail(ty, side):
+    if PERSP_TOP and ty == 4: ty = 5
     sc = persp_row_scale(ty)
     x = 128 + ((31 if side == 0 else 225) - 128) * sc   # (symétrique autour de la colonne 128)
     if PERSP_STEP == 1:
@@ -2446,11 +2448,13 @@ def persp_sides(e, bmp, w):
             if e == 0 and st_top_full(ty, side, xr, CS):
                 # (3.77b) haut de la tribune : suite du public jusqu'à la rambarde
                 role = st_cell(tr, off_st, -1, side, flip)
-                if CS == 0: persp_sides.stedge[(ty, side)] = (ce, (ST_GROUPS.index((tr, off_st)), role))
+                up_ = [r[:] for r in edge]                # (debout pour l'ola : bras levés, rambarde gardée)
                 for y in range(8):
                     for x in range(8):
                         if (x < off) if side == 0 else (x > off):
                             edge[y][x] = st_color(tr, (off - 1 - x) if side == 0 else (x - off - 1), y, 'down')
+                            up_[y][x] = st_color(tr, (off - 1 - x) if side == 0 else (x - off - 1), y, 'cheer')
+                if CS == 0: persp_sides.stedge[(ty, side)] = (ce, up_)
             if nins != -1:
                 seq.append(edge)
             sz = size_of_row(ty)
@@ -2513,6 +2517,8 @@ def persp_sides(e, bmp, w):
     return fix
 
 def persp_image(e):
+    global PERSP_TOP
+    PERSP_TOP = (e == 0)
     bmp = draw_court(e)
     w = [row[:] for row in bmp]
     for ys in range(32, 240):
@@ -2691,6 +2697,17 @@ for e in range(6):
             _st0 = random.getstate()
             nt, new, ps, cand = persp_build(e)
             upatch, uextra, ureuse = ump_variant(e, nt, new, cand, _st0)
+            _upt = {}
+            if e == 0:                                    # (3.77b) cases de la rambarde debout (ola) : dessins fixes
+                _all = {tkey(t): v for v, t in list(new.values()) + uextra + ureuse}
+                for ty in (4, 5):
+                    for sd in (0, 1):
+                        k_ = tkey(persp_sides.stedge[(ty, sd)][1])
+                        if k_ in _upt: continue
+                        if k_ in _all: _upt[k_] = (_all[k_], None); continue
+                        c_ = [x for x in cand if x < 0xFD]
+                        if not c_: raise OverflowError
+                        cand.remove(c_[0]); _upt[k_] = (c_[0], [list(r) for r in persp_sides.stedge[(ty, sd)][1]])
             break
         except OverflowError:
             continue
@@ -2699,20 +2716,20 @@ for e in range(6):
     print('perspective, lieu %d : %d tuiles nouvelles, %d places restantes, rambarde au pas de %d px, tuiles libérées %d' % (e, len(new), len(cand), PERSP_STEP, persp_build.flags))
     persp_rles.append(bytes(nt))   # (RLE à l'écriture)
     _rt = set(persp_build.st.values())                    # (3.77 : stade, dessins fabriqués par le jeu)
-    persp_tiles.append(sorted(v for v in new.values() if v[0] not in _rt) + uextra)
+    persp_tiles.append(sorted([v for v in new.values() if v[0] not in _rt] + uextra + [v for v in _upt.values() if v[1] is not None]))
     if e == 0:
         ST_SLOTS = dict(persp_build.st)
         # (3.77b) cases de la rambarde des rangées du fond : colonne, dessin fixe, case fabriquée (ola_row)
         _ed = []
         for ty in (4, 5):
             for sd in (0, 1):
-                c_, gr_ = persp_sides.stedge[(ty, sd)]
+                c_, up_ = persp_sides.stedge[(ty, sd)]
                 assert ty * 32 + c_ < 256
-                _ed += [ty * 32 + c_, nt[ty * 32 + c_], persp_build.st[gr_]]
+                _ed += [ty * 32 + c_, nt[ty * 32 + c_], _upt[tkey(up_)][0]]
         with open(os.path.join(ROOT, 'src', 'st_edge.inc'), 'w') as f_:
             f_.write('; Fichier généré par tools/gen_assets.py — ne pas modifier.\n'
                      '; (3.77b) cases de la rambarde, rangées 4 et 5, gauche puis droite :\n'
-                     '; adresse ($20xx), dessin fixe (assis), case fabriquée (debout)\n'
+                     '; adresse ($20xx), dessin assis, dessin debout (bras levés, rambarde gardée)\n'
                      'st_edge: .byte ' + ', '.join('$%02X' % v for v in _ed) + '\n')
         print('stade en perspective : %d groupes, %d tuiles fabriquées, %d places restantes' % (len(ST_GROUPS), len(_rt), len(cand)))
     ump_persp.append((upatch, ureuse))
