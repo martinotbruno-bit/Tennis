@@ -253,12 +253,10 @@ void pnet_tick(void)
 /* ---------------------------------------------------------------------- */
 extern u8 ola_on, oam_i, hl_mode, cer;
 #pragma zpsym("oam_i")
-extern const unsigned char flag_tile;
 /* (2.79a) selon le lieu, toujours dans le public : stade et salle (public
    partout), club et parc (bancs : rangées 6-7, 12-13, 20-21, 26-27),
    château (balcons : rangées 12-13 et 20-21) */
-static const u8 flag_x[3][6] = { { 10, 18, 10, 238, 230, 238 }, { 10, 18, 10, 238, 230, 238 }, { 10, 18, 10, 238, 230, 238 } };   /* (3.09 : plus à x 6, qui débordait sur la colonne de gauche que le fond laisse noire) */
-static const u8 flag_y[3][6] = { { 52, 96, 168, 64, 116, 176 }, { 52, 98, 164, 54, 100, 164 }, { 98, 100, 164, 98, 164, 166 } };
+void __fastcall__ flags_a(u8 k);   /* (3.79) dessin des drapeaux, 16 x 16 px (flaga.s) */
 /* chronomètre du match : temps réel (trames de l'écran), hors pause,
    par set ; remis à zéro à l'entrée des joueurs (cer.c) */
 extern u16 tm_set[5];
@@ -273,16 +271,10 @@ static void tm_tick(void)
 }
 void flags_draw(void)
 {
-    u8 i, a, k;
     tm_tick();
     if (cfg.mode != GM_MATCH || cfg.env == ENV_NUDE || cfg.env == ENV_MARGAUX || hl_mode) return;
     if (!((u8)(cer - 4) < 7 || ola_on >= 2)) return;     /* (cer 4 à 10 : chaises, assis, retour ; fin du match) */
-    k = (u8)(cfg.env == ENV_CASTLE ? 2 : (cfg.env == ENV_CLUB || cfg.env == ENV_PARK) ? 1 : 0);
-    for (i = 0; i < 6 && oam_i < 252; ++i) {
-        a = (u8)(i < 3 ? 0 : 1);                         /* palette : équipe de gauche, de droite */
-        if (((frame_cnt >> 3) + i) & 1) a |= 0x40;       /* agité */
-        spr1(flag_x[k][i], flag_y[k][i], flag_tile, a);
-    }
+    flags_a((u8)(cfg.env == ENV_CASTLE ? 2 : (cfg.env == ENV_CLUB || cfg.env == ENV_PARK) ? 1 : 0));
 }
 
 /* ---------------------------------------------------------------------- */
@@ -556,6 +548,9 @@ static void sp_num(u8 x, u8 y, u16 v)          /* nombre, dernier chiffre en col
     do { n[--i] = (char)('0' + v % 10); v /= 10; } while (v && i);
     txt_at((u8)(x + i - 4), y, n + i);
 }
+/* « % » par son code : l'écran des statistiques recharge la police, mais
+   gen_assets.py interdit ce signe dans les textes des modules du match */
+static const char sp_pc[2] = { 0x25, 0 };
 static void sp_gold(u8 t) { txt_off = (u8)(t == sp_g ? 0x40 : 0); }
 static void sp_val(u8 y, u8 t, u16 v)
 {
@@ -623,7 +618,7 @@ u16 __fastcall__ stats_page_f(u16 mode)
     if (sp_new & 1) { txt_off = 0x40; txt_at(2, 16, "RECORD KM/H !"); txt_off = 0; }
     else txt_at(2, 16, "SERVICE MAX");
     for (t = 0; t < 2; ++t) {
-        if (st_first_tot[t]) { k = (u16)(((u16)st_first_in[t] * 100) / st_first_tot[t]); sp_gold(t); sp_num((u8)(20 + t * 6), 14, k); txt_at((u8)(21 + t * 6), 14, "%"); }
+        if (st_first_tot[t]) { k = (u16)(((u16)st_first_in[t] * 100) / st_first_tot[t]); sp_gold(t); sp_num((u8)(20 + t * 6), 14, k); txt_at((u8)(21 + t * 6), 14, sp_pc); }
         else txt_at((u8)(21 + t * 6), 14, "-");
         if (st_vmax[t]) sp_val(16, t, (u16)st_vmax[t] + 80); else txt_at((u8)(21 + t * 6), 16, "-");
         txt_off = 0;

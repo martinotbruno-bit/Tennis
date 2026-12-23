@@ -1938,21 +1938,48 @@ marg_map = [marg_pool[k] for k in marg_keys]
 print('tuiles partagées : %d (célébrations %d, revers %d)' % (NSWAP, len(swap_sets['C'][0]), len(swap_sets['R'][0])))
 assert next_spr <= 256, "trop de tuiles de sprites (%d)" % next_spr
 
-# drapeau des supporters (2.74) : hampe (couleur 3, cheveux du joueur : sombre)
-# et étoffe (couleur 2, sa tenue) qui ondule ; agité en le retournant
-def flag():
+# drapeau des supporters (2.74 ; 3.79 : 16 x 16 px, 3 sprites) : hampe
+# (couleur 1, claire) tenue par un poing (3), étoffe (2, la tenue du
+# joueur) bordée et rayée de sombre, qui ondule. L'étoffe est coupée en deux
+# moitiés de 8 px, deux versions chacune ; l'ondulation passe par zéro à la
+# coupure, si bien que les 4 combinaisons se raccordent : 4 images d'ondulation
+# avec 4 tuiles ($F6-$F9 : gauche 1 et 2, droite 1 et 2). Tuile $FB : le bas
+# de la hampe et le poing (le quart bas droit reste vide, sans sprite).
+import math
+def flag_half(right, s):
     t = [[0] * 8 for _ in range(8)]
-    for y in range(8): t[y][0] = 3
-    wave = (0, 0, 1, 1, 1, 0, 0)
-    for x in range(1, 8):
-        for y in range(5):
-            yy = y + wave[x - 1]
-            if yy < 6: t[yy][x] = 2
+    for xx in range(8):
+        x = xx + (8 if right else 0)               # colonne dans le drapeau (0-15)
+        if x == 0: continue
+        if x == 1:
+            for y in range(8): t[y][xx] = 1        # hampe (couleur 1, claire : la sombre se perdait dans le public)
+            continue
+        if x == 15: continue
+        off = round(1.4 * s * math.sin(math.pi * (x - 8) / 6.5))
+        top = 1 + off
+        for y in range(top, top + 6):
+            if 0 <= y < 8: t[y][xx] = 2
+        if 0 <= top - 1 < 8 and x > 2: t[top - 1][xx] = 3          # bord haut
+        if 0 <= top + 6 < 8 and x > 2: t[top + 6][xx] = 3          # bord bas
+        if 0 <= top + 3 < 8: t[top + 3][xx] = 3                   # rayure
+        if x == 14:
+            for y in range(top, top + 6):
+                if 0 <= y < 8: t[y][xx] = 3        # bout de l'étoffe
     return t
-SPR_FREE = list(range(next_spr, 0xFB))   # (3.75) tuiles libres avant les tuiles en dur (drapeau 0xFB, trace 0xFC)
+def flag_pole():
+    t = [[0] * 8 for _ in range(8)]
+    for y in range(7): t[y][1] = 1                 # bas de la hampe
+    for y in (3, 4):
+        for x in (0, 2): t[y][x] = 3               # poing (sombre, autour de la hampe claire)
+    return t
+assert next_spr <= 0xF6, "drapeau : tuiles $F6-$F9 attendues (train.c), %#x" % next_spr
+for k, (r, sg) in enumerate(((0, 1), (0, -1), (1, 1), (1, -1))):
+    spr_tile(0xF6 + k, flag_half(r, sg))
+SPR_FREE = list(range(next_spr, 0xF6))   # (3.75) tuiles libres avant les tuiles en dur (drapeau $F6-$F9 et 0xFB, trace 0xFC)
+print("tuiles de sprites libres : %d (%s)" % (len(SPR_FREE), ",".join("%02X" % t for t in SPR_FREE)))
 next_spr = max(next_spr, 0xFB)
 FLAG_TILE = next_spr
-spr_tile(FLAG_TILE, flag()); next_spr += 1
+spr_tile(FLAG_TILE, flag_pole()); next_spr += 1
 # (3.49b) trace au sol des ralentis (ptover.c rp_mark_f, tuile 0xFC en dur,
 # palette 2 : 1 crème) : petit point crème de 2 x 2 px (environ 28 cm),
 # centré comme la petite balle (2,5 ; 2,5). (D'abord la petite balle, qu'on
