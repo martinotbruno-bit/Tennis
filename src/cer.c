@@ -533,6 +533,7 @@ extern u16 swp_dst;
 
 u8 __fastcall__ swap_put(const u8 *src);
 void dive_tick(void);
+extern u8 dive_p, dive_t[4];
 #pragma bss-name(push, "SAVEDATA")
 static u8 slot_have[2];
 #pragma bss-name(pop)
@@ -540,7 +541,10 @@ void slot_tick(void)
 {
     u8 p, k, s, want, t;
     const u8 *d;
-    bank_call(30, dive_tick);              /* (3.75, banque 30 : BANK_X2) étapes du plongeon (extra2.c) */
+    /* (3.75) étapes du plongeon (divet.s, banque 30 : BANK_X2) ; pendant
+       l'échange, seulement si quelqu'un plonge (temps de calcul du double) */
+    if (ms != MS_RALLY || swap_on != 2 || dive_p < 4 || (dive_t[0] | dive_t[1] | dive_t[2] | dive_t[3]))
+        bank_call(30, dive_tick);
     if (swap_on != 2 || swap_nude) {
         slot_have[0] = slot_have[1] = 0xFF;
         row1_ovr[0] = row1_ovr[1] = row1_ovr[2] = row1_ovr[3] = 0;

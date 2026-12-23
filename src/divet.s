@@ -3,21 +3,20 @@
 ; appui sur la main (17-13). La pose 21 a deux jeux de 6 tuiles (A vu de
 ; dos, B vu de face ; fin de la zone partagée, libre pendant l'échange :
 ; jeu R chargé) : on montre l'un (par la vue, _view_x) pendant que l'étape
-; suivante se charge dans l'autre, 3 tuiles par image au plus (tampon VRAM,
-; swap_put). Un seul plongeur à la fois ; au club nudiste, le plongeon
+; suivante se charge dans l'autre, 3 tuiles par image au plus (tampon VRAM). Un seul plongeur à la fois ; au club nudiste, le plongeon
 ; d'origine ; au ralenti (_dive_t à 0, pose 21 rejouée), la réception.
 ; Appelé par slot_tick (cer.c) après le calcul des poses, en match et au
 ; ralenti. Étapes : [étape * 2 + joueuse] (8-9 : au naturel), tuiles dans
 ; dive_chr, index dans dive_idx (banque 23, gen_assets.py).
-.export _dive_tick
+.export _dive_tick, _dive_p = dvp
 .import _dive_t, _pose_now, _swap_on, _swap_nude, _view_x, _swp_dst
-.import _npl, _cfg, _char_female, _sc_swap, _far_call, _swap_put, _bank_read
+.import _npl, _cfg, _char_female, _sc_swap, _bank_read, _vram_buf
+.importzp _vram_len
 .import _dive_idx, _dive_tl, _dive_chr
 .import pusha, pushax
 
 CFG_CHR = 6
 BANK_DIVE = 23                  ; banque de dive_chr
-BANK_SWAP = 13                  ; banque de swap_put
 
 .segment "SAVEWK"                ; (après les blocs sauvegardés : rien ne bouge)
 have:   .res 2                  ; étape chargée dans A, B ($80 | étape : en cours ; $FF : rien)
@@ -31,17 +30,11 @@ sbv:    .res 1
 sfv:    .res 1
 srcl:   .res 1
 srch:   .res 1
-tbuf:   .res 16
-idxv:   .res 1
+idxc:   .res 12                 ; index des tuiles de l'étape en cours, jeux A et B
 
 .segment "RODATA30"
-; phases depuis l'envol : seuil de _dive_t, jeu montré, étape montrée,
-; jeu à charger ($FF : aucun), étape à charger
+; phases depuis l'envol : seuil de _dive_t (envol, vol, réception, appui)
 ph_t:   .byte 37, 34, 18, 13
-ph_sb:  .byte 0, 1, 0, 1
-ph_sf:  .byte 0, 2, 4, 6
-ph_nb:  .byte 1, 0, 1, $FF
-ph_nf:  .byte 2, 4, 6, 0
 
 .segment "BANK30"
 _dive_tick:
@@ -86,6 +79,8 @@ _dive_tick:
 @fd:
     stx dvp
 @go:
+    lda #3                      ; 3 tuiles par image au plus, tous chargements
+    sta cnt                     ; confondus (temps de calcul du double)
     ldy _cfg+CFG_CHR,x
     lda _char_female,y
     beq :+
@@ -123,16 +118,21 @@ _dive_tick:
     bcs :+
     iny
     bne :-
-:   lda ph_sb,y
-    sta sbv
-    lda ph_sf,y
-    sta sfv
-    lda ph_nb,y
+:   tya                         ; jeu montré : A, B, A, B ; étape 2 * phase
+    and #1                      ; (0 envol, 2 vol, 4 réception, 6 appui) ;
+    sta sbv                     ; l'autre jeu reçoit l'étape suivante
+    eor #1
     sta bb
-    lda ph_nf,y
-    clc
+    tya
+    asl a
+    sta sfv
+    adc #2
     adc gg
     sta ff
+    cpy #3                      ; appui : rien après
+    bne @show
+    lda #$FF
+    sta bb
 @show:
     lda sfv
     clc
@@ -166,92 +166,109 @@ _dive_tick:
     sta _view_x,x
     rts
 
-; charge l'étape ff dans le jeu bb (3 tuiles au plus par image)
+; charge l'étape ff dans le jeu bb (cnt tuiles au plus), copiées
+; de la banque 23 (bank_read) directement dans le tampon VRAM (même format
+; que swap_put : adresse, 16, 16 octets ; fin $FF)
 load:
     ldx bb
     lda have,x
     cmp ff
     bne :+
     rts
-:    lda ff
+:   lda ff
     ora #$80
     cmp have,x
-    beq :+
+    beq @go
     sta have,x
     lda #0
     sta dpos,x
-:   lda #3
-    sta cnt
-@lp:
-    ldx bb
-    lda dpos,x
-    cmp #6
-    bcc :+
-    jmp @done
-:   ; destination : $1000 + 16 * (dive_tl + 6 * jeu + i)
-    cpx #0
+    lda #BANK_DIVE              ; index des 6 tuiles de l'étape (une fois)
+    jsr pusha
+    lda bb
     beq :+
-    clc
-    adc #6
+    lda #6
 :   clc
-    adc _dive_tl
-    ldy #$01                    ; ($10 >> 4 : octet fort décalé avec la tuile)
-    sty _swp_dst+1
-    jsr mul16
-    sta _swp_dst
-    sty _swp_dst+1
-    ; source : dive_chr + 16 * dive_idx[6 * étape + i]
+    adc #<idxc
+    ldx #>idxc
+    bcc :+
+    inx
+:   jsr pushax
     lda ff
     asl a
     adc ff
     asl a
-    adc dpos,x
-    pha                         ; index de la tuile (banque 23, bank_read)
-    lda #BANK_DIVE
-    jsr pusha
-    lda #<idxv
-    ldx #>idxv
-    jsr pushax
-    pla
     clc
     adc #<_dive_idx
     ldx #>_dive_idx
     bcc :+
     inx
 :   jsr pushax
-    lda #1
+    lda #6
     ldx #0
     jsr _bank_read
-    lda idxv
+@go:
+@lp:
+    lda cnt                     ; budget de l'image épuisé
+    bne :+
+    rts
+:   ldx bb
+    lda dpos,x
+    cmp #6
+    bcc :+
+    jmp @done
+:   ldy _vram_len
+    cpy #96 - 19
+    bcc :+
+    rts                         ; tampon plein : la suite à l'image suivante
+:   ; destination : $1000 + 16 * (dive_tl + 6 * jeu + i)
+    cpx #0
+    beq :+
+    clc
+    adc #6
+:   pha                         ; (6 * jeu + i : index dans idxc)
+    clc
+    adc _dive_tl
+    ldy #$01
+    jsr mul16
+    ldx _vram_len
+    sta _vram_buf+1,x
+    tya
+    sta _vram_buf,x
+    lda #16
+    sta _vram_buf+2,x
+    ; source : dive_chr + 16 * idxc[6 * jeu + i]
+    lda #BANK_DIVE
+    jsr pusha
+    lda _vram_len
+    clc
+    adc #<(_vram_buf + 3)
+    ldx #>(_vram_buf + 3)
+    bcc :+
+    inx
+:   jsr pushax
+    pla
+    tay
+    lda idxc,y
     ldy #0
     jsr mul16
     clc
     adc #<_dive_chr
-    sta srcl
+    pha
     tya
     adc #>_dive_chr
-    sta srch
-    lda #BANK_DIVE              ; tuile copiée en RAM (bank_read), puis
-    jsr pusha                   ; mise dans le tampon VRAM (swap_put,
-    lda #<tbuf                  ; banque 13)
-    ldx #>tbuf
-    jsr pushax
-    lda srcl
-    ldx srch
+    tax
+    pla
     jsr pushax
     lda #16
     ldx #0
     jsr _bank_read
-    lda #BANK_SWAP
-    jsr pusha
-    lda #<_swap_put
-    ldx #>_swap_put
-    jsr pushax
-    lda #<tbuf
-    ldx #>tbuf
-    jsr _far_call
-    cmp #0
-    beq @ret2                   ; tampon plein : la suite à l'image suivante
+    lda _vram_len
+    clc
+    adc #19
+    tax
+    lda #$FF
+    sta _vram_buf,x
+    stx _vram_len
     ldx bb
     inc dpos,x
     dec cnt
@@ -264,7 +281,6 @@ load:
     lda ff
     sta have,x
 @ret:
-@ret2:
     rts
 
 ; A (+ Y : octet fort de départ) * 16 -> A (faible), Y (fort)

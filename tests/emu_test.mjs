@@ -2441,12 +2441,13 @@ console.log('Animation des joueurs');
 {
   // tuiles : réserve commune (rangées partagées), versions normale et au naturel de même taille
   const e = boot();
-  const nb = e.peek16('people_bytes');
+  const pb = e.addr('people_bytes') - 0x8000, nb = e.nes.rom.rom[29][pb] | (e.nes.rom.rom[29][pb + 1] << 8);   /* (3.75 : en banque 29, lue par palbank.c) */
   let okm = true;
   // (version 2.43 : rangées des célébrations et du revers dans la zone partagée, swap_base)
   const rb3 = (sym, off = 0) => e.nes.rom.rom[3][e.addr(sym) - 0x8000 + off];
   const sb = rb3('swap_base'), nz = Math.max(rb3('swap_ntile', 0), rb3('swap_ntile', 1), rb3('swap_ntile', 2));
-  const in1 = (t) => (t >= 0x10 && t < 0x10 + nb / 16) || (t >= sb && t < sb + nz);
+  const dt = e.nes.rom.rom[30][e.addr('dive_tl') - 0x8000];   /* (3.75) jeux A et B du plongeon, chargés pendant l'échange (divet.s) */
+  const in1 = (t) => (t >= 0x10 && t < 0x10 + nb / 16) || (t >= sb && t < sb + nz) || (t >= dt && t < dt + 12);
   // (3.22) person_map / prof_map donnent des rangées ; row_l / row_r, leurs tuiles (une par une)
   const inPool = (r) => in1(e.peek('row_l', r)) && in1(e.peek('row_r', r));
   const NP = 40;   /* (3.25 : « Allez ! », main sur la tête, glissade vers la droite) */
@@ -4084,7 +4085,7 @@ if (sec('Version 3.14 : double fluide, animations, logique indépendante')) {
 console.log('Version 3.14 : double fluide, animations, logique indépendante');
 {
   // double à plat et en perspective sur moquette : presque plus d'image sautée
-  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 1.5], [1, 0, 1.2]]) {   /* (3.33 : 1,5 % : 0,3 à 0,7 % mesuré ; 3.31 : 2,0 à 2,4 % ; 3.42 : terre battue en perspective, 3,5 % en moyenne sur 8 matchs avant le rattrapage immédiat, 0,78 % après, de 0,5 à 1,1 % selon le match) */
+  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 1.5], [1, 0, 1.3]]) {   /* (3.75 : 1,3 % : le plongeon en 4 étapes charge ses tuiles pendant l'échange ; 354 images sur 30 544 en 3.75 sans lui, 377 sur 30 150 avec) */   /* (3.33 : 1,5 % : 0,3 à 0,7 % mesuré ; 3.31 : 2,0 à 2,4 % ; 3.42 : terre battue en perspective, 3,5 % en moyenne sur 8 matchs avant le rattrapage immédiat, 0,78 % après, de 0,5 à 1,1 % selon le match) */
     /* (3.50) terre battue en perspective : 4 matchs (graine d'origine, puis 3
        graines fixes) : sur un seul match, la mesure variait de 76 à 106 images
        d'une graine à l'autre, pour la même ROM */
@@ -5935,7 +5936,7 @@ console.log('Version 3.64 : marche triomphale, arrivée prolongée, bus londonie
     e.run(1); left++;
     const c = Array.from(vm.slice(0xC60, 0x1000)).join(); if (c !== chrP) { twk++; chrP = c; }
     for (let i = 0; i < 256; i += 4) if (M[oam + i + 1] === 3 && M[oam + i] < 0xF0) { fw++; break; }
-    if (f === 270 || f === 286) { const l = []; for (let i = 0; i < 256; i += 4) if (M[oam + i + 1] === 0x8E && M[oam + i + 2] === 2 && M[oam + i] < 80) l.push(M[oam + i + 3] * 256 + M[oam + i]); caps.push(l.sort().join()); if (l.length >= 6) cab++; }
+    if (f === 270 || f === 286) { const l = []; for (let i = 0; i < 256; i += 4) if (M[oam + i + 1] === e.peek('confetti_tile') && M[oam + i + 2] === 2 && M[oam + i] < 80) l.push(M[oam + i + 3] * 256 + M[oam + i]); caps.push(l.sort().join()); if (l.length >= 6) cab++; }
   }
   check(skyT.size >= 30 && eye >= 15 && skyPal && twk >= 40 && fw >= 60, `parade : ciel de Londres (${skyT.size} tuiles de monuments, lune et étoiles, London Eye ${eye} cases ; palette du ciel ${skyPal}), étoiles qui scintillent (${twk} fois), feux d'artifice (${fw} trames)`);
   check(cab === 2 && caps[0] !== caps[1] && facT.size >= 9, `parade : nacelles de la London Eye qui tournent (${caps.map(c => c.split(',').length).join('/')} sprites, positions changées ${caps[0] !== caps[1]}), façades variées (${facT.size} tuiles différentes)`);
