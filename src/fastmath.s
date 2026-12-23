@@ -9,7 +9,8 @@
 
 .export _launch, _rnd_spread, rnd_tl, rnd_th, _can_hit, _bank_call1, _far_call1, _iabs, _clamp_player
 .exportzp _bc_bank, _fc_bank, _fc_fn
-.import _set_bank
+.import _set_bank, popax
+.export _center14
 .importzp _cur_bank
 .import _bx, _by, _bz, _bvx, _bvy, _bvz, _bgrav, _bounces, _b_live, _b_netcord
 .import _land_x, _land_y, _rand8
@@ -871,6 +872,58 @@ _clamp_player:
 ; décalage de Galois (16 bits, retour $39 sur l'octet bas) en une fois.
 ; Après 8 pas : bas = rnd_tl[haut] ; haut = bas ^ rnd_th[haut] (linéarité,
 ; vérifiée sur les 65 536 états par tools/../gen : identique à la boucle).
+; ----------------------------------------------------------------------
+; void center14(char *dst, const char *s) : ligne d'annonce de 14 caractères,
+; texte centré (version C jusqu'à la 3.74, gamefix.c). (3.75) Centrage en
+; demi-cases : un « ! » final n'occupe que le milieu de sa case, la ligne
+; « AMORTIE ! » partait donc d'une demi-case trop à gauche.
+; décalage = (29 - 2 n [+ 1 si « ! » final]) / 4
+; ----------------------------------------------------------------------
+_center14:
+    sta ptr2
+    stx ptr2+1                  ; s
+    jsr popax
+    sta ptr1
+    stx ptr1+1                  ; dst
+    ldy #0
+    lda #29
+    sta tmp1
+@n: lda (ptr2),y                ; longueur n (14 au plus)
+    beq @e
+    cpy #14
+    beq @e
+    iny
+    dec tmp1
+    dec tmp1
+    bne @n                      ; (toujours : tmp1 reste impair)
+@e: sty tmp3
+    dey                         ; (texte vide : lit s[255], sans effet : 29 ou 30, même case)
+    lda (ptr2),y
+    cmp #'!'
+    bne :+
+    inc tmp1
+:   ldy #13                     ; 14 espaces
+    lda #' '
+:   sta (ptr1),y
+    dey
+    bpl :-
+    lda tmp1                    ; dst += décalage
+    lsr a
+    lsr a
+    clc
+    adc ptr1
+    sta ptr1
+    bcc :+
+    inc ptr1+1
+:   ldy tmp3                    ; puis le texte
+    beq @r
+:   dey
+    lda (ptr2),y
+    sta (ptr1),y
+    tya
+    bne :-
+@r: rts
+
 .segment "RODATA"
 rnd_tl:
     .byte $00, $39, $72, $4B, $E4, $DD, $96, $AF, $C8, $F1, $BA, $83, $2C, $15, $5E, $67

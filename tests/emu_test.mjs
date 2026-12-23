@@ -5977,6 +5977,41 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
   check(got && got.st >= 2 && got.frozen && got.moved, `frappe parfaite : arrêt sur image (${got ? got.st : '-'} trames restantes, balle figée ${got && got.frozen}, puis repart ${got && got.moved})`);
 }
 {
+  // (3.75) balle lourde : renvoyer un coup parfait (frappe 3 de l'échange)
+  // sans frappe parfaite coûte de la précision, de la vitesse et de la
+  // longueur ; rien si le coup reçu n'était pas parfait
+  const res = [];
+  for (const hv of [0, 3]) {
+    const e = boot(); startWith(e, { FMT: 3, SURF: 1 });
+    runUntil(e, () => e.peek('ms') === 0, 300);
+    const s16 = (n, v, o = 0) => { e.poke(n, v & 255, o); e.poke(n, (v >> 8) & 255, o + 1); };
+    e.poke('ms', 2); e.poke('b_live', 1); e.poke('b_vis', 1); e.poke('b_serve', 0); e.poke('bounces', 1);
+    e.poke('hitter', 1); e.poke('hitter_p', 1); e.poke('rally_hits', 3); e.poke('bgrav', 0); e.poke('perf_heavy', hv);
+    s16('plx', 128 * 64, 0); s16('ply', 200 * 64, 0);
+    s16('bx', 138 * 64); s16('by', 155 * 64); s16('bz', 6 * 64); s16('bvx', 0); s16('bvy', 128); s16('bvz', 0);
+    e.down('A'); for (let i = 0; i < 60 && e.peek('hitter') !== 0; i++) e.run(1); e.up('A');
+    res.push({ hit: e.peek('hitter') === 0, perf: e.peek('hit_perf'), sp: e.peek('sh_spread'), v: e.peek('sh_speed'), d: e.peekS16('sh_depth'), next: e.peek('perf_heavy') });
+  }
+  const [a, b] = res;
+  check(a.hit && b.hit && !a.perf && !b.perf && b.sp === a.sp + 9 && b.v === a.v - (a.v >> 3) && b.d === a.d - 8 && a.next === 0 && b.next === 0,
+    `balle lourde (3.75) : retour d'un coup parfait moins précis (écart ${a.sp} -> ${b.sp}), moins vif (${a.v} -> ${b.v}), plus court (${a.d} -> ${b.d})`);
+}
+{
+  // (3.75) annonces centrées en demi-cases : un « ! » final compte pour une
+  // demi-case (« AMORTIE ! », 9 caractères, commence en case 3 et non 2)
+  const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
+  const seen = new Map();
+  runUntil(e, () => {
+    let raw = ''; for (let i = 0; i < 14; i++) raw += String.fromCharCode(e.peek('msg1', i));
+    const t = raw.trim();
+    if (t && e.peek('msg_timer')) seen.set(t, raw.indexOf(t[0]));
+    return seen.size >= 6 && [...seen.keys()].some((k) => k.endsWith('!') && k.length % 2) || app(e) !== AS.MATCH;
+  }, 30000);
+  const bad = [...seen].filter(([t, o]) => o !== (29 - 2 * t.length + (t.endsWith('!') ? 1 : 0)) >> 2);
+  check(seen.size >= 3 && [...seen.keys()].some((k) => k.endsWith('!')) && !bad.length,
+    `annonces centrées, « ! » final compté pour une demi-case (${[...seen].map(([t, o]) => o + ':' + t).join(', ')})`);
+}
+{
   // annonce « BALLE DE BREAK » : l'équipe 1 mène 40-0 sur le service adverse
   const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
   let seen = false;

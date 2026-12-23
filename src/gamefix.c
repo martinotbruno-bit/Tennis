@@ -53,14 +53,7 @@ extern u8 b_netcord;
 
 /* rnd_spread, launch : en assembleur (src/fastmath.s, 3.12) */
 
-/* Ligne d'annonce de 14 caractères, texte centré */
-void center14(char *dst, const char *s)
-{
-    u8 i, n = 0, o;
-    while (s[n] && n < 14) ++n;
-    o = (u8)((14 - n) >> 1);
-    for (i = 0; i < 14; ++i) dst[i] = (char)((i >= o && i < o + n) ? s[i - o] : ' ');
-}
+/* center14 : en assembleur depuis la 3.75 (src/fastmath.s) */
 
 void set_msg(const char *a, const char *b, u8 t)
 {
