@@ -2193,6 +2193,9 @@ def st_pal(bx, by):
             x = bx_ * 16 + 15
             if any(px(x, y) and px(x + 1, y) for y in range(by_ * 16, by_ * 16 + 16)):
                 par[find((bx_, by_))] = find((bx_ + 1, by_))
+        for b in blocks:                              # (implantation symétrique : un bloc et son reflet, même palette)
+            mb = (15 - b[0], b[1])
+            if mb in blocks: par[find(b)] = find(mb)
         rng = random.Random(377)
         col = {}
         st_pal.map = {}
@@ -2201,6 +2204,9 @@ def st_pal(bx, by):
             if r not in col: col[r] = 2 if rng.random() < 0.5 else 3
             st_pal.map[b] = col[r]
     return st_pal.map.get((bx, by), 3)
+def st_top_full(ty, side, xr, cs):
+    """(3.77b) rangées du fond où le public remplit la case de la rambarde"""
+    return ty <= 6                                    # (mêmes rangées des deux côtés : implantation symétrique)
 def st_words(tier, view):
     """32 octets : plans 0 puis 1, lignes 0-7, mot de 16 bits (bit d = pixel à la distance d)"""
     out = bytearray()
@@ -2396,6 +2402,7 @@ def persp_sides(e, bmp, w):
                 tr = st_tier(ty)
                 off = (xr % 8 if side == 0 else 7 - xr % 8)
                 off = off % ST_PER[tr] if ST_PER[tr] < 16 else off
+                off_st = off
                 flip = (ty * 5 + side * 2) % 3 == 0
                 n_ = ce if side == 0 else 31 - ce
                 seq = []
@@ -2429,15 +2436,18 @@ def persp_sides(e, bmp, w):
                     if x == off:
                         v = 2 if e == 0 else 3                    # (3.77b : stade, rambarde beige clair, couleur 2 des palettes 2 et 3 : le public peut prendre l'une ou l'autre partout)
                                                                   # (3.70 : club nudiste aussi en trait plein ; le pointillé hachait le bord de l'herbe)
-                    elif inside and e == 0 and st_tier(ty) == 0 and (off >= 5 if side == 0 else 7 - off >= 6) and not (side == CS and CHAIR_Y // 8 <= ty < CHAIR_Y // 8 + 4):
-                        # (3.77b) haut de la tribune : le public va jusqu'à la rambarde
-                        # (suite du motif, à la distance d de la rambarde ; dessin fixe)
-                        v = st_color(st_tier(ty), (off - 1 - x) if side == 0 else (x - off - 1), y, 'down')
                     elif inside:
                         v = hall_half[y][x] if hall_half else filler(X, ty * 8 + y)
                     else:
                         v = 0
                     edge[y][x] = v
+            if e == 0 and st_top_full(ty, side, xr, CS):
+                # (3.77b) haut de la tribune : la case de la rambarde est une case
+                # de public comme les autres (fabriquée par le jeu : elle participe
+                # à l'ola) ; la rambarde y commence plus bas
+                role = st_cell(tr, off_st, -1, side, flip)
+                edge = st_gen(ST_BAS[(tr, 'down')], off_st, role & 1, role >> 1)
+                if CS == 0: persp_sides.stcells[(ty, ce)] = (ST_GROUPS.index((tr, off_st)), role)
             if nins != -1:
                 seq.append(edge)
             sz = size_of_row(ty)
