@@ -85,8 +85,8 @@ u16 __fastcall__ pal_court_f(u16 sc)
     }
     if (persp && env == ENV_STADIUM) {
         /* (3.77b) stade en perspective : la moitié du public (en damier)
-           en casquettes bleues et maillots bleus ou rouges, même de nuit (la palette 3 n'est pas assombrie) */
-        pal_buf[9] = 0x12; pal_buf[10] = 0x37; pal_buf[11] = 0x16;   /* (casquettes et maillots bleus, maillots rouges) */
+           en maillots bleu clair, même de nuit (la palette 3 n'est pas assombrie) */
+        pal_buf[9] = 0x0F; pal_buf[10] = 0x37; pal_buf[11] = 0x21;   /* (maillots bleu clair ; cheveux noirs) */
     }
     pal_buf[16] = pal_buf[20] = pal_buf[0];
     pal_dirty = 1;

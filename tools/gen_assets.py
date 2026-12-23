@@ -2105,7 +2105,7 @@ SMALL = {fam: {sz: {v: [spectator(d, v, fam == 'B', sz) for d in range(DESIGNS)]
 # qui suit la balle redessinent les tuiles du groupe (extras.c, st_tick).
 # Couleurs (palette 3) : 0 sièges, 1 noir, 2 peau, 3 blanc.
 ST_TIERS = ((4, 0), (4, 1), (8, 2), (8, 3), (8, 4))    # (pas, taille), du fond au premier plan
-ST_PER = (4, 4, 8, 8, 16)                            # période du motif (16 : paire de tuiles)
+ST_PER = (8, 8, 8, 8, 16)                            # période du motif (16 : paire de tuiles)
 ST_VIEWS = ('down', 'up', 'cheer')
 def st_tier(ty):
     return 0 if ty <= 7 else 1 if ty <= 11 else 2 if ty <= 16 else 3 if ty <= 22 else 4
@@ -2119,7 +2119,7 @@ def st_color(tier, d, v, view):
     k = d // P
     if P == 4:                                         # au fond : deux spectateurs par case en hauteur
         r = v // 4; v %= 4
-        shirt, hair = (3, 1)[r], (1, 1, 3)[(r + k) % 3]   # (3.77b : maillot clair ou noir, un sur deux ; cheveux noirs, parfois blancs)
+        shirt, hair = (3, 1)[(r + k) % 2], 1              # (3.77b : maillots clairs et noirs en damier, période de 8 px ; cheveux noirs)
         if u == 3: return 0                            # (3.77b : sans dossier : il passait au bleu dans les blocs en palette 2)
         if view == 'cheer' and u == 2 and v <= 1: return 2   # bras levé
         if S == 0:                                     # (densité qui croît régulièrement du fond au premier plan)
@@ -2429,6 +2429,10 @@ def persp_sides(e, bmp, w):
                     if x == off:
                         v = 2 if e == 0 else 3                    # (3.77b : stade, rambarde beige clair, couleur 2 des palettes 2 et 3 : le public peut prendre l'une ou l'autre partout)
                                                                   # (3.70 : club nudiste aussi en trait plein ; le pointillé hachait le bord de l'herbe)
+                    elif inside and e == 0 and st_tier(ty) == 0 and (off >= 5 if side == 0 else 7 - off >= 6) and not (side == CS and CHAIR_Y // 8 <= ty < CHAIR_Y // 8 + 4):
+                        # (3.77b) haut de la tribune : le public va jusqu'à la rambarde
+                        # (suite du motif, à la distance d de la rambarde ; dessin fixe)
+                        v = st_color(st_tier(ty), (off - 1 - x) if side == 0 else (x - off - 1), y, 'down')
                     elif inside:
                         v = hall_half[y][x] if hall_half else filler(X, ty * 8 + y)
                     else:
