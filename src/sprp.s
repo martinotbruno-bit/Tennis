@@ -982,9 +982,10 @@ _audio_tick:
 ; ---------------------------------------------------------------------------
 ; void __fastcall__ spr_ball(u8 x, s16 sy, u8 shy, u8 zpx) : balle et ombre.
 ; (x, sy) = position affichée de la balle, shy = ombre au sol, zpx = hauteur.
-;  - la balle grossit avec la hauteur : 4 px, 5 px dès 12 px de haut, 6 px
-;    dès 20 px, 7 px dès 40 px (vrais lobs) ; son ombre rétrécit (grande sous
-;    12 px, moyenne, petite dès 40 px) ;
+;  - la balle grossit avec la hauteur : 4 px, 5 px dès 20 px de haut, 6 px
+;    dès 40 px (vrais lobs), et ne rapetisse que sous 16 et 34 px ; en
+;    perspective, plus petite au fond qu'au premier plan (3.80) ; son ombre
+;    rétrécit (grande sous 12 px, moyenne, petite dès 40 px) ;
 ;  - la couture blanche tourne selon l'effet : lifté vers l'avant, coupé et
 ;    amortie vers l'arrière (plus vite pour l'amortie), à plat immobile ;
 ;  - au rebond, la balle est écrasée pendant 3 trames ;
@@ -1012,6 +1013,9 @@ brot_t: .res 1          ; trames avant le prochain quart de tour
 blast:  .res 1          ; hauteur à la trame précédente
 bsq:    .res 1          ; trames de balle écrasée restantes
 btile:  .res 1
+bsz:    .res 1          ; (3.80) taille à la trame précédente (0, 4, 17)
+bhv:    .res 1          ; hauteur vue (perspective)
+bh4:    .res 1
 
 .segment "CODE"
 _spr_ball:
@@ -1092,15 +1096,49 @@ _spr_ball:
     sta btile
     jmp @put
 @size:
-    ldx #0                  ; taille : 0 petite (4 px), 4 moyenne (5 px),
-    lda bz_px               ; 17 balle de 6 px ; (3.73) un cran plus petite
-    cmp #20                 ; en l'air (4, 5 puis 6 px ; avant jusqu'à 7 px,
-    bcc @sz                 ; tuile 8) ; au sol, 4 px : la taille jugée
+    ; (3.80) taille : 0 petite (4 px), 4 moyenne (5 px), 17 balle de 6 px.
+    ; Elle grossit dès 20 px de haut (moyenne) et 40 px (6 px), mais ne
+    ; rapetisse que sous 16 et 34 px : plus de balle qui sautille entre deux
+    ; tailles quand sa hauteur oscille autour d'un seuil. En perspective, la
+    ; hauteur est comptée un quart de moins dans le camp du fond : à hauteur
+    ; égale, la balle y est plus petite qu'au premier plan (profondeur).
+    lda bz_px
+    ldx _persp
+    beq @hadj
+    ldx bshy
+    cpx #NET_Y
+    bcs @hadj               ; premier plan : la hauteur telle quelle
+    sta bhv
+    lsr a
+    lsr a
+    sta bh4                 ; camp du fond : 3/4 de la hauteur
+    lda bhv
+    sec
+    sbc bh4
+@hadj:
+    sta bhv
+    ldx #0                  ; taille en montant
+    cmp #20
+    bcc :+
     ldx #4
     cmp #40
-    bcc @sz
+    bcc :+
     ldx #17
+:   cpx bsz
+    bcs @sz                 ; pas plus petite que la précédente : prise
+    ldx #0                  ; taille en descendant (seuils plus bas)
+    lda bhv
+    cmp #16
+    bcc :+
+    ldx #4
+    cmp #34
+    bcc :+
+    ldx #17
+:   cpx bsz
+    bcc @sz                 ; plus petite que la précédente : prise
+    ldx bsz                 ; sinon, la même
 @sz:
+    stx bsz
     stx tmp1
     ; derrière le filet : camp du haut, centre de la balle dans la bande du
     ; filet (y 124 à 134), entre les poteaux (x 48 à 208)

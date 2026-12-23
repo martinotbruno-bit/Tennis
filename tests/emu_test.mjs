@@ -5202,7 +5202,12 @@ console.log('Version 3.48 : caméra x 2 des balles limites');
           x0 = mem[zb + 3]; cam = mem[zb + 4];
           // (3.73 : plus de recalage, la balle est à sa place exacte pendant tout le vol)
           const dx = 0, dy = 0;
-          const at = (k) => { const fr = e.addr('rp_buf') + k * 16; return e.peek('oam_buf', 3) === ((((mem[fr] - x0) * 2 - 3) + dx) & 255) && y === (mem[fr + 1] - mem[fr + 2]) * 2 - 4 - cam + dy; };
+          /* (3.80) entre deux trames du ralenti, la balle est interpolée (q quarts
+             vers la suivante) : elle doit être sur l'une de ces positions */
+          const at = (k) => { const A = e.addr('rp_buf') + k * 16, B = e.addr('rp_buf') + ((k + 1) % 160) * 16;
+            const lerp = (i, q) => { let d = (mem[B + i] - mem[A + i] + 256) & 255; if (d > 127) d -= 256; return (mem[A + i] + ((d * q) >> 2) + 256) & 255; };
+            for (let q = 0; q < 4; q++) if (e.peek('oam_buf', 3) === ((((lerp(0, q) - x0) * 2 - 3) + dx) & 255) && y === (lerp(1, q) - lerp(2, q)) * 2 - 4 - cam + dy) return true;
+            return false; };
           if (at(mem[zb]) || at((mem[zb] + 159) % 160)) near++;
         }
         if (mem[zb] === sbi) hit = 1;
@@ -5245,6 +5250,13 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
       if (oy === 0xFF) return null;
       const rx = ((((mem[t] - mem[zb + 3]) & 255) << 1) - 3) & 255, ry = (mem[t + 1] - mem[t + 2]) * 2 - mem[zb + 4] - 4;
       if (ry < 0 || ry > 231) return null;
+      /* (3.80) entre deux trames, la balle est interpolée (q quarts vers la
+         suivante, trk.s rpi) : une position interpolée exacte compte pour 0,0 */
+      for (const k0 of [mem[zb], (mem[zb] + 159) % 160]) {
+        const A = rb + k0 * 16, B = rb + ((k0 + 1) % 160) * 16;
+        const lerp = (i, q) => { let d = (mem[B + i] - mem[A + i] + 256) & 255; if (d > 127) d -= 256; return (mem[A + i] + ((d * q) >> 2) + 256) & 255; };
+        for (let q = 1; q < 4; q++) if (e.peek('oam_buf', 3) === (((((lerp(0, q) - mem[zb + 3]) & 255) << 1) - 3) & 255) && oy === (lerp(1, q) - lerp(2, q)) * 2 - mem[zb + 4] - 4) return '0,0';
+      }
       return `${(e.peek('oam_buf', 3) - rx + 256) & 255},${(oy - ry + 256) & 255}`;
     };
     // pixels de la ligne autour de la balle : rangées (ou colonnes) à l'écart

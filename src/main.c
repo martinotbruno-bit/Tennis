@@ -64,8 +64,8 @@ static void handle_go(void)
 static void logic_tick(void)
 {
     u8 r;
-    /* fondu d'ouverture : un cran plus clair toutes les 2 trames */
-    if (fade_lvl && ppu_mask && !(frame_cnt & 1)) {
+    /* fondu d'ouverture : un cran plus clair à chaque trame */
+    if (fade_lvl && ppu_mask) {   /* (3.80 : un cran par trame : fondu d'entrée en 4 trames au lieu de 8) */
         fade_lvl = (u8)(fade_lvl - 16); pal_dirty = 1;
         /* menus : l'écran glisse vers sa place pendant qu'il s'éclaire */
         if (app_state == AS_SCREENS) scroll_y = (u8)(fade_lvl >> 2);

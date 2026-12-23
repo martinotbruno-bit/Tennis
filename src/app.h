@@ -34,7 +34,7 @@
 #define BANK_RAIN   9    /* (3.37) interruption pour la pluie (rain.c) */
 #define BANK_RAIN2  18   /* (3.37) ... écritures du court, bâche, parapluies (rain2.c) */
 #define BANK_RAIN5  25   /* (3.41) bouts du rouleau aux bords en biais, perspective (rain5.c) */
-#define BANK_ANGRY  19   /* (3.38) la scène du coup de colère (angry.c) */
+#define BANK_ANGRY  19   /* (3.38) la scène du coup de colère (angry.s) */
 #define BANK_PICK   29   /* pages de choix illustrées : joueurs, lieu, surface, tournoi (pick.c) */
 
 /* état de l'application (lu par la boucle principale, banque fixe) */

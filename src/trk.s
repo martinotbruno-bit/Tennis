@@ -14,7 +14,7 @@
 ; trk_tick_f (banque 19), à chaque trame : rejoue les trames du ralenti
 ; (rp_buf) jusqu'au rebond, deux fois plus lent que le jeu (quatre fois
 ; dans les 6 dernières trames) ; la caméra suit l'ombre par le défilement
-; vertical ; au rebond, son (public ou « Out ») et image tenue 50 trames,
+; vertical ; au rebond, son (public ou « Out ») et image tenue 36 trames,
 ; puis rend 1.
 ;
 ; Tampons : ceux du zoom (ZOOMBUF, highlight.c) ; état et variables au
@@ -56,6 +56,9 @@ bSx   = _zb_nt+19
 bSy   = _zb_nt+20
 bJ    = _zb_nt+21
 tY    = _zb_nt+22       ; (2 octets)
+tQ    = _zb_nt+28       ; (3.80) avancée dans la trame montrée, en quarts (0 à 3)
+bI    = _zb_nt+29       ; (3.80) trame à interpoler
+IF    = _zb_nt+112      ; (3.80) trame interpolée (x, y, z)
 ROW   = _zb_nt+32       ; une rangée de la bande (16 tuiles)
 
 ; ---------------------------------------------------------------------------
@@ -795,6 +798,65 @@ dbly:   asl a
         sta tY+1
         rts
 
+; (3.80) ptr1 = la trame A, ou, entre deux trames du ralenti (tQ quarts
+; vers la suivante), une trame interpolée (IF : x, y et z) : la balle, son
+; ombre et la traînée avancent à chaque image au lieu de sauter toutes les
+; 2 (ou 4) images. Pas au-delà du rebond (hl_sbi).
+rpi:    sta bI
+        jsr rpad19
+        lda tQ
+        beq @r
+        lda bI
+        cmp _hl_sbi
+        beq @r
+        lda ptr1
+        sta ptr2
+        lda ptr1+1
+        sta ptr2+1
+        ldx bI
+        inx
+        txa
+        cmp #160
+        bcc :+
+        lda #0
+:       jsr rpad19              ; ptr1 : la trame suivante
+        ldy #2
+@l:     lda (ptr1),y
+        sec
+        sbc (ptr2),y
+        sta tmp3                ; écart (signé)
+        lda #0
+        ldx tQ
+:       clc
+        adc tmp3
+        dex
+        bne :-
+        cmp #$80                ; / 4, signé
+        ror a
+        cmp #$80
+        ror a
+        clc
+        adc (ptr2),y
+        sta IF,y
+        dey
+        bpl @l
+        lda #<IF
+        sta ptr1
+        lda #>IF
+        sta ptr1+1
+@r:     rts
+
+; (3.80) pas de la caméra : écart A / 4, de 1 à 6 px
+camstep:
+        lsr a
+        lsr a
+        bne :+
+        lda #1
+:       cmp #7
+        bcc :+
+        lda #6
+:       rts
+
 ; tY = (y - z) * 2 de la trame ptr1 (ou -1 : au-dessus de l'image)
 ballv:  ldy #1
         lda (ptr1),y
@@ -809,9 +871,23 @@ ballv:  ldy #1
 
 ; u16 __fastcall__ trk_tick_f(u16)
 _trk_tick_f:
+        ; (3.80) avancée dans la trame montrée : T_S sur 2 (ou 4 dans les 6
+        ; dernières trames avant le rebond), en quarts
+        lda _hl_sbi
+        sec
+        sbc T_K
+        bcs :+
+        adc #160
+:       cmp #7
+        lda T_S
+        bcc :+
+        asl a
+:       sta tQ
         lda T_K
-        jsr rpad19
-        ; caméra : l'ombre au milieu de l'écran, 4 px par trame au plus
+        jsr rpi
+        ; caméra : l'ombre au milieu de l'écran ; (3.80) elle se rapproche
+        ; d'un quart de l'écart à chaque image (1 à 6 px) : départ et arrêt
+        ; en douceur, au lieu de pas de 4 px qui suivaient les sauts de la balle
         ldy #1
         lda (ptr1),y
         sec
@@ -826,18 +902,17 @@ _trk_tick_f:
         sbc T_CAM
         beq @cam
         bcc @up
-        cmp #5
-        bcc :+
-        lda #4
-:       clc
+        jsr camstep
+        clc
         adc T_CAM
         sta T_CAM
         jmp @cam
-@up:    cmp #$FC                ; (écart de -1 à -4 : jusqu'à la cible)
-        bcs :+
-        lda #$FC
-:       clc
-        adc T_CAM
+@up:    eor #$FF                ; écart négatif : sa valeur
+        adc #1
+        jsr camstep
+        eor #$FF
+        sec
+        adc T_CAM               ; T_CAM - pas
         sta T_CAM
 @cam:   lda T_CAM
         ldx #0
@@ -853,7 +928,7 @@ _trk_tick_f:
         ldx #>trkp_tick
         jsr _bank_call
         lda T_K
-        jsr rpad19
+        jsr rpi
         ; balle (sprite 0), ombre (1)
         jsr ballv
         ldx #0
@@ -889,7 +964,7 @@ _trk_tick_f:
         sbc bK
         bcs :+
         adc #160
-:       jsr rpad19
+:       jsr rpi
         jsr ballv
         lda bJ
         asl a
@@ -920,9 +995,9 @@ _trk_tick_f:
         sta _oam_buf+4
         inc T_H
         lda T_H
-        cmp #50
+        cmp #36                 ; (3.80 : 36 trames au lieu de 50)
         lda #0
-        rol a                   ; (1 à partir de 50 trames)
+        rol a                   ; (1 à partir de 36 trames)
         ldx #0
         rts
 @run:   lda _hl_sbi             ; trames restantes avant le rebond

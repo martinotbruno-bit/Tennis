@@ -27,7 +27,7 @@ BANK15 = highlight perfadj
 BANK16 = assets_pnet assets_tz16 assets_nz16 mreset gmtourt
 BANK17 =
 BANK18 = rules assets_tz18 assets_nz18 zbox rain2 records
-BANK19 = career angry assets_nz19
+BANK19 = career assets_nz19
 BANK20 = fly assets_tz20 train mkset
 BANK21 = teaser
 BANK22 = sunset mdraw assets_sun gmnews2 aiweak
@@ -40,7 +40,7 @@ BANK28 =
 BANK29 = pick assets_port play2 palbank pmark ptover
 BANK30 = extra2 assets_divx
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/hawkbg.o $(BUILD)/stcrowd.o $(BUILD)/strow.o $(BUILD)/stedge.o $(BUILD)/padblk.o $(BUILD)/flaga.o $(BUILD)/intro_blobs.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/hawkbg.o $(BUILD)/stcrowd.o $(BUILD)/strow.o $(BUILD)/stedge.o $(BUILD)/padblk.o $(BUILD)/flaga.o $(BUILD)/angry.o $(BUILD)/intro_blobs.o
 
 all: $(ROM)
 
@@ -182,6 +182,8 @@ $(BUILD)/strow.o: src/strow.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/strow.s
 $(BUILD)/padblk.o: src/padblk.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/padblk.s
+$(BUILD)/angry.o: src/angry.s | $(BUILD)
+	$(CA65) -t nes -g -o $@ src/angry.s
 $(BUILD)/flaga.o: src/flaga.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/flaga.s
 $(BUILD)/stedge.o: src/stedge.s src/st_edge.inc | $(BUILD)

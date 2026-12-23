@@ -667,7 +667,7 @@ _wait_frame:
     rts
 
 ; void ppu_off(void) : coupe le rendu (attend un VBlank)
-; Écran allumé : fondu au noir en 3 crans de 2 trames (la musique continue),
+; Écran allumé : fondu au noir en 3 crans d'une trame (la musique continue),
 ; puis coupure. Le nouvel écran s'allume noir (fondu à 64) et main.c le
 ; rallume progressivement.
 _ppu_off:
@@ -686,8 +686,7 @@ _ppu_off:
     sta _fade_lvl
     lda #1
     sta _pal_dirty
-    jsr _wait_frame
-    jsr _wait_frame
+    jsr _wait_frame         ; (3.80 : une trame par cran au lieu de deux)
     lda _fade_lvl
     clc
     adc #16
