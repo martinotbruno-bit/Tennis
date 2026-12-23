@@ -480,8 +480,9 @@ void crowd_tick(void)
         }
         /* le public suit la balle du regard */
         if (b_vis) {
-            /* jeu A au stade (vue à plat), jeu B ailleurs */
-            u8 a = (u8)(cfg.env == ENV_STADIUM && !persp), n = (u8)(ps_idx[0] ? 18 : 6);   /* (3.76 : stade en perspective, jeu B) */
+            /* jeu A au stade, jeu B au club et en salle (3.76 : au stade en
+               perspective, les petits spectateurs du jeu A sont vus de côté) */
+            u8 a = (u8)(cfg.env == ENV_STADIUM), n = (u8)(ps_idx[0] ? 18 : 6);
             m = (u8)(by < NET_Y * FP);
             if (cr_all != m) {
             for (k = 0; k < n; ++k)
