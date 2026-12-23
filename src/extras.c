@@ -70,8 +70,10 @@ void hud_update(void)
         }
     if (cfg.mode == GM_MATCH) {
         for (t = 0; t < 2; ++t) {
-            /* panneau de l'équipe affichée en bas à gauche, l'autre à droite */
-            x = (u8)(side_of(t) == 0 ? 1 : 27);   /* colonne 0 : zone de débordement TV */
+            /* (3.75) panneau de l'équipe 1 toujours à gauche, de l'équipe 2
+               à droite, même après les changements de côté (avant : l'équipe
+               du bas à gauche) */
+            x = (u8)(t == 0 ? 1 : 27);          /* colonne 0 : zone de débordement TV */
             team_name(t, line);                 /* (2.98 : 5 lettres ; à droite, calé sur le bord) */
             if (x == 27 && !line[4]) { line[4] = line[3]; line[3] = line[2]; line[2] = line[1]; line[1] = line[0]; line[0] = ' '; }   /* (nom plus court : calé à droite, la case 26 effacée) */
             vbuf_text((u8)(x == 27 ? 26 : 1), 1, line, 5);

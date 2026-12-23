@@ -5997,6 +5997,19 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
     `balle lourde (3.75) : retour d'un coup parfait moins précis (écart ${a.sp} -> ${b.sp}), moins vif (${a.v} -> ${b.v}), plus court (${a.d} -> ${b.d})`);
 }
 {
+  // (3.75) noms des joueurs toujours à la même place : l'équipe 1 à gauche,
+  // l'équipe 2 à droite, avant et après les changements de côté
+  const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
+  const nt = (x, n) => { let t = ''; for (let i = 0; i < n; i++) t += String.fromCharCode(e.nes.ppu.vramMem[0x2000 + 32 + x + i]); return t; };
+  const seen = new Map();
+  runUntil(e, () => {
+    if (e.peek('ms') === 2 && !e.peek('hud_dirty')) seen.set(e.peek('sc_swap'), nt(1, 5) + '|' + nt(26, 5));
+    return seen.size >= 2 || app(e) !== AS.MATCH;
+  }, 60000);
+  const v = [...seen.values()];
+  check(seen.size === 2 && v[0] === v[1], `noms des joueurs à la même place des deux côtés du court (${[...seen].map(([k, t]) => k + ' : ' + t).join(' ; ')})`);
+}
+{
   // (3.75) annonces centrées en demi-cases : un « ! » final compte pour une
   // demi-case (« AMORTIE ! », 9 caractères, commence en case 3 et non 2)
   const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
