@@ -10,7 +10,8 @@
 ; match, le code de la reprise rapide est à pod_buf + 128). Bit k de
 ; c_susp ($017F, screens.c) : match du joueur k suspendu.
 
-.export _comp_susp, _slot_io_f, _mres_f, _susp_mine, _susp_go, _susp_page
+.export _comp_susp, _slot_io_f, _mres_f, _susp_mine, _susp_go, _susp_page, _man_deco
+.import _deco_str, _deco_kind, _deco_row, _menu_deco_begin, _deco_title, _deco_frame
 .import _comp_switch, _c_stage, _pod_buf, _mresume, _last_mode
 .import _msave_tail, _msave_restore, _bank_call, _far_call, _txt_at, pusha, pushax
 .import _sc_sets, _sc_hist, _sc_server, _sc_swap, _sc_set_first_server, _sc_balls, _sc_set_no
@@ -273,3 +274,38 @@ _susp_go:
         lda #1
         ldx #0
         jmp _far_call
+
+; ---------------------------------------------------------------------------
+.segment "BANK25"
+; void man_deco(void) : (3.84) habillage du mode d'emploi (manual.c, banque 4
+; pleine) : police et ornements, titre doré « MODE D'EMPLOI », filet du bas
+; rangée 24, attributs des écrans de texte (menuart.c, banque 8)
+md_txt: .byte "MODE D'EMPLOI", 0
+_man_deco:
+        ldx #13
+@c:     lda md_txt,x
+        sta _deco_str,x
+        dex
+        bpl @c
+        lda #0
+        sta _deco_kind
+        lda #24
+        sta _deco_row
+        lda #<_menu_deco_begin
+        ldx #>_menu_deco_begin
+        jsr md_call
+        lda #<_deco_title
+        ldx #>_deco_title
+        jsr md_call
+        lda #<_deco_frame
+        ldx #>_deco_frame
+md_call:
+        pha
+        txa
+        pha
+        lda #8                          ; (BANK_PODIUM)
+        jsr pusha
+        pla
+        tax
+        pla
+        jmp _bank_call

@@ -186,7 +186,7 @@ static void illus_tick(void)
 /* tuiles du mini-court ($A0-$A8, prises à la zone des décors : rétablies
    avant le match, bg_dirty) ; couleurs : 1 abords, 2 court, 3 lignes */
 extern u8 bg_dirty;
-#define T_OUT 0xA0
+#define T_OUT 0xE0   /* (3.84 : $A0-$B1 au filet doré et aux ornements de l'habillage, $B2+ au titre) */
 static const u8 mini_chr[9][16] = {
     { 0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF, 0,0,0,0,0,0,0,0 },                        /* abords */
     { 0,0,0,0,0,0,0,0, 0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF },                        /* court */
@@ -227,6 +227,7 @@ static void mini_court(void)
     pal_dirty = 1;
 }
 
+void man_deco(void);
 static void draw_page(void)
 {
     u8 i;
@@ -236,11 +237,11 @@ static void draw_page(void)
     clear_screen();
     pal_set_menu();
     spr_begin(); spr_end();
-    txt_at(2, 1, "MODE D'EMPLOI");
+    bank_call(25, man_deco);   /* (3.84) titre doré, cadre, filet du bas (susp.s) */
     i = (u8)(page + 1);
     n[0] = (char)(i >= 10 ? '1' : ' '); n[1] = (char)('0' + i % 10); n[2] = '/'; n[3] = (char)('0' + NPAGES / 10); n[4] = (char)('0' + NPAGES % 10); n[5] = 0;
-    txt_at(25, 1, n);
-    txt_at(2, 3, page_title[page]);
+    txt_at(25, 25, n);
+    txt_off = 0x40; txt_at(2, 4, page_title[page]); txt_off = 0;   /* (titre de la page en or) */
     for (i = 0; i < NLINES; ++i) txt_at(2, (u8)(5 + i), page_text[page][i]);
     txt_at(2, 25, "GAUCHE/DROITE : PAGE");
     txt_at(2, 26, "B : RETOUR");

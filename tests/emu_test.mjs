@@ -396,9 +396,9 @@ console.log("Mode d'emploi");
   const e = boot();
   e.tap('DOWN'); e.tap('A'); e.run(10);
   check(app(e) === AS.MANUAL && e.peek('cur_bank') === 4, "le mode d'emploi s'ouvre (banque 4)");
-  check(e.text(2, 3, 9) === 'COMMANDES', 'page 1 : commandes');
+  check(e.text(2, 4, 9) === 'COMMANDES' && e.text(25, 25, 5) === ' 1/13' && e.nes.ppu.vramMem[0x2000 + 3 * 32 + 1] === 0xA2 && e.nes.ppu.vramMem[0x2000 + 24 * 32 + 1] === 0xA2, 'page 1 : commandes ; (3.84) titre doré, filets du cadre, numéro de page en bas');
   for (let i = 0; i < 12; i++) { e.tap('RIGHT'); e.run(5); }
-  check(e.peek('page') === 12 && e.text(2, 3, 8) === 'CONSEILS', '13 pages consultables');
+  check(e.peek('page') === 12 && e.text(2, 4, 8) === 'CONSEILS', '13 pages consultables');
   e.tap('RIGHT'); e.run(5);
   check(e.peek('page') === 0, 'navigation circulaire');
   e.tap('B'); e.run(10);
@@ -3954,7 +3954,7 @@ console.log('Version 3.08 : parc, mode d\'emploi, marque, bandeau, goutte');
   const e = boot(); runUntil(e, () => scr(e) === SS.TITLE, 100); e.run(30);
   e.tap('DOWN'); e.tap('A'); e.run(30);
   const nt = e.nes.ppu.vramMem, at = (r, c) => nt[0x2000 + r * 32 + c];
-  check(at(10, 25) === 0xA5 && at(18, 25) === 0xA2 && at(17, 25) === 0xA3, `mini-court : croisement en haut, simple ligne de service en bas (${at(10, 25).toString(16)} ${at(18, 25).toString(16)} ${at(17, 25).toString(16)})`);
+  check(at(10, 25) === 0xE5 && at(18, 25) === 0xE2 && at(17, 25) === 0xE3,   /* (3.84 : tuiles en $E0) */ `mini-court : croisement en haut, simple ligne de service en bas (${at(10, 25).toString(16)} ${at(18, 25).toString(16)} ${at(17, 25).toString(16)})`);
 }
 {
   // marque au sol : balle dehors, au moins un pixel d'écart avec la ligne ;
