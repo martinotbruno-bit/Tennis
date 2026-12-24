@@ -6270,6 +6270,50 @@ console.log('Version 3.69 : marque au sol fidèle aux zooms');
     `marque au sol comme les zooms : ${n} marques (${kinds[1]} dehors, ${kinds[2]} touchées, ${kinds[3]} bonnes ; ${axes[0]} lignes de fond, ${axes[1]} de côté ; ${views[1]} en perspective), ${bad} différente(s) ${fx.join(' ; ')}`);
 }
 }
+if (sec('Version 3.82 : compétition à plusieurs, chacun un set de son match à tour de rôle')) {
+console.log('Version 3.82 : compétition à plusieurs, chacun un set de son match à tour de rôle');
+{
+  // deux joueurs humains, matchs en 3 sets contre l'ordinateur : à la fin
+  // d'un set, le match est suspendu et le tour passe à l'autre ; chacun
+  // reprend son match au même score, avec ses statistiques
+  const e = boot(); startWith(e, { MODE: MODE.COMP, COMP: 0, TYPE: 0, CPART: 1, P1: 0, P2: 5, FMT: 1 });
+  skipIntro(e);
+  const row = (y) => e.text(0, y, 32).replace(/\0/g, ' ').trim();
+  const toSet = (w) => {
+    const n0 = e.peek('sc_set_no');
+    return runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.SETBREAK, 60 * 60 * 10, () => {
+      if ([1, 2, 3, 11, 13].includes(e.peek('cer'))) e.poke('cer_skip', 1);
+      if (e.peek('sc_set_no') === n0 && e.peek('ms') === 0 && !e.peek('cer')) { e.poke('sc_games', w ? 0 : 5, 0); e.poke('sc_games', w ? 5 : 0, 1); e.poke('sc_points', w ? 0 : 3, 0); e.poke('sc_points', w ? 3 : 0, 1); }
+    });
+  };
+  const st = () => [0, 1].map(k => e.peek('st_points', k)).concat([0, 1].map(k => e.peek('sc_sets', k)), [e.peek('sc_set_no'), e.peek('tm_set'), e.peek('sc_hist', 0), e.peek('sc_hist', 1)]).join(',');
+  const me0 = e.peek('c_me');
+  toMatch(e); allCpu(e);
+  const b1 = toSet(0) && row(27), s1 = st();
+  e.tap('A'); e.run(60);
+  const p2 = [scr(e), e.peek('c_me'), e.nes.cpu.mem[0x17F], row(17)];
+  toMatch(e); allCpu(e);
+  const fresh = e.peek('sc_set_no') === 0 && e.peek('st_points', 0) + e.peek('st_points', 1) === 0;   /* (son match à lui : du début) */
+  const b2 = toSet(1) && row(27), s2 = st();
+  e.tap('A', 2); e.run(60);                                     /* (pendant son match, seule sa manette agit) */
+  const p1 = [scr(e), e.peek('c_me'), e.nes.cpu.mem[0x17F], row(17)];
+  toMatch(e);
+  const r1 = st(), cer1 = e.peek('cer');
+  allCpu(e);
+  e.poke('sc_winner', 0); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
+  runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20);
+  e.tap('A'); e.run(40); skipIntro(e);
+  const me2 = e.peek('c_me');
+  toMatch(e);
+  const r2 = st();
+  check(me0 === 0 && b1 === 'UN BOUTON : JOUEUR 2, A TOI' && p2[0] === SS.COMP && p2[1] === 1 && p2[2] === 1 && p2[3] === '' && fresh,
+    `fin du 1er set du joueur 1 : « ${b1} », puis l'étape du joueur 2 (écran ${p2[0]}, joueur ${p2[1]}, suspendus ${p2[2]}), son match depuis le début (${fresh})`);
+  check(b2 === 'UN BOUTON : JOUEUR 1, A TOI' && p1[0] === SS.COMP && p1[1] === 0 && p1[2] === 3 && p1[3] === 'MATCH EN COURS : 1-0',
+    `fin du 1er set du joueur 2 : « ${b2} », puis l'étape du joueur 1 (joueur ${p1[1]}, suspendus ${p1[2]}, « ${p1[3]} »)`);
+  check(r1 === s1 && cer1 === 0 && me2 === 1 && r2 === s2,
+    `reprises : joueur 1 au même score et mêmes statistiques (${r1} ; avant ${s1}), sans entrée des joueurs (cer ${cer1}) ; son match fini, le joueur 2 reprend le sien (${me2} : ${r2} ; avant ${s2})`);
+}
+}
 secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {

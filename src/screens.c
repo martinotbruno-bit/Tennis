@@ -650,6 +650,22 @@ u16 __fastcall__ world_txt_f(u16 t_form)
     return 1;
 }
 
+/* ---------------------------------------------------------------------- */
+/* (3.82) Compétition à plusieurs joueurs humains, matchs en plusieurs     */
+/* sets contre l'ordinateur : à la fin d'un set, le match est suspendu     */
+/* (score, statistiques, durées, avertissements gardés dans un            */
+/* emplacement par joueur humain) et le tour passe au joueur suivant ;     */
+/* chacun reprend son match au set suivant, à son tour. Entre joueurs      */
+/* humains, le match se joue d'une traite (comp_susp, comp.c).             */
+extern u8 mresume, c_me;
+#pragma zpsym("c_me")
+#define c_susp (*(u8 *)0x017F)        /* bit k : match du joueur humain k suspendu (emplacements : susp.s) */
+u16 __fastcall__ slot_io_f(u16 wr);    /* (susp.s, même banque) */
+void susp_page(void);                  /* page du prochain match : son match en cours */
+u8 susp_mine(void);                    /* son match est-il suspendu ? */
+void susp_go(void);                    /* (banque 20) fin du set : match rangé, au joueur suivant */
+extern u8 pod_buf[];
+
 void comp_cfg(void)
 {
     u8 o = COMP(comp_opponent, 0);
@@ -675,6 +691,7 @@ void comp_cfg(void)
     cfg.games_per_set = (u8)(c_fmt == 3 ? 4 : 6);
     COMP(comp_ctrl, o);                 /* à deux joueurs humains : le joueur du tour, les manettes */
     last_mode = MODE_COMP;
+    if (susp_mine()) mresume = 2;   /* (3.82) son match suspendu reprend (mres_f, susp.s) */
 }
 
 /* ---------------------------------------------------------------------- */
@@ -684,6 +701,7 @@ u16 __fastcall__ venue_mus_f(u16 a);
 void fly_build(void); u16 __fastcall__ fly_tick(u16 pad);   /* fly.c, banque 20 */
 void vs_texts(void); void fiche_tick(void); u16 __fastcall__ car_end_text(u16 y);   /* career.c, banque 19 */
 static u16 brk_t;            /* (aussi : temps de l'entrée de l'affiche VS) */
+#define brk_alt (pod_buf[127])    /* (3.82) fin de set : 1 + le joueur humain suivant (match suspendu), 0 : reprise ; (après les emplacements, susp.s) */
 u8 __fastcall__ vs_anim(u8 t);
 void present_screen(void)
 {
@@ -779,6 +797,7 @@ static void comp_screen(void)
     vram_adr(NTADR(10, 22));
     for (o = 0; o < PW_LEN; ++o) { vram_put((u8)code_buf[o]); if (o == 3 || o == 7) vram_put(' '); }
     if (c_dbl) txt_at(3, 23, c_hum2 ? "DOUBLE À 2 JOUEURS" : "COMPÉTITION EN DOUBLE");
+    susp_page();   /* (3.82) match suspendu à la fin d'un set : « MATCH EN COURS : 1-0 » (susp.s) */
     txt_at(3, 25, "A : JOUER   B : MENU");
     txt_at(3, 26, pg_max() == 2 ? "DROITE : LE CLASSEMENT" : "DROITE : LE TABLEAU");
 done:
@@ -909,7 +928,7 @@ static void code_go(void)
     c_type = pw.type; c_stage = pw.stage; c_seed = pw.seed; c_pl[0] = pw.chr;
     c_surf = pw.surf; c_fmt = pw.fmt; c_cond = pw.cond; c_env = pw.env; c_lvl = pw.lvl;
     c_results = pw.results; c_opts = pw.opts; c_trophies = pw.trophies; c_gres = pw.gres; c_slam = 0;
-    c_dbl = pw.doubles; c_pl2[0] = pw.partner; c_hum2 = pw.hum2; c_nh = 1;   /* (le code reprend le joueur 1 seul) */
+    c_dbl = pw.doubles; c_pl2[0] = pw.partner; c_hum2 = pw.hum2; c_nh = 1; c_susp = 0;   /* (le code reprend le joueur 1 seul ; 3.82 : sans match suspendu) */
     if (c_trophies) nude_unlocked = 1;     /* un trophée débloque le club nudiste */
     COMP(comp_build, 0);
     bank_call(BANK_CAR, cust_apply);
@@ -954,7 +973,13 @@ static void setbreak_screen(void)
     txt_at(2, 25, "AU SERVICE :");
     if (cfg.doubles) team_label(cfg.chr[sc_server], cfg.chr[sc_server + 2], line); else team_label(cfg.chr[sc_server], 255, line);
     txt_at(15, 25, line);
-    txt_at(5, 27, "UN BOUTON : REPRENDRE");   /* (3.71 : centré ; 3.77b : sous le filet, rangée 26) */
+    /* (3.82) compétition à plusieurs : le match est suspendu, au tour du joueur suivant */
+    brk_alt = (u8)(last_mode == MODE_COMP && cfg.ctrl[1] == CTRL_CPU ? COMP(comp_susp, 0) : 0);   /* (contre un autre joueur humain : d'une traite) */
+    if (brk_alt) {
+        txt_at(2, 27, "UN BOUTON : JOUEUR  , À TOI");
+        b[0] = (char)('0' + brk_alt);
+        txt_at(21, 27, b);
+    } else txt_at(5, 27, "UN BOUTON : REPRENDRE");   /* (3.71 : centré ; 3.77b : sous le filet, rangée 26) */
     ppu_on();
     music_play(MUS_BREAK);              /* petit interlude, coupé à la reprise */
     brk_t = 0;
@@ -1228,7 +1253,14 @@ void screens_tick(void)
         /* n'importe quel bouton (manette 1 ou 2) ferme l'écran aussitôt,
            sans fondu ; sinon reprise automatique au bout de 10 s */
         if (((pad1_new | pad2_new) & (PAD_A | PAD_B | PAD_START | PAD_SELECT)) || ++brk_t > 600) {
-            music_play(MUS_NONE); sfx_menu_ok(); fade_skip = 1; go_req = GO_RESUME;
+            music_play(MUS_NONE); sfx_menu_ok();
+            if (brk_alt) {   /* (3.82) match rangé, le tour passe : écran de l'étape du joueur suivant */
+                bank_call(20, susp_go);
+                pad_blk[0] = pad_blk[1] = 0;
+                c_pg = 0; comp_screen();
+                break;
+            }
+            fade_skip = 1; go_req = GO_RESUME;
         }
         break;
     case SS_SEQ:

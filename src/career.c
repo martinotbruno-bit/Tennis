@@ -320,6 +320,7 @@ void msave_load_cfg(void)
 /* début du match (cer_entry, après match_start) : score et statistiques ;
    un « let » d'une trame replace les joueurs pour le service (after_point) */
 void sun_apply(void);                   /* sunset.c, banque 22 */
+void msave_tail(void);
 void msave_restore(void)
 {
     u8 k, i, n = 2;
@@ -329,6 +330,13 @@ void msave_restore(void)
     for (q = (u8 *)&cfg, i = 0; i < sizeof(MatchCfg); ++i) if (q[i] != pod_buf[2 + i]) { pod_buf[0] = 0; return; }
     for (k = 0; k < MSV_N; ++k)
         for (q = msv_tab[k].p, i = msv_tab[k].n; i; --i) *q++ = pod_buf[n++];
+    msave_tail();
+}
+/* (3.82) après la copie du score (aussi : match de compétition suspendu à
+   la fin d'un set, screens.c) : reprise au service */
+void msave_tail(void)
+{
+    u8 k;
     /* balles de set et de match (lues par l'IA) : comme à la fin d'un point */
     sc_crit = 0;
     for (k = 0; k < 2; ++k) {

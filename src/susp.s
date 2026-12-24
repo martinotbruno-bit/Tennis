@@ -1,0 +1,275 @@
+; Royal Martinot — (3.82) compétition à plusieurs joueurs humains : à la
+; fin d'un set contre l'ordinateur, le match est suspendu et le tour passe
+; au joueur suivant ; chacun reprend son match au set suivant, à son tour
+; (screens.c : écran de fin de set, page du prochain match).
+;
+; Emplacements des matchs suspendus (63 octets, un par joueur humain k) :
+; 0 et 1 en page 1, au-dessus de la pile matérielle (elle n'en prend pas
+; 48 octets : $0180 à $01FF lui restent) ; 2 et 3 dans le tampon du podium
+; (pod_buf, libre pendant la compétition ; pod_buf[0] est effacé à chaque
+; match, le code de la reprise rapide est à pod_buf + 128). Bit k de
+; c_susp ($017F, screens.c) : match du joueur k suspendu.
+
+.export _comp_susp, _slot_io_f, _mres_f, _susp_mine, _susp_go, _susp_page
+.import _comp_switch, _c_stage, _pod_buf, _mresume, _last_mode
+.import _msave_tail, _msave_restore, _bank_call, _far_call, _txt_at, pusha, pushax
+.import _sc_sets, _sc_hist, _sc_server, _sc_swap, _sc_set_first_server, _sc_balls, _sc_set_no
+.import _st_points, _st_aces, _st_dfaults, _st_winners, _st_errors, _st_first_in, _st_first_tot
+.import _st_longest, _st_canon, _st_ctry, _st_perf, _st_ptry, _st_vmax, _st_vmaxp, _st_lim, _st_close
+.import _st_forced, _st_brun, _tm_set, _st_warn, _st_sanc
+.importzp _c_me, _c_nh, _os_ov, _os_st, _st_vsum
+.importzp tmp1, tmp2, tmp3, ptr1, ptr2
+
+C_SUSP   = $017F
+BANK_CAR = 19
+MODE_COMP = 3
+
+; ---------------------------------------------------------------------------
+; u8 __fastcall__ comp_susp(u8 go) (banque 5, comp.c) : le joueur humain
+; suivant (dans l'ordre) encore en lice au même tour : 1 + son numéro, 0 si
+; aucun ; go : le tour lui passe (comp_switch). (Contre un autre joueur
+; humain, le match se joue d'une traite : vérifié par screens.c.)
+.segment "BANK5"
+_comp_susp:
+        sta tmp1
+        ldx _c_me
+@l:     inx
+        txa
+        and #3
+        tax
+        cpx _c_me
+        beq @no
+        cpx _c_nh
+        bcs @l
+        lda _os_ov,x
+        bne @l
+        lda _os_st,x
+        cmp _c_stage
+        bne @l
+        lda tmp1
+        beq @r
+        txa
+        jsr _comp_switch                ; (c_me = k)
+        ldx _c_me
+@r:     inx
+        txa
+        ldx #0
+        rts
+@no:    lda #0
+        tax
+        rts
+
+; ---------------------------------------------------------------------------
+.segment "BANK1"
+; ce qui est gardé : ni le 5e set (jamais suspendu), ni le service en
+; double (à plusieurs, la compétition se joue en simple), ni la série en
+; cours, l'avertissement pour abus de raquette ou le coin de la caméra fixe
+; (variables voisines en mémoire regroupées : vérifié à l'édition des liens)
+sl_tab:
+        .addr _sc_sets                  ; sc_sets, puis les 4 premiers sets de sc_hist
+        .byte 10
+        .addr _sc_server                ; sc_server, sc_swap
+        .byte 2
+        .addr _sc_set_first_server      ; sc_set_first_server, sc_balls
+        .byte 2
+        .addr _st_points                ; st_points à st_ctry
+        .byte 19
+        .addr _st_perf                  ; st_perf, st_ptry
+        .byte 4
+        .addr _st_vmax                  ; st_vmax, st_vmaxp
+        .byte 4
+        .addr _st_lim                   ; st_lim, st_close
+        .byte 3
+        .addr _st_vsum
+        .byte 4
+        .addr _st_forced
+        .byte 2
+        .addr _st_brun
+        .byte 1
+        .addr _tm_set                   ; durées des 4 premiers sets
+        .byte 8
+        .addr _st_warn                  ; st_warn, st_sanc
+        .byte 4
+.assert _sc_hist = _sc_sets + 2, lderror, "susp.s : sc_hist après sc_sets"
+.assert _sc_swap = _sc_server + 1, lderror, "susp.s : sc_swap après sc_server"
+.assert _sc_balls = _sc_set_first_server + 1, lderror, "susp.s : sc_balls"
+.assert _st_aces = _st_points + 2 && _st_dfaults = _st_points + 4 && _st_winners = _st_points + 6, lderror, "susp.s : st_points..."
+.assert _st_errors = _st_points + 8 && _st_first_in = _st_points + 10 && _st_first_tot = _st_points + 12, lderror, "susp.s : st_errors..."
+.assert _st_longest = _st_points + 14 && _st_canon = _st_points + 15 && _st_ctry = _st_points + 17, lderror, "susp.s : st_longest..."
+.assert _st_ptry = _st_perf + 2, lderror, "susp.s : st_ptry"
+.assert _st_vmaxp = _st_vmax + 2, lderror, "susp.s : st_vmaxp"
+.assert _st_close = _st_lim + 2, lderror, "susp.s : st_close"
+.assert _st_sanc = _st_warn + 2, lderror, "susp.s : st_sanc"
+SL_TAB_LEN = * - sl_tab                 ; (63 octets)
+sl_lo:  .byte <$0101, <$0140, <(_pod_buf + 1), <(_pod_buf + 64)
+sl_hi:  .byte >$0101, >$0140, >(_pod_buf + 1), >(_pod_buf + 64)
+bit_k:  .byte 1, 2, 4, 8
+
+; (banque 1, avec screens.c ; mres_f : appelé par cer.c)
+; u16 __fastcall__ slot_io_f(u16 wr) : match du joueur c_me, wr 1 rangé
+; dans son emplacement, 0 repris (puis le numéro du set : les sets joués)
+_slot_io_f:
+        sta tmp1
+        ldx _c_me
+        lda sl_lo,x
+        sta ptr2
+        lda sl_hi,x
+        sta ptr2+1
+        ldx #0
+@part:  lda sl_tab,x
+        sta ptr1
+        lda sl_tab+1,x
+        sta ptr1+1
+        lda sl_tab+2,x
+        sta tmp2
+        stx tmp3
+        ldy #0
+@b:     lda tmp1
+        beq @rd
+        lda (ptr1),y
+        sta (ptr2),y
+        jmp @nx
+@rd:    lda (ptr2),y
+        sta (ptr1),y
+@nx:    iny
+        cpy tmp2
+        bne @b
+        tya                             ; ptr2 += n
+        clc
+        adc ptr2
+        sta ptr2
+        bcc :+
+        inc ptr2+1
+:       ldx tmp3
+        inx
+        inx
+        inx
+        cpx #SL_TAB_LEN
+        bne @part
+        lda _sc_sets
+        clc
+        adc _sc_sets+1
+        sta _sc_set_no
+        rts
+
+; u8 susp_mine(void) : non nul si le match du joueur c_me est suspendu
+_susp_mine:
+        ldx _c_me
+        lda bit_k,x
+        and C_SUSP
+        ldx #0
+        rts
+
+; void susp_page(void) : page du prochain match (screens.c, rendu coupé) :
+; match suspendu du joueur c_me, « MATCH EN COURS : 1-0 » rangée 17
+sp_txt: .byte "MATCH EN COURS : ", 0
+_susp_page:
+        ldx _c_me
+        lda bit_k,x
+        and C_SUSP
+        beq @r
+        lda sl_lo,x
+        sta ptr2
+        lda sl_hi,x
+        sta ptr2+1
+        lda #3
+        jsr pusha
+        lda #17
+        jsr pusha
+        lda #<sp_txt
+        ldx #>sp_txt
+        jsr _txt_at                     ; (l'adresse vidéo suit le texte)
+        ldy #0
+        lda (ptr2),y                    ; (sc_sets en tête de l'emplacement)
+        ora #'0'
+        sta $2007
+        lda #'-'
+        sta $2007
+        iny
+        lda (ptr2),y
+        ora #'0'
+        sta $2007
+@r:     rts
+
+; ---------------------------------------------------------------------------
+.segment "BANK29"
+bit_k29: .byte 1, 2, 4, 8
+; u16 __fastcall__ mres_f(u16) : début du match (cer_entry, après
+; match_start) : reprise du match sauvegardé (career.c, mresume 1) ou du
+; match de compétition suspendu (mresume 2) ; 1 si repris (ni entrée des
+; joueurs ni tirage au sort)
+_mres_f:
+        lda _mresume
+        cmp #2
+        bne @sav
+        lda #0
+        sta _mresume
+        lda _last_mode
+        cmp #MODE_COMP
+        bne @zero
+        ldx _c_me
+        lda bit_k29,x
+        and C_SUSP
+        beq @zero
+        eor C_SUSP                      ; (bit effacé : repris une fois)
+        sta C_SUSP
+        lda #1                          ; slot_io_f(0), banque 1
+        jsr pusha
+        lda #<_slot_io_f
+        ldx #>_slot_io_f
+        jsr pushax
+        lda #0
+        tax
+        jsr _far_call
+        lda #BANK_CAR
+        jsr pusha
+        lda #<_msave_tail
+        ldx #>_msave_tail
+        jsr _bank_call
+        lda #1
+        ldx #0
+        rts
+@sav:   lda #BANK_CAR
+        jsr pusha
+        lda #<_msave_restore
+        ldx #>_msave_restore
+        jsr _bank_call
+        lda _mresume
+        bne @zero
+        lda _pod_buf
+        cmp #'M'
+        bne @zero
+        lda #1
+        ldx #0
+        rts
+@zero:  lda #0
+        tax
+        rts
+
+
+; ---------------------------------------------------------------------------
+.segment "BANK20"
+bit_k20: .byte 1, 2, 4, 8
+; void susp_go(void) : fin du set, match rangé (slot_io_f, banque 1) et
+; suspendu, le tour passe au joueur suivant (comp_susp, banque 5)
+_susp_go:
+        lda #1
+        jsr pusha
+        lda #<_slot_io_f
+        ldx #>_slot_io_f
+        jsr pushax
+        lda #1
+        ldx #0
+        jsr _far_call
+        ldx _c_me
+        lda bit_k20,x
+        ora C_SUSP
+        sta C_SUSP
+        lda #5
+        jsr pusha
+        lda #<_comp_susp
+        ldx #>_comp_susp
+        jsr pushax
+        lda #1
+        ldx #0
+        jmp _far_call

@@ -14,6 +14,7 @@
 u8 __fastcall__ comp_cname(u8 t);
 u8 __fastcall__ comp_me(u8 unused);    /* inscrit du joueur dont c'est le tour */
 u8 __fastcall__ comp_ctrl(u8 o);       /* manettes du match */
+u8 __fastcall__ comp_susp(u8 go);       /* (3.82) suite au set suivant : joueur humain suivant */
 u8 __fastcall__ comp_who(u8 y);        /* « A TOI, JOUEUR 2 » */
 extern u8 c_h2;
 #pragma zpsym("c_h2")           /* banque 5 : nom de la compétition t dans comp_l2 */

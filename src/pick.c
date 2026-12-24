@@ -17,6 +17,7 @@
 #include "game.h"
 #include "audio.h"
 #include "comp.h"
+#define c_susp (*(u8 *)0x017F)   /* (3.82) matchs suspendus (screens.c) */
 u16 __fastcall__ venue_pal_f(u16 cond);   /* extra2.c : court Margaux selon la surface, soirée en salle */
 
 #pragma static-locals(off)          /* (RAM de cartouche presque pleine : variables sur la pile) */
@@ -435,6 +436,7 @@ u16 __fastcall__ comp_opts_f(u16 unused)
     /* en simple : 1 à 4 joueurs humains (O_CPART : joueurs en plus),
        personnages : les deux choisis, puis ceux des pages TON JOUEUR 3 et 4 */
     c_nh = (u8)(opt_val[O_TYPE] ? 1 : 1 + opt_val[O_CPART]);
+    c_susp = 0;   /* (3.82) aucun match suspendu */
     c_hc[0] = opt_val[O_P1]; c_hc[1] = opt_val[O_P2]; c_hc[2] = cu_c[2]; c_hc[3] = cu_c[3];
     c_pl2[0] = opt_val[O_P2];
     if (c_dbl && c_pl2[0] == c_pl[0]) c_pl2[0] = (u8)((c_pl[0] + 1) % NCHARS);

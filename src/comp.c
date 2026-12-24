@@ -57,7 +57,7 @@ static void hum_load(u8 k)
     c_stage = os_st[k]; c_results = os_res[k]; c_over = os_ov[k]; c_rank = os_rk[k]; c_gres = os_gr[k];
     c_me = k; HM = hum_e[k];
 }
-static void switch_to(u8 k) { hum_save(); hum_load(k); }
+void __fastcall__ comp_switch(u8 k) { hum_save(); hum_load(k); }   /* (3.82 : aussi pour comp_susp, susp.s) */
 /* l'inscrit e est-il un autre joueur humain que celui dont c'est le tour ?
    (son numéro, sinon $FF) */
 static u8 hum_of(u8 e)
@@ -568,7 +568,7 @@ u8 __fastcall__ comp_record(u8 won)
     u8 duo = (u8)(k != 0xFF && !os_ov[k] && os_st[k] == c_stage);
     record1(won);
     if (c_nh < 2) return c_over;
-    if (duo) { switch_to(k); record1((u8)!won); switch_to(me); }
+    if (duo) { comp_switch(k); record1((u8)!won); comp_switch(me); }
     /* le tour passe au moins avancé encore en lice (à égalité, au
        plus petit numéro) ; quand tous ont fini, le mieux classé est retenu
        (podium ; le plus petit numéro à égalité) */

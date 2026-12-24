@@ -133,7 +133,7 @@ static void finish(void)
 /* Entrée des joueurs (début du match) */
 #define BANK_CAR 19                  /* (app.h) */
 extern u8 mresume, pod_buf[];
-void msave_restore(void);
+u16 __fastcall__ mres_f(u16 unused);   /* (susp.s, banque 29) */
 extern u16 tm_set[5];
 extern u8 tm_last, tm_sub;
 void pad_use(void);   /* (3.77b) padblk.s */
@@ -150,7 +150,7 @@ void cer_entry(void)
     /* reprise d'un match sauvegardé : score et statistiques, pas
        d'entrée des joueurs ni de tirage au sort ; sinon, la sauvegarde
        d'un autre match est effacée */
-    if (mresume) { bank_call(BANK_CAR, msave_restore); if (!mresume && pod_buf[0] == 'M') return; }
+    if (mresume && far_call(29, (void *)mres_f, 0)) return;   /* (3.82 : ou le match de compétition suspendu à la fin d'un set, susp.s) */
     pod_buf[0] = 0;
     if (cfg.mode != GM_MATCH || cfg.demo) return;
     /* les joueurs entrent et se présentent devant l'arbitre, de part
