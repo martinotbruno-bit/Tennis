@@ -26,21 +26,9 @@ static const char * const page_title[NPAGES] = {
     "CODES, PALMARÈS",
     "CONSEILS" };
 
-static const char * const page_text[NPAGES][NLINES] = {
-  { "CROIX : BOUGER", "", "A : COUP LIFTÉ", "B : COUP COUPÉ", "", "MAINTENIR LE", "BOUTON ARME LE", "COUP : PLUS FORT", "AU LÂCHER.", "", "LA FRAPPE PART", "SEULE QUAND LA", "BALLE ARRIVE À", "PORTÉE.", "", "START : PAUSE", "RALENTI, VUE,", "QUITTER." },
-  { "A + HAUT :", "  FRAPPE À PLAT", "A + BAS :", "  CROISÉ COURT", "B + HAUT : LOB", "B + BAS : AMORTIE", "", "HAUT = VERS", "L'ADVERSAIRE.", "", "GAUCHE/DROITE :", "VERS CETTE LIGNE", "(CROISÉ OU LONG", "DE LIGNE SELON", "TA PLACE).", "SANS DIRECTION :", "VERS LE CENTRE.", "" },
-  { "AVANT LE REBOND :", "VOLÉE.", "BALLE HAUTE :", "SMASH.", "TRÈS HAUTE, PRÈS", "DU FILET : SMASH", "SAUTÉ.", "", "COUP PARFAIT :", "BALLE À CÔTÉ DU", "CORPS, BOUTON", "LÂCHÉ JUSTE AVANT", "L'IMPACT.", "", "TROP FORT VERS", "LES LIGNES :", "RISQUE DE FAUTE.", "" },
-  { "GAUCHE/DROITE :", "SE PLACER.", "A OU B : LANCER.", "AU SOMMET :", "A : PUISSANT", "B : COUPÉ, FIABLE.", "PILE AU SOMMET :", "SERVICE CANON !", "", "À L'IMPACT :", "GAUCHE/DROITE :", "EXTÉRIEUR OU T.", "HAUT : LONG,", "BAS : COURT.", "", "SANS FRAPPE : LA", "BALLE RETOMBE.", "" },
-  { "2 FAUTES DE", "SERVICE : DOUBLE", "FAUTE, LE POINT", "EST PERDU.", "", "SERVICE TOUCHANT", "LE FILET PUIS LE", "CARRÉ : LET, À", "REMETTRE.", "", "UNE BALLE FAUTE", "SE RENVOIE SI LE", "COUP EST ARMÉ,", "POUR LE GESTE :", "LE POINT EST FINI.", "", "SELECT APRÈS UN", "DEHORS : VIDÉO." },
-  { "0 15 30 40 JEU", "40-40 : ÉGALITÉ,", "PUIS AVANTAGE :", "2 POINTS D'ÉCART.", "", "SET : 6 JEUX,", "2 D'ÉCART.", "À 6-6 : JEU", "DÉCISIF EN 7.", "", "BALLES NEUVES", "APRÈS 7 JEUX,", "PUIS TOUS LES 9 :", "SERVICE PLUS VIF.", "", "FORMATS : 1, 3", "OU 5 SETS, OU", "RAPIDE (4 JEUX)." },
-  { "CHANGEMENT DE", "CÔTÉ AUX JEUX", "IMPAIRS : PAUSE", "SUR LES CHAISES", "ET STATISTIQUES", "(A : PAGE", "SUIVANTE).", "", "RALENTIS DES", "BEAUX POINTS :", "NON, OUI OU", "SIMPLE (MENU OU", "PAUSE).", "", "COIN DU HAUT :", "* = SERVEUR", "@ = SET GAGNÉ", "" },
-  { "4 JOUEURS. LES", "COULOIRS COMPTENT", "SAUF AU SERVICE.", "", "LES PARTENAIRES", "SERVENT À TOUR", "DE RÔLE.", "", "PARTENAIRE : CPU", "OU MANETTE 2.", "", "LE PARTENAIRE CPU", "COUVRE SA MOITIÉ", "DU COURT.", "", "EN COMPÉTITION", "AUSSI.", "" },
-  { "1 JOUEUR / CPU", "2 JOUEURS", "EN ÉQUIPE", "COMPÉTITIONS", "ENTRAÎNEMENT :", "10 EXERCICES, DONT", "UN TUTORIEL.", "DEMO : CPU/CPU.", "", "LIEUX : STADE,", "CLUB, SALLE, PARC", "CHÂTEAU, COURT", "MARGAUX, BONUS.", "", "SURFACES : TERRE,", "GAZON, DUR,", "MOQUETTE, PLAGE,", "GLACE." },
-  { "JOUR, NUIT SOUS", "LES PROJECTEURS.", "", "PLUIE : COURT", "GLISSANT.", "", "CRÉPUSCULE : LE", "SOLEIL SE COUCHE", "AU FIL DU MATCH,", "UN PLAN DU", "SOLEIL À CHAQUE", "CHANGEMENT DE", "LUMIÈRE.", "", "VITESSE DU JEU,", "FATIGUE ET SON :", "DANS LES MENUS.", "" },
-  { "TOURNOI, POULES,", "CHAMPIONNAT,", "SAISON,", "PERSONNALISÉ,", "GRAND RATINOT", "(4 TOURNOIS),", "MARTINWORLD RAT", "TOUR (7).", "EN DOUBLE AUSSI.", "", "UN TITRE OUVRE", "UN LIEU BONUS.", "", "MATCH EN COURS :", "IL SE REPREND", "AU RETOUR.", "À DEUX : JOUEUR 2", "SUR MANETTE 2." },
-  { "AVANT CHAQUE", "MATCH, UN CODE", "DE 13 SIGNES :", "NOTEZ-LE.", "TITRE > CODE DE", "REPRISE.", "HAUT/BAS : SIGNE", "GAUCHE/DROITE :", "POSITION.", "START : VALIDER.", "", "LE PALMARÈS GARDE", "STATISTIQUES,", "TITRES ET", "RECORDS.", "", "", "" },
-  { "PLACEZ-VOUS À", "CÔTÉ DE LA BALLE,", "PAS DESSUS.", "ARMEZ TÔT SUR LES", "BALLES LENTES.", "", "VOLLEYEUR : LOB.", "JOUEUR AU FOND :", "AMORTIE.", "", "GAZON, GLACE :", "BALLE RAPIDE,", "MONTEZ AU FILET.", "TERRE, PLAGE :", "JEU DE FOND.", "", "L'IA S'ADAPTE À", "VOS HABITUDES." },
-};
+/* (3.85) texte des pages : tools/gen_mantext.py, codé sur 6 bits, écrit
+   par man_text (susp.s) */
+void __fastcall__ man_text(u8 p);
 
 u8 page;   /* page affichée (lue par les tests) */
 
@@ -242,7 +230,7 @@ static void draw_page(void)
     n[0] = (char)(i >= 10 ? '1' : ' '); n[1] = (char)('0' + i % 10); n[2] = '/'; n[3] = (char)('0' + NPAGES / 10); n[4] = (char)('0' + NPAGES % 10); n[5] = 0;
     txt_at(25, 25, n);
     txt_off = 0x40; txt_at(2, 4, page_title[page]); txt_off = 0;   /* (titre de la page en or) */
-    for (i = 0; i < NLINES; ++i) txt_at(2, (u8)(5 + i), page_text[page][i]);
+    man_text(page);
     txt_at(2, 25, "GAUCHE/DROITE : PAGE");
     txt_at(2, 26, "B : RETOUR");
     people_tiles(0);                    /* poses des joueurs (illustrations) */
@@ -265,3 +253,5 @@ void manual_tick(void)
     else if (pad1_new & (PAD_B | PAD_START)) { sfx_menu_ok(); go_req = GO_SCREEN; go_arg = SCR_TITLE; }
     else illus_tick();
 }
+
+/* (3.85) last_match, rec_line, hand_screen : en assembleur (susp.s, banque 4) */

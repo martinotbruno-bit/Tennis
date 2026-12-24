@@ -10,7 +10,10 @@
 ; match, le code de la reprise rapide est à pod_buf + 128). Bit k de
 ; c_susp ($017F, screens.c) : match du joueur k suspendu.
 
-.export _comp_susp, _slot_io_f, _mres_f, _susp_mine, _susp_go, _susp_page, _man_deco
+.export _comp_susp, _slot_io_f, _mres_f, _susp_mine, _susp_go, _susp_page, _man_deco, _opt_reset, _man_text, _deco_go, _last_match, _rec_line, _hand_screen
+.import _sc_winner, _cfg, _team_label, _comp_l1, _txt_off, _num2, _sfx_crowd, _sw_rec, _sv
+.import _comp_who, _comp_me, _comp_opponent, _c_pl, _c_pl2
+.import _opt_val
 .import _deco_str, _deco_kind, _deco_row, _menu_deco_begin, _deco_title, _deco_frame
 .import _comp_switch, _c_stage, _pod_buf, _mresume, _last_mode
 .import _msave_tail, _msave_restore, _bank_call, _far_call, _txt_at, pusha, pushax
@@ -19,7 +22,7 @@
 .import _st_longest, _st_canon, _st_ctry, _st_perf, _st_ptry, _st_vmax, _st_vmaxp, _st_lim, _st_close
 .import _st_forced, _st_brun, _tm_set, _st_warn, _st_sanc
 .importzp _c_me, _c_nh, _os_ov, _os_st, _st_vsum
-.importzp tmp1, tmp2, tmp3, ptr1, ptr2
+.importzp tmp1, tmp2, tmp3, tmp4, ptr1, ptr2
 
 C_SUSP   = $017F
 BANK_CAR = 19
@@ -287,6 +290,8 @@ _man_deco:
         sta _deco_str,x
         dex
         bpl @c
+; void deco_go(void) : (3.85) même habillage, titre déjà dans deco_str
+_deco_go:
         lda #0
         sta _deco_kind
         lda #24
@@ -309,3 +314,301 @@ md_call:
         tax
         pla
         jmp _bank_call
+
+; ---------------------------------------------------------------------------
+.segment "BANK4"
+; void __fastcall__ man_text(u8 page) : (3.85) les 18 lignes de la page du
+; mode d'emploi, colonnes 2 à 19 depuis la rangée 5, rendu coupé ; texte codé
+; sur 6 bits (tools/gen_mantext.py) : 0 fin de ligne, sinon mt_chr
+.include "assets_mantext.inc"
+_man_text:
+        asl a
+        tax
+        lda mt_pg,x
+        sta ptr2
+        lda mt_pg+1,x
+        sta ptr2+1
+        lda #0
+        sta tmp3                        ; bits restants dans tmp2
+        lda #$A2                        ; NTADR(2, 5)
+        sta tmp1
+        lda #$20
+        sta ptr1+1
+        ldx #18                         ; (lignes)
+@row:   bit $2002
+        lda ptr1+1
+        sta $2006
+        lda tmp1
+        sta $2006
+@ch:    lda #0
+        sta tmp4
+        ldy #6
+@bit:   lda tmp3
+        bne @have
+        sty ptr1                        ; (y : bits du code en cours)
+        ldy #0
+        lda (ptr2),y
+        sta tmp2
+        inc ptr2
+        bne :+
+        inc ptr2+1
+:       ldy ptr1
+        lda #8
+        sta tmp3
+@have:  asl tmp2
+        rol tmp4
+        dec tmp3
+        dey
+        bne @bit
+        ldy tmp4
+        beq @eol
+        lda mt_chr,y
+        sta $2007
+        bne @ch                         ; (toujours : caractère non nul)
+@eol:   lda tmp1                        ; ligne suivante : + 32
+        clc
+        adc #32
+        sta tmp1
+        bcc :+
+        inc ptr1+1
+:       dex
+        bne @row
+        rts
+
+; void opt_reset(void) : (3.85) SELECT dans les réglages : valeurs par défaut
+; (les mêmes que l'initialisation de opt_val, screens.c)
+opt_def: .byte 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 2, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1
+_opt_reset:
+        ldx #26
+@l:     lda opt_def,x
+        sta _opt_val,x
+        dex
+        bpl @l
+        rts
+
+; ---------------------------------------------------------------------------
+; (3.85) banque 4 : fin de compétition, fin d'exercice, joueur suivant
+CFG_DBL = 1
+CFG_CHR = 6
+CFG_EX  = 21
+SV_BTR  = 32                            ; (SaveData.best_train)
+EX_PLACE = 9
+
+.macro TXT xx, yy, str
+        lda #xx
+        jsr pusha
+        lda #yy
+        jsr pusha
+        lda #<(str)
+        ldx #>(str)
+        jsr _txt_at
+.endmacro
+
+; nom du côté A (0/1) du dernier match dans comp_l1 (partenaire en double)
+tl_side:
+        pha
+        tax
+        lda _cfg+CFG_CHR,x
+        jsr pusha
+        pla
+        tax
+        lda #$FF
+        ldy _cfg+CFG_DBL
+        beq :+
+        lda _cfg+CFG_CHR+2,x
+:       jsr pusha
+        lda #<_comp_l1
+        ldx #>_comp_l1
+        jmp _team_label
+
+s_bat:  .byte "BATTU PAR :", 0
+s_sco:  .byte "SCORE :", 0
+; void last_match(void) : « BATTU PAR : IVAN » rangée 8, « SCORE : 6-4 7-5 »
+; (sets du vainqueur d'abord) rangée 9
+_last_match:
+        TXT 5, 8, s_bat
+        lda _sc_winner
+        jsr tl_side
+        TXT 17, 8, _comp_l1
+        TXT 5, 9, s_sco
+        lda _sc_sets
+        clc
+        adc _sc_sets+1
+        cmp #6
+        bcc :+
+        lda #5
+:       asl a
+        sta tmp1                        ; (2 x sets joués)
+        ldx #0
+        ldy #0
+@l:     cpx tmp1
+        bcs @e
+        stx tmp2
+        txa
+        ora _sc_winner
+        tax
+        lda _sc_hist,x
+        ora #'0'
+        sta _comp_l1,y
+        iny
+        lda #'-'
+        sta _comp_l1,y
+        iny
+        txa
+        eor #1
+        tax
+        lda _sc_hist,x
+        ora #'0'
+        sta _comp_l1,y
+        iny
+        lda #' '
+        sta _comp_l1,y
+        iny
+        ldx tmp2
+        inx
+        inx
+        bne @l
+@e:     lda #0
+        sta _comp_l1,y
+        TXT 13, 9, _comp_l1
+        rts
+
+rl_get:                                 ; A = record de l'exercice (X gardé)
+        ldy _cfg+CFG_EX
+        cpy #EX_PLACE
+        bne :+
+        lda _sw_rec+10
+        rts
+:       lda _sv+SV_BTR,y
+        rts
+s_rec:  .byte "RECORD :", 0
+s_new:  .byte "NOUVEAU RECORD !", 0
+; u16 __fastcall__ rec_line(u16 a) : a & $100, le record actuel ; sinon la
+; ligne RECORD et « NOUVEAU RECORD ! » s'il dépasse a (record d'avant)
+_rec_line:
+        pha                             ; (record d'avant)
+        jsr rl_get
+        cpx #0
+        beq @draw
+        tay
+        pla
+        tya
+        ldx #0
+        rts
+@draw:  pha                             ; (record actuel)
+        TXT 6, 14, s_rec
+        lda #<_comp_l1
+        ldx #>_comp_l1
+        jsr pushax
+        pla
+        pha
+        jsr _num2
+        lda #0
+        sta _comp_l1+2
+        TXT 24, 14, _comp_l1
+        pla
+        tsx
+        cmp $0101,x                     ; (record d'avant)
+        beq @no
+        bcc @no
+        pla
+        lda #$40
+        sta _txt_off
+        TXT 8, 19, s_new
+        lda #0
+        sta _txt_off
+        lda #7
+        jmp _sfx_crowd
+@no:    pla
+        rts
+
+fc5:                                    ; far_call(5, A/X, 0)
+        pha
+        txa
+        pha
+        lda #5
+        jsr pusha
+        pla
+        tax
+        pla
+        jsr pushax
+        lda #0
+        tax
+        jmp _far_call
+tl_ent:                                 ; nom de l'inscrit A (c_pl, c_pl2) dans comp_l1
+        pha
+        tax
+        lda _c_pl,x
+        jsr pusha
+        pla
+        tax
+        lda _c_pl2,x
+        jsr pusha
+        lda #<_comp_l1
+        ldx #>_comp_l1
+        jmp _team_label
+s_jou:  .byte "JOUEUR 1", 0
+s_ton:  .byte "TON MATCH :", 0
+s_ctr:  .byte "CONTRE", 0
+s_1st:  .byte "PREMIER SET", 0
+s_go:   .byte "UN BOUTON : C'EST PARTI !", 0
+; void hand_screen(void) : compétition à plusieurs, la main passe à la fin
+; d'un set : « JOUEUR 2 », sa manette, son match et où il en est (rendu coupé)
+_hand_screen:
+        ldx #8
+:       lda s_jou,x
+        sta _deco_str,x
+        dex
+        bpl :-
+        lda _c_me
+        clc
+        adc #'1'
+        sta _deco_str+7
+        lda #25
+        jsr pusha
+        lda #<_deco_go
+        ldx #>_deco_go
+        jsr _bank_call
+        lda #5
+        jsr pusha
+        lda #<_comp_who
+        ldx #>_comp_who
+        jsr pushax
+        lda #6
+        ldx #0
+        jsr _far_call
+        TXT 3, 10, s_ton
+        lda #<_comp_me
+        ldx #>_comp_me
+        jsr fc5
+        jsr tl_ent
+        lda #$40
+        sta _txt_off
+        TXT 3, 12, _comp_l1
+        lda #0
+        sta _txt_off
+        TXT 9, 12, s_ctr
+        lda #<_comp_opponent
+        ldx #>_comp_opponent
+        jsr fc5
+        jsr tl_ent
+        TXT 16, 12, _comp_l1
+        lda #1
+        jsr pusha
+        lda #<_susp_mine
+        ldx #>_susp_mine
+        jsr pushax
+        lda #0
+        tax
+        jsr _far_call
+        and #$FF
+        beq @first
+        lda #1
+        jsr pusha
+        lda #<_susp_page
+        ldx #>_susp_page
+        jsr _bank_call
+        jmp @foot
+@first: TXT 3, 17, s_1st
+@foot:  TXT 3, 25, s_go
+        rts

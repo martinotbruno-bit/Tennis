@@ -103,6 +103,10 @@ void menu_bk_pick(void)
 #define MODE_DEMO    5
 #define NMODES       6
 
+void last_match(void);  /* (3.85, manual.c) */
+u16 __fastcall__ rec_line(u16 a);
+void hand_screen(void);
+void opt_reset(void);   /* (3.85, susp.s : valeurs par défaut, les mêmes que ci-dessous) */
 u8 opt_val[NOPT] = { 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 2, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1 };   /* (3.58 : VUE en perspective par défaut) */
 static const u8 opt_max[NOPT] = { 1, NMODES, 2, NCHARS, NCHARS, 4, NSURF, NENV, 4, 4, 3, NCT, 2, 2, 2, NEX, 4, 3, 3, 3, 4, 3, 3, 2, 2, 2, 2 };   /* (O_CPART : 4 joueurs en compétition en simple) */
 static const char * const opt_label[NOPT] = {
@@ -845,8 +849,9 @@ void comp_end_screen(void)
             COMP(comp_draw_table, 11);
         } else {
             txt_at(5, 6, rank_txt[c_rank > 5 ? 5 : c_rank]);
-            if (c_type == CT_GROUPS && c_rank == 5) txt_at(5, 8, "EN PHASE DE POULES");
+            if (c_type == CT_GROUPS && c_rank == 5) txt_at(5, 7, "EN PHASE DE POULES");
         }
+        bank_call(4, last_match);       /* (3.85) le dernier match : vainqueur et score (manual.c) */
         COMP(comp_lost, 0);             /* (3.50 : rang, trophées, carrière : comp.c, place de la banque 1) */
     }
     ppu_on();
@@ -1036,9 +1041,9 @@ static void training_results(void)
     txt_at(6, 10, cfg.ex == EX_STREAK ? "MEILLEURE SÉRIE :" : "POINTS :");
     num2(b, tr_score); b[2] = 0; txt_at(24, 10, b);
     if (cfg.ex != EX_STREAK) { txt_at(6, 12, "BALLES :"); num2(b, tr_total); txt_at(24, 12, b); }
+    b[3] = (char)far_call(4, (void *)rec_line, 0x100);   /* (3.85) record d'avant l'exercice (manual.c) */
     SV(sv_after_train);
-    txt_at(6, 14, "RECORD :");
-    num2(b, cfg.ex == EX_PLACE ? sw_rec[10] : sv.best_train[cfg.ex]); txt_at(24, 14, b);
+    far_call(4, (void *)rec_line, (u8)b[3]);            /* ligne RECORD, « NOUVEAU RECORD ! » s'il est battu */
     if (cfg.ex == EX_PLACE && tr_total) {   /* (3.47) part des balles bien placées */
         txt_at(6, 16, "BIEN PLACÉES :");
         if (tr_score >= tr_total) txt_at(24, 16, "100 %"); else { num2(b, (u8)((u16)tr_score * 100 / tr_total)); b[2] = 0; txt_at(24, 16, b); txt_at(27, 16, "%"); }
@@ -1147,6 +1152,7 @@ void screens_tick(void)
         if (!(frame_cnt & 15)) { o = (u8)(frame_cnt & 32); pal_buf[2] = pal_buf[6] = (u8)(o ? 0x38 : 0x28); pal_buf[10] = (u8)(o ? 0x38 : 0x30); pal_dirty = 1; }
         if (pad1_new & PAD_UP)   { cursor = (u8)(cursor ? cursor - 1 : nvis - 1); sfx_menu_move(); }
         if (pad1_new & PAD_DOWN) { cursor = (u8)(cursor + 1 == nvis ? 0 : cursor + 1); sfx_menu_move(); }
+        if (pad1_new & PAD_SELECT) { bank_call(4, opt_reset); sfx_menu_ok(); cursor = 0; menu_soft(); break; }   /* (3.85) réglages par défaut (susp.s, banque 4) */
         o = vis[cursor];
         /* page des options, mode affiché, 1 JOUEUR en simple ou en double,
            2 JOUEURS contre ou ensemble : pick.c (menu_f) */
@@ -1256,10 +1262,12 @@ void screens_tick(void)
            sans fondu ; sinon reprise automatique au bout de 10 s */
         if (((pad1_new | pad2_new) & (PAD_A | PAD_B | PAD_START | PAD_SELECT)) || ++brk_t > 600) {
             music_play(MUS_NONE); sfx_menu_ok();
-            if (brk_alt) {   /* (3.82) match rangé, le tour passe : écran de l'étape du joueur suivant */
+            if (brk_alt == 0xFF) { brk_alt = 0; c_pg = 0; comp_screen(); break; }   /* (3.85) après l'écran du joueur suivant : l'étape */
+            if (brk_alt) {   /* (3.82) match rangé, le tour passe ; (3.85) écran du joueur suivant (manual.c) */
                 bank_call(20, susp_go);
                 pad_blk[0] = pad_blk[1] = 0;
-                c_pg = 0; comp_screen();
+                screen_begin(); bank_call(4, hand_screen); ppu_on();
+                brk_alt = 0xFF; brk_t = 0;
                 break;
             }
             fade_skip = 1; go_req = GO_RESUME;

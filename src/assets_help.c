@@ -12,7 +12,7 @@ u8 help_o, help_v;           /* ligne (option) et valeur à expliquer */
    par chaîne) ; hs(n) part du repère help_k le plus proche */
 static const char help_b[] =
     "LANCE LA PARTIE AVEC CES\000"
-    "RÉGLAGES (OU START).\000"
+    "RÉGLAGES. SELECT : DÉFAUTS.\000"
     "VOUS CONTRE L'ORDINATEUR,\000"
     "EN DOUBLE : PARTENAIRE CPU.\000"
     "DEUX AMIS : L'UN CONTRE\000"
@@ -198,7 +198,7 @@ static const char help_b[] =
     "VARIE TOUT : AMORTIES, LOBS.\000"
     ;
 /* départ d'une chaîne sur 8 : au plus 7 chaînes à passer (menu fluide) */
-static const u16 help_k[24] = { 0, 198, 379, 558, 751, 897, 1044, 1175, 1329, 1474, 1615, 1776, 1966, 2164, 2355, 2506, 2661, 2769, 2928, 3095, 3277, 3438, 3574, 3779 };
+static const u16 help_k[24] = { 0, 205, 386, 565, 758, 904, 1051, 1182, 1336, 1481, 1622, 1783, 1973, 2171, 2362, 2513, 2668, 2776, 2935, 3102, 3284, 3445, 3581, 3786 };
 static const char *hs(register u8 n)
 {
     register const char *p = help_b + help_k[n >> 3];

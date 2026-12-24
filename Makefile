@@ -184,8 +184,11 @@ $(BUILD)/padblk.o: src/padblk.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/padblk.s
 $(BUILD)/angry.o: src/angry.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/angry.s
-$(BUILD)/susp.o: src/susp.s | $(BUILD)
-	$(CA65) -t nes -g -o $@ src/susp.s
+src/assets_mantext.inc: tools/gen_mantext.py
+	python3 tools/gen_mantext.py
+
+$(BUILD)/susp.o: src/susp.s src/assets_mantext.inc | $(BUILD)
+	$(CA65) -t nes -g -I src -o $@ src/susp.s
 $(BUILD)/flaga.o: src/flaga.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/flaga.s
 $(BUILD)/stedge.o: src/stedge.s src/st_edge.inc | $(BUILD)

@@ -6291,11 +6291,15 @@ console.log('Version 3.82 : compétition à plusieurs, chacun un set de son matc
   toMatch(e); allCpu(e);
   const b1 = toSet(0) && row(27), s1 = st();
   e.tap('A'); e.run(60);
+  const h2 = [scr(e), row(6), row(12), row(17), row(25)];   /* (3.85) écran du joueur suivant, puis un bouton : l'étape */
+  e.tap('A'); e.run(60);
   const p2 = [scr(e), e.peek('c_me'), e.nes.cpu.mem[0x17F], row(17)];
   toMatch(e); allCpu(e);
   const fresh = e.peek('sc_set_no') === 0 && e.peek('st_points', 0) + e.peek('st_points', 1) === 0;   /* (son match à lui : du début) */
   const b2 = toSet(1) && row(27), s2 = st();
   e.tap('A', 2); e.run(60);                                     /* (pendant son match, seule sa manette agit) */
+  const h1 = [scr(e), row(6), row(12), row(17), row(25)];
+  e.tap('A'); e.run(60);
   const p1 = [scr(e), e.peek('c_me'), e.nes.cpu.mem[0x17F], row(17)];
   toMatch(e);
   const r1 = st(), cer1 = e.peek('cer');
@@ -6310,6 +6314,9 @@ console.log('Version 3.82 : compétition à plusieurs, chacun un set de son matc
     `fin du 1er set du joueur 1 : « ${b1} », puis l'étape du joueur 2 (écran ${p2[0]}, joueur ${p2[1]}, suspendus ${p2[2]}), son match depuis le début (${fresh})`);
   check(b2 === 'UN BOUTON : JOUEUR 1, A TOI' && p1[0] === SS.COMP && p1[1] === 0 && p1[2] === 3 && p1[3] === 'MATCH EN COURS : 1-0',
     `fin du 1er set du joueur 2 : « ${b2} », puis l'étape du joueur 1 (joueur ${p1[1]}, suspendus ${p1[2]}, « ${p1[3]} »)`);
+  check(h2[0] === SS.SETBREAK && h2[1].startsWith('A TOI, JOUEUR 2') && h2[2].includes('CONTRE') && h2[3] === 'PREMIER SET' && h2[4] === "UN BOUTON : C'EST PARTI !"
+    && h1[0] === SS.SETBREAK && h1[1].startsWith('A TOI, JOUEUR 1') && h1[3] === 'MATCH EN COURS : 1-0',
+    `(3.85) écran du joueur suivant : « ${h2[1]} », « ${h2[2]} », « ${h2[3]} » ; puis « ${h1[1]} », « ${h1[3]} »`);
   check(r1 === s1 && cer1 === 0 && me2 === 1 && r2 === s2,
     `reprises : joueur 1 au même score et mêmes statistiques (${r1} ; avant ${s1}), sans entrée des joueurs (cer ${cer1}) ; son match fini, le joueur 2 reprend le sien (${me2} : ${r2} ; avant ${s2})`);
 }
@@ -6339,6 +6346,47 @@ console.log('Version 3.83 : contrôle intégral (menu, entraînement, fin de com
   }
   const r6 = e.text(0, 6, 32).replace(/\0/g, ' ');
   check(scr(e) === SS.COMP_END && /: +\d+E/.test(r6) && !e.text(0, 2, 32).includes('LE GRAND RATINOT'), `fin de compétition : « ${r6.trim()} », plus de texte nu en haut`);
+}
+}
+if (sec('Version 3.85 : réglages par défaut, dernier match, nouveau record')) {
+console.log('Version 3.85 : réglages par défaut, dernier match, nouveau record');
+{
+  // mode d'emploi : texte codé sur 6 bits (tools/gen_mantext.py), page 11 COMPÉTITIONS
+  const e = boot(); e.tap('DOWN'); e.tap('A'); e.run(10);
+  for (let i = 0; i < 10; i++) { e.tap('RIGHT'); e.run(5); }
+  const L = (i) => e.text(2, 5 + i, 18).replace(/\0/g, ' ').trimEnd();
+  check(e.peek('page') === 10 && L(0) === 'TOURNOI, POULES,' && L(10) === 'RANG MONDIAL :' && L(13) === 'A PLUSIEURS : UN' && L(17) === 'REPRIS AU RETOUR.' && L(9) === '',
+    `mode d'emploi, page 11 : « ${L(10)} », « ${L(13)} », « ${L(17)} »`);
+}
+{
+  // SELECT dans les réglages : toutes les valeurs par défaut
+  const e = boot(); toMenu(e);
+  const def = [...Array(27)].map((_, k) => e.peek('opt_val', k)); def[24] = 1;   /* (boot : vue à plat ; défaut : perspective) */
+  setOpts(e, { MODE: MODE.COMP, FMT: 2, LEVEL: 3, SURF: 2 }); e.run(5);
+  const chg = def.some((v, k) => e.peek('opt_val', k) !== v);
+  e.tap('SELECT'); e.run(30);
+  const back = def.every((v, k) => e.peek('opt_val', k) === v);
+  let lvl = ''; for (let y = 3; y < 23; y++) if (e.text(3, y, 13).startsWith('NIVEAU CPU')) lvl = e.text(16, y, 10).replace(/\0/g, ' ').trim();
+  check(chg && back && e.peek('cursor') === 0 && lvl === 'NORMAL', `réglages : SELECT remet les valeurs par défaut (changées ${chg}, revenues ${back}, niveau « ${lvl} »)`);
+}
+{
+  // compétition perdue : le dernier match, vainqueur et score des sets
+  const e = boot(); startWith(e, { MODE: MODE.COMP, COMP: 0, FMT: 1 }); skipIntro(e); e.run(30);
+  toMatch(e); allCpu(e);
+  e.poke('sc_sets', 0, 0); e.poke('sc_sets', 2, 1); e.poke('sc_hist', 4, 0); e.poke('sc_hist', 6, 1); e.poke('sc_hist', 5, 2); e.poke('sc_hist', 7, 3);
+  e.poke('sc_winner', 1); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
+  runUntil(e, () => app(e) === AS.SCREENS, 120); e.run(90); e.tap('A'); e.run(90); skipIntro(e); e.run(60);
+  const r8 = e.text(0, 8, 32).replace(/\0/g, ' ').trim(), r9 = e.text(0, 9, 32).replace(/\0/g, ' ').trim();
+  check(scr(e) === SS.COMP_END && r8 === 'BATTU PAR : JADE' && r9 === 'SCORE : 6-4 7-5', `fin de compétition : « ${r8} », « ${r9} »`);
+}
+{
+  // entraînement : record battu, « NOUVEAU RECORD ! »
+  const e = boot(); startWith(e, { MODE: MODE.TRAIN, EX: 0, COUNT: 0 });
+  const ok = runUntil(e, () => app(e) === AS.SCREENS, 60 * 60 * 8, () => botStep(e));
+  e.releaseAll(); e.run(20);
+  const r19 = e.text(0, 19, 32).replace(/\0/g, ' ').trim(), rec = e.text(24, 14, 2);
+  check(ok && scr(e) === SS.TRAIN_RES && e.peek('tr_score') > 0 && r19 === 'NOUVEAU RECORD !' && +rec === e.peek('tr_score'),
+    `fin d'exercice : « ${r19} » (record ${rec}, ${e.peek('tr_score')} points)`);
 }
 }
 secEnd();

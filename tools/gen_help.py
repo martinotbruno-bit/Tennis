@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # option -> liste de paires (une par valeur) ou une seule paire (toutes valeurs)
 H = {
- 'START': [("LANCE LA PARTIE AVEC CES", "RÉGLAGES (OU START).")],
+ 'START': [("LANCE LA PARTIE AVEC CES", "RÉGLAGES. SELECT : DÉFAUTS.")],
  'MODE': [("VOUS CONTRE L'ORDINATEUR,", "EN DOUBLE : PARTENAIRE CPU."),
           ("DEUX AMIS : L'UN CONTRE", "L'AUTRE, OU ENSEMBLE."),
           ("TOURNOI, POULES, SAISON ET", "GRAND RATINOT, RAT TOUR."),
