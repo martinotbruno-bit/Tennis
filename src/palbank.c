@@ -147,7 +147,7 @@ u16 __fastcall__ people_tiles_f(u16 nv)
     u8 nude = (u8)nv;
     if (nude == chr_nude) return 0;
     if (!nude && chr_nude == 0xFE) {          /* seulement les tuiles des portraits et vignettes */
-        chr_copy(BANK_CHR, chr_data + 0x1100, 0x1100, 992);
+        chr_copy(BANK_CHR, chr_data + 0x1100, 0x1100, 1024);   /* (3.87 : 1024, avec les 2 tuiles de la vignette du Ratodrome, rato.c) */
     } else if (nude) {
         chr_copy(BANK_NUDE, nude_people, 0x1100, people_bytes);
     } else {

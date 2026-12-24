@@ -462,8 +462,8 @@ console.log('Court Margaux');
   // petit panneau dans le bandeau, à droite du score de gauche (rangées 2-3, colonnes 5 à 8) :
   // ses 8 tuiles, chargées en CHR-RAM à la place du public du club nudiste ; zone des annonces libre
   const nt = (x, y) => e.nes.ppu.vramMem[0x2000 + y * 32 + x];
-  // données en banque 3 : lues directement dans la ROM (16 Ko par banque)
-  const rb = (sym, off) => e.nes.rom.rom[3][e.addr(sym) - 0x8000 + off];
+  // données en banque 26 (3.87 ; avant : banque 3) : lues directement dans la ROM (16 Ko par banque)
+  const rb = (sym, off) => e.nes.rom.rom[26][e.addr(sym) - 0x8000 + off];
   const idx = [...Array(8).keys()].map((k) => rb('sign_idx', k));
   const placed = idx.every((t, k) => nt(5 + (k % 4), 2 + (k >> 2)) === t);
   let same = true; for (let b = 0; b < 128; b++) if (e.nes.ppu.vramMem[idx[b >> 4] * 16 + (b & 15)] !== rb('sign_chr', b)) same = false;
@@ -1480,7 +1480,7 @@ console.log('Compétition en double, levée de coupe et club nudiste');
   let envs = new Set();
   const names = new Set();
   for (let i = 0; i < 8; i++) { e.tap('RIGHT'); e.run(30); envs.add(e.peek('opt_val', O.ENV)); const t = e.text(0, 1, 32); names.add(t.slice(t.indexOf('<') + 1, t.lastIndexOf('>')).trim()); }
-  check(!envs.has(3) && envs.size === 6, `lieu « club nudiste » absent avant déblocage (6 lieux proposés : ${[...names].join(', ')})`);
+  check(!envs.has(3) && envs.size === 7, `lieu « club nudiste » absent avant déblocage (7 lieux proposés : ${[...names].join(', ')})`);
   check(envs.has(5) && envs.has(6) && names.has('CHATEAU') && names.has('PARC'), 'nouveaux lieux : CHATEAU et PARC');
 }
 {
@@ -1530,7 +1530,7 @@ console.log('Compétition en double, levée de coupe et club nudiste');
   const v = e.nes.ppu.vramMem;
   {
     // panneau « BRONZES » à côté du score : tuiles du panneau en CHR-RAM et placées (rangées 2-3, col. 5-8)
-    const rb = (sym, off) => e.nes.rom.rom[3][e.addr(sym) - 0x8000 + off];
+    const rb = (sym, off) => e.nes.rom.rom[26][e.addr(sym) - 0x8000 + off];
     const idx = [...Array(8).keys()].map((k) => rb('sign2_idx', k));
     const placed = idx.every((t, k) => e.nes.ppu.vramMem[0x2000 + (2 + (k >> 2)) * 32 + 5 + (k % 4)] === t);
     let same = true; for (let b = 0; b < 128; b++) if (e.nes.ppu.vramMem[idx[b >> 4] * 16 + (b & 15)] !== rb('sign2_chr', b)) same = false;
@@ -1840,7 +1840,7 @@ console.log('Finitions : ralentis, IA, effets, son, réglages mémorisés');
   const g = boot(); startWith(g, { ENV: 4 }); g.run(60);
   const rom2 = g.nes.rom.rom[2], v = g.nes.ppu.vramMem, tt = g.peek('trophy_tile');
   const tileIs = (t, src) => { for (let i = 0; i < 16; i++) if (v[0x1000 + t * 16 + i] !== src[i]) return false; return true; };
-  const rb = (sym, off) => g.nes.rom.rom[3][g.addr(sym) - 0x8000 + off];
+  const rb = (sym, off) => g.nes.rom.rom[26][g.addr(sym) - 0x8000 + off];
   const prin = [...Array(112).keys()].map((k) => rb('ump_chr', 112 + k));
   const loaded = tileIs(11, prin.slice(0, 16)) && tileIs(13, prin.slice(32, 48)) && tileIs(tt + 3, prin.slice(96, 112));
   g.poke('ms', 2); g.poke('ump_arm', 0); g.run(2);
@@ -2294,7 +2294,7 @@ console.log('Panneaux : tuiles empruntées rétablies');
   // club nudiste, puis stade dans la même partie : les tuiles du panneau retrouvent leur dessin
   const e = boot(); e.poke('nude_unlocked', 1);
   startWith(e, { FMT: 3, ENV: 3 }); allCpu(e); e.run(60);
-  const rb = (sym, off) => e.nes.rom.rom[3][e.addr(sym) - 0x8000 + off];
+  const rb = (sym, off) => e.nes.rom.rom[26][e.addr(sym) - 0x8000 + off];
   const idx = [...Array(8).keys()].map((k) => rb('sign2_idx', k));
   const chr = (src) => { for (let b = 0; b < 128; b++) if (e.nes.ppu.vramMem[idx[b >> 4] * 16 + (b & 15)] !== rb(src, b)) return false; return true; };
   const atNude = chr('sign2_chr');
@@ -6388,14 +6388,14 @@ console.log('Version 3.85 : réglages par défaut, dernier match, nouveau record
   check(chg && back && e.peek('cursor') === 0 && lvl === 'NORMAL', `réglages : SELECT remet les valeurs par défaut (changées ${chg}, revenues ${back}, niveau « ${lvl} »)`);
 }
 {
-  // compétition perdue : le dernier match, vainqueur et score des sets
+  // compétition perdue : le dernier match, vainqueur et score des sets (3.87 : nom de l'adversaire quelconque, le tirage dépend du moment du lancement)
   const e = boot(); startWith(e, { MODE: MODE.COMP, COMP: 0, FMT: 1 }); skipIntro(e); e.run(30);
   toMatch(e); allCpu(e);
   e.poke('sc_sets', 0, 0); e.poke('sc_sets', 2, 1); e.poke('sc_hist', 4, 0); e.poke('sc_hist', 6, 1); e.poke('sc_hist', 5, 2); e.poke('sc_hist', 7, 3);
   e.poke('sc_winner', 1); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
   runUntil(e, () => app(e) === AS.SCREENS, 120); e.run(90); e.tap('A'); e.run(90); skipIntro(e); e.run(60);
   const r8 = e.text(0, 8, 32).replace(/\0/g, ' ').trim(), r9 = e.text(0, 9, 32).replace(/\0/g, ' ').trim();
-  check(scr(e) === SS.COMP_END && r8 === 'BATTU PAR : JADE' && r9 === 'SCORE : 6-4 7-5', `fin de compétition : « ${r8} », « ${r9} »`);
+  check(scr(e) === SS.COMP_END && /^BATTU PAR : [A-Z]+$/.test(r8) && r9 === 'SCORE : 6-4 7-5', `fin de compétition : « ${r8} », « ${r9} »`);
 }
 {
   // entraînement : record battu, « NOUVEAU RECORD ! »

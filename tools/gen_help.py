@@ -33,7 +33,8 @@ H = {
          ("LE CLUB NUDISTE : LE BONUS", "DÉBLOQUÉ."),
          ("COURT ROSE, COEURS, FLEURS", "ET ÉTOILES."),
          ("MURS DE PIERRE, BANNIÈRES", "ROYALES ET TORCHES."),
-         ("ARBRES AUX COULEURS DE", "L'AUTOMNE.")],
+         ("ARBRES AUX COULEURS DE", "L'AUTOMNE."),
+         ("LES ÉGOUTS DE LONDRES ET", "UN PUBLIC DE RATS !")],   # (3.87) Ratodrome
  'COND': [("EN PLEIN JOUR.", ""),
           ("MATCH EN NOCTURNE,", "DÉCOR ASSOMBRI."),
           ("GOUTTES, REBONDS PLUS BAS,", "BALLE QUI GLISSE."),
@@ -118,40 +119,90 @@ for o in ORDER:
 style0 = len(strs)
 for (a,) in STYLE:
     add(a)
+# (3.87) compression par paires (BPE) : les textes n'ont que des octets 32-90
+# (accents ramenés à la lettre de base, comme tools/accents.py) ; les codes
+# 128-255 valent chacun deux octets (eux-mêmes des codes, sur MAXD niveaux)
+ACC = {'É': 'E', 'È': 'E', 'Ê': 'E', 'Ë': 'E', 'À': 'A', 'Â': 'A', 'Ç': 'C', 'Î': 'I', 'Ï': 'I',
+       'Ô': 'O', 'Ù': 'U', 'Û': 'U', 'Ü': 'U'}
+def plain(t):
+    return bytes(ord(ACC.get(c, c)) for c in t)
+seqs = [list(plain(t)) for t in strs]
+pairs, depth = [], {c: 0 for c in range(256)}
+MAXD = 6
+while len(pairs) < 128:
+    cnt = {}
+    for q in seqs:
+        for a, b in zip(q, q[1:]):
+            if max(depth[a], depth[b]) < MAXD:
+                cnt[(a, b)] = cnt.get((a, b), 0) + 1
+    if not cnt:
+        break
+    (a, b), n = max(cnt.items(), key=lambda kv: kv[1])
+    if n < 3:
+        break
+    code = 128 + len(pairs)
+    pairs.append((a, b)); depth[code] = max(depth[a], depth[b]) + 1
+    for k, q in enumerate(seqs):
+        r, i = [], 0
+        while i < len(q):
+            if i + 1 < len(q) and q[i] == a and q[i + 1] == b:
+                r.append(code); i += 2
+            else:
+                r.append(q[i]); i += 1
+        seqs[k] = r
+blob = []
+for q in seqs:
+    blob += q + [0]
+def carr(name, v, typ='u8'):
+    out = ['static const %s %s[%d] = {' % (typ, name, len(v))]
+    for i in range(0, len(v), 20):
+        out.append('    ' + ', '.join(map(str, v[i:i + 20])) + ',')
+    return out + ['};']
 L = ['/* Fichier généré par tools/gen_help.py — ne pas modifier. */',
      '/* Aide des réglages : deux lignes pour la ligne choisie (banque 14). */', '',
      '#include "runtime.h"', '#include "gfx.h"', '#include "comp.h"', 'STYLE_NAME_COPY;   /* (3.87) */', '',
-     '#pragma bss-name ("WBSS")      /* (RAM de cartouche, variables locales comprises : la RAM interne est pleine) */', 'u8 help_o, help_v;           /* ligne (option) et valeur à expliquer */', '',
-     '/* (3.47) chaînes à la suite (sans table de pointeurs : 2 octets de moins',
-     '   par chaîne) ; hs(n) part du repère help_k le plus proche */',
-     'static const char help_b[] =']
-L += ['    "%s\\000"' % t for t in strs] + ['    ;',
-      '/* départ d\'une chaîne sur 8 : au plus 7 chaînes à passer (menu fluide) */',
-      'static const u16 help_k[%d] = { %s };' % ((len(strs) + 7) // 8, ', '.join(str(sum(len(t) + 1 for t in strs[:i])) for i in range(0, len(strs), 8))),
-      'static const char *hs(register u8 n)',
+     '#pragma bss-name ("WBSS")      /* (RAM de cartouche, variables locales comprises : la RAM interne est pleine) */', 'u8 help_o, help_v;           /* ligne (option) et valeur à expliquer */',
+     'static u8 help_st[%d];        /* (3.87) pile du décodage des paires */' % (MAXD + 2), '',
+     '/* (3.47) chaînes à la suite, terminées par 0 ; (3.87) compressées par',
+     '   paires : un code c >= 128 vaut help_pa[c - 128] puis help_pb[c - 128] */']
+L += carr('help_b', blob)
+L += carr('help_pa', [a for a, b in pairs]) + carr('help_pb', [b for a, b in pairs])
+L += ['/* départ d\'une chaîne sur 8 : au plus 7 chaînes à passer (menu fluide) */']
+L += carr('help_k', [sum(len(q) + 1 for q in seqs[:i]) for i in range(0, len(seqs), 8)], 'u16')
+L += ['/* chaîne n, décompressée dans comp_l1 à partir de i ; rend la nouvelle position */',
+      'static u8 __fastcall__ hs(register u8 n, u8 i)',
       '{',
-      '    register const char *p = help_b + help_k[n >> 3];',
+      '    register const u8 *p = help_b + help_k[n >> 3];',
+      '    register u8 c, s;',
       '    n &= 7;',
       '    /* (pas de « while (*p++) ; » : cc65 en tirait une boucle qui sautait le test) */',
       '    while (n) { if (!*p) --n; ++p; }',
-      '    return p;',
+      '    while ((c = *p++) != 0) {',
+      '        s = 0;',
+      '        for (;;) {',
+      '            if (c & 0x80) { help_st[s++] = help_pb[c & 0x7F]; c = help_pa[c & 0x7F]; continue; }',
+      '            comp_l1[i++] = c;',
+      '            if (!s) break;',
+      '            c = help_st[--s];',
+      '        }',
+      '    }',
+      '    return i;',
       '}']
 L += ['static const u8 help_first[%d] = { %s };' % (len(first), ', '.join(map(str, first))),
       'static const u8 help_n[%d] = { %s };' % (len(nval), ', '.join(map(str, nval))), '',
       '/* remplit comp_l1 (28 caractères) avec la ligne r (0, 1) de l\'aide */',
       'u8 __fastcall__ menu_help(u8 r)',
       '{',
-      '    register const char *t, *u;     /* (variables en page zéro : aucune RAM fixe) */',
+      '    register const char *u;     /* (variables en page zéro : aucune RAM fixe) */',
       '    register u8 i, k;',
       '    u = ""; i = 0; k = help_first[help_o];',
       '    if (k == 255) {             /* joueur : son style */',
-      '        if (r == 0) { t = "STYLE : "; u = style_name[char_style[help_v]]; }',
-      '        else t = hs((u8)(%d + char_style[help_v]));' % style0,
+      '        if (r == 0) { u = "STYLE : "; while (*u) comp_l1[i++] = *u++; u = style_name[char_style[help_v]]; }',
+      '        else i = hs((u8)(%d + char_style[help_v]), 0);' % style0,
       '    } else {',
       '        if (help_n[help_o] > 1) k += help_v;',
-      '        t = hs((u8)(k * 2 + r));',
+      '        i = hs((u8)(k * 2 + r), 0);',
       '    }',
-      '    while (*t) comp_l1[i++] = *t++;',
       '    while (*u && i < 28) comp_l1[i++] = *u++;',
       '    while (i && comp_l1[i - 1] == \' \') --i;     /* (noms de surface complétés d\'espaces) */',
       '    while (i < 28) comp_l1[i++] = \' \';',

@@ -1558,11 +1558,13 @@ def draw_person(view, legs, arms, female, nude=False):
         line(c, 4, 9, 2, 3, 1)
         line(c, 11, 9, 13, 3, 1)
         fill(c, 1, 1, 2, 2, 1); fill(c, 13, 1, 14, 2, 1)
+        put(c, 4, 3, 0); put(c, 11, 3, 0)   # (3.87) sans oreilles : collées aux bras levés (podium agrandi)
     elif arms == 'cheer':
         # (3.40) bras levés debout : poing gauche au ciel, raquette brandie
         # dans la main droite, tamis au-dessus de l'épaule
         line(c, 4, 9, 2, 3, 1)
         fill(c, 1, 1, 2, 2, 1)
+        put(c, 4, 3, 0)                     # (3.87) sans l'oreille collée au bras levé
         line(c, 11, 9, 13, 6, 1)
         racket(c, 13, 6, 13, 2, 5)          # (3.73 : tamis entier dans le cadre, rangées 0 à 4 ; centré en 1, sa rangée du haut était coupée)
     elif arms == 'victory':
@@ -1570,6 +1572,7 @@ def draw_person(view, legs, arms, female, nude=False):
         line(c, 4, 9, 2, 3, 1)
         line(c, 11, 9, 13, 3, 1)
         fill(c, 1, 1, 2, 2, 1); fill(c, 13, 1, 14, 2, 1)
+        put(c, 4, 3, 0); put(c, 11, 3, 0)   # (3.87) sans oreilles (bras levés)
         # la raquette, lâchée, reste au sol près du genou : mêmes pixels que
         # la pose à genou (rangée des jambes commune, déjà chargée)
         tmp = new_canvas()
