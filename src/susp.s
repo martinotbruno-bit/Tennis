@@ -10,7 +10,11 @@
 ; match, le code de la reprise rapide est à pod_buf + 128). Bit k de
 ; c_susp ($017F, screens.c) : match du joueur k suspendu.
 
-.export _comp_susp, _slot_io_f, _mres_f, _susp_mine, _susp_go, _susp_page, _man_deco, _opt_reset, _man_text, _deco_go, _last_match, _rec_line, _hand_screen
+.export _comp_susp, _slot_io_f, _mres_f, _susp_mine, _susp_go, _susp_page, _man_deco, _opt_reset, _man_text, _deco_go, _last_match, _rec_line, _hand_screen, _rle_far, _pause_tick
+.import _hl_mode, _paused, _band_vis, _bb, _band_pg, _band_text, _vbuf_raw, _cband_on, _split_stop, _oam_buf
+.importzp _hl_flags, _mp_t, _vram_len
+.import _bank_read, _vram_buf, _vbuf_reset
+.importzp _tz_bank, ptr3, ptr4
 .import _sc_winner, _cfg, _team_label, _comp_l1, _txt_off, _num2, _sfx_crowd, _sw_rec, _sv
 .import _comp_who, _comp_me, _comp_opponent, _c_pl, _c_pl2
 .import _opt_val
@@ -612,3 +616,246 @@ _hand_screen:
 @first: TXT 3, 17, s_1st
 @foot:  TXT 3, 25, s_go
         rts
+
+; ---------------------------------------------------------------------------
+; (3.86) u16 __fastcall__ rle_far(const u8 *src) : décompression RLE vers le
+; PPU (format de l'ancien vram_unrle : marqueur, puis octets ; M,v,n : v
+; répété n fois ; M,x,0 : fin), données dans la banque tz_bank, lues par blocs
+; de 64 octets dans vram_buf (rendu coupé ; vidé à la fin). Pour les courts,
+; restés en RLE parce que la pluie les relit (rain2.c, rain4.c).
+.segment "BANK25"
+_rle_far:
+        sta ptr3
+        stx ptr3+1
+        lda #64
+        sta tmp3                        ; (tampon vide)
+        jsr rf_get
+        sta tmp4                        ; marqueur
+@loop:  jsr rf_get
+        cmp tmp4
+        beq @run
+        sta $2007
+        jmp @loop
+@run:   jsr rf_get
+        sta ptr4                        ; valeur
+        jsr rf_get                      ; compte
+        beq @end
+        tax
+        lda ptr4
+@rep:   sta $2007
+        dex
+        bne @rep
+        beq @loop
+@end:   jmp _vbuf_reset
+rf_get: ldy tmp3
+        cpy #64
+        bne @ok
+        lda _tz_bank
+        jsr pusha
+        lda #<_vram_buf
+        ldx #>_vram_buf
+        jsr pushax
+        lda ptr3
+        ldx ptr3+1
+        jsr pushax
+        lda #64
+        ldx #0
+        jsr _bank_read
+        lda ptr3
+        clc
+        adc #64
+        sta ptr3
+        bcc :+
+        inc ptr3+1
+:       ldy #0
+@ok:    iny
+        sty tmp3
+        lda _vram_buf-1,y               ; (indicateurs : l'octet lu)
+        rts
+
+; ---------------------------------------------------------------------------
+; (3.86) void pause_tick(void) : bandeau de la pause (match), rangées 12 à 17
+; de l'écran 1, construit une rangée par trame ; puis (3.86) ses pages
+; défilent toutes les 3 s : le score, puis les statistiques du match
+; (premières balles, aces, coups gagnants, fautes, service le plus rapide,
+; vitesses). Avant : en C dans highlight.c (653 octets).
+.segment "WBSS"
+pz_pg:  .res 1                          ; page affichée pendant la pause
+pz_r:   .res 1                          ; rangée du bandeau en cours (band_text écrase tmp3)
+.segment "BANK15"
+PZ_ROW  = $2400 + 12 * 32
+T_RULE  = $FF
+pz_ret: rts
+_pause_tick:
+        lda _cfg                        ; (mode : GM_MATCH = 0)
+        ora _hl_mode
+        bne pz_ret
+        lda _paused
+        bne :+
+        jmp pz_off
+:
+        lda _hl_flags
+        lsr a
+        bcs @on
+        lda _hl_flags                   ; début de la pause
+        ora #1
+        sta _hl_flags
+        lda #0
+        sta _band_vis
+        sta pz_pg
+        jsr _split_stop
+        lda #1
+        sta _mp_t
+@on:    lda _mp_t
+        cmp #8
+        bcc @row
+        inc _mp_t                       ; bandeau complet : page suivante toutes les 192 trames
+        lda _mp_t
+        cmp #200
+        beq :+
+        jmp pz_oam
+:
+        lda #3                          ; (rangées 2 à 6 réécrites)
+        sta _mp_t
+        ldx pz_pg
+        cpx #8
+        beq @p0
+        inx
+        cpx #5
+        beq @p6
+        cpx #7
+        bne @pg
+        inx                             ; (7 : tirage au sort, sautée)
+        bne @pg
+@p6:    inx
+        bne @pg
+@p0:    ldx #0
+@pg:    stx pz_pg
+        jmp pz_oam
+@row:   lda _vram_len                   ; (budget du VBlank : 44 octets)
+        cmp #96 - 44 + 1
+        bcs pz_ret
+        ldx _mp_t
+        dex
+        stx pz_r
+        lda #0
+        cpx #1
+        beq :+
+        cpx #4
+        bne :++
+:       lda #T_RULE
+:       ldy #15
+:       sta _bb,y
+        dey
+        bpl :-
+        cpx #2
+        beq @txt
+        cpx #3
+        beq @txt
+        cpx #6
+        beq @att
+        lda _bb                         ; filets et rangées vides (coins vides)
+        sta _bb+16
+        lda #0
+        sta _bb
+        lda #0
+        ldy #16
+        jsr pz_raw
+        lda _bb+16
+        sta _bb
+        lda #0
+        sta _bb+15
+        lda #16
+        ldy #16
+        jsr pz_raw
+        jmp @next
+@att:   lda #$55                        ; attributs (palette 1)
+        ldy #15
+:       sta _bb,y
+        dey
+        bpl :-
+        lda #<($2400 + $3C0 + 24)
+        ldx #>($2400 + $3C0 + 24)
+        jsr pushax
+        lda #16
+        jsr pz_raw2
+        jmp @next
+@txt:   lda _band_pg                    ; page de la pause
+        pha
+        lda pz_pg
+        sta _band_pg
+        txa
+        sec
+        sbc #2
+        jsr _band_text
+        pla
+        sta _band_pg
+        lda #2
+        ldy #28
+        jsr pz_raw
+        lda #0
+        sta _bb
+        sta _bb+1
+        lda #0
+        ldy #2
+        jsr pz_raw
+        lda #30
+        ldy #2
+        jsr pz_raw
+@next:  inc _mp_t
+        lda _mp_t
+        cmp #8
+        bne pz_oam
+        lda #47
+        jsr _cband_on
+pz_oam: ldx #0                          ; sprites cachés derrière le bandeau
+@o:     lda _oam_buf,x
+        cmp #12 * 8 - 8
+        bcc :+
+        cmp #18 * 8
+        bcs :+
+        lda #$FF
+        sta _oam_buf,x
+:       inx
+        inx
+        inx
+        inx
+        bne @o
+pz_rts: rts
+pz_off: lda _hl_flags
+        lsr a
+        bcc pz_rts
+        lda _hl_flags
+        and #$FE
+        sta _hl_flags
+        jsr _split_stop
+        lda #0
+        sta _mp_t
+        rts
+; vbuf_raw(PZ_ROW + 32 r + A, bb, Y)
+pz_raw: sty tmp4
+        clc
+        adc #<PZ_ROW
+        sta ptr3
+        lda #>PZ_ROW
+        adc #0
+        sta ptr3+1
+        lda pz_r                        ; + 32 r
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        adc ptr3                        ; (C = 0 : r < 8)
+        ldx ptr3+1
+        bcc :+
+        inx
+:       jsr pushax
+        lda tmp4
+pz_raw2:
+        pha
+        lda #<_bb
+        ldx #>_bb
+        jsr pushax
+        pla
+        jmp _vbuf_raw

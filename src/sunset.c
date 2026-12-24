@@ -27,11 +27,11 @@ extern const u8 * const sun_nt[18];
 u16 __fastcall__ sun_build(u16 ph)
 {
     u8 k = (u8)ph, i;
-    /* (3.54) tuiles puis écran, compressés (vram_unrle) */
+    /* (3.54) tuiles puis écran, compressés ; (3.86) en LZ (vram_unlz) */
     vram_adr(0x0000);
-    bank_unrle(sun_bk[k], sun_chr[k]);
+    bank_unlz(sun_bk[k], sun_chr[k]);
     vram_adr(0x2000);
-    bank_unrle(sun_bk[k], sun_nt[k]);
+    bank_unlz(sun_bk[k], sun_nt[k]);
     tz_bank = BANK_SUN;
     tz_n = 64; tz_copy(sun_at);
     for (i = 0; i < 16; ++i) pal_buf[i] = sun_pal[k][i];

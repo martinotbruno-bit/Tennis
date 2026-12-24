@@ -25,9 +25,11 @@ void defis_spr(void)
    parfaits ; (3.62) 10 aces, série de 10 points. Bits de sw_car[9] (bas)
    et sw_car[10] (haut). */
 extern u8 st_brun;
+void lm_rec(void);                       /* (3.86) derniers matchs (lastm.c, banque 25) */
 u16 __fastcall__ defi_bits_f(u16 d)
 {
     u8 lo = 0, hi = 0;
+    bank_call(25, lm_rec);
     if (sc_winner == 0 && cfg.ctrl[1] == CTRL_CPU) {
         lo = (u8)(1 | (cfg.level[1] >= 2 ? 2 : 0) | (cfg.level[1] >= 3 ? 4 : 0) | (st_dfaults[0] ? 0 : 32));
         hi = (u8)((d ? 1 : 0) | (cfg.sets_to_win == 3 ? 8 : 0)

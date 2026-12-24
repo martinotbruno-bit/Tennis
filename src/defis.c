@@ -14,11 +14,14 @@ static const char * const defi_txt[16] = {
     "ÉCHANGE DE 25 FRAPPES", "GAGNER SANS DOUBLE FAUTE", "UN SERVICE CANON", "5 COUPS PARFAITS",
     "GAGNER EN DOUBLE", "GAGNER UNE COMPÉTITION", "LE GRAND RATINOT", "GAGNER EN 5 SETS",
     "10 ACES DANS UN MATCH", "GAGNER SANS CÉDER UN SET", "REMONTER UN SET PERDU", "SÉRIE DE 10 POINTS" };
+extern u8 pal_page;
+void lm_build(void);                 /* (3.86) pages 6 à 8 (lastm.c) */
 void defis_build(void)
 {
     u8 i, n = 0;
     u16 m = sw_car[0] == 'C' ? (u16)(sw_car[9] | (sw_car[10] << 8)) : 0;
     char b[6];
+    if (pal_page >= 6) { lm_build(); return; }
     txt_at(3, 5, "DÉFIS");
     for (i = 0; i < 16; ++i) {
         txt_at(3, (u8)(7 + i), defi_txt[i]);

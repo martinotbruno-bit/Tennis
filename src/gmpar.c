@@ -150,12 +150,12 @@ void par_build(void)
        la police $01-$1F (les lettres de la banderole sont lues de $20 à
        $5A ; tout est rechargé à la scène suivante, chr_reload) */
     vram_adr((u16)P_B_TOP << 4);
-    vram_unrle(p_chr);
-    for (n = 0; n < SKY_NS; ++n) { vram_adr((u16)sky_t0[n] << 4); bank_unrle(sky_bk[n], sky_ptr[n]); }
+    vram_unlz(p_chr);   /* (3.86) LZ */
+    for (n = 0; n < SKY_NS; ++n) { vram_adr((u16)sky_t0[n] << 4); bank_unlz(sky_bk[n], sky_ptr[n]); }
     /* le ciel des deux écrans, rangées 0 à 9 (banques 26 et 23) ; les
        immeubles y sont écrits ensuite, par-dessus */
-    vram_adr(0x2000); bank_unrle(26, sky_nt0);
-    vram_adr(0x2400); bank_unrle(23, sky_nt1);
+    vram_adr(0x2000); bank_unlz(26, sky_nt0);
+    vram_adr(0x2400); bank_unlz(23, sky_nt1);
     /* poses du jeu F (poings levés), comme au tour d'honneur */
     chr_copy(BANK_SWAP, swap_nude ? swap_nudeF : swap_chrF, 0x1000 + ((u16)SWAP_BASE << 4), 29 << 4);
     /* les deux écrans : immeubles et rue ; l'écran 0 porte aussi le bus */

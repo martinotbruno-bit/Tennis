@@ -293,7 +293,7 @@ void palmares_sprites(void)
 {
     u8 i, t;
     spr_begin();
-    if (pal_page >= 4) {
+    if ((u8)(pal_page - 4) < 2) {
         /* une coupe (2 x 2 tuiles, or) devant chaque titre (3.40 : seconde page, titres 9 et 10) */
         for (i = (u8)(pal_page == 5 ? 8 : 0); i < sw_alb[1] && i < (u8)(pal_page == 5 ? 10 : 8); ++i) {
             t = (u8)((7 + (i & 7) * 2) * 8 - 1);

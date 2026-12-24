@@ -176,7 +176,7 @@ static void band_init(void)
     band_vis = 0;
 }
 u16 __fastcall__ band_name_f(u16 a);   /* extra2.c */
-static void band_text(u8 t)
+void __fastcall__ band_text(u8 t)
 {
     u8 i, k;
     const char *q;
@@ -308,7 +308,7 @@ static u8 band_human(void)
 void flags_draw(void);                  /* drapeaux des supporters : train.c, banque 20 */
 extern u8 hl_flags;
 #pragma zpsym("hl_flags")
-static void pause_tick(void);
+void pause_tick(void);                  /* (3.86) en assembleur (susp.s, même banque) */
 void mp_tick(void);
 void st_tick(void);                     /* bandeau du set (train.c) */
 extern u8 brk_pend;
@@ -648,8 +648,8 @@ static void cut_build(u8 art)
     D = (u8)(a->y0 + a->h); if (D < 27) D = 27;   /* (3.44, D : première rangée du sol, le temps du décor) le sol sous le bas de l'image : la raquette posée de la défaite descend à la rangée 27, ses cases y gardaient le fond sombre (rectangle sur le sol) */
     for (i = 0; i < 30; ++i) vram_fill(z || i < D ? T_BACK : T_GND, 32);
     vram_adr(0x2400); vram_fill(T_BACK, 960);
-    vram_adr(NTADR(0, a->y0)); bank_unrle(a->bank, a->map);   /* (3.69) rangées complètes, en RLE */
-    vram_adr(0x23C0); bank_unrle(a->bank, a->at);
+    vram_adr(NTADR(0, a->y0)); bank_unlz(a->bank, a->map);   /* (3.69) rangées complètes ; (3.86) en LZ */
+    vram_adr(0x23C0); bank_unlz(a->bank, a->at);
     vram_adr(0x27C0); vram_fill(0, 64);
     far_call(BANK_X2, (void *)hd_backdrop_f, (u16)(z | ((u16)D << 8)));   /* décor sur tout l'écran, sol continu (extra2.c) */
     /* palettes (comme la bande-annonce) */
@@ -792,47 +792,7 @@ static u8 zx, zy, zwx, zwy;            /* point visé dans l'image agrandie ; co
    mp_t (page zéro) : 1 à 7 écriture, 8 affiché. Les sprites qui passeraient
    dessous sont cachés. */
 #define PB_ROW 12
-static void pause_tick(void)
-{
-    u8 i, r;
-    if (cfg.mode != GM_MATCH || hl_mode) return;
-    if (paused) {
-        if (!(hl_flags & 1)) {
-            hl_flags |= 1;
-            if (band_vis) band_vis = 0;
-            split_stop();
-            mp_t = 1;
-        }
-        if (mp_t < 8) {
-            if (vram_len + 44 > VBUF_MAX) return;
-            r = (u8)(mp_t - 1);
-            for (i = 0; i < 16; ++i) bb[i] = (char)(r == 1 || r == 4 ? T_RULE : 0);
-            if (r == 2 || r == 3) {
-                i = band_pg; band_pg = 0;
-                band_text((u8)(r - 2));
-                band_pg = i;
-                vbuf_raw(BAND_NT + (PB_ROW + r) * 32 + 2, (const u8 *)bb, 28);
-                bb[0] = bb[1] = 0;               /* bords : le décor n'y transparaît plus */
-                vbuf_raw(BAND_NT + (PB_ROW + r) * 32, (const u8 *)bb, 2);
-                vbuf_raw(BAND_NT + (PB_ROW + r) * 32 + 30, (const u8 *)bb, 2);
-            } else if (r == 6) {
-                for (i = 0; i < 16; ++i) bb[i] = 0x55;
-                vbuf_raw(BAND_NT + 0x3C0 + 24, (const u8 *)bb, 16);
-            } else {
-                bb[16] = bb[0]; bb[0] = 0;               /* (filet : coins vides) */
-                vbuf_raw(BAND_NT + (PB_ROW + r) * 32, (const u8 *)bb, 16);
-                bb[0] = bb[16]; bb[15] = 0;
-                vbuf_raw(BAND_NT + (PB_ROW + r) * 32 + 16, (const u8 *)bb, 16);
-            }
-            if (++mp_t == 8) cband_on(47);
-        }
-        for (i = 0; i < 64; ++i) { r = oam_buf[i * 4]; if (r >= PB_ROW * 8 - 8 && r < (PB_ROW + 6) * 8) oam_buf[i * 4] = 0xFF; }   /* (aussi ceux qui débordent par le haut) */
-    } else if (hl_flags & 1) {
-        hl_flags &= (u8)~1;
-        split_stop();
-        mp_t = 0;
-    }
-}
+/* pause_tick : (3.86) en assembleur (susp.s) : bandeau de la pause et ses pages */
 
 void load_court(void);                  /* banque 3 (extras.c) */
 static void zoom_build(void)

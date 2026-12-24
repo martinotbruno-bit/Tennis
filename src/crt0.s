@@ -10,7 +10,7 @@
 .import _audio_tick, _is_pal
 .export _pad1, _pad2, _pad1_new, _pad2_new, _pad_blk, _region_cnt
 .export _wait_frame, _pad_poll, _ppu_off, _ppu_on, _vram_adr, _vram_put
-.export _swap_put, _vram_fill, _vram_unrle, _rand8, _rand_seed
+.export _swap_put, _vram_fill, _vram_unlz, _rand8, _rand_seed
 .export _scroll_y, _scroll_nt, _mirror_h, _scroll_x, _tz_bank, _tz_n, _tz_unpack, _tz_copy, _tz_src
 .export _chr_data, _split_start, _split_stop, _split_on = split_on, _split_l = split_l, _split_l2 = split_l2, _split_o, _ctrl_swap, _rp_seq, _band_on, _fly_on, _cband_on
 .exportzp _fly_x, _fly_n, _bus_dy, _band_hold, _crowd_big, _hl_flags, _mp_t, _fc_last, _ck1, _ck2
@@ -19,9 +19,9 @@
 .import _rp_buf, _rp_head, _rp_count, _swp_dst
 .import __WBSS_RUN__, __WBSS_SIZE__
 .export _meta_x, _meta_y, _meta_tile, _meta_attr, _meta_t1, _meta_t2
-.import _main, zerobss, copydata
+.import _main, _vbuf_reset, zerobss, copydata
 .import __CSTACK_START__, __CSTACK_SIZE__
-.importzp sp, ptr1, ptr2, ptr3, ptr4, tmp1, tmp2
+.importzp sp, ptr1, ptr2, ptr3, ptr4, tmp1, tmp2, tmp3, tmp4
 
 PPUCTRL   = $2000
 PPUMASK   = $2001
@@ -903,45 +903,6 @@ _swap_put:
     rts
 .segment "CODE"
 
-; void vram_unrle(const unsigned char *data) — décompresse vers PPUDATA
-; format : [MARK] puis octets ; MARK,v,n = v répété n fois ; MARK,x,0 = fin
-_vram_unrle:
-    sta ptr1
-    stx ptr1+1
-    ldy #0
-    lda (ptr1),y
-    sta tmp1            ; marqueur
-    jsr @next
-@loop:
-    lda (ptr1),y
-    cmp tmp1
-    beq @run
-    sta PPUDATA
-    jsr @next
-    jmp @loop
-@run:
-    jsr @next
-    lda (ptr1),y
-    sta tmp2            ; valeur
-    jsr @next
-    lda (ptr1),y        ; compte
-    beq @end
-    tax
-    jsr @next
-    lda tmp2
-@rep:
-    sta PPUDATA
-    dex
-    bne @rep
-    jmp @loop
-@end:
-    rts
-@next:
-    inc ptr1
-    bne :+
-    inc ptr1+1
-:   rts
-
 ; void pad_poll(void) : lit les deux manettes (bits A B Sel St H B G D)
 _pad_poll:
     lda _pad1
@@ -1520,3 +1481,64 @@ BANK_STUB "STUB30"
 .segment "BANK2"
 _chr_data:
     .incbin "../assets/tiles.chr"
+
+.segment "BOOT"   ; (3.86) après les échantillons : place perdue à leur alignement
+; void vram_unlz(const unsigned char *data) : (3.86) décompression LZ vers
+; PPUDATA (tools/lzv.py), rendu coupé ; fenêtre de 128 octets dans vram_buf
+; (vidé à la fin)
+_vram_unlz:
+    sta ptr1
+    stx ptr1+1
+    ldy #0
+    sty tmp3            ; position dans la fenêtre
+@tok:
+    jsr @get
+    cmp #$FF
+    beq @end
+    tax
+    bmi @cpy
+    inx                 ; littéraux : n + 1
+@lit:
+    jsr @get
+    jsr @put
+    dex
+    bne @lit
+    beq @tok
+@cpy:
+    and #$7F
+    adc #3              ; (C = 0 : cmp #$FF, octet < $FF) longueur l + 3
+    tax
+    jsr @get
+    eor #$FF            ; -(o + 1)
+    adc tmp3            ; (C = 0)
+@cl:
+    and #$7F
+    sta tmp4
+    tay
+    lda _vram_buf,y
+    jsr @put
+    lda tmp4
+    adc #1              ; (C = 0 : @put)
+    dex
+    bne @cl
+    beq @tok
+@put:                   ; octet vers le PPU et la fenêtre (C = 0 au retour)
+    sta PPUDATA
+    ldy tmp3
+    sta _vram_buf,y
+    iny
+    tya
+    and #$7F
+    sta tmp3
+    ldy #0
+    clc
+    rts
+@get:
+    lda (ptr1),y
+    inc ptr1
+    bne :+
+    inc ptr1+1
+:   rts
+@end:
+    jmp _vbuf_reset
+

@@ -7,12 +7,12 @@
 
 .export _cu_slot, _chr_nm, _pal_set_court, _pal_set_menu, _pal_set_player
 .export _pal_players_match, _spr_begin, _txt_at, _vbuf_reset, _vbuf_text
-.export _num2, _clear_screen, _chr_copy, _bank_unrle, _bank_read
+.export _num2, _clear_screen, _chr_copy, _bank_unrle, _bank_unlz, _bank_read
 .export _chr_borrow_restore, _chr_reload, _people_dirty, _people_tiles, _team_label
 .import _cu_sav, _cu_x, _char_name, _char_pal_rom, _pal_buf, _vram_buf, _txt_off
 .import _pc_env, _tl_out, _chr_nude, _chr_data
 .import _pal_court_f, _pal_menu_f, _chr_borrow_f, _people_tiles_f, _team_label_f
-.import _far_call1, _bank_call1, _tz_copy, _set_bank, _vram_unrle
+.import _far_call1, _bank_call1, _tz_copy, _set_bank, _vram_unlz, _rle_far
 .importzp _cu_map, _oam_i, _spr_rot, _pal_dirty, _vram_len, _tz_bank, _tz_n, _cur_bank
 .importzp _fc_bank, _fc_fn, _bc_bank, sp, tmp1, tmp2, tmp3, tmp4, ptr1, ptr2, ptr3
 
@@ -281,12 +281,14 @@ font_off:
 :   rts
 
 ; void vbuf_reset(void)
+.segment "BOOT"   ; (3.86) après les échantillons : les échantillons commencent 64 octets plus tôt
 _vbuf_reset:
     lda #0
     sta _vram_len
     lda #$FF
     sta _vram_buf
     rts
+.segment "CODE"
 
 ; void vbuf_text(u8 x, u8 y, const char *s, u8 len) : texte envoyé au PPU à
 ; la prochaine VBlank (ignoré au-delà du budget de VBlank)
@@ -449,9 +451,28 @@ _chr_copy:
 @rt:
     rts
 
-; void bank_unrle(u8 bank, const u8 *rle) : décompression vers le PPU
-; depuis une banque (rendu coupé, adresse VRAM déjà fixée)
+; void bank_unrle(u8 bank, const u8 *rle) : décompression RLE vers le PPU
+; depuis une banque (rendu coupé, adresse VRAM déjà fixée) ; (3.86) seuls
+; les courts sont encore en RLE (relus par la pluie) : décodeur rle_far en
+; banque 25, lecture par blocs de 64 octets (bank_read)
 _bank_unrle:
+    ldy #25
+    sty _fc_bank
+    ldy #<_rle_far
+    sty _fc_fn
+    ldy #>_rle_far
+    sty _fc_fn+1
+    pha
+    ldy #0
+    lda (sp),y              ; banque des données
+    sta _tz_bank
+    lda #1
+    jsr popn
+    pla
+    jmp _far_call1
+
+; void bank_unlz(u8 bank, const u8 *lz) : (3.86) décompression LZ (vram_unlz)
+_bank_unlz:
     sta ptr2
     stx ptr2+1
     lda _cur_bank
@@ -465,7 +486,7 @@ _bank_unrle:
     jsr _set_bank
     lda ptr2
     ldx ptr2+1
-    jsr _vram_unrle
+    jsr _vram_unlz
     pla
     jmp _set_bank
 

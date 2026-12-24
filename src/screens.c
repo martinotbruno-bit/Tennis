@@ -1327,8 +1327,9 @@ void screens_tick(void)
     case SS_PALMARES:
         if (pad1_new & (PAD_RIGHT | PAD_LEFT)) {
 #define LASTP ((u8)(sw_alb[0] == 'A' && sw_alb[1] > 8 ? 5 : 4))   /* (3.40) vitrine sur deux pages au-delà de 8 titres */
-            if (pad1_new & PAD_RIGHT) pal_page = (u8)(pal_page >= LASTP ? 0 : pal_page + 1);
-            else pal_page = (u8)(pal_page == 0 ? LASTP : pal_page - 1);
+            /* (3.86) ... puis derniers matchs et adversaires (pages 6 à 8) */
+            if (pad1_new & PAD_RIGHT) pal_page = (u8)(pal_page == 8 ? 0 : pal_page == LASTP ? 6 : pal_page + 1);
+            else pal_page = (u8)(pal_page == 0 ? 8 : pal_page == 6 ? LASTP : pal_page - 1);
             fade_skip = 1; palmares_screen(); break;
         }
         if (pad1_new & PAD_SELECT) {

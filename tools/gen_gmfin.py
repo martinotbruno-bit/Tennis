@@ -403,6 +403,13 @@ def rle(d):
     return out + [m, 0, 0]
 
 
+
+# (3.86) compression LZ (tools/lzv.py, décodée par vram_unlz) à la place du RLE
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lzv
+rle = lzv.encode
+
 # immeubles de la parade : 8 sur 64 colonnes (colonne de départ, toit,
 # palette) ; (3.64) toits plus bas, pour voir les monuments derrière
 B_X = [0, 8, 14, 22, 32, 38, 46, 54, 64]

@@ -162,15 +162,15 @@ dpcm_adv:
     .byte $AA,$50,$55,$CB,$A6,$A9,$CA,$4A,$57,$D5,$05,$6E,$2D,$5D,$48,$D6
     .byte $65,$69,$5A,$D2,$85,$DE,$52,$3B,$5A,$55,$AA,$A8,$AC,$61,$6D,$59
     .byte $53,$DA,$B0,$74,$73,$AA,$49,$7E,$40,$6A,$AD,$AA,$AA,$AA,$AA,$AA
-    .byte $AA,$02,$00,$00,$00,$54,$55,$55,$55,$55,$55,$55,$55,$55,$55,$55
-    .byte $55
-; $4012 = (adresse - $C000) / 64, $4013 = (longueur - 1) / 16, $4010 = fréquence
-_dpcm_addr: .byte <((dpcm_out - $C000) >> 6), <((dpcm_fault - $C000) >> 6), <((dpcm_let - $C000) >> 6), <((dpcm_tac - $C000) >> 6), <((dpcm_deuce - $C000) >> 6), <((dpcm_game - $C000) >> 6), <((dpcm_adv - $C000) >> 6), <((dpcm_ploc - $C000) >> 6)
-_dpcm_len:  .byte 19, 22, 19, 7, 18, 19, 36, 3
-_dpcm_rate: .byte 6, 6, 6, 12, 6, 6, 5, 11
+    .byte $AA                       ; (3.86) silence final retiré : 9 blocs de 64 octets au lieu de 10
 .align 64
 dpcm_ploc:
     .byte $FD,$FF,$FF,$FF,$FF,$FF,$03,$00,$FF,$07,$00,$00,$FE,$FF,$0F,$00
     .byte $FF,$1F,$00,$00,$FC,$FF,$0F,$00,$FF,$7F,$00,$00,$F0,$FF,$09,$80
     .byte $FF,$FF,$01,$00,$E0,$FF,$00,$80,$FF,$FF,$0F,$80,$01,$00,$00,$40
     .byte $55
+; (3.86) tables après le dernier échantillon (place perdue à l'alignement)
+; $4012 = (adresse - $C000) / 64, $4013 = (longueur - 1) / 16, $4010 = fréquence
+_dpcm_addr: .byte <((dpcm_out - $C000) >> 6), <((dpcm_fault - $C000) >> 6), <((dpcm_let - $C000) >> 6), <((dpcm_tac - $C000) >> 6), <((dpcm_deuce - $C000) >> 6), <((dpcm_game - $C000) >> 6), <((dpcm_adv - $C000) >> 6), <((dpcm_ploc - $C000) >> 6)
+_dpcm_len:  .byte 19, 22, 19, 7, 18, 19, 35, 3
+_dpcm_rate: .byte 6, 6, 6, 12, 6, 6, 5, 11

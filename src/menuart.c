@@ -213,10 +213,10 @@ void palmares_build(void)
             ln[0] = (char)('0' + sv.hist[i][1]); ln[1] = 'E'; ln[2] = 0;
             txt_at(24, (u8)(15 + i), sv.hist[i][1] == 1 ? "1ER" : ln);
         }
-    } else if (pal_page >= 4) {
+    } else if ((u8)(pal_page - 4) < 2) {
         bank_call(4, album_build);                /* (3.38) vitrine des trophées (album.c, banque 4) */
-    } else if (pal_page == 3) {
-        bank_call(25, defis_build);                /* (3.16) défis (defis.c, banque 25 depuis la 3.62) */
+    } else if (pal_page >= 3) {
+        bank_call(25, defis_build);                /* (3.16) défis (defis.c, banque 25 depuis la 3.62) ; (3.86) derniers matchs, adversaires (pages 6 à 8) */
     } else {
         txt_at(3, 5, "RECORDS D'ENTRAÎNEMENT");
         for (i = 0; i < NEX_SV; ++i) {          /* (3.47 : rangées 6 à 14, puis les records de match) */

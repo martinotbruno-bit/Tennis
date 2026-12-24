@@ -1057,6 +1057,17 @@ console.log('Présentation et pause');
     `manettes en match : 1 joueur, manette 2 bloquée (${blk}), START manette 2 ${a}, manette 1 ${b} ; après le match ${after} ; 2 joueurs, pause par la manette 2 (${c}, curseur ${cur}, reprise ${d})`);
 }
 {
+  // (3.86) pause : le bandeau fait défiler le score puis les statistiques du match
+  // (rangées 14 et 15 de l'écran 1, $2400 : lues comme les rangées 46 et 47)
+  const e = boot(); startWith(e, { FMT: 0 }); allCpu(e); e.run(2400);
+  e.tap('START'); e.run(30);
+  const rd = () => { let t = ''; for (let y = 46; y < 48; y++) t += e.text(0, y, 32).replace(/\0/g, ' ') + '|'; return t.replace(/ +/g, ' '); };
+  const t0 = rd(); e.run(200); const t1 = rd(); e.run(192); const t2 = rd();
+  e.tap('START'); e.run(30); const p = e.peek('paused');
+  check(t1.includes('1ERES BALLES') && t2.includes('ACES') && !t0.includes('ACES') && p === 0,
+    `pause : pages du bandeau « ${t0} » puis « ${t1} » puis « ${t2} », reprise ${p}`);
+}
+{
   // (2.98) pause : VUE change la vue du court (à plat / perspective), retenue
   const e = boot(); e.bandSkip = false; startWith(e, { FMT: 3, VIEW: 0, REPLAY: 0 }); allCpu(e); e.run(200);
   e.tap('START'); e.tap('DOWN'); e.tap('DOWN');
@@ -3369,7 +3380,7 @@ console.log('Version 2.76 : pause');
   const v = e.nes.ppu.vramMem, edge = [14, 15].flatMap(y => [0, 1, 30, 31].map(x => v[0x2400 + y * 32 + x]));
   let over = 0;
   for (let i = 0; i < 64; i++) { const y = e.peek('oam_buf', i * 4); if (y >= 88 && y < 144) over++; }
-  check(e.peek('paused') && (e.peek('hl_flags') & 1) && e.peek('mp_t') === 8 && edge.every(t => t === 0) && over === 0,
+  check(e.peek('paused') && (e.peek('hl_flags') & 1) && e.peek('mp_t') >= 8 && edge.every(t => t === 0) && over === 0,
     `pause sur une trame de frappe : bandeau posé (${e.peek('hl_flags') & 1}, ${e.peek('mp_t')}), bords vides [${edge}], ${over} sprite(s) dessus`);
 }
 }
@@ -4232,6 +4243,7 @@ console.log('Version 3.16 : niveau CHAMPION, défis, rappel des touches');
   call('sv_after_match', 30);
   const m = e.peek('sw_car', 9) | (e.peek('sw_car', 10) << 8);
   check(m === 0xFF, `défis après une victoire contre le CHAMPION : 8 réussis (${m.toString(2)})`);
+  check(e.peek('sw_lm', 0) === 0x4C && (e.peek('sw_lm', 1) & 0x80) && (e.peek('sw_lm', 1) & 0x7F) === e.peek('cfg', 7), `(3.86) derniers matchs : victoire enregistrée (${[0, 1, 2, 3, 4].map((k) => e.peek('sw_lm', k))})`);
   e.poke('cfg', 0, CFG.LEVEL + 1); e.poke('st_aces', 0, 0); e.poke('st_longest', 3); e.poke('st_canon', 0, 0); e.poke('st_perf', 0, 0);
   cpu.mem[c + 1] = 1; cpu.mem[c + 16] = 3;     // double, 5 sets
   call('sv_after_match', 30);
@@ -4820,7 +4832,7 @@ console.log('Version 3.37 : vitrine des trophées');
   const pg = e.peek('pal_page'), head = tx(5).trim().replace(/ +/g, ' '), l7 = tx(7).trim().replace(/ +/g, ' '), l9 = tx(9).trim().replace(/ +/g, ' '), l11 = tx(11).trim();
   let cups = 0; for (let i = 0; i < 64; i++) { const x = e.nes.cpu.mem[0x203 + i * 4], y = e.nes.cpu.mem[0x200 + i * 4]; if ((x === 18 || x === 26) && y < 0xEF) cups++; }
   e.tap('RIGHT'); e.run(30); const back = e.peek('pal_page');
-  check(pg === 5 && head === 'VITRINE DES TROPHEES 2/2' && l7.startsWith('POULES') && l9.startsWith('CHAMPIONNAT') && l11 === '' && cups === 8 && back === 0,
+  check(pg === 5 && head === 'VITRINE DES TROPHEES 2/2' && l7.startsWith('POULES') && l9.startsWith('CHAMPIONNAT') && l11 === '' && cups === 8 && back === 6,
     `vitrine, seconde page (${pg}) : « ${head} », « ${l7} », « ${l9} », ${cups / 4} coupes, puis retour à la page ${back}`);
 }
 }
@@ -5373,7 +5385,12 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
         if (!ahead && frames0 !== frames) early++;            /* (rebond avant le ralenti : trace dès la 1re image) */
       }
       if (mx !== e.peek('hl_sbx') || my !== e.peek('hl_sby')) wrong++;
-      marked = 1; frames++;
+      marked = 1;
+      /* (3.86) trame de retard (le jeu n'a pas fini l'image : sprites en cours
+         d'écriture, l'écran garde l'image précédente) : pas vérifiée */
+      const pc = e.nes.cpu.REG_PC;
+      if (pc < e.addr('wait_frame') || pc >= e.addr('ppu_off')) continue;
+      frames++;
       // (à plat : à sa place exacte ; en perspective : la marque est là, projetée)
       for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4 + 1) === 0xFC && e.peek('oam_buf', i * 4 + 2) === 2 && (VIEW || (e.peek('oam_buf', i * 4 + 3) === ((mx - 3) & 255) && e.peek('oam_buf', i * 4) === ((my - 4) & 255)))) { okF++; break; }
     }

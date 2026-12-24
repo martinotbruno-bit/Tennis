@@ -18,7 +18,9 @@ dégradé tramé continu. Le reflet du soleil sur la mer scintille pendant
 le plan (couleur 2 de la palette 3).
 
 Sortie : src/assets_sun.c (banque 22), docs/img/soleil_276.png (aperçu)."""
-import math, os
+import math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lzv
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 W, H = 256, 240
@@ -430,7 +432,7 @@ BANK0 = 22
 # (3.54) images compressées : place laissée à chaque banque par son code (la
 # 22 garde aussi les tables) ; la 27 n'en a plus aucune
 BANKS = (26, 22, 24, 25, 23)
-CAP = {22: 11000, 23: 11400, 24: 13000, 25: 13300, 26: 11200}   # (3.69) 22 et 26 : environ 1 Ko gardé pour le code de ces banques
+CAP = {22: 10900, 23: 11400, 24: 13000, 25: 13300, 26: 9528}   # (3.69) 22 et 26 : environ 1 Ko gardé pour le code de ces banques
 
 
 def rle(d):
@@ -482,8 +484,7 @@ def main():
             for t in tiles:
                 data += chr_bytes(t)
             nm = 'sun_c%d' % n
-            rc, rn = rle(data), rle(list(nt))             # (3.54) compressées (vram_unrle)
-            assert unrle(rc) == data and unrle(rn) == list(nt)
+            rc, rn = lzv.encode(data), lzv.encode(list(nt))   # (3.86) compressées en LZ (vram_unlz, tools/lzv.py)
             key = (tuple(rc), tuple(rn))
             if key in same:                             # (3.64) déjà écrite (même image, autre surface) : partagée
                 b0, n0 = same[key]

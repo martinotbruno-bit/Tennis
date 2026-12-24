@@ -114,8 +114,8 @@ static void cut_build(void)
     tile_bits(T_GROUND, ff, ff);
     ts_back(0x2000, z);
     ts_back(0x2400, z);
-    vram_adr(NTADR(0, a->y0)); bank_unrle(a->bank, a->map);   /* (3.69) rangées complètes, en RLE */
-    vram_adr(0x23C0); bank_unrle(a->bank, a->at);
+    vram_adr(NTADR(0, a->y0)); bank_unlz(a->bank, a->map);   /* (3.69) rangées complètes ; (3.86) en LZ */
+    vram_adr(0x23C0); bank_unlz(a->bank, a->at);
     vram_adr(0x27C0); vram_fill(0, 64);
     /* palettes : P0 bandes (ou peau, sombre, blanc en zoom), P1 peau et son
        ombre, P2 tenue et son ombre, P3 peau, tenue, blanc (en zoom : peau,

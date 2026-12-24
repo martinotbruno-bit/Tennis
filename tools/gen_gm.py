@@ -672,6 +672,13 @@ def rle(d):
         i = j
     return out + [m, 0, 0]
 
+
+# (3.86) compression LZ (tools/lzv.py, décodée par vram_unlz) à la place du RLE
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lzv
+rle = lzv.encode
+
 def c_array(name, data):
     s = 'const unsigned char %s[%d] = {\n' % (name, len(data))
     for i in range(0, len(data), 16):

@@ -102,7 +102,7 @@ void ppu_on(void);
 void __fastcall__ vram_adr(u16 adr);
 void __fastcall__ vram_put(u8 v);
 void __fastcall__ vram_fill(u8 v, u16 n);
-void __fastcall__ vram_unrle(const u8 *data);
+/* (3.86) vram_unrle retiré : courts en RLE par bank_unrle (rle_far, banque 25), le reste en LZ (vram_unlz) */
 u8 rand8(void);
 
 #define APU(reg) (*(volatile u8 *)(reg))

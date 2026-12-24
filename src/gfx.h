@@ -110,6 +110,8 @@ void clear_screen(void);
 void people_tiles(u8 nude);
 void chr_copy(u8 bank, const u8 *src, u16 dst, u16 len);   /* rendu coupé */
 void bank_unrle(u8 bank, const u8 *rle);                   /* rendu coupé, adresse VRAM déjà fixée */
+void bank_unlz(u8 bank, const u8 *lz);                     /* (3.86) même chose, format LZ (tools/lzv.py) */
+void __fastcall__ vram_unlz(const u8 *lz);
 void bank_read(u8 bank, void *dst, const void *src, u16 n); /* copie depuis une banque vers la RAM */
 extern u8 proj_ram[512 + 640];                                    /* tables de projection (sprp.s) */
 extern u8 bg_dirty;

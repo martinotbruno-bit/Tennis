@@ -13,6 +13,9 @@ Encodage DMC : 1 bit par pas, +2 ou -2 sur un compteur de 0 à 127. Chaque
 échantillon part de 0 et y revient (montée et descente douces) : entre deux
 sons, $4011 reste à 0 et le triangle et le bruit gardent leur volume.
 
+(3.86) À la main dans src/dpcm.s : les 16 derniers octets d'AVANTAGE
+(silence) retirés, longueur 35 : un bloc de 64 octets gagné en banque fixe.
+
 Usage : python3 tools/gen_voice.py   (nécessite espeak-ng ; src/dpcm.s est
 versionné, la compilation n'en a pas besoin)."""
 import os, subprocess, tempfile, wave, struct, math

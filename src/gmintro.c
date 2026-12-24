@@ -58,8 +58,8 @@ void gm_intro_build(void)
     const char *q;
     vram_adr(0x0600); tz_bank = b; tz_n = gm_ntiles[k]; tz_unpack(gm_chr[k]);   /* tuiles $60 et suivantes (3.69 : empaquetées) */
     bg_dirty = 1;
-    vram_adr(NTADR(0, 6)); bank_unrle(b, gm_nt[k]);   /* (3.69) rangées 6 à 21 complètes, en RLE */
-    vram_adr(0x23C0); bank_unrle(b, gm_at[k]);
+    vram_adr(NTADR(0, 6)); bank_unlz(b, gm_nt[k]);   /* (3.69) rangées 6 à 21 complètes ; (3.86) en LZ */
+    vram_adr(0x23C0); bank_unlz(b, gm_at[k]);
     p = gm_pal[k];
     for (i = 0; i < 16; ++i) pal_buf[i] = p[i];
     pal_buf[16] = p[0]; pal_buf[17] = (u8)(k == 4 ? 0x30 : 0x0F);   /* sprites : aiguille noire, flocons blancs */
