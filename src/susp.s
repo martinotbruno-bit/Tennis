@@ -19,7 +19,7 @@
 .import _comp_who, _comp_me, _comp_opponent, _c_pl, _c_pl2
 .import _opt_val
 .import _deco_str, _deco_kind, _deco_row, _menu_deco_begin, _deco_title, _deco_frame
-.import _comp_switch, _c_stage, _pod_buf, _mresume, _last_mode
+.import _comp_switch, _c_stage, _pod_buf, _mresume, _last_mode, _scen_apply
 .import _msave_tail, _msave_restore, _bank_call, _far_call, _txt_at, pusha, pushax
 .import _sc_sets, _sc_hist, _sc_server, _sc_swap, _sc_set_first_server, _sc_balls, _sc_set_no
 .import _st_points, _st_aces, _st_dfaults, _st_winners, _st_errors, _st_first_in, _st_first_tot
@@ -208,7 +208,19 @@ bit_k29: .byte 1, 2, 4, 8
 ; joueurs ni tirage au sort)
 _mres_f:
         lda _mresume
-        cmp #2
+        cmp #3                          ; (3.88) scénario : son score de départ (scen.c, banque 14)
+        bne @n3
+        lda #0
+        sta _mresume
+        lda #14
+        jsr pusha
+        lda #<_scen_apply
+        ldx #>_scen_apply
+        jsr _bank_call
+        lda #1
+        ldx #0
+        rts
+@n3:    cmp #2
         bne @sav
         lda #0
         sta _mresume

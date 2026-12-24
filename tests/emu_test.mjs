@@ -575,6 +575,7 @@ for (const view of [0, 1]) {
       `records détaillés : échange ${R[0]}, aces ${R[1]}, série ${R[2]} ; palmarès : « ${rows.join(' / ')} »`);
   }
   // (2.75) échange le plus long : ligne à part, sous le tableau (3.78 : rangée 25, au-dessus des touches)
+  runUntil(e, () => e.text(1, 25, 30).includes('PLUS LONG'), 400);   /* (en alternance avec la balle la plus serrée, s'il y en a une : voir plus loin) */
   const L = e.peek('st_longest'), lg = e.text(1, 25, 30).replace(/\0/g, ' ').trim();
   check(lg === `PLUS LONG ECHANGE : ${L} FRAPPE${L > 1 ? 'S' : ''}`, `résultats : « ${lg} », sous les statistiques`);
 }
@@ -1433,6 +1434,83 @@ console.log('Compétitions');
 }
 
 }
+if (sec('Scénarios')) {
+console.log('Scénarios');
+{
+  // (3.88) page des scénarios depuis le titre : liste, verrous, niveau, départ au score imposé, étoiles
+  const e = boot();
+  e.tap('UP'); e.run(10); e.tap('A'); e.run(30);
+  check(scr(e) === 19, 'page des scénarios depuis le titre (SCÉNARIOS)');
+  check(/01 --- BALLE DE BREAK/.test(e.text(0, 4, 32)) && /02 --- \?/.test(e.text(0, 5, 32)), 'scénario 1 ouvert, 2 fermé : ' + e.text(0, 5, 32).trim());
+  check(/CONTRE LEON, CLUB/.test(e.text(0, 20, 32)) && /DUR, 1 SET/.test(e.text(0, 21, 32)), 'détails : ' + e.text(0, 21, 32).trim());
+  check(/SETS 0-0  JEUX 4-4  30-40/.test(e.text(0, 22, 32)) && /SERVICE : ADVERSAIRE/.test(e.text(0, 23, 32)), 'score de départ affiché');
+  e.tap('DOWN'); e.run(12); e.tap('A'); e.run(20);
+  check(scr(e) === 19, 'scénario fermé : A refusé');
+  e.tap('UP'); e.run(12); e.tap('RIGHT'); e.run(12); e.tap('RIGHT'); e.run(12);
+  check(/NIVEAU : < EXPERT/.test(e.text(0, 25, 32)), 'niveau choisi : ' + e.text(0, 25, 32).trim());
+  e.tap('A'); e.run(60);
+  check(scr(e) === SS.PRESENT && /SCENARIO/.test(e.text(0, 1, 32)), 'présentation du scénario');
+  e.tap('A');
+  runUntil(e, () => app(e) === AS.MATCH, 600); e.run(5);
+  const P = (n, c) => Array.from({ length: c }, (_, i) => e.peek(n, i)).join(',');
+  check(P('sc_games', 2) === '4,4' && P('sc_points', 2) === '2,3' && e.peek('sc_server') === 1, 'départ au score imposé : ' + P('sc_games', 2) + ' ' + P('sc_points', 2));
+  check(e.peek('cfg', 11) === 2 && e.peek('scn_on') === 1, 'adversaire au niveau EXPERT');
+  e.poke('sc_winner', 0); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
+  runUntil(e, () => app(e) === AS.SCREENS, 600); e.run(60);
+  e.tap('B'); e.run(40);
+  check(scr(e) === 19 && /01 \*\*- BALLE DE BREAK/.test(e.text(0, 4, 32)), 'victoire en EXPERT : 2 étoiles : ' + e.text(0, 4, 32).trim());
+  check(/02 --- SAUVER LE SET/.test(e.text(0, 5, 32)) && e.peek('scn_cur') === 1, 'scénario suivant ouvert et choisi');
+  // tout ouvert : sets déjà joués et sets de 4 jeux (12, MATCH EXPRESS)
+  const f = boot();
+  for (const a of [0x7AD9, 0x7ADA, 0x7ADB, 0x7AFF]) f.nes.cpu.mem[a] = 0x55;
+  f.nes.cpu.mem[0x7FE6] = 0x5C;
+  f.tap('UP'); f.run(10); f.tap('A'); f.run(30);
+  for (let i = 0; i < 11; i++) { f.tap('DOWN'); f.run(8); }
+  f.run(10);
+  check(/MATCH EXPRESS/.test(f.text(0, 15, 32)) && /SETS DE 4 JEUX/.test(f.text(0, 21, 32)), 'scénario 12 choisi en 11 appuis : ' + f.text(0, 21, 32).trim());
+  f.tap('A'); f.run(60); f.tap('A');
+  runUntil(f, () => app(f) === AS.MATCH, 600); f.run(5);
+  const Q = (n, c) => Array.from({ length: c }, (_, i) => f.peek(n, i)).join(',');
+  check(Q('sc_sets', 2) === '0,1' && Q('sc_hist', 2) === '2,4' && Q('sc_games', 2) === '1,3' && f.peek('cfg', 17) === 4 && f.peek('sc_swap') === 1, 'sets joués : ' + Q('sc_hist', 2) + ', jeux ' + Q('sc_games', 2) + ', côtés changés');
+  // sauvegarde abîmée : étoiles remises à zéro
+  const g = boot();
+  g.nes.cpu.mem[0x7AD9] = 0xFF; g.nes.cpu.mem[0x7FE6] = 0;
+  g.tap('UP'); g.run(10); g.tap('A'); g.run(30);
+  check(/01 --- BALLE DE BREAK/.test(g.text(0, 4, 32)) && /02 --- \?/.test(g.text(0, 5, 32)), 'étoiles contrôlées (sauvegarde abîmée : remises à zéro)');
+}
+}
+
+if (sec('IA adaptative')) {
+console.log('IA adaptative');
+{
+  // (3.88) lecture du service : l'humain sert toujours à droite ; le relanceur ordinateur se décale (EXPERT : 2 px par cran), pas en FACILE
+  const run = (lv) => {
+    const e = boot(); startWith(e, { MODE: MODE.P1, LEVEL: lv });
+    const w16 = (n, i) => { const v = e.peek(n, 2 * i) | (e.peek(n, 2 * i + 1) << 8); return v > 32767 ? v - 65536 : v; };
+    const rx = []; let msg = false;
+    for (let f = 0; f < 20000 && rx.length < 9; f++) {
+      if (app(e) === AS.MATCH && e.peek('ms') === 0 && e.peek('sc_server') === 0 && e.peek('band_hold') === 0) {
+        e.run(20);
+        rx.push(Math.round(w16('plx', 1) / 64));
+        if (/SERVICE LU/.test(e.text(0, 1, 32) + e.text(0, 2, 32) + e.text(0, 3, 32))) msg = true;
+        e.down('RIGHT'); e.tap('A', 1, 2, 0);
+        runUntil(e, () => e.peek('ms') === 1, 30);
+        for (let k = 0; k < 40 && e.peek('ms') === 1; k++) { let vz = e.peek('bvz') | (e.peek('bvz', 1) << 8); if (vz > 32767) vz -= 65536; if (vz < 8) break; e.run(1); }
+        e.tap('A', 1, 2, 0); e.up('RIGHT');
+        e.run(3); runUntil(e, () => e.peek('ms') !== 2, 600);
+      }
+      e.run(1);
+    }
+    return { rx, msg };
+  };
+  const x = run(2), y = run(0);
+  const L = x.rx.filter(v => v < 128), R = x.rx.filter(v => v > 128);
+  check(L.length >= 3 && R.length >= 3 && L[L.length - 1] - L[0] >= 4 && R[R.length - 1] - R[0] >= 4, 'EXPERT : relanceur décalé vers la droite à chaque service : ' + x.rx.join(','));
+  check(x.msg, 'annonce « SERVICE LU ! »');
+  check(y.rx.length >= 6 && y.rx.every(v => v === 82 || v === 174), 'FACILE : relanceur toujours à sa place : ' + y.rx.join(','));
+}
+}
+
 if (sec('Code de reprise')) {
 console.log('Code de reprise');
 {

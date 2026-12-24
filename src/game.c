@@ -542,11 +542,11 @@ static void place_for_serve(void)
     srv_stp = 0;
     bank_call(BANK_EXTRAS, ai_tactic);          /* tactique du CPU selon le score */
     plx[sp] = (left ? CENTER_X + 22 : CENTER_X - 22) * FP;
-    far_call(BANK_X2, (void *)srv_pick_f, (u16)(sp | (left << 8)));   /* (2.97) place variée du serveur ordinateur (extra2.c) */
     /* serveur juste derrière la ligne de fond ; en haut, le sprite se dessine
        au-dessus des pieds : 2 px de recul suffisent (8 px en bas) */
     ply[sp] = ss ? (TOP_BASE - 2) * FP : base_y(0, 3);   /* (3.31 : en bas, 3 px et non plus 8 : les pieds contre la ligne, comme en haut) */
     plx[rp] = (left ? CENTER_X - 46 : CENTER_X + 46) * FP;
+    far_call(BANK_X2, (void *)srv_pick_f, (u16)(sp | (left << 8)));   /* (2.97) place variée du serveur ordinateur ; (3.88) relanceur qui a lu le service (extra2.c) */
     /* (3.31) receveur : sur première balle, environ 1 m derrière la ligne
        (8 px ; 10 sur surface rapide, 6 sur terre battue et sable) ; sur
        seconde balle, il avance contre la ligne (2 px ; avant : toujours 2) */

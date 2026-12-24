@@ -9,7 +9,7 @@ ROM = $(BUILD)/royal_martinot.nes
 FIXED = main rules_far gfx assets_data gamefix
 # banques commutables ($8000)
 BANK0 = game
-BANK1 = screens
+BANK1 = screens menumk
 BANK5 = comp stats password
 BANK3 = extras assets_court assets_persp3
 BANK2 = assets_tz2 assets_nz2 outmsg
@@ -22,7 +22,7 @@ BANK10 = music_data assets_tz10 assets_vs assets_nz10
 BANK11 = assets_persp assets_nz11
 BANK12 = assets_courts12 assets_tz12 assets_menu12 assets_nz12 assets_clap
 BANK13 = assets_swap shots cer assets_menu
-BANK14 = assets_gm gmintro assets_help assets_tz14 assets_nz14 menumk
+BANK14 = assets_gm gmintro assets_help assets_tz14 assets_nz14 wrank
 BANK15 = highlight perfadj complost
 BANK16 = assets_pnet assets_tz16 assets_nz16 mreset gmtourt
 BANK17 =
@@ -40,7 +40,7 @@ BANK28 =
 BANK29 = pick assets_port play2 palbank pmark ptover
 BANK30 = extra2 assets_divx
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/hawkbg.o $(BUILD)/stcrowd.o $(BUILD)/strow.o $(BUILD)/stedge.o $(BUILD)/padblk.o $(BUILD)/flaga.o $(BUILD)/angry.o $(BUILD)/susp.o $(BUILD)/intro_blobs.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/hawkbg.o $(BUILD)/stcrowd.o $(BUILD)/strow.o $(BUILD)/stedge.o $(BUILD)/padblk.o $(BUILD)/flaga.o $(BUILD)/angry.o $(BUILD)/susp.o $(BUILD)/scen.o $(BUILD)/svread.o $(BUILD)/intro_blobs.o
 
 all: $(ROM)
 
@@ -189,6 +189,10 @@ src/assets_mantext.inc: tools/gen_mantext.py
 
 $(BUILD)/susp.o: src/susp.s src/assets_mantext.inc | $(BUILD)
 	$(CA65) -t nes -g -I src -o $@ src/susp.s
+$(BUILD)/scen.o: src/scen.s | $(BUILD)
+	$(CA65) -t nes -g -o $@ src/scen.s
+$(BUILD)/svread.o: src/svread.s | $(BUILD)
+	$(CA65) -t nes -g -o $@ src/svread.s
 $(BUILD)/flaga.o: src/flaga.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/flaga.s
 $(BUILD)/stedge.o: src/stedge.s src/st_edge.inc | $(BUILD)

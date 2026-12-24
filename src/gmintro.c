@@ -21,7 +21,14 @@
 #include "comp.h"
 #include "assets.h"
 
-#pragma static-locals(off)   /* variables locales sur la pile : la RAM interne est pleine */
+#pragma static-locals(off)
+/* (3.88) variables locales à des adresses fixes (code bien plus court qu'avec
+   la pile, place pour les scénarios) mais ni en RAM interne ni en RAM de
+   cartouche, pleines : dans le tampon comp_l2, libre ici (gm_intro_build
+   n'en a plus besoin quand comp_stage_name le remplit ; le numéro du tournoi
+   est gm_ev lui-même) */
+#define L8(o) (*(u8 *)(comp_l2 + (o)))
+#define LP(o) (*(const u8 **)(comp_l2 + (o)))
 
 extern const unsigned char gm_ntiles[8], gm_hand[64], gm_bank[8];
 extern const unsigned char * const gm_chr[8];
@@ -45,17 +52,22 @@ static const char * const sname[6] = { "TERRE BATTUE", "GAZON", "DUR", "MOQUETTE
 
 static void center(u8 y, const char *s)
 {
-    u8 n = 0;
+#define n (*(u8 *)(comp_l1 + 31))   /* (comp_l2 peut être le texte à centrer ; la ligne du tournoi tient en 28) */
+    n = 0;
     while (s[n]) ++n;
     txt_at((u8)((32 - n) >> 1), y, s);
+#undef n
 }
 
 void gm_intro_build(void)
 {
-    u8 k = gm_ev, i, b = gm_bank[gm_ev];
-    const u8 *p;
-    char line[28];
-    const char *q;
+#define k gm_ev
+#define i L8(0)
+#define b L8(1)
+#define p LP(2)
+#define q (*(const char **)(comp_l2 + 4))
+    b = gm_bank[k];
+#define line comp_l1        /* (3.88 : tampon commun en RAM de cartouche, plus 28 octets de RAM interne) */
     vram_adr(0x0600); tz_bank = b; tz_n = gm_ntiles[k]; tz_unpack(gm_chr[k]);   /* tuiles $60 et suivantes (3.69 : empaquetées) */
     bg_dirty = 1;
     vram_adr(NTADR(0, 6)); bank_unlz(b, gm_nt[k]);   /* (3.69) rangées 6 à 21 complètes ; (3.86) en LZ */
@@ -77,12 +89,16 @@ void gm_intro_build(void)
     for (q = sname[gmi_surf[k]]; *q; ) line[i++] = *q++;
     line[i] = 0;
     center(23, line);
+#undef line
     COMP(comp_stage_name, 0);
     center(25, comp_l2);
     center(27, "A : CONTINUER");
     if (k == 2 || k == 4) chr_copy(BANK_GMI, gm_hand, 0x1000 + ((u16)trophy_tile << 4), 64);
     music_play((u8)(k == 7 ? MUS_GMRAT : MUS_GM1 + k));   /* (3.87) le Ratodrome : son tango */
     gm_t = 0;
+#undef b
+#undef p
+#undef q
 }
 
 /* à chaque trame : couleurs qui tournent, aiguille de Big Ben, neige des Alpes */
@@ -96,8 +112,15 @@ void gm_intro_tick(void)
     static const u8 sx[12] = { 22, 48, 71, 95, 118, 140, 163, 186, 210, 35, 130, 200 };
     static const u8 sy[12] = { 0, 70, 30, 100, 15, 85, 45, 110, 60, 20, 95, 5 };
     static const u8 sw[8] = { 0, 1, 2, 2, 2, 1, 0, 0 };
-    u8 k = gm_ev, pal, n, i, j, s, q, d;
-    const u8 *a = gm_anim[k], *p = gm_pal[k];
+#define pal L8(1)
+#define n L8(2)
+#define j L8(3)
+#define s L8(4)
+#define q L8(5)
+#define d L8(6)
+#define a LP(7)
+#define p LP(9)
+    a = gm_anim[k]; p = gm_pal[k];
     ++gm_t;
     pal = a[0]; n = a[1];
     if (n && (gm_t & 7) == 0) {
@@ -129,4 +152,14 @@ void gm_intro_tick(void)
         }
     }
     spr_end();
+#undef k
+#undef i
+#undef pal
+#undef n
+#undef j
+#undef s
+#undef q
+#undef d
+#undef a
+#undef p
 }

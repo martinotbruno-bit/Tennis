@@ -785,6 +785,7 @@ extern u8 pl_moving[4];
 static s16 srv_tx;
 #pragma bss-name(pop)
 #pragma static-locals(push, off)
+u16 __fastcall__ sv_place(u16 a);
 u16 __fastcall__ srv_pick_f(u16 a)
 {
     static const s8 srv_dx[4] = { -16, -9, 9, 18 };
@@ -795,7 +796,7 @@ u16 __fastcall__ srv_pick_f(u16 a)
         d = srv_dx[rand8() & 3];
         srv_tx = (s16)((left ? CENTER_X + 22 + d : CENTER_X - 22 - d) * FP);
     }
-    return 0;
+    return far_call(24, (void *)sv_place, a);   /* (3.88) IA adaptative : relanceur qui a lu le service (svread.s ; appelé après sa mise en place, game.c) */
 }
 u16 __fastcall__ srv_walk_f(u16 a)                      /* 1 : encore en chemin (pas chassés, 1 px par trame) */
 {

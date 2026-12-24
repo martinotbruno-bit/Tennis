@@ -1,4 +1,4 @@
-/* (3.87) Réglages : pastille de la surface et vignette du lieu (banque 14) */
+/* (3.87) Réglages : pastille de la surface et vignette du lieu (banque 1 depuis la 3.88, avec screens.c) */
 #include "runtime.h"
 #include "game.h"
 #include "app.h"

@@ -30,6 +30,7 @@
 #define SS_PICK     15   /* pages de choix illustrées (pick.c) */
 #define SS_CDS      16   /* (3.34) le coup du set, avant la fin de set (highlight.c) */
 #define SS_SEQ      18   /* séquences (seq.s ; 3.71 : cachées, START de la manette 2 au titre) */
+#define SS_SCEN     19   /* (3.88) page des scénarios (scen.c, banque 14) */
 void seq_build(void); u16 __fastcall__ seq_tick(u16 pad);
 #define SS_PODW     17   /* (3.50) podium, plan large sur le court (podwide.s, banque 10) */
 void podw_build(void); u16 __fastcall__ podw_tick(u16 a);
@@ -312,7 +313,7 @@ static void draw_logo(u8 y)
 /* Titre                                                                   */
 u8 title_cur;
 static u8 seq_from;   /* (3.71) 1 : on vient des séquences cachées */
-static const char * const title_items[4] = { "JOUER", "MODE D'EMPLOI", "PALMARÈS", "CODE DE REPRISE" };   /* (3.71 : à nouveau, à la place de l'onglet SEQUENCES ; aussi sur SELECT) */
+static const char * const title_items[4] = { "JOUER", "MODE D'EMPLOI", "PALMARÈS", "SCÉNARIOS" };   /* (3.88 : SCÉNARIOS ; le code de reprise reste sur SELECT) */   /* (3.71 : à nouveau, à la place de l'onglet SEQUENCES ; aussi sur SELECT) */
 
 u16 __fastcall__ msave_ok(u16 unused); void msave_load_cfg(void); void __fastcall__ msave_mode(u8 m);   /* career.c */
 static u8 comp_saved(void); static void code_go(void);   /* (3.47) reprise rapide de la compétition */
@@ -491,6 +492,30 @@ static void menu_info_tick(void)
 /* réglages et choix faits : la suite du parcours */
 static void setup_cfg(u8 mode);
 static void go_match(void);
+/* (3.88) scénarios (scen.c, banque 14) */
+extern u8 scn_on;
+u8 __fastcall__ scen_build(u8 unused); u8 __fastcall__ scen_tick(u8 pad);
+u8 __fastcall__ scen_cfg(u8 unused); u8 __fastcall__ scen_done(u8 unused);
+void present_screen(void);
+static void scen_screen(void)
+{
+    scn_on = 0;
+    screen_begin();
+    deco("SCÉNARIOS", 0, 24);
+    far_call(BANK_GMI, (void *)scen_build, 0);
+    ppu_on();
+    scr_state = SS_SCEN;
+}
+/* le match du scénario choisi : réglages, score de départ (mresume 3 :
+   mres_f, susp.s) ; d'abord l'affiche, ou directement (rejouer) */
+static void scen_go(u8 poster)
+{
+    extern u8 mresume;
+    setup_cfg(MODE_1P);
+    far_call(BANK_GMI, (void *)scen_cfg, 0);
+    mresume = 3;
+    if (poster) present_screen(); else go_match();
+}
 static void cust_screen(u8 first);
 void present_screen(void);
 static void menu_go(void)
@@ -513,6 +538,7 @@ static void cust_screen(u8 first)
 static void menu_screen(void)
 {
     u8 i;
+    scn_on = 0;
     bank_call(BANK_CAR, cust_reset);    /* (personnages d'origine hors compétition) */
     menu_pg = 0;
     build_visible();
@@ -539,7 +565,7 @@ static void menu_sprites(void)
     /* balle qui rebondit (sur la première ligne, sans monter : elle
        croiserait le bas des portraits, 9 sprites sur une même ligne) */
     spr1(9, (u8)(MY0 * 8 + cursor * 8 - 1 - (cursor || MY0 > 5 ? bounce[(frame_cnt >> 2) & 7] : 0)), (u8)(ball_base + 8), 2);   /* (3.76 : balle jaune, palette 2) */
-    bank_call(BANK_GMI, menu_marks);         /* pastille de la surface, vignette du lieu (menumk.c) */
+    menu_marks();                           /* pastille de la surface, vignette du lieu (menumk.c, même banque) */
     /* plus de portraits des joueurs de part et d'autre du titre : les
        joueurs se choisissent sur l'affiche VS, après les réglages (pick.c) */
     spr_end();
@@ -617,45 +643,8 @@ static void setup_cfg(u8 mode)
     last_mode = mode;
 }
 
-/* (3.81) rang mondial d'un adversaire de compétition (c_lv : personnage,
-   niveau << 8) : CHAMPION du 1er au 18e, EXPERT du 19e au 60e, NORMAL du
-   61e au 150e, FACILE du 151e au 400e ; dans chaque tranche, à sa place
-   selon son classement (career.c ch_rank : les meilleurs devant) */
-static const u8 wr_rank[21] = { 3, 1, 5, 2, 8, 6, 4, 7, 11, 9, 14, 10, 12, 13, 15, 16, 0, 18, 17, 0, 0 };
-static const u16 wr0[4] = { 151, 61, 19, 1 };
-static const u8 wrw[4] = { 250, 90, 42, 18 };
-static void wr_put(char **p, const char *s) { while (*s) *(*p)++ = *s++; }
-/* texte dans line : « 61E MONDIAL » ou (bit 15) « CLASSÉ 61E » */
-static void world_rank_f(u16 c_lv)
-{
-    u8 lv = (u8)(c_lv >> 8) & 3, r = wr_rank[(u8)c_lv];
-    u16 k;
-    char d[4], *p = line;
-    r = (u8)(r ? r - 1 : 9);
-    k = (u16)(wr0[lv] + (u16)r * wrw[lv] / 18);
-    if (c_lv & 0x8000) wr_put(&p, "CLASSÉ ");
-    r = 0;
-    c_lv = k;
-    do { d[r++] = (char)('0' + c_lv % 10); c_lv /= 10; } while (c_lv);
-    while (r) *p++ = d[--r];
-    *p++ = 'E';
-    if (k == 1) *p++ = 'R';
-    if (line[0] != 'C') wr_put(&p, " MONDIAL");
-    *p = 0;
-}
-/* affiche VS (career.c) : t = côté (bit 15 : fiche), texte dans comp_l1 ; 0 hors de l'adversaire
-   de l'ordinateur en compétition */
-u16 __fastcall__ world_txt_f(u16 t_form)
-{
-    if (last_mode != MODE_COMP) return 0;
-    if (!(u8)t_form) {   /* le joueur, sur la fiche (hors carrière : son classement fictif n'a pas cours ici) */
-        if (!(t_form & 0x8000) || cfg.ctrl[0] == CTRL_CPU) return 0;
-        { char *p = line; wr_put(&p, "CHALLENGER"); *p = 0; }
-    } else if (cfg.ctrl[1] != CTRL_CPU) return 0;
-    else world_rank_f(cfg.chr[1] | ((u16)cfg.level[1] << 8) | (t_form & 0x8000));
-    for (t_form = 0; line[t_form]; ++t_form) comp_l1[t_form] = line[t_form];   /* (fb de career.c, déjà effacé sur 14) */
-    return 1;
-}
+/* (3.81) rang mondial : world_rank_f, world_txt_f (3.88 : wrank.c, banque 14) */
+u16 __fastcall__ world_rank_f(u16 c_lv);
 
 /* ---------------------------------------------------------------------- */
 /* (3.82) Compétition à plusieurs joueurs humains, matchs en plusieurs     */
@@ -723,7 +712,7 @@ void present_screen(void)
         COMP(comp_stage_name, 0);
         txt_at(3, 2, comp_l1);
         txt_at(3, 3, comp_l2);
-    } else txt_at(3, 1, cfg.doubles ? "MATCH DE DOUBLE" : "MATCH AMICAL");
+    } else txt_at(3, 1, scn_on ? "SCÉNARIO" : cfg.doubles ? "MATCH DE DOUBLE" : "MATCH AMICAL");
     fin = (u8)(last_mode == MODE_COMP && is_final());   /* (avant vs_texts : la fiche écrit dans comp_l1) */
     far_call(23, (void *)venue_mus_f, (u16)(fin | ((last_mode == MODE_COMP) << 1)));   /* (3.65) finale en nocturne ; musique : Sarabande en finale, sinon celle des menus (3.67, ptmsg.c) */
     bank_call(BANK_CAR, vs_texts);   /* noms, manette ou niveau, style, conditions ; fiche des joueurs (career.c) */
@@ -795,8 +784,8 @@ static void comp_screen(void)
     team_label(c_pl[o], c_pl2[o], line);
     txt_at(16, 11, line);
     txt_at(3, 13, "ADVERSAIRE :");
-    world_rank_f(c_pl[o] | ((u16)COMP(comp_level, 0) << 8));   /* (3.81) niveau de l'adversaire : son rang mondial */
-    txt_at(16, 13, line);
+    far_call(BANK_GMI, (void *)world_rank_f, c_pl[o] | ((u16)COMP(comp_level, 0) << 8));   /* (3.81) niveau de l'adversaire : son rang mondial (dans comp_l1) */
+    txt_at(16, 13, comp_l1);
     txt_at(3, 15, surf_name[COMP(comp_surface, 0)]);
     txt_at(16, 15, env_name[c_env]);   /* (2.98 : un seul espace après TERRE BATTUE) */
     make_code();
@@ -1120,7 +1109,7 @@ void screens_tick(void)
             if ((pad1_new & PAD_START) || title_cur == 0) menu_screen();
             else if (title_cur == 1) go_req = GO_MANUAL;
             else if (title_cur == 2) { pal_page = 0; pal_confirm = 0; palmares_screen(); }
-            else code_screen();
+            else scen_screen();
             break;
         }
         /* (3.71) revoir les séquences (seq.s) : START de la manette 2, caché
@@ -1276,6 +1265,11 @@ void screens_tick(void)
     case SS_SEQ:
         far_call(19, (void *)seq_tick, pad1_new);
         break;
+    case SS_SCEN:
+        v = (u8)far_call(BANK_GMI, (void *)scen_tick, pad1_new);
+        if (v == 1) { sfx_menu_back(); title_screen(); }
+        else if (v == 2) { sfx_menu_ok(); scen_go(1); }
+        break;
     case SS_PODW:
         if (far_call(23, (void *)podw_tick, pad1_new)) { ppu_off(); chr_reload(); comp_end_screen(); }   /* (tuiles du court : motifs d'origine) */
         break;
@@ -1301,6 +1295,11 @@ void screens_tick(void)
         }
         break;
     case SS_RESULTS:
+        if (scn_on && (pad1_new & (PAD_A | PAD_B))) {   /* (3.88) scénario : étoiles ; A le rejoue, B la liste */
+            far_call(BANK_GMI, (void *)scen_done, 0);
+            if (pad1_new & PAD_A) scen_go(0); else { sfx_menu_back(); scen_screen(); }
+            break;
+        }
         if (pad1_new & PAD_A) {
             if (last_mode == MODE_COMP) { if (c_over) comp_end_screen(); else comp_next(); }
             else { setup_cfg(last_mode); go_match(); }

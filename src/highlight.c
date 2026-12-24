@@ -82,10 +82,12 @@ u8 st_vmax[2];         /* service le plus rapide de chaque équipe (km/h - 80, 0
 u8 st_vmaxp[2];        /* ... et le joueur qui l'a servi (record du palmarès) */
 extern u8 sp_new;      /* nouveau record de vitesse (stats.c) */
 /* à chaque service (game.c) : vitesse convertie en km/h façon télé, et record du match */
+void sv_note(void);
 void hl_serve(void)
 {
     hl_spd = (u8)(hl_spd + (hl_spd >> 2) + (hl_spd >> 3) + (rand8() & 7));
     if (hl_spd > st_vmax[hl_srv & 1]) { st_vmax[hl_srv & 1] = hl_spd; st_vmaxp[hl_srv & 1] = hl_srv; }
+    sv_note();   /* (3.88) IA adaptative : où sert l'humain (svread.s, même banque) */
 }
 /* (hl_vmax_row, hl_rec_row : train.c, banque 20) */
 /* Crépuscule (CONDITIONS : CREPUSCULE) : la lumière change au fil des
