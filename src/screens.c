@@ -379,9 +379,12 @@ static u8 hl_cur = 0xFF;      /* ligne affichée surlignée ($FF : aucune) */
 static void menu_draw_row(u8 i, u8 direct)
 {
     txt_off = (u8)(i == cursor ? 0x40 : 0);   /* ligne choisie : police surlignée */
+    if (direct) {
+        pad_text(row_label(vis[i]), 13);   /* (3.83) libellé recopié en RAM : mb_fix_txt_f (banque 30) lisait le texte de la banque 1 à la même adresse dans la sienne (« NIVEAU C U ») */
+        mtx(3, (u8)(MY0 + i), line);
+    }
     pad_text(opt_text(vis[i]), 15);
     if (direct) {
-        mtx(3, (u8)(MY0 + i), row_label(vis[i]));
         mtx(16, (u8)(MY0 + i), line);   /* (2.96 : plus d'accolades de groupe en colonne 2) */
         if (i == cursor) hl_cur = i;
     }
@@ -832,13 +835,12 @@ void comp_end_screen(void)
         far_call(BANK_CAR, (void *)car_end_text, pod_new ? 6 : 7);   /* (sous les trophées ; rangée 7 : « MODE NUDISTE DEBLOQUE ! ») */
     } else {
         pal_set_player(0, c_pl[0]);
-        if (c_type >= CT_GRAND) txt_at(3, 2, c_type == CT_GRAND ? "LE GRAND RATINOT" : "MARTINWORLD RAT TOUR");
-        else { txt_at(3, 2, "ROYAL MARTINOT"); txt_at(18, 2, cname(c_type)); }
-        if (c_dbl) { team_label(c_pl[0], c_pl2[0], b); txt_at(3, 3, b); txt_at(9, 3, "(DOUBLE)"); }
+        deco(c_type == CT_GRAND ? (const char *)"GRAND RATINOT" : c_type == CT_WORLD ? (const char *)"MW RAT TOUR" : cname(c_type), 0, 24);   /* (3.83) titre doré et cadre, comme la page du tableau (avant : texte nu en haut) */
+        if (c_dbl) { team_label(c_pl[0], c_pl2[0], b); txt_at(5, 4, b); txt_at(11, 4, "(DOUBLE)"); }
         if (c_type == CT_LEAGUE || c_type == CT_SEASON || c_type >= CT_GRAND) {
             txt_at(5, 6, "CLASSEMENT FINAL :");
             num2(b, c_rank); b[2] = 'E'; b[3] = 0;
-            txt_at(23, 6, b);
+            txt_at(24, 6, b);   /* (3.83 : « :15E » collé) */
             c_stage = (u8)(c_type == CT_LEAGUE ? 5 : 99);   /* toutes les étapes (tableau limité au dernier tournoi) */
             COMP(comp_draw_table, 11);
         } else {
@@ -859,7 +861,7 @@ static void comp_end_sprites(void)
 {
     if (c_rank == 1) { bank_call(BANK_PODIUM, podium_sprites); return; }
     spr_begin();
-    spr_person(200, 206, c_pl[0], 1, POSE_SAD, 0, 0);
+    spr_person(200, 195, c_pl[0], 1, POSE_SAD, 0, 0);   /* (3.83 : debout sur le filet du cadre) */
     spr_end();
 }
 

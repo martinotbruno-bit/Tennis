@@ -1046,6 +1046,7 @@ void match_start(void)
 static void court_load(void)
 {
     ppu_off();
+    scroll_y = 0;   /* (3.83) le fondu des menus laissait 4 pixels : en entraînement (sans l'affiche), le bandeau du haut remontait sous le bord de l'écran */
     vbuf_reset();
     vram_adr(0x2000);
     bank_call(BANK_EXTRAS, load_court);

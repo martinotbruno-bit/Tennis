@@ -6314,6 +6314,33 @@ console.log('Version 3.82 : compétition à plusieurs, chacun un set de son matc
     `reprises : joueur 1 au même score et mêmes statistiques (${r1} ; avant ${s1}), sans entrée des joueurs (cer ${cer1}) ; son match fini, le joueur 2 reprend le sien (${me2} : ${r2} ; avant ${s2})`);
 }
 }
+if (sec('Version 3.83 : contrôle intégral (menu, entraînement, fin de compétition)')) {
+console.log('Version 3.83 : contrôle intégral (menu, entraînement, fin de compétition)');
+{
+  // libellés des réglages entiers dès l'affichage (« NIVEAU C U » : la
+  // retouche de la balle de fond lisait le texte dans une autre banque)
+  const e = boot(); toMenu(e);
+  const rows = []; for (let y = 3; y < 23; y++) { const t = e.text(3, y, 13).replace(/\0/g, ' ').trim(); if (t) rows.push(t); }
+  check(rows.includes('NIVEAU CPU') && rows.includes('FORMAT') && rows.includes('OPTIONS'), `réglages : libellés entiers à l'ouverture (${rows.join(' / ')})`);
+}
+{
+  // entraînement : pas de décalage vertical hérité du fondu du menu, le
+  // bandeau du haut reste entier sous le bord de l'écran
+  const e = boot(); startWith(e, { MODE: MODE.TRAIN }); runUntil(e, () => app(e) === AS.MATCH, 600); e.run(60);
+  check(e.peek('scroll_y') === 0 && e.nes.ppu.regFV === 0, `entraînement : défilement vertical nul (${e.peek('scroll_y')}, ${e.nes.ppu.regFV})`);
+}
+{
+  // fin de compétition perdue : titre doré (nom de la compétition), rang
+  // séparé des deux-points
+  const e = boot(); startWith(e, { MODE: MODE.COMP, COMP: 5, FMT: 3 }); skipIntro(e); e.run(30);
+  for (let k = 0; k < 8 && scr(e) !== SS.COMP_END; k++) {
+    toMatch(e); allCpu(e); e.poke('sc_winner', 1); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
+    runUntil(e, () => app(e) === AS.SCREENS, 120); e.run(90); e.tap('A'); e.run(90); skipIntro(e); e.run(60);
+  }
+  const r6 = e.text(0, 6, 32).replace(/\0/g, ' ');
+  check(scr(e) === SS.COMP_END && /: +\d+E/.test(r6) && !e.text(0, 2, 32).includes('LE GRAND RATINOT'), `fin de compétition : « ${r6.trim()} », plus de texte nu en haut`);
+}
+}
 secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {
