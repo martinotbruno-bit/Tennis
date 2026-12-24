@@ -133,7 +133,10 @@ ICONS = [
     ["..22......22....", ".2222....2222...", "222222..222222..", ".2222....2222...",
      "..33......33....", "..33......33....", "1111111111111111", "................"],
 ]
-for rows in ICONS:
+# (3.87) Ratodrome (gris) : rat, longue queue ; à part (port_rat, banque 26, tuiles $4E-$4F)
+ICON_RAT = ["................", ".22.22..........", ".2222222........", "2212222222......",
+            "22222222222.....", ".2222222222222..", "..1.1...1.1...22", "................"]
+for rows in ICONS + [ICON_RAT]:
     assert len(rows) == 8 and all(len(r) == 16 for r in rows)
     g = np.array([[0 if ch == '.' else int(ch) for ch in r] for r in rows], np.uint8)
     for tx in range(2):
@@ -143,6 +146,11 @@ for rows in ICONS:
                 for x in range(8):
                     v = (v << 1) | ((int(g[y, tx * 8 + x]) >> plane) & 1)
                 data += bytes([v])
+data, rat_icon = data[:-32], data[-32:]
+open(os.path.join(ROOT, 'src', 'assets_port2.c'), 'w').write(
+    '/* Fichier généré par tools/gen_port.py — ne pas modifier. */\n'
+    '/* (3.87) vignette du Ratodrome (2 tuiles de sprites, $4E-$4F), banque 26. */\n'
+    'const unsigned char port_rat[32] = {\n  ' + ','.join('0x%02X' % v for v in rat_icon[:16]) + ',\n  ' + ','.join('0x%02X' % v for v in rat_icon[16:]) + '\n};\n')
 L = ['/* Fichier généré par tools/gen_port.py — ne pas modifier. */',
      '/* Portraits des réglages : homme, femme, Margaux, Papi (12 tuiles de sprites chacun), puis vignettes des 7 lieux (2 tuiles), banque 13. */', '',
      'const unsigned char port_chr[%d] = {' % len(data)]

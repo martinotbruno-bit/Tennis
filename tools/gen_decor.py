@@ -100,6 +100,24 @@ T = {
            "..22222.",
            "..2...2.",
            ".2.....2"],
+ # (3.87) Ratodrome : goutte qui tombe du plafond (palette 3 des effets : 2 bleu,
+ # 3 blanc) ; rat vu de dessus qui longe le quai, tête en haut (palette 2 : 2 noir, 3 blanc)
+ 'drop':  ["........",
+           "...3....",
+           "...2....",
+           "..222...",
+           "..232...",
+           "...2....",
+           "........",
+           "........"],
+ 'rat':   ["..2.2...",
+           "..222...",
+           ".22322..",
+           "..222...",
+           "..222...",
+           "..222...",
+           "...2....",
+           "....2..."],
  'sq2':   [".22.....",
            "2112....",
            "21.2..2.",
@@ -109,7 +127,7 @@ T = {
            "...2.2..",
            "...2.2.."],
 }
-SETS = [('flash', 'glow'), ('sbird1', 'sbird2'), ('flash', 'glow'), ('bfly1', 'bfly2'), ('heart', 'heart2'), ('bird1', 'bird2'), ('sq1', 'sq2')]
+SETS = [('flash', 'glow'), ('sbird1', 'sbird2'), ('flash', 'glow'), ('bfly1', 'bfly2'), ('heart', 'heart2'), ('bird1', 'bird2'), ('sq1', 'sq2'), ('drop', 'rat')]
 def chr_bytes(rows):
     lo, hi = [], []
     for r in rows:
@@ -121,7 +139,7 @@ def chr_bytes(rows):
     return lo + hi
 out = ['/* généré par tools/gen_decor.py : tuiles des petites animations des lieux */\n',
        '/* (par lieu : tuile 4 puis tuile 8 de la table des sprites ; 0 = rien) */\n',
-       'static const u8 dk_tiles[%d] = {\n' % (7 * 32)]
+       'static const u8 dk_tiles[%d] = {\n' % (len(SETS) * 32)]
 for s in SETS:
     data = (chr_bytes(T[s[0]]) + chr_bytes(T[s[1]])) if s else [0] * 32
     out.append('    ' + ', '.join('0x%02X' % v for v in data) + ',\n')

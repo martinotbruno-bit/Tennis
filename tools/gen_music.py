@@ -211,6 +211,10 @@ m, b = arr('mus_gm7_mel'), arr('mus_gm7_bass')          # Bercy : sur la pointe 
 song(17, 'gm7', m, b, harmony(m, b, 64, [(0, 8, 1), (32, 8, 2)]),
      drums(length(m), 64, [(8, HAT), (24, HAT), (40, HAT), (56, HAT)]), mduty=0x75, hduty=0x72)
 
+m, b = arr('mus_gmrat_mel'), arr('mus_gmrat_bass')      # (3.87) Ratodrome : tango sur la pointe des pattes
+song(9, 'gmrat', m, b, harmony(m, b, 64, [(16, 8, 1), (48, 8, 2)]),
+     drums(length(m), 64, [(0, KICK), (24, HAT), (32, KICK), (48, SNARE)]), mduty=0x75, hduty=0x72)
+
 # --- remise des médailles : hymne solennel, accords tenus, timbales
 m, b = arr('mus_medal_mel'), arr('mus_medal_bass')
 song(18, 'medal', m, b, harmony(m, b, 64, [(0, 32, 1), (32, 32, 2)]),

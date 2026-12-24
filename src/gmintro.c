@@ -23,12 +23,12 @@
 
 #pragma static-locals(off)   /* variables locales sur la pile : la RAM interne est pleine */
 
-extern const unsigned char gm_ntiles[7], gm_hand[64], gm_bank[7];
-extern const unsigned char * const gm_chr[7];
-extern const unsigned char * const gm_nt[7];
-extern const unsigned char * const gm_at[7];
-extern const unsigned char * const gm_pal[7];
-extern const unsigned char * const gm_anim[7];
+extern const unsigned char gm_ntiles[8], gm_hand[64], gm_bank[8];
+extern const unsigned char * const gm_chr[8];
+extern const unsigned char * const gm_nt[8];
+extern const unsigned char * const gm_at[8];
+extern const unsigned char * const gm_pal[8];
+extern const unsigned char * const gm_anim[8];
 extern u8 bg_dirty;
 
 #pragma bss-name(push, "WBSS")
@@ -36,11 +36,11 @@ u8 gm_ev;                       /* image du tournoi annoncé (0 à 6), réglé p
 static u8 gm_t;
 #pragma bss-name(pop)
 
-static const char * const gmi_name[7] = { "OPEN D'AUGUSTRALIE", "DEBOGARROS", "MARTINBLEDON", "US OPAUL",
-                                          "MARGAUX-LES-NEIGES", "RIO DE BRUNEIRO", "DEBORCY MASTERS" };
+static const char * const gmi_name[8] = { "OPEN D'AUGUSTRALIE", "DEBOGARROS", "MARTINBLEDON", "US OPAUL",
+                                          "MARGAUX-LES-NEIGES", "RIO DE BRUNEIRO", "DEBORCY MASTERS", "LONDON RAT OPEN" };
 /* surface de chaque tournoi (image), et son rang dans le Martinworld Tour */
-static const u8 gmi_surf[7] = { 2, 0, 1, 2, 5, 4, 3 };
-static const u8 gmi_rank[7] = { 0, 2, 3, 5, 1, 4, 6 };
+static const u8 gmi_surf[8] = { 2, 0, 1, 2, 5, 4, 3, 2 };
+static const u8 gmi_rank[8] = { 0, 2, 3, 5, 1, 4, 6, 7 };   /* (3.87) 8 : le London Rat Open, au Ratodrome */
 static const char * const sname[6] = { "TERRE BATTUE", "GAZON", "DUR", "MOQUETTE", "PLAGE", "GLACE" };
 
 static void center(u8 y, const char *s)
@@ -66,13 +66,13 @@ void gm_intro_build(void)
     pal_dirty = 1;
     center(2, c_type == CT_WORLD ? "MARTINWORLD RAT TOUR" : "LE GRAND RATINOT");
     center(4, gmi_name[k]);
-    /* « TOURNOI 2/7 : GLACE » */
+    /* « TOURNOI 2/8 : GLACE » */
     q = "TOURNOI";
     for (i = 0; *q; ++i) line[i] = *q++;
     line[i++] = ' ';
     line[i++] = (char)('1' + (c_type == CT_WORLD ? gmi_rank[k] : k));
     line[i++] = '/';
-    line[i++] = (char)(c_type == CT_WORLD ? '7' : '4');
+    line[i++] = (char)(c_type == CT_WORLD ? '8' : '4');
     line[i++] = ' '; line[i++] = ':'; line[i++] = ' ';
     for (q = sname[gmi_surf[k]]; *q; ) line[i++] = *q++;
     line[i] = 0;
@@ -81,7 +81,7 @@ void gm_intro_build(void)
     center(25, comp_l2);
     center(27, "A : CONTINUER");
     if (k == 2 || k == 4) chr_copy(BANK_GMI, gm_hand, 0x1000 + ((u16)trophy_tile << 4), 64);
-    music_play((u8)(MUS_GM1 + k));
+    music_play((u8)(k == 7 ? MUS_GMRAT : MUS_GM1 + k));   /* (3.87) le Ratodrome : son tango */
     gm_t = 0;
 }
 

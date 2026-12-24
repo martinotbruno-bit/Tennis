@@ -9,7 +9,7 @@
 #define CT_SEASON  3   /* saison : 4 tournois (4 surfaces), classement aux points */
 #define CT_CUSTOM  4   /* tournoi personnalisé */
 #define CT_GRAND   5   /* le Grand Martinot : 4 tournois de 16 (8 équipes en double) */
-#define CT_WORLD   6   /* le Martinworld Tour : 7 tournois de 8, un par surface */
+#define CT_WORLD   6   /* le Martinworld Tour : 8 tournois de 8 : un par surface, et le Ratodrome (3.87) */
 #define NCT        7
 u8 __fastcall__ comp_cname(u8 t);
 u8 __fastcall__ comp_me(u8 unused);    /* inscrit du joueur dont c'est le tour */
@@ -50,7 +50,7 @@ u8 __fastcall__ comp_path(u8 y);            /* parcours du tournoi, tour en cour
 u8 __fastcall__ comp_draw_table(u8 y);
 u8 __fastcall__ comp_draw_ko(u8 y);         /* tableau du tournoi en cours (saison, Grand Martinot) */
 u8 __fastcall__ comp_open_pg(u8 unused);     /* page à l'ouverture d'un tournoi */
-u8 __fastcall__ comp_lost(u8 unused);      /* (3.50) écran d'une compétition perdue */
+u8 __fastcall__ comp_lost(u8 unused);      /* (3.50) écran d'une compétition perdue (3.87 : banque 15, complost.c) */
 u8 __fastcall__ comp_podium(u8 unused);    /* remplit c_pod (compétition gagnée) */
 u8 __fastcall__ comp_desc(u8 k);
 u8 __fastcall__ comp_gm_intro(u8 unused);   /* Grand Martinot, Martinworld Tour : tournoi à annoncer, ou $FF */

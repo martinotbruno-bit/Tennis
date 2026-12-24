@@ -30,6 +30,7 @@ static const u8 env_pal[NENV][3] = {
     { 0x35, 0x24, 0x30 },     /* court Margaux : rose pâle, coeurs, fleurs et étoiles */
     { 0x10, 0x00, 0x16 },     /* château : pierre, joints, bannières et flammes */
     { 0x19, 0x27, 0x07 },     /* parc (décor du club) : herbe, feuilles d'automne, troncs */
+    { 0x07, 0x00, 0x1A },     /* (3.87) Ratodrome : briques, joints et pierre, eau verte et flammes du gaz */
 };
 
 static u8 darken(u8 c)
@@ -54,7 +55,7 @@ u16 __fastcall__ pal_court_f(u16 sc)
     /* palette 3 du décor : chaise d'arbitre et spectateurs du club, de la
        salle, du château et du parc ; peau beige $37 (le jaune $28 tirait sur
        le vert, surtout avec certaines palettes d'émulateur) */
-    pal_buf[12] = p[0]; pal_buf[13] = 0x0F; pal_buf[14] = 0x37; pal_buf[15] = 0x30;
+    pal_buf[12] = p[0]; pal_buf[13] = env == ENV_RAT ? 0x07 : 0x0F; pal_buf[14] = env == ENV_RAT ? 0x10 : 0x37; pal_buf[15] = 0x30;   /* (3.87 : au Ratodrome, briques et pelage gris) */
     /* sprites : 0/1 joueurs (définis à part), 2 balle, 3 effets */
     pal_buf[16 + 8] = p[0];
     /* balle jaune pâle, sauf sur le sable jaune de la plage : blanche */
@@ -338,21 +339,8 @@ u16 __fastcall__ zrow_dr_f(u16 a)       /* sprites 44 à 51, sous le titre : a =
 }
 #pragma static-locals(pop)
 
-/* (3.17) déplacé de menuart.c (banque 8 pleine) */
+/* title_court : extras.c (banque 3) depuis la 3.87 */
 #include "app.h"
-/* écran titre : court en perspective (lignes blanches) aux
-   rangées 8 à 13, autour de la grosse balle ; rangées 12-13 en palette 2
-   (blanc), 14-15 en palette 3 (or : l'édition, rangée 14) */
-extern const u8 menu_court_chr[], menu_court_map[];
-#include "assets_menu.h"            /* (3.19 : MENU_COURT_LEN, constante : menu_court_len est en banque 8) */
-void title_court(void)
-{
-    u8 i;
-    chr_copy(BANK_SWAP, menu_court_chr, 0x0600, MENU_COURT_LEN);
-    chr_copy(BANK_SWAP, menu_court_map, NTADR(0, 8), 192);
-    vram_adr(0x23C0 + 3 * 8);
-    for (i = 0; i < 8; ++i) vram_put(0xFA);
-}
 
 /* (3.18, déplacé de highlight.c : banque 15 pleine) titres des plans :
    w = 0 coucher de soleil (selon la phase), 1 ramasseuse (deux lignes :

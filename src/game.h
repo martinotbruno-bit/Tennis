@@ -40,6 +40,7 @@
 #define ENV_MARGAUX 4   /* court Margaux : rose, décor coeurs, fleurs, étoiles */
 #define ENV_CASTLE  5   /* château : murs de pierre, bannières, torches, balcons */
 #define ENV_PARK    6   /* parc : décor du club en couleurs d'automne */
+#define ENV_RAT     7   /* (3.87) Ratodrome : égouts de Londres, public de rats */
 
 /* joueurs : index 0..3 ; équipe = index & 1 ; 2 et 3 = partenaires en double */
 typedef struct {

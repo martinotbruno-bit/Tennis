@@ -581,8 +581,80 @@ def bercy():
     anim = (2, [0x31, 0x11, 0x01])               # les projecteurs balaient le ciel
     return im, pals, anim
 
-# images 0 à 3 : le Grand Martinot ; 4 à 6 : tournois ajoutés par le Martinworld Tour
-SCENES = [sydney, paris, london, newyork, alps, rio, bercy]
+def sewer():
+    """(3.87) London Rat Open, au Ratodrome : la sortie d'un grand égout de
+    Londres, la nuit. Voûte de briques, et par l'arche, la Tamise et le
+    Tower Bridge éclairé sous la lune ; le canal vert sort du tunnel entre
+    deux quais où des rats, raquette en main, attendent sous les lanternes à
+    gaz"""
+    bg = 0x0F
+    im = Img(bg)
+    # mur de briques (motif de 8 x 8 : briques décalées, joints gris)
+    for y in range(H):
+        for x in range(W):
+            ry = y % 8
+            im.put(x, y, 0x00 if (ry == 3 or ry == 7 or (x + (0 if ry < 4 else 4)) % 8 == 7) else 0x07)
+    # arche (demi-cercle sur deux piédroits) : la nuit de Londres
+    cx, top, rx = 112, 34, 64
+    for y in range(top, 112):
+        for x in range(cx - rx, cx + rx):
+            if y >= top + rx * 0.55 or ((x - cx) / rx) ** 2 + ((y - top - rx * 0.55) / (rx * 0.55)) ** 2 <= 1:
+                im.put(x, y, 0x01)
+    for a in range(0, 181, 3):                    # claveaux de l'arche (briques plus claires)
+        t = math.radians(a)
+        for r in range(0, 5):
+            im.put(cx + (rx + r) * math.cos(t), top + rx * 0.55 - (rx * 0.55 + r) * math.sin(t), 0x27)
+    for x in (cx - rx - 5, cx + rx):
+        im.rect(x, top + rx * 0.55, x + 4, 111, 0x27)
+    im.ellipse(150, 50, 7, 7, 0x38)               # lune
+    # Tower Bridge : deux tours, passerelles, tablier ; fenêtres allumées
+    for tx in (76, 132):
+        im.rect(tx, 54, tx + 14, 100, 0x00)
+        im.poly([(tx - 1, 54), (tx + 7, 42), (tx + 15, 54)], 0x00)
+        for wy in (62, 74, 86):
+            im.rect(tx + 4, wy, tx + 5, wy + 3, 0x38); im.rect(tx + 9, wy, tx + 10, wy + 3, 0x38)
+    im.rect(90, 58, 132, 61, 0x00)                # passerelle haute
+    im.rect(48, 92, 176, 95, 0x00)                # tablier
+    for x in range(52, 176, 12): im.rect(x, 93, x + 1, 94, 0x38)   # lampadaires du pont
+    # canal : eau verte qui sort du tunnel, rides claires, reflets du pont
+    for y in range(100, 128):
+        for x in range(40, 184):
+            r = y % 8
+            c = 0x1A if (r == 2 and (x + y * 3) % 16 < 5) or (r == 6 and (x + 8 + y * 3) % 16 < 3) else 0x0A
+            if y < 116 and (x - 52) % 12 < 2 and y % 3 == 1: c = 0x2A
+            im.put(x, y, c)
+    # quais (pierre grise, bord clair, joints) à gauche et à droite
+    for (x0, x1) in ((0, 39), (184, 223)):
+        im.rect(x0, 104, x1, 127, 0x00)
+        im.rect(x0, 104, x1, 105, 0x10)
+        for y in range(112, 128, 8):
+            im.rect(x0, y, x1, y, 0x0F)
+    # lanternes à gaz (flamme verte) au bord des quais
+    for lx in (35, 188):
+        im.rect(lx, 74, lx + 1, 103, 0x00)
+        im.rect(lx - 3, 64, lx + 4, 73, 0x00)
+        im.rect(lx - 2, 65, lx + 3, 72, 0x2A)
+    # rats debout sur les quais, raquette en main (fourrure grise, ventre,
+    # yeux et raquette blancs)
+    for (cx2, fl) in ((10, 1), (24, 1), (199, -1), (213, -1)):
+        im.line(cx2 - 4 * fl, 102, cx2 - 9 * fl, 96, 0x10); im.line(cx2 - 9 * fl, 96, cx2 - 8 * fl, 90, 0x10)   # queue
+        im.ellipse(cx2, 95, 4, 7, 0x10)            # corps
+        im.ellipse(cx2 + 1 * fl, 97, 2, 4, 0x30)   # ventre
+        im.ellipse(cx2 + 1 * fl, 84, 3.5, 3.5, 0x10)   # tête
+        im.rect(cx2 + 4 * fl - (1 if fl < 0 else 0), 84, cx2 + 5 * fl - (0 if fl > 0 else -1), 85, 0x10)   # museau
+        im.ellipse(cx2 - 1 * fl, 80, 1.5, 1.5, 0x10)   # oreille
+        im.put(cx2 + 2 * fl, 83, 0x30)             # œil
+        im.rect(cx2 - 3, 102, cx2 - 1, 103, 0x10); im.rect(cx2 + 1, 102, cx2 + 3, 103, 0x10)   # pattes
+        im.line(cx2 + 4 * fl, 93, cx2 + 6 * fl, 86, 0x30)   # manche
+        im.ellipse(cx2 + 7 * fl, 82, 2.5, 3.5, 0x30)   # tamis
+        im.ellipse(cx2 + 7 * fl, 82, 1, 2, 0x00)
+    # (le nom du tournoi est écrit au-dessus de l'image : pas d'enseigne)
+    pals = [[bg, 0x07, 0x00, 0x27], [bg, 0x01, 0x00, 0x38], [bg, 0x0A, 0x1A, 0x2A], [bg, 0x00, 0x10, 0x30]]
+    anim = (2, [0x2A, 0x1A, 0x0A])               # l'eau et le gaz scintillent
+    return im, pals, anim
+
+# images 0 à 3 : le Grand Martinot ; 4 à 6 : tournois ajoutés par le Martinworld Tour ; 7 : le Ratodrome (3.87)
+SCENES = [sydney, paris, london, newyork, alps, rio, bercy, sewer]
 BANK2_FROM = 4      # tuiles, tables de noms et attributs des images 4 à 6 : banque 6
 
 # --------------------------------------------------------------------------
@@ -619,7 +691,7 @@ def tiles_of(out):
 def tdist(a, b):
     return sum(1 for y in range(8) for x in range(8) if a[y][x] != b[y][x])
 
-def reduce_tiles(tiles):
+def reduce_tiles(tiles, MAX_TILES=MAX_TILES):
     """tuiles uniques ; au-delà de MAX_TILES, fusion des plus proches (la
     moins utilisée remplacée par sa voisine la plus ressemblante)"""
     uniq = list(dict.fromkeys(tiles))
@@ -696,7 +768,7 @@ for k, scene in enumerate(SCENES):
     im, pals, anim = scene()
     attr, out = quantize(im, pals)
     tiles = tiles_of(out)
-    uniq, nt, merged = reduce_tiles(tiles)
+    uniq, nt, merged = reduce_tiles(tiles, 128 if scene is sewer else MAX_TILES)   # (3.87) égout : 128 tuiles (place en banque 6)
     # attributs de l'écran entier (rangées 6 à 21, colonnes 2 à 29 : image)
     at = bytearray(64)
     for by in range(15):            # blocs 16 x 16 de l'écran (rangées de 2 tuiles)

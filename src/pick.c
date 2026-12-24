@@ -2,7 +2,7 @@
  *
  * Après les réglages (mode, compétition, format…), les choix qui se voient
  * se font sur des pages à part, dans l'ordre : le tournoi (compétition
- * « tournoi » : un des 7 tournois Martinot, sur l'image de son annonce),
+ * « tournoi » : un des 8 tournois Martinot, sur l'image de son annonce),
  * le ou les joueurs (affiche VS : bustes, noms, styles), puis le court :
  * lieu, surface et météo sur la même page, le vrai court en aperçu
  * avec ses couleurs et la lumière choisie (nuit, pluie qui tombe, couchant).
@@ -72,8 +72,8 @@ extern u8 persp;
 extern u8 ppu_emph;
 #pragma zpsym("ppu_emph")
 
-/* les 7 tournois Martinot (ordre des images d'annonce, gmintro.c) : surface */
-static const u8 ev_surf[7] = { 2, 0, 1, 2, 5, 4, 3 };
+/* les 8 tournois Martinot (ordre des images d'annonce, gmintro.c) : surface */
+static const u8 ev_surf[8] = { 2, 0, 1, 2, 5, 4, 3, 2 };
 #pragma bss-name(push, "SAVEWK")
 u8 pk_cev;                              /* (3.70) tournoi choisi ($FF : aucun) : sa musique aux présentations des tours suivants (ptmsg.c) */
 #pragma bss-name(pop)
@@ -294,7 +294,7 @@ static void draw(u8 cut)
 static void pk_music2(u8 keep)
 {
     u8 m = opt_val[O_ENV] == ENV_MARGAUX ? MUS_MARGAUX : MUS_TITLE;
-    if (keep && (u8)(music_cur - MUS_GM1) < 7) return;
+    if (keep && ((u8)(music_cur - MUS_GM1) < 7 || music_cur == MUS_GMRAT)) return;
     if (music_cur != m) music_play(m);
 }
 static void pk_music(void) { pk_music2(1); }
@@ -324,6 +324,7 @@ u16 __fastcall__ pick_begin(u16 first)
     pk_ev = 0;
     for (e = 0; e < 7; ++e) if (ev_surf[e] == opt_val[O_SURF]) { pk_ev = e; break; }
     if (opt_val[O_ENV] == ENV_HALL && opt_val[O_SURF] == 3) pk_ev = 6;
+    if (opt_val[O_ENV] == ENV_RAT && opt_val[O_SURF] == 2) pk_ev = 7;   /* (3.87) le London Rat Open */
     draw(0);
     return 1;
 }
@@ -368,9 +369,9 @@ u16 __fastcall__ pick_tick(u16 pad)
         d = (s8)((p & PAD_RIGHT) ? 1 : -1);
         sfx_menu_val((u8)(p & PAD_RIGHT));
         if (st == PK_EV) {
-            pk_ev = (u8)((pk_ev + 7 + d) % 7);
+            pk_ev = (u8)((pk_ev + 8 + d) & 7);
             opt_val[O_SURF] = ev_surf[pk_ev];
-            opt_val[O_ENV] = (u8)(pk_ev == 6 ? ENV_HALL : ENV_STADIUM);   /* (Deborcy : en salle) */
+            opt_val[O_ENV] = (u8)(pk_ev == 6 ? ENV_HALL : pk_ev == 7 ? ENV_RAT : ENV_STADIUM);   /* (Deborcy : en salle ; 3.87 : le London Rat Open au Ratodrome) */
         } else if (st == PK_CRT) {
             if (pk_row == 0) {
                 v = opt_val[O_ENV];

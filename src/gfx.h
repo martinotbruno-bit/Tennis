@@ -21,11 +21,16 @@ extern const u8 char_style[NCHARS];
 
 /* styles de jeu des personnages contrôlés par l'IA (CDC 10.2) */
 #define NSTYLES 9
-extern const char * const style_name[NSTYLES];
+/* (3.87) noms des styles : une copie dans chaque banque qui les lit (mode
+   d'emploi, fiche des joueurs, fiches des adversaires), place en banque fixe */
+#define STYLE_NAMES { "ÉQUILIBRÉ", "FOND DE COURT", "PUISSANCE", "FILET", \
+    "DÉFENSIF", "OFFENSIF", "TACTIQUE", "PLACEMENT", "FANTAISIE" }
+#define STYLE_NAME_COPY static const char * const style_name[NSTYLES] = STYLE_NAMES
 
 #define NSURF 6         /* 4 surfaces réelles + 2 fantaisie */
 extern const char * const surf_name[NSURF];
-#define NENV 7          /* stade, club, salle, club nudiste (à débloquer), court Margaux, château, parc */
+#define NENV 8          /* stade, club, salle, club nudiste (à débloquer), court Margaux, château, parc, Ratodrome (3.87) */
+#define ENV_RAT 7
 #define ENV_NUDE 3
 #define ENV_MARGAUX 4
 #define ENV_CASTLE  5   /* (même valeur que game.h) */

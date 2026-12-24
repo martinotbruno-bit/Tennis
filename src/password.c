@@ -52,14 +52,15 @@ static void pack(const PwData *d)
     bitpos = 0;
     if (d->type == 6) {
         /* version 0, marque 1 : le Martinworld Tour (surfaces, lieu et
-           conditions imposés ; 7 tournois de 8 : étape sur 5 bits, tours
-           gagnés à chaque tournoi sur 2 bits) */
+           conditions imposés ; 7 tournois de 8 (8 : 3.87) : étape sur 5 bits, tours
+           gagnés à chaque tournoi sur 2 bits ; 3.87 : 8e tournoi, le
+           Ratodrome, ses 2 bits à la place de 2 bits nuls) */
         put_bits(d->stage, 5); put_bits(d->seed, 8);
         put_bits(d->chr, 5); put_bits(d->fmt, 2); put_bits(d->lvl, 2);
         put_bits((pu8)(d->gres & 0xFF), 8); put_bits((pu8)(d->gres >> 8), 6);
         put_bits(d->trophies, 4);
         put_bits(d->doubles, 1); put_bits(d->partner, 5); put_bits(d->hum2, 1);
-        put_bits(0, 2);
+        put_bits((pu8)((pu8)(d->gres >> 8) >> 6), 2);
         put_bits(1, 3);   /* marque (le Grand Martinot y met 0) */
         put_bits(0, 2);   /* version */
         return;
@@ -87,8 +88,9 @@ static void pack(const PwData *d)
     } else {
         /* version 1 (lieux 5 et 6 : château, parc) : surface, lieu et niveau
            regroupés sur 7 bits ((surface x 7 + lieu) x 3 + niveau < 126) ;
-           les codes des 5 premiers lieux ne changent pas */
-        put_bits((pu8)((d->surf * 7 + d->env) * 3 + d->lvl), 7); put_bits(d->fmt, 2);
+           les codes des 5 premiers lieux ne changent pas ; (3.87) le
+           Ratodrome (7) prend les codes du lieu 0, inutilisés ici */
+        put_bits((pu8)((d->surf * 7 + (d->env == 7 ? 0 : d->env)) * 3 + d->lvl), 7); put_bits(d->fmt, 2);
     }
     put_bits(d->results, 8); put_bits(d->opts, 3); put_bits(d->trophies, 4);
     put_bits(d->doubles, 1); put_bits(d->partner, 5); put_bits(d->hum2, 1);
@@ -153,8 +155,8 @@ pu8 pw_decode(const char *in, PwData *d)
             d->gres |= (unsigned short)get_bits(6) << 8;
             d->trophies = get_bits(4);
             d->doubles = get_bits(1); d->partner = get_bits(5); d->hum2 = get_bits(1);
-            if (get_bits(2)) return 0;
-            if (d->stage >= 21) return 0;
+            d->gres |= (unsigned short)(pu8)(get_bits(2) << 6) << 8;
+            if (d->stage >= 24) return 0;
             bitpos = 52;
             goto checks;
         }
@@ -189,7 +191,8 @@ pu8 pw_decode(const char *in, PwData *d)
         if (n >= 126) return 0;
         n = divk(n, 3, &d->lvl);
         d->surf = divk(n, 7, &d->env);
-        if (d->env <= 4) return 0;
+        if (!d->env) d->env = 7;
+        else if (d->env <= 4) return 0;
         d->fmt = get_bits(2);
         d->results = get_bits(8); d->opts = get_bits(3); d->trophies = get_bits(4);
         d->doubles = get_bits(1); d->partner = get_bits(5); d->hum2 = get_bits(1);
@@ -209,7 +212,7 @@ pu8 pw_decode(const char *in, PwData *d)
     if (bitpos != 52) return 0;
 checks:
     if (d->chr >= PW_NCHARS || d->partner >= PW_NCHARS) return 0;
-    if (d->env > 6) return 0;
+    if (d->env > 7) return 0;
     if (d->hum2 && !d->doubles) return 0;
     if (d->type > 6 || d->surf > 5 || d->cond > 2 || d->lvl > 2) return 0;
     if (d->doubles && d->partner == d->chr) return 0;

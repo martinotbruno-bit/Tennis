@@ -15,6 +15,7 @@
 #include "stats.h"
 #include "game_int.h"
 #include "audio.h"
+STYLE_NAME_COPY;   /* (3.87) */
 void set_msg(const char *a, const char *b, u8 t);   /* banque fixe */
 
 #pragma static-locals(on)

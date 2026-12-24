@@ -10,7 +10,7 @@
 /* « ECHANGE  25 MAYA  CHATEAU » : valeur, adversaire, lieu */
 extern u8 sw_rec[12];
 static const char * const rec_lbl[3] = { "ÉCHANGE", "ACES", "SÉRIE" };
-static const char * const env_short[7] = { "STADE", "CLUB", "SALLE", "NUDISTE", "MARGAUX", "CHÂTEAU", "PARC" };
+static const char * const env_short[8] = { "STADE", "CLUB", "SALLE", "NUDISTE", "MARGAUX", "CHÂTEAU", "PARC", "RATODROME" };
 void rec_rows(void)
 {
     u8 k, v, y;
@@ -26,7 +26,7 @@ void rec_rows(void)
         if (v) txt_at(11, y, n); else txt_at(11, y, "  -");
         if (!v) continue;
         if (sw_rec[2 + k * 3] < NCHARS) { team_label(sw_rec[2 + k * 3], 255, n); txt_at(15, y, n); }
-        if (sw_rec[3 + k * 3] < 7) txt_at(21, y, env_short[sw_rec[3 + k * 3]]);
+        if (sw_rec[3 + k * 3] < 8) txt_at(21, y, env_short[sw_rec[3 + k * 3]]);
     }
 }
 

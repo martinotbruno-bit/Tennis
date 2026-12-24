@@ -138,6 +138,7 @@ void rain_draw(void)
 
 /* ---------------------------------------------------------------------- */
 extern u8 net_state;
+void court_tiles(void);              /* (3.87) rato.c, banque 26 */
 /* copie n tuiles (16 octets chacune) en CHR-RAM, écran coupé */
 static void tiles_load(const u8 *idx, u8 n, const u8 *src)
 {
@@ -250,7 +251,7 @@ static void swap_tick(void)
 #pragma bss-name(push, "WBSS")
 static u8 ps_idx[12];
 #pragma bss-name(push, "WBSS")
-static u8 persp_free;               /* persp_flags du lieu (perspective), 0 à plat */
+u8 persp_free;                      /* persp_flags du lieu (perspective), 0 à plat (3.87 : lu par court_tiles, rato.c) */
 #pragma bss-name(pop)                /* perspective : places des petits spectateurs, puis bras levés */
 #pragma bss-name(pop)
 
@@ -262,24 +263,25 @@ void load_court(void)
         /* vue en perspective : tuiles du court déformé (à la place de tuiles
            inutilisées sur ce lieu), puis le court, puis les tables de
            projection ; tout est rétabli par chr_borrow_restore hors du match */
-        u8 i, n = persp_ntile[cfg.env];
+        u8 i, n = persp_ntile[cfg.env], rat = (u8)(cfg.env == ENV_RAT), pb = (u8)(rat ? 22 : BANK_PERSP), pt = (u8)(rat ? 25 : BANK_PERSP);   /* (3.87 : Ratodrome, banques 22 et 25) */
         const u8 *ch = persp_chr[cfg.env];
-        bank_read(BANK_PERSP, proj_ram, persp_slot[cfg.env], n);   /* places (tampon : tables) */
-        tz_bank = BANK_PERSP; tz_src = ch;   /* tuiles compressées */
+        bank_read(pt, proj_ram, persp_slot[cfg.env], n);   /* places (tampon : tables) */
+        tz_bank = pb; tz_src = ch;   /* tuiles compressées */
         for (i = 0; i < n; ++i) { vram_adr((u16)proj_ram[i] << 4); tz_n = 1; tz_unpack(tz_src); }
         vram_adr(0x2000);
-        bank_unrle(BANK_PERSP, persp_rle[cfg.env]);
-        if (ump_side) ump_load(BANK_PERSP, ump_persp[cfg.env]);   /* (3.47) */
-        bank_read(BANK_PERSP, ps_idx, persp_ps[cfg.env], 12);
+        bank_unrle(pb, persp_rle[cfg.env]);
+        if (ump_side) ump_load(pt, ump_persp[cfg.env]);   /* (3.47) */
+        bank_read(pt, ps_idx, persp_ps[cfg.env], 12);
         persp_free = persp_flags[cfg.env];       /* tuiles prises par les lignes fines : ne pas les charger */
         bank_read(BANK_PERSP, proj_ram, proj_tab, 512 + 640);
         bg_dirty = 1;
         persp = 1;
     } else {
-        bank_unrle(BANK_COURTS, court_nt_rle[cfg.env]);
+        u8 cb = (u8)(cfg.env == ENV_RAT ? 25 : BANK_COURTS);   /* (3.87 : Ratodrome, banque 25) */
+        bank_unrle(cb, court_nt_rle[cfg.env]);
         persp = 0;
         persp_free = 0;
-        if (ump_side) { ump_load(BANK_COURTS, ump_flat[cfg.env]); ump_load(BANK_COURTS, ump_fd); }   /* (3.47) */
+        if (ump_side) { ump_load(cb, ump_flat[cfg.env]); ump_load(BANK_COURTS, ump_fd); }   /* (3.47) */
     }
     people_tiles(nude);
     swap_nude = nude;
@@ -287,22 +289,10 @@ void load_court(void)
     /* panneaux à côté du score, dans 8 tuiles distinctes inutilisées sur leur
        court (choisies par l'outil de génération : public d'un autre lieu) ;
        ailleurs, on rétablit leur dessin d'origine */
-    if (!(persp_free & 1)) tiles_load(sign_idx, 8, cfg.env == ENV_MARGAUX ? sign_chr : sign_orig);
-    if (!(persp_free & 2)) tiles_load(sign2_idx, 8, nude ? sign2_chr : sign2_orig);
+    /* (3.87) panneaux, arbitre de chaise, tuiles du Ratodrome : court_tiles (rato.c, banque 26) */
+    bank_call(BANK_CDS, court_tiles);
     /* filet au repos (au cas où on aurait quitté un match pendant qu'il tremblait) */
     tiles_load(net_idx, 2, net_norm);
-    /* arbitre de chaise (une princesse au court Margaux) : têtes et buste
-       en tuiles 11 à 13, et 4 tuiles prises à la coupe (inutile pendant le
-       match), rétablies hors du match par chr_borrow_restore */
-    {
-        u8 j;
-        const u8 *u = ump_chr + (cfg.env == ENV_MARGAUX ? 112 : 0);
-        ump_princess = (u8)(cfg.env == ENV_MARGAUX);
-        vram_adr(0x1000 + (11 << 4));
-        for (j = 0; j < 48; ++j) vram_put(u[j]);
-        vram_adr((u16)(0x1000 + ((u16)trophy_tile << 4)));
-        for (j = 48; j < 112; ++j) vram_put(u[j]);
-    }
     net_state = 0;
     net_shake = 0;
     crowd_load();                    /* public : copie des tribunes, regard vers le bas */
@@ -388,7 +378,7 @@ static void crowd_load(void)
         }
         if (!(persp_free & 8)) {
             vram_adr((u16)crowdb_idx[c] << 4);
-            for (r = 0; r < 16; ++r) vram_put(crowdb_norm[c * 16 + r]);
+            for (r = 0; r < 16; ++r) vram_put((cfg.env == ENV_RAT ? rat_norm : crowdb_norm)[c * 16 + r]);
         }
         cr_cur[c] = 0;
     }
@@ -397,7 +387,7 @@ static void crowd_load(void)
     else if (ps_idx[0])
         for (c = 0; c < 12; ++c) {
             vram_adr((u16)(ps_idx[0] + ((c >> 2) << 3) + (c & 3)) << 4);
-            for (r = 0; r < 16; ++r) vram_put(small_normB[c * 16 + r]);
+            for (r = 0; r < 16; ++r) vram_put((cfg.env == ENV_RAT ? small_normR : small_normB)[c * 16 + r]);
         }
     st_load();
     ola_on = 0; crowd_big = 0; cr_prev_t = 0; cr_prev_ms = 0xFF; cr_mp = 0; cr_clap = 0; cr_react = 0; cr_all = 0; ub_st = 0;   /* (3.62, ub_st : bulle de l'arbitre à réécrire, ubub.c) */
@@ -515,10 +505,10 @@ void crowd_tick(void)
                     if (k < 6 && (persp_free & (a ? 4 : 8))) ok = 1;   /* (ces spectateurs ne sont pas sur ce court) */
                     else if (k < 6)
                         ok = vbuf_raw((u16)(a ? crowd_idx : crowdb_idx)[k] << 4,
-                                      (a ? (m ? crowd_up : crowd_norm) : (m ? crowdb_up : crowdb_norm)) + (k << 4), 16);
+                                      (a ? (m ? crowd_up : crowd_norm) : cfg.env == ENV_RAT ? (m ? rat_up : rat_norm) : (m ? crowdb_up : crowdb_norm)) + (k << 4), 16);
                     else      /* petits spectateurs (perspective) */
                         ok = vbuf_raw((u16)(ps_idx[0] + (((k - 6) >> 2) << 3) + ((k - 6) & 3)) << 4,
-                                      (m ? small_upB : small_normB) + ((k - 6) << 4), 16);
+                                      (cfg.env == ENV_RAT ? (m ? small_upR : small_normR) : (m ? small_upB : small_normB)) + ((k - 6) << 4), 16);
                     if (ok) cr_cur[k] = m;
                     break;
                 }
@@ -830,3 +820,20 @@ u16 __fastcall__ pause_input(u16 unused)
     else if (pd & (PAD_START | PAD_B) || ((pd & PAD_A) && !pause_cur)) { paused = 0; pause_cur = 4; hud_dirty = 1; }
     return 0;
 }
+
+/* (3.17) déplacé de menuart.c (banque 8 pleine) ; (3.87) de palbank.c (banque 29 pleine) */
+/* écran titre : court en perspective (lignes blanches) aux
+   rangées 8 à 13, autour de la grosse balle ; rangées 12-13 en palette 2
+   (blanc), 14-15 en palette 3 (or : l'édition, rangée 14) */
+extern const u8 menu_court_chr[], menu_court_map[];
+#include "assets_menu.h"            /* (3.19 : MENU_COURT_LEN, constante : menu_court_len est en banque 8) */
+#pragma static-locals(push, off)   /* (3.87 : la RAM interne est pleine) */
+void title_court(void)
+{
+    u8 i;
+    chr_copy(BANK_SWAP, menu_court_chr, 0x0600, MENU_COURT_LEN);
+    chr_copy(BANK_SWAP, menu_court_map, NTADR(0, 8), 192);
+    vram_adr(0x23C0 + 3 * 8);
+    for (i = 0; i < 8; ++i) vram_put(0xFA);
+}
+#pragma static-locals(pop)

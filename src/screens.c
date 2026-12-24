@@ -336,7 +336,7 @@ void title_screen(void)
     screen_begin();
     set_attr_rows(0, 7, 2);
     draw_logo(2);
-    bank_call(BANK_PICK, title_court);      /* court en perspective (rangées 8-13), sous la balle */
+    bank_call(BANK_EXTRAS, title_court);    /* court en perspective (rangées 8-13), sous la balle (3.87 : extras.c, banque 3) */
     txt_at(6, 7, "GRAND SLAM PRESTIGE");
     for (i = 0; i < 4; ++i) {
         vram_adr(NTADR(14, 8 + i));
@@ -520,7 +520,7 @@ static void menu_screen(void)
     screen_begin();
     deco("RÉGLAGES", 1, 0);                      /* (2.96 : sans filet du bas) */
     bank_call(BANK_X2, mb_draw_f);               /* balle en fond, filet du haut effacé (extra2.c) */
-    bank_call(BANK_PODIUM, port_load);
+    bank_call(BANK_CDS, port_load);   /* (3.87 : rato.c) */
     for (i = 0; i < nvis; ++i) menu_draw_row(i, 1);
     info_o = vis[cursor]; info_v = opt_val[info_o];
     for (info_row = 0; info_row < 4; ++info_row) { info_line(info_row); mtx(2, (u8)(24 + info_row), comp_l1); }
@@ -539,7 +539,7 @@ static void menu_sprites(void)
     /* balle qui rebondit (sur la première ligne, sans monter : elle
        croiserait le bas des portraits, 9 sprites sur une même ligne) */
     spr1(9, (u8)(MY0 * 8 + cursor * 8 - 1 - (cursor || MY0 > 5 ? bounce[(frame_cnt >> 2) & 7] : 0)), (u8)(ball_base + 8), 2);   /* (3.76 : balle jaune, palette 2) */
-    bank_call(BANK_X2, menu_marks);          /* pastille de la surface, vignette du lieu (extra2.c) */
+    bank_call(BANK_GMI, menu_marks);         /* pastille de la surface, vignette du lieu (menumk.c) */
     /* plus de portraits des joueurs de part et d'autre du titre : les
        joueurs se choisissent sur l'affiche VS, après les réglages (pick.c) */
     spr_end();
@@ -852,7 +852,7 @@ void comp_end_screen(void)
             if (c_type == CT_GROUPS && c_rank == 5) txt_at(5, 7, "EN PHASE DE POULES");
         }
         bank_call(4, last_match);       /* (3.85) le dernier match : vainqueur et score (manual.c) */
-        COMP(comp_lost, 0);             /* (3.50 : rang, trophées, carrière : comp.c, place de la banque 1) */
+        far_call(BANK_HL, (void *)comp_lost, 0);   /* (3.50 : rang, trophées, carrière ; 3.87 : complost.c, banque 15) */
     }
     ppu_on();
     if (scr_state != SS_PODW) music_play(c_rank == 1 ? MUS_VICTORY : MUS_DEFEAT);   /* (3.50 : après le plan large, la fanfare continue) */

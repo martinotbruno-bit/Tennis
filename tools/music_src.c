@@ -333,6 +333,21 @@ static const u8 mus_gm7_bass[] = {
  G2,8, R,8, D3,8, R,8, G2,8, R,8, D3,8, R,8,  C3,8, R,8, G2,8, R,8, C3,16, R,16,
  END,0 };
 
+/* (3.87) London Rat Open, au Ratodrome : tango sur la pointe des pattes,
+   en la mineur, dans l'égout (chromatisme qui rôde, basse pincée) */
+static const u8 mus_gmrat_mel[] = {
+ A4,8, R,8, C5,8, R,8, E5,8, R,8, DS5,8, E5,8,  F5,16, E5,8, R,8, D5,8, R,8, C5,16,
+ B4,8, R,8, D5,8, R,8, F5,8, R,8, E5,8, F5,8,   E5,16, D5,8, R,8, B4,8, R,8, G4,16,
+ A4,8, R,8, C5,8, R,8, E5,8, R,8, A5,8, G5,8,   F5,8, E5,8, F5,8, E5,8, D5,16, C5,16,
+ B4,8, C5,8, D5,8, B4,8, G4,16, E4,16,          A4,8, R,8, E4,8, R,8, A4,16, R,16,
+ END,0 };
+static const u8 mus_gmrat_bass[] = {
+ A2,8, R,8, E3,8, R,8, A2,8, R,8, E3,8, R,8,  D3,8, R,8, A2,8, R,8, D3,8, R,8, A2,8, R,8,
+ G2,8, R,8, D3,8, R,8, G2,8, R,8, D3,8, R,8,  C3,8, R,8, G2,8, R,8, E2,8, R,8, B2,8, R,8,
+ A2,8, R,8, E3,8, R,8, A2,8, R,8, E3,8, R,8,  F2,8, R,8, C3,8, R,8, F2,8, R,8, C3,8, R,8,
+ G2,8, R,8, D3,8, R,8, E2,8, R,8, B2,8, R,8,  A2,8, R,8, E2,8, R,8, A2,16, R,16,
+ END,0 };
+
 /* Remise des médailles (version 2.53) : hymne solennel et original, 4 temps
    de 16 trames, une mesure d'introduction en accords puis la mélodie */
 static const u8 mus_medal_mel[] = {

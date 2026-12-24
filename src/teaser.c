@@ -144,7 +144,7 @@ static void cut_build(void)
 }
 
 static const char * const ts_name[2] = { "LE GRAND RATINOT", "MARTINWORLD RAT TOUR" };
-static const char * const ts_sub[2] = { "4 TOURNOIS - LE GRAND CHELEM", "7 TOURNOIS - TOUTES SURFACES" };
+static const char * const ts_sub[2] = { "4 TOURNOIS - LE GRAND CHELEM", "8 TOURNOIS - TOUTES SURFACES" };
 static void title_build(void)
 {
     u8 i, k, ch, b;

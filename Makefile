@@ -22,19 +22,19 @@ BANK10 = music_data assets_tz10 assets_vs assets_nz10
 BANK11 = assets_persp assets_nz11
 BANK12 = assets_courts12 assets_tz12 assets_menu12 assets_nz12 assets_clap
 BANK13 = assets_swap shots cer assets_menu
-BANK14 = assets_gm gmintro assets_help assets_tz14 assets_nz14
-BANK15 = highlight perfadj
+BANK14 = assets_gm gmintro assets_help assets_tz14 assets_nz14 menumk
+BANK15 = highlight perfadj complost
 BANK16 = assets_pnet assets_tz16 assets_nz16 mreset gmtourt
 BANK17 =
 BANK18 = rules assets_tz18 assets_nz18 zbox rain2 records
 BANK19 = career assets_nz19
 BANK20 = fly assets_tz20 train mkset
 BANK21 = teaser
-BANK22 = sunset mdraw assets_sun gmnews2 aiweak
+BANK22 = sunset mdraw assets_sun gmnews2 aiweak assets_rat22
 BANK23 = assets_sun23 assets_dive assets_nz23 rain4 chalj gmtour defis2 gmsky3 gmparpal gmskyb23 ptmsg aisig parx newsart credits sardyn
-BANK24 = assets_sun24 assets_nz24 chal ubub gmskyb24
-BANK25 = assets_sun25 assets_nz25 rain5 assets_redge gmnews3 defis lastm
-BANK26 = assets_sun26 assets_nz26 cds gmspin joy gmsky2
+BANK24 = assets_sun24 assets_nz24 chal ubub gmskyb24 assets_rat24
+BANK25 = assets_sun25 assets_nz25 rain5 assets_redge gmnews3 defis lastm assets_rat25
+BANK26 = assets_sun26 assets_nz26 cds gmspin joy gmsky2 rato assets_rato assets_port2
 BANK27 = assets_nz27 gmshow gmpar shake assets_st
 BANK28 =
 BANK29 = pick assets_port play2 palbank pmark ptover
@@ -44,7 +44,7 @@ OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)
 
 all: $(ROM)
 
-assets/tiles.chr src/assets_data.c src/assets_court.c src/assets_nude.c src/assets_persp.c src/assets_persp3.c src/assets_pnet.c src/assets_courts12.c src/assets_swap.c src/assets_clap.c src/assets_redge.c src/assets_st.c src/st_edge.inc src/assets_dive.c src/assets_divx.c: tools/gen_assets.py
+assets/tiles.chr src/assets_data.c src/assets_court.c src/assets_nude.c src/assets_persp.c src/assets_persp3.c src/assets_pnet.c src/assets_courts12.c src/assets_swap.c src/assets_clap.c src/assets_redge.c src/assets_st.c src/st_edge.inc src/assets_dive.c src/assets_divx.c src/assets_rato.c src/assets_rat22.c src/assets_rat24.c src/assets_rat25.c: tools/gen_assets.py
 	python3 tools/gen_assets.py
 src/assets_gm.c src/assets_gm2.c: tools/gen_gm.py
 	python3 tools/gen_gm.py
@@ -52,7 +52,7 @@ src/assets_gm.c src/assets_gm2.c: tools/gen_gm.py
 
 src/assets_menu.c src/assets_menu8.c src/assets_menu12.c src/assets_menu.h: tools/gen_menu.py assets/tiles.chr
 	python3 tools/gen_menu.py
-src/assets_port.c: tools/gen_port.py
+src/assets_port.c src/assets_port2.c: tools/gen_port.py
 	python3 tools/gen_port.py
 src/assets_help.c: tools/gen_help.py
 	python3 tools/gen_help.py

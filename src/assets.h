@@ -16,7 +16,7 @@ extern const unsigned int people_bytes;         /* taille de la réserve (octets
 extern const unsigned char marg_prof_l, marg_prof_r;
 extern const unsigned char trophy_tile, confetti_tile, ball_base;
 /* banque du moteur de jeu (BANK0) */
-extern const unsigned char * const court_nt_rle[7];
+extern const unsigned char * const court_nt_rle[8];
 extern const unsigned char crowd_idx4[3];
 extern const unsigned char crowd_norm4[48];
 extern const unsigned char crowd_cheer4[48];
@@ -30,7 +30,7 @@ extern const unsigned char sign_orig[128], sign2_orig[128];  /* dessin d'origine
 /* arbitre de chaise : par jeu, tuiles 11 à 13 (têtes, buste) puis 4 tuiles
    chargées à la place de la coupe pendant un match (buste bras tendu, main,
    bras levé, baguette de la princesse) */
-extern const unsigned char ump_chr[224];   /* 2 jeux de 7 tuiles : arbitre, princesse (court Margaux) */
+extern const unsigned char ump_chr[336];   /* 3 jeux de 7 tuiles : arbitre, princesse (court Margaux), rat à monocle (Ratodrome) ; banque 26 */
 extern const unsigned char net_idx[2];          /* tuiles des mailles du filet */
 extern const unsigned char net_norm[32], net_shk[32];   /* au repos / secouées */
 /* banque 6 */
@@ -44,13 +44,16 @@ extern const unsigned char crowd_up[96];       /* spectateurs qui regardent vers
 extern const unsigned char crowdb_idx[6], crowdb_norm[96], crowdb_up[96];
 /* vue en perspective : places des tuiles (banque 3), courts et tuiles
    (banque 11), tables de projection y' et échelle x 128 par y à plat (banque 11) */
-extern const unsigned char * const persp_rle[7], * const persp_chr[7], * const persp_slot[7];
+extern const unsigned char * const persp_rle[8], * const persp_chr[8], * const persp_slot[8];
 /* (3.47) CAMERA FIXE, chaise d'arbitre à droite : changements de l'écran (nombre, puis adresse haute, basse,
    valeur), puis dessins (nombre, puis place et 16 octets) ; vue à plat (banque 12), en perspective (banque 11) */
-extern const unsigned char * const ump_flat[7], * const ump_persp[7], * const ump_fd;
-extern const unsigned char persp_ntile[7], persp_flags[7];
-extern const unsigned char * const persp_ps[7];   /* spectateurs de la perspective : 1re des 24 places (banque 11) */
+extern const unsigned char * const ump_flat[8], * const ump_persp[8], * const ump_fd;
+extern const unsigned char persp_ntile[8], persp_flags[8];
+extern const unsigned char * const persp_ps[8];   /* spectateurs de la perspective : 1re des 24 places (banque 11) */
 extern const unsigned char small_normB[192], small_upB[192];   /* 3 tailles x 4 dessins */
+extern const unsigned char small_normR[192], small_upR[192];   /* (3.87) petits rats du Ratodrome */
+extern const unsigned char rat_norm[96], rat_up[96];          /* (3.87) rats aux places du jeu B */
+extern const unsigned char rat_cheer[96], cheerb_idx[6], rato_n, rato_slot[], rato_chr[];   /* (3.87) banque 26 */
 extern const unsigned char st_grp[157], st_rows[60];   /* (3.77) stade en perspective (banque 3) : groupes, groupes par rangée (copiés en st_map) ; dessins de base st_bas en banque 27 (stcrowd.s) */
 extern const unsigned char proj_tab[512 + 640];   /* y', m (signé), puis produits v x |m| / 128 */
 

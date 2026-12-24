@@ -120,7 +120,7 @@ for (a,) in STYLE:
     add(a)
 L = ['/* Fichier généré par tools/gen_help.py — ne pas modifier. */',
      '/* Aide des réglages : deux lignes pour la ligne choisie (banque 14). */', '',
-     '#include "runtime.h"', '#include "gfx.h"', '#include "comp.h"', '',
+     '#include "runtime.h"', '#include "gfx.h"', '#include "comp.h"', 'STYLE_NAME_COPY;   /* (3.87) */', '',
      '#pragma bss-name ("WBSS")      /* (RAM de cartouche, variables locales comprises : la RAM interne est pleine) */', 'u8 help_o, help_v;           /* ligne (option) et valeur à expliquer */', '',
      '/* (3.47) chaînes à la suite (sans table de pointeurs : 2 octets de moins',
      '   par chaîne) ; hs(n) part du repère help_k le plus proche */',

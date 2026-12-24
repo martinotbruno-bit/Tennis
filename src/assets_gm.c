@@ -416,6 +416,15 @@ const unsigned char gm_anim6[5] = {
   0x02,0x03,0x31,0x11,0x01,
 };
 
+extern const unsigned char gm_chr7[], gm_nt7[], gm_at7[];
+const unsigned char gm_pal7[16] = {
+  0x0F,0x07,0x00,0x27,0x0F,0x01,0x00,0x38,0x0F,0x0A,0x1A,0x2A,0x0F,0x00,0x10,0x30,
+};
+
+const unsigned char gm_anim7[5] = {
+  0x02,0x03,0x2A,0x1A,0x0A,
+};
+
 const unsigned char gm_hand[64] = {
   0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
   0x01,0x02,0x04,0x08,0x10,0x20,0x40,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
@@ -423,10 +432,10 @@ const unsigned char gm_hand[64] = {
   0x00,0x00,0x10,0x38,0x10,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
 };
 
-const unsigned char gm_ntiles[7] = { 114, 83, 160, 121, 155, 136, 115 };
-const unsigned char gm_bank[7] = { 14, 14, 14, 14, 6, 6, 6 };
-const unsigned char * const gm_chr[7] = { gm_chr0, gm_chr1, gm_chr2, gm_chr3, gm_chr4, gm_chr5, gm_chr6 };
-const unsigned char * const gm_nt[7] = { gm_nt0, gm_nt1, gm_nt2, gm_nt3, gm_nt4, gm_nt5, gm_nt6 };
-const unsigned char * const gm_at[7] = { gm_at0, gm_at1, gm_at2, gm_at3, gm_at4, gm_at5, gm_at6 };
-const unsigned char * const gm_pal[7] = { gm_pal0, gm_pal1, gm_pal2, gm_pal3, gm_pal4, gm_pal5, gm_pal6 };
-const unsigned char * const gm_anim[7] = { gm_anim0, gm_anim1, gm_anim2, gm_anim3, gm_anim4, gm_anim5, gm_anim6 };
+const unsigned char gm_ntiles[8] = { 114, 83, 160, 121, 155, 136, 115, 128 };
+const unsigned char gm_bank[8] = { 14, 14, 14, 14, 6, 6, 6, 6 };
+const unsigned char * const gm_chr[8] = { gm_chr0, gm_chr1, gm_chr2, gm_chr3, gm_chr4, gm_chr5, gm_chr6, gm_chr7 };
+const unsigned char * const gm_nt[8] = { gm_nt0, gm_nt1, gm_nt2, gm_nt3, gm_nt4, gm_nt5, gm_nt6, gm_nt7 };
+const unsigned char * const gm_at[8] = { gm_at0, gm_at1, gm_at2, gm_at3, gm_at4, gm_at5, gm_at6, gm_at7 };
+const unsigned char * const gm_pal[8] = { gm_pal0, gm_pal1, gm_pal2, gm_pal3, gm_pal4, gm_pal5, gm_pal6, gm_pal7 };
+const unsigned char * const gm_anim[8] = { gm_anim0, gm_anim1, gm_anim2, gm_anim3, gm_anim4, gm_anim5, gm_anim6, gm_anim7 };

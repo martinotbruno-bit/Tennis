@@ -15,7 +15,7 @@ int main(void)
     for (i = 0; i < 200000; ++i) {
         memset(&d, 0, sizeof d);
         d.type = rand() % 7; d.stage = rand() % 16; d.seed = rand() & 255; d.chr = rand() % 21;
-        d.surf = rand() % 6; d.fmt = rand() % 4; d.cond = rand() % 3; d.env = rand() % 7;
+        d.surf = rand() % 6; d.fmt = rand() % 4; d.cond = rand() % 3; d.env = rand() % 8;
         d.lvl = rand() % 3; d.results = rand() & 255; d.opts = rand() % 8; d.trophies = rand() % 16;
         d.doubles = rand() & 1; d.partner = (d.chr + 1 + rand() % 20) % 21; d.hum2 = d.doubles ? (rand() & 1) : 0;
         if (d.env == 3 && (d.chr == 16 || d.partner == 16)) d.env = 4;   /* jamais Margaux au club nudiste */
@@ -27,9 +27,9 @@ int main(void)
         }
         if (d.type == 6) {
             /* le Martinworld Tour (version 0, marque 1) : ni surface, ni lieu, ni
-               conditions ; 21 étapes ; 0 à 3 tours gagnés à chacun des 7 tournois */
-            d.surf = 0; d.results = 0; d.opts = 0; d.env = 0; d.cond = 0; d.stage = rand() % 21;
-            for (k = 0; k < 7; ++k) d.gres |= (unsigned short)(rand() % 4) << (k * 2);
+               conditions ; 24 étapes ; 0 à 3 tours gagnés à chacun des 8 tournois (3.87) */
+            d.surf = 0; d.results = 0; d.opts = 0; d.env = 0; d.cond = 0; d.stage = rand() % 24;
+            for (k = 0; k < 8; ++k) d.gres |= (unsigned short)(rand() % 4) << (k * 2);
         }
         pw_encode(code, &d);
         ++total;

@@ -10,6 +10,7 @@
 #include "gfx.h"
 #include "game.h"
 #include "rules.h"
+STYLE_NAME_COPY;   /* (3.87) */
 
 #pragma static-locals(off)
 

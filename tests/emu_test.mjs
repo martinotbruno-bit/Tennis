@@ -1279,7 +1279,7 @@ console.log('Compétitions');
     `menu : explication de la compétition (« ${h} »), puis aide de la ligne et touches`);
 }
 {
-  // le Martinworld Tour : 7 tournois de 8 (quarts, demis, finale), un par surface
+  // le Martinworld Tour : 8 tournois de 8 (quarts, demis, finale), un par surface, et le Ratodrome (3.87)
   const g = boot(); startWith(g, { MODE: MODE.COMP, COMP: 6, FMT: 3, ENV: 3, COND: 2, SURF: 4 });
   const row = (e, y) => e.text(0, y, 32).replace(/\0/g, ' ').trim();
   runUntil(g, () => litScr(g), 90);
@@ -1287,41 +1287,42 @@ console.log('Compétitions');
     'Martinworld Tour : 8 joueurs, au stade, de jour');
   {
     const ga = gmImage(g);
-    check(ga.mus === 11 && ga.name === "OPEN D'AUGUSTRALIE" && ga.head === 'MARTINWORLD RAT TOUR' && ga.rank === 'TOURNOI 1/7 : DUR' && scr(g) === SS.COMP,
+    check(ga.mus === 11 && ga.name === "OPEN D'AUGUSTRALIE" && ga.head === 'MARTINWORLD RAT TOUR' && ga.rank === 'TOURNOI 1/8 : DUR' && scr(g) === SS.COMP,
       `Martinworld Tour : image du 1er tournoi avant le tableau (« ${ga.rank} »)`);
   }
   // chaque tournoi : annonce (image, fanfare, rang), surface, nom ; une défaite au 1er tour à chaque fois
   const h = boot(); startWith(h, { MODE: MODE.COMP, COMP: 6, FMT: 3 });
-  const seen = [], surfs = [], names = [], ranks = [], pals = [];
-  for (let m = 0; m < 7; m++) {
+  const seen = [], surfs = [], names = [], ranks = [], pals = [], envs = [];
+  for (let m = 0; m < 8; m++) {
     const an = gmImage(h); toMatch(h);
     seen.push(an.mus); if (an.mus) { ranks.push(an.rank); names.push(an.name); pals.push(an.pal); }
-    surfs.push(h.peek('cfg', 14));
+    surfs.push(h.peek('cfg', 14)); envs.push(h.peek('c_env'));
     h.poke('sc_winner', 1); h.poke('sc_over', 1); h.poke('ms', 4); h.poke('hl_fin', 1); h.poke('ms_timer', 2);
     runUntil(h, () => app(h) === AS.SCREENS, 60); runUntil(h, () => scr(h) === SS.RESULTS && litScr(h), 120);
     h.tap('A'); runUntil(h, () => scr(h) !== SS.RESULTS && litScr(h), 120);
   }
-  check(seen.join(',') === '11,15,12,13,16,14,17', `Martinworld Tour : 7 annonces et 7 fanfares (${seen.join(',')})`);
+  check(seen.join(',') === '11,15,12,13,16,14,17,9', `Martinworld Tour : 8 annonces et 8 fanfares (${seen.join(',')})`);
   // (3.68) texte des annonces net : lettre claire (couleur 3), ombre sombre
   // (couleur 1) ; à Rio, brun ombré de vert foncé, et aux Alpes, gris ombré
   // de blanc, il paraissait flou
-  check(pals.length === 7 && pals.every(([o, l]) => (l >> 4) >= 2 && (o >> 4) === 0 && (o & 15) !== 0 || (l >> 4) >= 2 && o === 0x0F),
-    `Martinworld Tour : texte des 7 annonces lisible (ombre, lettre : ${pals.map(([o, l]) => o.toString(16) + '/' + l.toString(16)).join(' ')})`);
-  check(names.join('/') === "OPEN D'AUGUSTRALIE/MARGAUX-LES-NEIGES/DEBOGARROS/MARTINBLEDON/RIO DE BRUNEIRO/US OPAUL/DEBORCY MASTERS",
+  check(pals.length === 8 && pals.every(([o, l]) => (l >> 4) >= 2 && (o >> 4) === 0 && (o & 15) !== 0 || (l >> 4) >= 2 && o === 0x0F),
+    `Martinworld Tour : texte des 8 annonces lisible (ombre, lettre : ${pals.map(([o, l]) => o.toString(16) + '/' + l.toString(16)).join(' ')})`);
+  check(names.join('/') === "OPEN D'AUGUSTRALIE/MARGAUX-LES-NEIGES/DEBOGARROS/MARTINBLEDON/RIO DE BRUNEIRO/US OPAUL/DEBORCY MASTERS/LONDON RAT OPEN",
     `Martinworld Tour : ${names.join(', ')}`);
-  check(ranks.join(',') === 'TOURNOI 1/7 : DUR,TOURNOI 2/7 : GLACE,TOURNOI 3/7 : TERRE BATTUE,TOURNOI 4/7 : GAZON,TOURNOI 5/7 : PLAGE,TOURNOI 6/7 : DUR,TOURNOI 7/7 : MOQUETTE',
+  check(ranks.join(',') === 'TOURNOI 1/8 : DUR,TOURNOI 2/8 : GLACE,TOURNOI 3/8 : TERRE BATTUE,TOURNOI 4/8 : GAZON,TOURNOI 5/8 : PLAGE,TOURNOI 6/8 : DUR,TOURNOI 7/8 : MOQUETTE,TOURNOI 8/8 : DUR',
     `rangs et surfaces annoncés (${ranks.join(', ')})`);
-  check(surfs.join(',') === '2,5,0,1,4,2,3', `Martinworld Tour : toutes les surfaces (${surfs.join(',')})`);
-  check(scr(h) === SS.COMP_END && h.peek('c_rank') > 1 && h.peek('c_slam') === 0, `7 défaites au 1er tour : fin, ${h.peek('c_rank')}e`);
+  check(surfs.join(',') === '2,5,0,1,4,2,3,2', `Martinworld Tour : toutes les surfaces (${surfs.join(',')})`);
+  check(envs.join(',') === '0,0,0,0,0,0,0,7', `Martinworld Tour : au stade, puis le London Rat Open au Ratodrome (${envs.join(',')})`);
+  check(scr(h) === SS.COMP_END && h.peek('c_rank') > 1 && h.peek('c_slam') === 0, `8 défaites au 1er tour : fin, ${h.peek('c_rank')}e`);
   check(h.peek('sw_best', 0) === 66 && h.peek('sw_best', 2) === h.peek('c_rank'),
     `palmarès : meilleur rang au Martinworld Tour (${h.peek('sw_best', 2)}e), rangé à part`);
-  // les 21 matchs gagnés : Grand Chelem, podium, 14 000 points
+  // les 24 matchs gagnés : Grand Chelem, podium, 16 000 points
   const { e, matches, code } = playComp(6, {}, () => true);
   for (let k = 0; k < 5 && scr(e) !== SS.COMP_END; k++) { e.tap('A'); e.run(60); }
   e.run(30);
   const podTxt = gmPodTxt(e);
-  check(matches === 21 && scr(e) === SS.COMP_END && e.peek('c_rank') === 1 && e.peek('c_slam') === 1 && podTxt.includes('GRAND CHELEM !') && podTxt.includes('BANDEAU'),
-    `Martinworld Tour : 21 matchs gagnés, Grand Chelem et podium (${matches} matchs)`);
+  check(matches === 24 && scr(e) === SS.COMP_END && e.peek('c_rank') === 1 && e.peek('c_slam') === 1 && podTxt.includes('GRAND CHELEM !') && podTxt.includes('BANDEAU'),
+    `Martinworld Tour : 24 matchs gagnés, Grand Chelem et podium (${matches} matchs)`);
   check(/^[A-Z2-9]{13}$/.test(code), `Martinworld Tour : code de reprise (${code})`);
   // reprise par le code : 4 matchs gagnés (Margaux-les-Neiges, demi-finale)
   {
@@ -1350,7 +1351,7 @@ console.log('Compétitions');
   const m = boot(); toMenu(m); setOpts(m, { MODE: MODE.COMP, COMP: 6 }); m.tap('B'); m.run(30); toMenu(m); m.run(10);
   m.poke('cursor', rowOf(m, O.COMP)); m.run(8);
   const t1 = m.text(2, 24, 28).trim(), t4 = m.text(2, 27, 28).trim();
-  check(rowOf(m, O.ENV) < 0 && rowOf(m, O.COND) < 0 && rowOf(m, O.SURF) < 0 && t1.startsWith('7 TOURNOIS DE 8') && t4.includes('CHELEM'),
+  check(rowOf(m, O.ENV) < 0 && rowOf(m, O.COND) < 0 && rowOf(m, O.SURF) < 0 && t1.startsWith('8 TOURNOIS DE 8') && t4.includes('CHELEM'),
     `menu du Martinworld Tour : explication (« ${t1} ») ; lieu, conditions, surface imposés`);
 }
 {

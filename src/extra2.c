@@ -269,12 +269,12 @@ void decor_tick(void)
     if (dk_fx) --dk_fx;
     if (up && (e == ENV_STADIUM || e == ENV_HALL)) dk_fx = 120;   /* (2.80) flashs des photographes */
     /* décor animé : une couleur du décor (palette 2) qui varie */
-    if (e == ENV_CASTLE || e == ENV_MARGAUX) idx = 11;
+    if (e == ENV_CASTLE || e == ENV_MARGAUX || e == ENV_RAT) idx = 11;   /* (3.87 : Ratodrome, flammes du gaz et reflets de l'eau) */
     else if (e == ENV_HALL) idx = 10;   /* (2.83 : plus de rafale sur le feuillage du club et du parc, elle ressemblait à un défaut d'affichage) */
     if (idx) {
         if (pal_buf[idx] != dk_last) dk_base = pal_buf[idx];   /* (palette refaite : nuit, crépuscule, pluie) */
         v = dk_base;
-        if (e == ENV_CASTLE) { if (flick[(dk_t >> 2) & 15] && v < 0x30) v += 0x10; }
+        if (e == ENV_CASTLE || e == ENV_RAT) { if (flick[(dk_t >> 2) & 15] && v < 0x30) v += 0x10; }
         else if (e == ENV_MARGAUX) { static const u8 twk[8] = { 0, 0, 0x38, 0, 0, 0x3C, 0, 0x37 }; if (twk[(dk_t >> 3) & 7]) v = twk[(dk_t >> 3) & 7]; }   /* (2.80) étoiles qui scintillent */
         else if (e == ENV_HALL) {
             if (up) dk_fl = 40;
@@ -526,6 +526,18 @@ void decor_draw(void)
         }
         return;
     }
+    if (e == ENV_RAT) {                                                   /* (3.87) gouttes qui tombent dans le canal, rat qui longe le quai */
+        for (i = 0; i < 2; ++i) {
+            t = (u8)((dk_t << 1) + (i << 7));
+            if (t < 184) spr1(i ? 228 : 20, (u8)(24 + t), 4, 3);
+        }
+        if (ph < 220) {
+            k = (u8)(dk_h & 2);                                           /* (une fois à droite et vers le bas, une fois à gauche et vers le haut) */
+            y = (u8)(k ? 24 + ph : 244 - ph);
+            spr1(k ? 244 : 9, (u8)(y + ((dk_t >> 1) & 1)), 8, (u8)(2 | (k ? 0x80 : 0)));
+        }
+        return;
+    }
     if (e == ENV_NUDE) {                                                  /* papillons */
         n = (u8)(npl == 4 ? 1 : 2);
         for (i = 0; i < n; ++i) {
@@ -664,34 +676,7 @@ u16 __fastcall__ vs_cens_f(u16 a)
 }
 #pragma static-locals(pop)
 
-/* (déplacé de menuart.c, banque 8 pleine) */
-/* Réglages : pastille de la couleur de la surface et vignette du lieu
-   (16 x 8, palette de sprite 3 : blanc, couleur du lieu, or), devant leur
-   valeur */
-extern u8 opt_val[], vis[], nvis;
-extern const unsigned char ball_base;
-void menu_marks(void)
-{
-    static const u8 sc[6][3] = { { 0x27, 0x17, 0x37 }, { 0x1A, 0x0A, 0x2A }, { 0x21, 0x11, 0x31 },
-                                 { 0x24, 0x14, 0x34 }, { 0x38, 0x28, 0x30 }, { 0x31, 0x21, 0x30 } };
-    static const u8 ec[7] = { 0x2A, 0x2A, 0x10, 0x16, 0x35, 0x10, 0x27 };
-    u8 k, y, e;
-    const u8 *c;
-    for (k = 0; k < nvis; ++k) {
-        y = (u8)((4 + ((u8)(18 - nvis) >> 1)) * 8 + k * 8 - 1);   /* (liste centrée, comme screens.c) */
-        if (vis[k] == 6) {              /* SURFACE */
-            c = sc[opt_val[6] < 6 ? opt_val[6] : 0];
-            if (pal_buf[25] != c[0]) { pal_buf[25] = c[0]; pal_buf[26] = c[1]; pal_buf[27] = c[2]; pal_dirty = 1; }
-            spr1(110, y, (u8)(ball_base + 8), 2);
-        }
-        if (vis[k] == 7) {              /* LIEU */
-            e = (u8)(opt_val[7] < 7 ? opt_val[7] : 0);
-            if (pal_buf[30] != ec[e]) { pal_buf[30] = ec[e]; pal_dirty = 1; }
-            spr1(104, y, (u8)(0x40 + e * 2), 3);
-            spr1(112, y, (u8)(0x41 + e * 2), 3);
-        }
-    }
-}
+/* (3.87) menu_marks (pastille de la surface, vignette du lieu) : rato.c, banque 26 */
 
 /* (déplacé de menuart.c, banque 8 pleine) */
 #pragma static-locals(push, off)

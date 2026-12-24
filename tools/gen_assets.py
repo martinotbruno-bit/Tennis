@@ -251,6 +251,13 @@ def chair_put(b):
 
 CLUB_ROWS = (6, 7, 12, 13, 20, 21, 26, 27)     # bancs de spectateurs du club (rangées)
 CASTLE_ROWS = (12, 13, 20, 21)                 # balcons du château (rangées)
+def rato_water(x, y):
+    # (3.87) eau du canal : rides au motif de 8 x 16 px (2 tuiles seulement)
+    # (eau grise, reflets verts du gaz)
+    r, c = y % 16, x % 8
+    return 3 if (r == 2 and c in (1, 2, 3)) or (r == 9 and c in (5, 6)) or (r == 13 and c == 2) else 2
+RATO_ROWS = (6, 7, 12, 13, 20, 21, 26, 27)      # (3.87) Ratodrome : rats sur le quai (rangées)
+RATO_LAMPS = (9, 16, 23)                       # (3.87) Ratodrome : lanternes à gaz (rangée du haut)
 
 def draw_court(env=0):
     W, H = 256, 240
@@ -360,6 +367,37 @@ def draw_court(env=0):
                     for yy in range(8):
                         for xx in range(8):
                             b[row*8+yy][x0+col*8+xx] = pat[yy][xx]
+        elif env == 7:
+            # (3.87) RATODROME : égouts de Londres. Côté écran, un quai de
+            # briques (16 px) où les rats se serrent ; côté court, le canal
+            # (16 px) d'eau verte, bordé de pierre. Couleurs (palette 2) :
+            # 1 briques, 2 joints et pierre, 3 eau verte et flamme du gaz
+            q0 = x0 if side == 0 else x0 + 16             # quai
+            c0 = x0 + 16 if side == 0 else x0 + 1         # canal (à droite : après la rambarde, x 225)
+            for y in range(32, 240):
+                for x in range(q0, q0 + 16):
+                    ry = y % 8; off = 0 if ry < 4 else 4
+                    b[y][x] = 2 if (ry % 4 == 3 or (x + off) % 8 == 7) else 1
+                for x in range(c0, c0 + 15):
+                    b[y][x] = rato_water(x, y)                # rides
+                b[y][c0 if side == 0 else c0 + 14] = 1    # margelle côté quai
+            for trow in RATO_LAMPS:                       # lanternes à gaz (8 x 16), au mur du quai
+                lx, y0 = q0 + (12 if side == 0 else 4), trow * 8   # (à gauche, colonne 1 : la colonne 0 est masquée par la console)
+                for (xx, yy, c) in ((2, 1, 2), (3, 1, 2), (4, 1, 2), (5, 1, 2), (1, 2, 2), (6, 2, 2),
+                                    (1, 3, 2), (6, 3, 2), (1, 4, 2), (6, 4, 2), (1, 5, 2), (6, 5, 2),
+                                    (2, 6, 2), (3, 6, 2), (4, 6, 2), (5, 6, 2)):
+                    b[y0 + yy][lx + xx - 4] = c
+                for yy in range(2, 6):
+                    for xx in range(2, 6):
+                        b[y0 + yy][lx + xx - 4] = 3       # flamme verte
+                for yy in range(7, 16):
+                    b[y0 + yy][lx - 1] = 2; b[y0 + yy][lx] = 2   # poteau
+            for row in RATO_ROWS:                         # rats sur le quai (jeu B, redessiné en rats)
+                for col in range(2):
+                    pat = CROWDB[(row * 3 + col + side) % 6]
+                    for yy in range(8):
+                        for xx in range(8):
+                            b[row*8+yy][q0+col*8+xx] = pat[yy][xx]
         elif env == 3:
             # CLUB NUDISTE : pas de gradins, spectateurs (au naturel) sur des
             # serviettes dans l'herbe. Couleurs : 1 herbe, 2 peau, 3 serviette
@@ -409,7 +447,7 @@ def draw_court(env=0):
         # l'axe du court, colonne 128 ; la colonne 224 devient abords)
         bx = 31 if side == 0 else 225
         for y in range(32, 240):
-            b[y][bx] = 3 if env != 3 else (3 if y % 4 < 2 else 1)
+            b[y][bx] = 3 if env not in (3, 7) else (1 if env == 7 else (3 if y % 4 < 2 else 1))   # (3.87 : Ratodrome, parapet de briques)
             if side: b[y][224] = 0
     # chaise d'arbitre (palette 3, voir court_attr)
     chair_put(b)
@@ -500,6 +538,62 @@ CHEER = [spectator(d, 'cheer') for d in ORDER]
 CROWDB = [spectator(d, 'down', True) for d in ORDER]
 CROWDB_UP = [spectator(d, 'up', True) for d in ORDER]
 CHEERB = [spectator(d, 'cheer', True) for d in ORDER]
+
+# (3.87) Ratodrome : rats spectateurs, mêmes places que le jeu B (crowdb_idx,
+# cheerb_idx) : load_court y copie leurs dessins au Ratodrome (le décor à plat
+# y dessine le jeu B). Palette 3 : 0 fond, 1 noir, 2 gris (pelage), 3 blanc.
+# Modèles : 0 simple, 1 ventre blanc, 2 moustaches blanches, 3 chapeau melon ;
+# « up » : vu de dos (la queue dépasse), « cheer » : bras levés, queue dressée
+def rat(d, view, size='big'):
+    # (fond : briques du quai, couleur 1 = brun des briques au Ratodrome, joints gris)
+    t = [[1] * 8 for _ in range(8)]   # (briques sans joints : le gris clair est le pelage)
+    def px(x, y, v):
+        if 0 <= x < 8 and 0 <= y < 8: t[y][x] = v
+    def f(x0, y0, x1, y1, v):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1): px(x, y, v)
+    if size == 'tiny':
+        for k, (ox, oy) in enumerate(((0, 0), (4, 0), (2, 4), (6, 4))):
+            px(ox, oy, 2); px(ox + 2, oy, 2)                    # oreilles
+            f(ox, oy + 1, ox + 2, oy + 3, 2)
+            if view != 'up': px(ox + 1, oy + 1, 1)             # museau
+            dd = (d + k) % DESIGNS
+            if dd == 1 and view != 'up': px(ox + 1, oy + 3, 3)  # ventre blanc
+            if dd == 3: px(ox + 1, oy, 1)                      # chapeau
+            if dd == 2: px(ox + 3, oy + 3, 2)                  # queue
+            if view == 'cheer': px(ox + 3, oy, 2); px(ox + 3, oy + 1, 2)
+        return t
+    ox = (1, 1, 2, 1)[d]
+    if size == 'big':
+        f(ox, 0, ox + 1, 1, 2); f(ox + 4, 0, ox + 5, 1, 2)      # oreilles rondes
+        if view != 'up': px(ox, 1, 3); px(ox + 5, 1, 3)        # (intérieur clair)
+        f(ox + 1, 1, ox + 4, 4, 2)                             # tête
+        f(ox + 2, 5, ox + 3, 5, 2)                             # museau
+        if view != 'up':
+            px(ox + 1, 2, 3); px(ox + 4, 2, 3)                 # yeux (luisants)
+            px(ox + 2, 5, 1); px(ox + 3, 5, 1)                 # nez
+            if d == 2: px(ox, 4, 3); px(ox + 5, 4, 3)          # moustaches
+        f(ox, 6, ox + 5, 7, 2)                                 # épaules
+        if d == 1 and view != 'up': f(ox + 2, 6, ox + 3, 7, 3) # ventre blanc
+        if d == 3: f(ox + 1, 0, ox + 4, 0, 3); f(ox, 1, ox + 5, 1, 3)   # canotier (blanc)
+        if view == 'cheer':
+            f(ox - 1, 2, ox - 1, 6, 2); f(ox + 6, 2, ox + 6, 6, 2)      # bras levés
+            px(7, 0, 2); px(7, 1, 2); px(7, 2, 2)              # queue dressée
+        if view == 'up':
+            px(ox + 6, 6, 2); px(7, 5, 2); px(7, 4, 2)         # queue
+    else:
+        top = 2 if size == 'med' else 3
+        px(ox, top, 2); px(ox + 3, top, 2)                     # oreilles
+        f(ox, top + 1, ox + 3, top + 3, 2)
+        if view != 'up': px(ox + 1, top + 2, 3); px(ox + 2, top + 2, 3)
+        if d == 3: f(ox, top, ox + 3, top, 1)
+        f(ox, top + 4, ox + 3, 7, 2)
+        if d == 1 and view != 'up': f(ox + 1, top + 4, ox + 2, 7, 3)
+        if view == 'cheer': f(ox - 1, top, ox - 1, top + 3, 2); f(ox + 4, top, ox + 4, top + 3, 2)
+    return t
+RATS = [rat(d, 'down') for d in ORDER]
+RATS_UP = [rat(d, 'up') for d in ORDER]
+RATS_CHEER = [rat(d, 'cheer') for d in ORDER]
 
 crowd_idx = [bg_alloc(t) for t in CROWD]
 cheer_idx = [bg_alloc(t) for t in CHEER]     # ola : tuiles « bras levés » propres
@@ -600,6 +694,8 @@ def court_attr(bx, by, env=0):
         return 3
     if env == 5 and bx in (0, 1, 14, 15) and by * 2 in CASTLE_ROWS:
         return 3
+    if env == 7 and bx in (0, 15) and by * 2 in RATO_ROWS:
+        return 3                      # (3.87) rats du Ratodrome
     if bx < 2 or bx >= 14:
         return 2                      # tribunes
     return 0
@@ -744,6 +840,62 @@ for e in range(6):
     for i in range(960, 1024):
         if _at[i] != court_nts[e][i]: _out.append((i, _at[i]))
     ump_flat.append(_out)
+# (3.87) Ratodrome, vue à plat. Plus de place dans la table du décor : ses
+# dessins nouveaux prennent, pendant le match, la place de tuiles de décor
+# des autres lieux (ni police, ni public, ni panneaux, ni filet, ni chaise),
+# chargées par load_court (rato_slot, rato_chr) et rétablies hors du match
+# (bg_dirty). Le parc (6) reprend le court du club.
+court_nts.append(court_nts[1])
+_bm7 = draw_court(7)
+_prot = set(range(0x60)) | set(crowd_idx) | set(cheer_idx) | set(crowdb_idx) | set(cheerb_idx) | set(crowd_idx3) | \
+        set(crowd_idx4) | set(SIGN_IDX) | set(SIGN2_IDX) | set(NET_IDX) | set(_slots) | {0xFD, 0xFE, 0xFF}
+_cuse = {court_nts[e][ty * 32 + tx] for e in range(6) for ty in range(30) for tx in range(32) if ty < 4 or 4 <= tx < 28}
+_t7 = {(ty, tx): [list(_bm7[ty * 8 + y][tx * 8:tx * 8 + 8]) for y in range(8)] for ty in range(30) for tx in range(32)}
+_k7 = {bg_index[tkey(t)] for t in _t7.values() if tkey(t) in bg_index}
+_cand7 = [i for i in range(0x60, 0xFD) if i not in _prot and i not in _cuse and i not in _k7]
+RATO_NEW = {}
+_nt7 = bytearray(1024)
+for (ty, tx), t in _t7.items():
+    k = tkey(t)
+    if k in bg_index: v = bg_index[k]
+    else:
+        if k not in RATO_NEW:
+            assert _cand7, 'Ratodrome : plus de place pour les tuiles du décor'
+            RATO_NEW[k] = (_cand7.pop(0), t)
+        v = RATO_NEW[k][0]
+    _nt7[ty * 32 + tx] = v
+for ay in range(8):
+    for ax in range(8):
+        _nt7[960 + ay * 8 + ax] = sum((court_attr(ax * 2 + dx, ay * 2 + dy, 7) & 3) << (q * 2) for q, (dx, dy) in enumerate(((0, 0), (1, 0), (0, 1), (1, 1))))
+court_nts.append(bytes(_nt7))
+print('Ratodrome à plat : %d dessins nouveaux, %d places restantes' % (len(RATO_NEW), len(_cand7)))
+# chaise à droite au Ratodrome
+_st = random.getstate()
+CS = 1
+_b1 = draw_court(7)
+CS = 0
+random.setstate(_st)
+_at = bytearray(court_nts[7])
+for bx, by in [(bx, by) for bx in (CHAIR_X // 16, (256 - CHAIR_X - 16) // 16) for by in (CHAIR_Y // 16, CHAIR_Y // 16 + 1)]:
+    set_attr(_at, bx * 2, by * 2, court_attr(bx, by, 7))
+_out = []
+for ty in range(14, 18):
+    for tx in range(4, 28):
+        t1 = [list(_b1[ty * 8 + y][tx * 8:tx * 8 + 8]) for y in range(8)]
+        if tkey(t1) == tkey(_t7[(ty, tx)]): continue
+        k = tkey(t1)
+        if k in bg_index and bg_index[k] not in _slots: v = bg_index[k]
+        elif k in RATO_NEW: v = RATO_NEW[k][0]
+        else:
+            if k not in ump_fchr:
+                assert len(ump_fchr) < len(_slots), 'chaise à droite : pas assez de places'
+                ump_fchr[k] = (_slots[len(ump_fchr)], t1)
+            v = ump_fchr[k][0]
+        _out.append((ty * 32 + tx, v))
+for i in range(960, 1024):
+    if _at[i] != court_nts[7][i]: _out.append((i, _at[i]))
+ump_flat.append(ump_flat[1])
+ump_flat.append(_out)
 print('vue à plat, chaise à droite : %s changements, %d dessins sur %d places' % ([len(o) for o in ump_flat], len(ump_fchr), len(_slots)))
 
 # ---------------------------- Titre --------------------------------------
@@ -905,8 +1057,13 @@ prin_body_out = tile_from(["03333330", "03333111", "03333111", "33333333", "3333
 prin_hand    = tile_from(["00000100", "11111111", "11001110", "00001010", "00000000", "00000000", "00000000", "00000000"])
 prin_armup   = tile_from(["00000010", "00000111", "00000010", "00000010", "00000010", "00000110", "00001110", "00011110"])
 prin_wand    = tile_from(["00010000", "00111000", "00010000", "00100000", "00100000", "00100000", "01100000", "01100000"])
+# (3.87) Ratodrome : l'arbitre est un vieux rat noir à monocle (blanc),
+# oreilles et truffe roses (couleur de la peau) ; même buste que l'arbitre
+rat_head_dn = tile_from(["00110000", "01120000", "02222200", "02232220", "02222221", "00222200", "00333300", "03333330"])
+rat_head_up = tile_from(["00110000", "01122200", "02232220", "02222221", "00222200", "00022000", "00333300", "03333330"])
 UMP_SETS = [[ump_head_dn, ump_head_up, ump_body] + UMP_EXTRA,
-            [prin_head_dn, prin_head_up, prin_body, prin_body_out, prin_hand, prin_armup, prin_wand]]
+            [prin_head_dn, prin_head_up, prin_body, prin_body_out, prin_hand, prin_armup, prin_wand],
+            [rat_head_dn, rat_head_up, ump_body] + UMP_EXTRA]
 
 # goutte de sueur (fatigue), couleur 2 de la palette des effets (bleu)
 sweat = blank()
@@ -2121,6 +2278,7 @@ persp_rles, persp_tiles, persp_ps, persp_flags, persp_nets = [], [], [], [], []
 SIZES = ('med', 'small', 'tiny')
 SMALL = {fam: {sz: {v: [spectator(d, v, fam == 'B', sz) for d in range(DESIGNS)] for v in ('down', 'up', 'cheer')}
                for sz in SIZES} for fam in ('A', 'B')}
+SMALL['R'] = {sz: {v: [rat(d, v, sz) for d in range(DESIGNS)] for v in ('down', 'up', 'cheer')} for sz in SIZES}   # (3.87) Ratodrome
 # (3.77) stade en perspective : tribunes vues de côté, gradins parallèles à la
 # rambarde. Chaque rangée de tuiles est décalée avec la rambarde (au pixel
 # près) : le motif se répète tous les 4, 8 ou 16 px, et le jeu fabrique ses
@@ -2285,7 +2443,7 @@ def size_of_row(ty):
     if sc >= 0.93: return 0              # 'med'
     if sc >= 0.895: return 1             # 'small'
     return 2                             # 'tiny' : foule lointaine
-PERSP_FAM = {0: 'A', 1: 'B', 2: 'B', 5: 'B'}   # lieux avec du public animé (3.76 : au stade, jeu A redessiné : spectateurs vus de côté, tournés vers le court, sur des gradins parallèles à la rambarde, palette 3 ; voir side_tile)
+PERSP_FAM = {0: 'A', 1: 'B', 2: 'B', 5: 'B', 7: 'R'}   # lieux avec du public animé (3.76 : au stade, jeu A redessiné : spectateurs vus de côté, tournés vers le court, sur des gradins parallèles à la rambarde, palette 3 ; voir side_tile)
 PERSP_NOTXT = {ord(c) for c in '"$&[\\]^#%();<='}   # signes jamais écrits pendant un match (vérifié ci-dessous)
 def _persp_check_texts():
     """les signes de PERSP_NOTXT ne doivent apparaître dans aucun texte des
@@ -2357,6 +2515,8 @@ def persp_sides(e, bmp, w):
             crowd_row = (e == 0) or (e == 1 and ty in CLUB_ROWS) or (e == 5 and ty in CASTLE_ROWS)
             # fond du décor (colonne du bord et colonnes ajoutées sans public)
             def filler(x, y):
+                if e == 7:                                       # (3.87) Ratodrome : le canal s'élargit
+                    return rato_water(x, y)
                 if e == 0: return 0                              # (3.76 : abords, palette 3)
                 if e in (1, 5) and crowd_row: return 0
                 if e == 2: return 1                              # salle : allée sombre le long de la rambarde (2.79 : le public va jusqu'à elle)
@@ -2383,7 +2543,7 @@ def persp_sides(e, bmp, w):
             # rambarde (avant : gradins au bord de l'écran, mur élargi vers le
             # court, et un bloc tronqué en bas à droite)
             ia = 3
-            shift = (not crowd_row and e != 4)            # décor sans public : glissé vers le court
+            shift = (not crowd_row and e not in (4, 7))   # décor sans public : glissé vers le court (3.87 : sauf au Ratodrome)
             hall = (e == 2)                               # (3.04 : tribune pleine jusqu'à la rambarde, comme au stade, traversée de bandeaux lumineux ; en 2.98-3.03 : comme à plat)
             if hall:
                 # (2.79) salle : du public sur toute la tribune, du bord de
@@ -2429,6 +2589,11 @@ def persp_sides(e, bmp, w):
                 seq = outer[:3 + nins]                    # (2.98 : comme à plat, le bord de la rambarde coupe le panneau)
             else:
                 seq = outer[:ia] + [ext(k) for k in range(nins)] + outer[ia:3]
+            if e == 7:                                    # (3.87) Ratodrome : quai (et ses rats) au bord de l'écran, canal jusqu'à la rambarde
+                k_ = 3 + nins
+                water = [[filler(x + 8 * k_, ty * 8 + y) for x in range(8)] for y in range(8)]
+                seq = outer[:min(k_, 2)] + ([outer[2]] if k_ >= 3 else []) + [[r[:] for r in water] for _ in range(max(0, k_ - 3))]
+                nins = max(nins, 0)
             if e == 0:                                    # (3.77) stade : tuiles fabriquées par le jeu (st_layout)
                 tr = st_tier(ty)
                 off = (xr % 8 if side == 0 else 7 - xr % 8)
@@ -2465,7 +2630,7 @@ def persp_sides(e, bmp, w):
                     X = ce * 8 + x
                     inside = x < off if side == 0 else x > off
                     if x == off:
-                        v = 2 if e == 0 else 3                    # (3.77b : stade, rambarde beige clair, couleur 2 des palettes 2 et 3 : le public peut prendre l'une ou l'autre partout)
+                        v = 2 if e == 0 else 1 if e == 7 else 3                    # (3.77b : stade, rambarde beige clair, couleur 2 des palettes 2 et 3 : le public peut prendre l'une ou l'autre partout)
                                                                   # (3.70 : club nudiste aussi en trait plein ; le pointillé hachait le bord de l'herbe)
                     elif inside:
                         v = hall_half[y][x] if hall_half else filler(X, ty * 8 + y)
@@ -2718,7 +2883,9 @@ def ump_variant(e, nt, new, cand, st0):
     for i in range(960, 1024):
         if at1[i] != nt[i]: out.append((i, at1[i]))
     return out, sorted(extra.values()), sorted(reuse.values())
-for e in range(6):
+for e in (0, 1, 2, 3, 4, 5, 7):                       # (3.87 : 7, le Ratodrome ; 6, le parc, reprend le club)
+    if e == 7:
+        for _l in (persp_rles, persp_tiles, ump_persp, persp_ps, persp_flags, persp_nets, persp_edges): _l.append(_l[1])
     for PERSP_STEP in (1, 2):                             # rambarde au pixel près si la place suffit
         try:
             _st0 = random.getstate()
@@ -2888,13 +3055,14 @@ with open(os.path.join(ROOT, 'src', 'assets_nude.c'), 'w') as f:
 src = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
        '#include "assets.h"', '']
 # tables de noms des courts : banque 12 (assets_courts12.c), pointeurs ici
-for e in range(6):
+for e in (0, 1, 2, 3, 4, 5, 7):
     src.append('extern const unsigned char court_nt_rle%d[];' % e)
-src.append('/* 6 : le parc reprend le dessin du club (autres couleurs) */\nconst unsigned char * const court_nt_rle[7] = { court_nt_rle0, court_nt_rle1, court_nt_rle2, court_nt_rle3, court_nt_rle4, court_nt_rle5, court_nt_rle1 };\n')
+src.append('/* 6 : le parc reprend le dessin du club (autres couleurs) ; 7 : Ratodrome (3.87) */\nconst unsigned char * const court_nt_rle[8] = { court_nt_rle0, court_nt_rle1, court_nt_rle2, court_nt_rle3, court_nt_rle4, court_nt_rle5, court_nt_rle1, court_nt_rle7 };\n')
 _c12 = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
         '/* Tables de noms des courts, compressées (banque 12). */', '#include "assets.h"', '']
-for e in range(6):
-    _c12.append(c_array('court_nt_rle%d' % e, court_rles[e]))
+_r25 = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */', '/* (3.87) Ratodrome : court à plat et chaise à droite (banque 25). */', '#include "assets.h"', '']
+for e in (0, 1, 2, 3, 4, 5, 7):
+    (_r25 if e == 7 else _c12).append(c_array('court_nt_rle%d' % e, court_rles[e]))
 def ump_bytes(pl):
     # (3.47) nombre, puis (adresse haute, basse, valeur) dans l'écran 0
     return bytes([len(pl)]) + b''.join(bytes([a >> 8, a & 255, v]) for a, v in pl)
@@ -2902,41 +3070,56 @@ def ump_bytes(pl):
 # 12) : changements de l'écran par lieu, puis les dessins (place, 16 octets)
 # aux places de la chaise de gauche ; pointeurs ici
 _ud = []
-for e in range(6):
+for e in (0, 1, 2, 3, 4, 5, 7):
     if ump_flat[e] not in _ud: _ud.append(ump_flat[e])
 _fv = sorted(ump_fchr.values())
 _fb = bytes([len(_fv)]) + b''.join(bytes([k]) + encode_tile(t) for k, t in _fv)
 for k, o in enumerate(_ud):
-    _c12.append(c_array('ump_flat_%d' % k, ump_bytes(o) + b'\0'))
+    (_r25 if o is ump_flat[7] else _c12).append(c_array('ump_flat_%d' % k, ump_bytes(o) + b'\0'))
+open(os.path.join(ROOT, 'src', 'assets_rat25.c'), 'w').write('\n'.join(_r25) + '\n')
 _c12.append(c_array('ump_fdraw', b'\0' + _fb))   # (dessins communs : aucun changement de l'écran)
 src.append('extern const unsigned char %s, ump_fdraw[];' % ', '.join('ump_flat_%d[]' % k for k in range(len(_ud))))
 src.append('/* (3.47) option CAMERA FIXE, vue à plat : chaise d\'arbitre à droite (banque 12) */')
 src.append('const unsigned char * const ump_fd = ump_fdraw;')
-src.append('const unsigned char * const ump_flat[7] = { %s };' % ', '.join('ump_flat_%d' % _ud.index(ump_flat[e if e < 6 else 1]) for e in range(7)))
+src.append('const unsigned char * const ump_flat[8] = { %s };' % ', '.join('ump_flat_%d' % _ud.index(ump_flat[e]) for e in range(8)))
 with open(os.path.join(ROOT, 'src', 'assets_courts12.c'), 'w') as f:
     f.write('\n'.join(_c12) + '\n')
+# (3.87) banque 26 (rato.c) : panneaux, arbitre de chaise, Ratodrome
+_rto = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
+        '/* Tuiles chargées par court_tiles (rato.c, banque 26) : panneaux, arbitres, Ratodrome. */', '#include "assets.h"', '']
 src.append(c_array('crowd_idx4', bytes(crowd_idx4)))
 src.append(c_array('crowd_norm4', b''.join(encode_tile(t) for t in GIRLY)))
 src.append(c_array('crowd_cheer4', b''.join(encode_tile(t) for t in GIRLY_SPARKLE)))
 src.append(c_array('crowd_idx3', bytes(crowd_idx3)))
 src.append(c_array('crowd_norm3', b''.join(encode_tile(t) for t in NUDE_CROWD)))  # 12 tuiles
 src.append(c_array('crowd_cheer3', b''.join(encode_tile(t) for t in NUDE_CHEER)))
-src.append(c_array('sign_chr', b''.join(encode_tile(t) for t in SIGN_TILES)))   # panneau du court Margaux
-src.append(c_array('sign2_chr', b''.join(encode_tile(t) for t in SIGN2_TILES)))   # panneau du club nudiste
-src.append(c_array('sign_idx', bytes(SIGN_IDX)))
-src.append(c_array('sign_orig', b''.join(encode_tile(bg_tiles[i]) for i in SIGN_IDX)))
-src.append(c_array('sign2_idx', bytes(SIGN2_IDX)))
-src.append(c_array('sign2_orig', b''.join(encode_tile(bg_tiles[i]) for i in SIGN2_IDX)))
+_rto.append(c_array('sign_chr', b''.join(encode_tile(t) for t in SIGN_TILES)))   # panneau du court Margaux
+_rto.append(c_array('sign2_chr', b''.join(encode_tile(t) for t in SIGN2_TILES)))   # panneau du club nudiste
+_rto.append(c_array('sign_idx', bytes(SIGN_IDX)))
+_rto.append(c_array('sign_orig', b''.join(encode_tile(bg_tiles[i]) for i in SIGN_IDX)))
+_rto.append(c_array('sign2_idx', bytes(SIGN2_IDX)))
+_rto.append(c_array('sign2_orig', b''.join(encode_tile(bg_tiles[i]) for i in SIGN2_IDX)))
 src.append(c_array('net_idx', bytes(NET_IDX)))
 src.append(c_array('net_norm', b''.join(encode_tile(t) for t in net_tiles(False))))
 src.append(c_array('net_shk', b''.join(encode_tile(t) for t in net_tiles(True))))
-src.append(c_array('ump_chr', b''.join(encode_tile(t) for st in UMP_SETS for t in st)))
+_rto.append(c_array('ump_chr', b''.join(encode_tile(t) for st in UMP_SETS for t in st)))
 src.append(c_array('crowd_idx', bytes(crowd_idx)))
 src.append(c_array('crowdb_idx', bytes(crowdb_idx)))
 src.append(c_array('crowdb_norm', b''.join(encode_tile(t) for t in CROWDB)))
 src.append(c_array('crowdb_up', b''.join(encode_tile(t) for t in CROWDB_UP)))
 src.append(c_array('crowd_up', b''.join(encode_tile(t) for t in CROWD_UP)))
 src.append(c_array('crowd_norm', b''.join(encode_tile(t) for t in CROWD)))
+# (3.87) Ratodrome : rats aux places du jeu B (regard vers le bas, vers le haut), petits rats de la perspective
+src.append(c_array('rat_norm', b''.join(encode_tile(t) for t in RATS)))
+src.append(c_array('rat_up', b''.join(encode_tile(t) for t in RATS_UP)))
+_rto.append(c_array('rat_cheer', b''.join(encode_tile(t) for t in RATS_CHEER)))   # (aux places cheerb_idx)
+_rto.append(c_array('cheerb_idx', bytes(cheerb_idx)))
+_rk = sorted(RATO_NEW.values())
+_rto.append('const unsigned char rato_n = %d;' % len(_rk))
+_rto.append(c_array('rato_slot', bytes(k for k, _ in _rk)))
+_rto.append(c_array('rato_chr', b''.join(encode_tile(t) for _, t in _rk)))
+with open(os.path.join(ROOT, 'src', 'assets_rato.c'), 'w') as f:
+    f.write('\n'.join(_rto) + '\n')
 # (non lu par le jeu : tuiles fixes de la table) src.append(c_array('crowd_cheer', b''.join(encode_tile(t) for t in CHEER)))
 # jeu de tuiles par phase : poses de chaque jeu, pose de secours tant que le
 # jeu n'est pas chargé, place et taille de la zone partagée
@@ -2953,7 +3136,7 @@ src.append('const unsigned char swap_base = 0x%02X, swap_ntile[3] = { %d, %d, %d
 open(os.path.join(ROOT, 'src', 'assets_swap.h'), 'w').write(
     '/* Fichier généré par tools/gen_assets.py — ne pas modifier. */\n#define SWAP_BASE 0x%02X   /* = swap_base (banque 3), lisible de toutes les banques */\n' % SWAP0)
 # petits spectateurs (vue en perspective) : regard vers le bas / vers le haut
-for fam in ('B',):                                         # (3.77 : plus de jeu A, le stade fabrique ses tuiles)
+for fam in ('B', 'R'):                                    # (3.77 : plus de jeu A, le stade fabrique ses tuiles ; 3.87 : R, rats du Ratodrome)
     src.append(c_array('small_norm%s' % fam, b''.join(encode_tile(t) for sz in SIZES for t in SMALL[fam][sz]['down'])))
     src.append(c_array('small_up%s' % fam, b''.join(encode_tile(t) for sz in SIZES for t in SMALL[fam][sz]['up'])))
 with open(os.path.join(ROOT, 'src', 'assets_court.c'), 'w') as f:
@@ -3005,15 +3188,20 @@ with open(os.path.join(ROOT, 'src', 'assets_redge.c'), 'w') as f:
 src = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
        '/* Vue en perspective : courts déformés, tuiles et tables de projection (banque 11). */',
        '#include "assets.h"', '']
-for e in range(6):
-    src.append(c_array('persp_rle%d' % e, rle(persp_rles[e])))
-    src.append(c_array('persp_chr%d' % e, b''.join(tz_pack(encode_tile(t)) for _, t in persp_tiles[e])))   # (compressées, tz_unpack)
-for e in range(6):
+PE = (0, 1, 2, 3, 4, 5, 7)   # (3.87 : 6, le parc, reprend le club)
+_r22 = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */', '/* (3.87) Ratodrome : vue en perspective (banque 22). */', '#include "assets.h"', '']
+def _ps(e): return _r22 if e == 7 else src
+for e in PE:
+    _ps(e).append(c_array('persp_rle%d' % e, rle(persp_rles[e])))
+    _ps(e).append(c_array('persp_chr%d' % e, b''.join(tz_pack(encode_tile(t)) for _, t in persp_tiles[e])))   # (compressées, tz_unpack)
+for e in PE:
     # (puis nombre de dessins, et pour chacun : place, 16 octets ; chargés avec la chaise à droite)
-    src.append(c_array('ump_persp%d' % e, ump_bytes(ump_persp[e][0]) + bytes([len(ump_persp[e][1])]) + b''.join(bytes([k]) + encode_tile(t) for k, t in ump_persp[e][1])))
-for e in range(6):
-    src.append(c_array('persp_slot%d' % e, bytes([k for k, _ in persp_tiles[e]])))
-    src.append(c_array('persp_ps%d' % e, bytes(persp_ps[e])))   # petits spectateurs : 6 places, puis 6 « bras levés »
+    (_r25 if e == 7 else src).append(c_array('ump_persp%d' % e, ump_bytes(ump_persp[e][0]) + bytes([len(ump_persp[e][1])]) + b''.join(bytes([k]) + encode_tile(t) for k, t in ump_persp[e][1])))
+for e in PE:
+    (_r25 if e == 7 else src).append(c_array('persp_slot%d' % e, bytes([k for k, _ in persp_tiles[e]])))
+    (_r25 if e == 7 else src).append(c_array('persp_ps%d' % e, bytes(persp_ps[e])))
+open(os.path.join(ROOT, 'src', 'assets_rat22.c'), 'w').write('\n'.join(_r22) + '\n')
+open(os.path.join(ROOT, 'src', 'assets_rat25.c'), 'w').write('\n'.join(_r25) + '\n')   # petits spectateurs : 6 places, puis 6 « bras levés »
 src.append(c_array('proj_tab', bytes(proj_tab) + bytes(mul_tab)))
 _sts = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
         '/* (3.77) Stade en perspective : public fabriqué par stcrowd.s (banque 27). */', '#include "assets.h"', '']
@@ -3044,35 +3232,38 @@ with open(os.path.join(ROOT, 'src', 'assets_persp.c'), 'w') as f:
 src = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
        '/* Vue en perspective : places des tuiles et pointeurs vers la banque 11 (banque 3). */',
        '#include "assets.h"', '']
-for e in range(6):
+for e in PE:
     src.append('extern const unsigned char persp_rle%d[], persp_chr%d[], persp_slot%d[], persp_ps%d[];' % (e, e, e, e))
 src.append('/* (3.77) stade en perspective : groupes (nombre, puis taille, décalage, 4 places), groupes de chaque rangée 4 à 29 (gauche, droite), puis rangées 14 à 17 avec la chaise à droite ; copiés en st_map (extras.c) */')
 src.append(c_array('st_grp', ST_GRP_B + bytes(157 - len(ST_GRP_B))))
 src.append(c_array('st_rows', ST_ROWS_B))
 src.append('/* 6 : le parc reprend le court du club */')
-src.append('const unsigned char * const persp_rle[7] = { %s, persp_rle1 };' % ', '.join('persp_rle%d' % e for e in range(6)))
-src.append('const unsigned char * const persp_chr[7] = { %s, persp_chr1 };' % ', '.join('persp_chr%d' % e for e in range(6)))
-src.append('const unsigned char * const persp_slot[7] = { %s, persp_slot1 };' % ', '.join('persp_slot%d' % e for e in range(6)))
-src.append('const unsigned char * const persp_ps[7] = { %s, persp_ps1 };' % ', '.join('persp_ps%d' % e for e in range(6)))
-src.append('extern const unsigned char %s;' % ', '.join('ump_persp%d[]' % e for e in range(6)))
+src.append('const unsigned char * const persp_rle[8] = { %s };' % ', '.join('persp_rle%d' % (e if e != 6 else 1) for e in range(8)))
+src.append('const unsigned char * const persp_chr[8] = { %s };' % ', '.join('persp_chr%d' % (e if e != 6 else 1) for e in range(8)))
+src.append('const unsigned char * const persp_slot[8] = { %s };' % ', '.join('persp_slot%d' % (e if e != 6 else 1) for e in range(8)))
+src.append('const unsigned char * const persp_ps[8] = { %s };' % ', '.join('persp_ps%d' % (e if e != 6 else 1) for e in range(8)))
+src.append('extern const unsigned char %s;' % ', '.join('ump_persp%d[]' % e for e in PE))
 src.append('/* (3.47) option CAMERA FIXE : chaise d\'arbitre à droite, vue en perspective (banque 11) */')
-src.append('const unsigned char * const ump_persp[7] = { %s, ump_persp1 };' % ', '.join('ump_persp%d' % e for e in range(6)))
-src.append('const unsigned char persp_ntile[7] = { %s, %d };' % (', '.join(str(len(t)) for t in persp_tiles), len(persp_tiles[1])))
+src.append('const unsigned char * const ump_persp[8] = { %s };' % ', '.join('ump_persp%d' % (e if e != 6 else 1) for e in range(8)))
+src.append('const unsigned char persp_ntile[8] = { %s };' % ', '.join(str(len(t)) for t in persp_tiles))
 src.append('/* tuiles libérées : 1 panneaux 1, 2 panneaux 2, 4 public du stade, 8 public du club et de la salle (à ne pas charger) */')
-src.append('const unsigned char persp_flags[7] = { %s, %d };' % (', '.join(str(f) for f in persp_flags), persp_flags[1]))
+src.append('const unsigned char persp_flags[8] = { %s };' % ', '.join(str(f) for f in persp_flags))
 with open(os.path.join(ROOT, 'src', 'assets_persp3.c'), 'w') as f:
     f.write('\n'.join(src) + '\n')
 # filet qui tremble en perspective (banque 16, lu par pnet_tick, banque 15) :
 # par lieu, le nombre de tuiles, puis pour chacune son numéro, son dessin au
 # repos et son dessin secoué
 src = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
-       '/* Vue en perspective : filet qui tremble (banque 16, version 2.68). */', '']
-for e in range(6):
+       '/* Vue en perspective : filet qui tremble (banque 16, version 2.68). */', '',
+       'extern const unsigned char persp_net7[];   /* (3.87) Ratodrome, banque 24 */']
+_r24 = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */', '/* (3.87) Ratodrome : filet qui tremble en perspective (banque 24). */', '#include "assets.h"', '']
+for e in PE:
     n = persp_nets[e]
-    src.append(c_array('persp_net%d' % e, bytes([len(n)]) + b''.join(bytes([t]) + encode_tile(a) + encode_tile(b) for t, a, b in n)))
-src.append('const unsigned char * const persp_net[7] = { %s, persp_net1 };   /* 6 : le parc reprend le club */' % ', '.join('persp_net%d' % e for e in range(6)))
+    (_r24 if e == 7 else src).append(c_array('persp_net%d' % e, bytes([len(n)]) + b''.join(bytes([t]) + encode_tile(a) + encode_tile(b) for t, a, b in n)))
+src.append('const unsigned char * const persp_net[8] = { %s };   /* 6 : le parc reprend le club */' % ', '.join('persp_net%d' % (e if e != 6 else 1) for e in range(8)))
 with open(os.path.join(ROOT, 'src', 'assets_pnet.c'), 'w') as f:
     f.write('\n'.join(src) + '\n')
+open(os.path.join(ROOT, 'src', 'assets_rat24.c'), 'w').write('\n'.join(_r24) + '\n')
 print('perspective : tuiles du filet qui tremble par lieu', [len(n) for n in persp_nets])
 court_rle = court_rles[0]
 
@@ -3092,11 +3283,14 @@ try:
                 for x in range(8):
                     img.putpixel((tx*8+x, ty*8+y), NESPAL[t[y][x]])
     img.save(os.path.join(ROOT, 'assets', 'preview_court.png'))
-    for e in (1, 2, 3, 4, 5):
+    for e in (1, 2, 3, 4, 5, 7):
         im2 = Image.new('RGB', (256, 240))
         for ty in range(30):
             for tx in range(32):
                 t = bg_tiles[court_nts[e][ty*32+tx]]
+                if e == 7:
+                    _rv = {v[0]: v[1] for v in RATO_NEW.values()}
+                    t = _rv.get(court_nts[e][ty*32+tx], t)
                 for y in range(8):
                     for x in range(8):
                         im2.putpixel((tx*8+x, ty*8+y), NESPAL[t[y][x]])

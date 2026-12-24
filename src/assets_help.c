@@ -4,6 +4,7 @@
 #include "runtime.h"
 #include "gfx.h"
 #include "comp.h"
+STYLE_NAME_COPY;   /* (3.87) */
 
 #pragma bss-name ("WBSS")      /* (RAM de cartouche, variables locales comprises : la RAM interne est pleine) */
 u8 help_o, help_v;           /* ligne (option) et valeur à expliquer */

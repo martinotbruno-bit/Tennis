@@ -39,6 +39,7 @@ void sfx_fw_pop(void);              /* feu d'artifice : « pop » */
 #define MUS_FINAL   6   /* avant la finale d'une compétition : (3.67) Sarabande de Haendel */
 #define MUS_MARGAUX 7   /* court Margaux (menus et présentation) */
 #define MUS_BREAK   8   /* interlude de l'écran de fin de set */
+#define MUS_GMRAT   9   /* (3.87) fanfare du London Rat Open (Ratodrome) : tango sur la pointe des pattes */
 #define MUS_CREDITS 10  /* générique de fin : (3.66) Canon de Pachelbel */
 #define MUS_MEDAL   18  /* remise des médailles (compétitions classiques) */
 #define MUS_ROCK    19  /* bande-annonce du Grand Martinot et du Martinworld Tour */

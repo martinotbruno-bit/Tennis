@@ -114,15 +114,7 @@ void deco_title(void)
     vram_adr(NTADR(30, 1)); vram_put(T_STAR);
 }
 
-/* Réglages : portraits des joueurs (homme, femme, fillette : tools/gen_port.py,
-   banque 13) à la place des tuiles des personnages ($10-$3F), rechargées
-   ensuite (people_dirty) */
-extern const u8 port_chr[];
-void port_load(void)
-{
-    chr_copy(BANK_PICK, port_chr, 0x1100, 992);     /* et vignettes des lieux ($40-$4D) ; (données en banque 29) */
-    people_dirty();
-}
+/* (3.87) port_load (portraits des réglages) : rato.c, banque 26 */
 
 /* palette du portrait (arg = emplacement x 32 + personnage) : celle du
    joueur ; cheveux clairs (Margaux, Papi) : cheveux en couleur 2, contours

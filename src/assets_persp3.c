@@ -8,6 +8,7 @@ extern const unsigned char persp_rle2[], persp_chr2[], persp_slot2[], persp_ps2[
 extern const unsigned char persp_rle3[], persp_chr3[], persp_slot3[], persp_ps3[];
 extern const unsigned char persp_rle4[], persp_chr4[], persp_slot4[], persp_ps4[];
 extern const unsigned char persp_rle5[], persp_chr5[], persp_slot5[], persp_ps5[];
+extern const unsigned char persp_rle7[], persp_chr7[], persp_slot7[], persp_ps7[];
 /* (3.77) stade en perspective : groupes (nombre, puis taille, décalage, 4 places), groupes de chaque rangée 4 à 29 (gauche, droite), puis rangées 14 à 17 avec la chaise à droite ; copiés en st_map (extras.c) */
 const unsigned char st_grp[157] = {
   0x1A,0x00,0x04,0x02,0x00,0x03,0x00,0x00,0x05,0x04,0x00,0x05,0x00,0x00,0x06,0x06,
@@ -30,13 +31,13 @@ const unsigned char st_rows[60] = {
 };
 
 /* 6 : le parc reprend le court du club */
-const unsigned char * const persp_rle[7] = { persp_rle0, persp_rle1, persp_rle2, persp_rle3, persp_rle4, persp_rle5, persp_rle1 };
-const unsigned char * const persp_chr[7] = { persp_chr0, persp_chr1, persp_chr2, persp_chr3, persp_chr4, persp_chr5, persp_chr1 };
-const unsigned char * const persp_slot[7] = { persp_slot0, persp_slot1, persp_slot2, persp_slot3, persp_slot4, persp_slot5, persp_slot1 };
-const unsigned char * const persp_ps[7] = { persp_ps0, persp_ps1, persp_ps2, persp_ps3, persp_ps4, persp_ps5, persp_ps1 };
-extern const unsigned char ump_persp0[], ump_persp1[], ump_persp2[], ump_persp3[], ump_persp4[], ump_persp5[];
+const unsigned char * const persp_rle[8] = { persp_rle0, persp_rle1, persp_rle2, persp_rle3, persp_rle4, persp_rle5, persp_rle1, persp_rle7 };
+const unsigned char * const persp_chr[8] = { persp_chr0, persp_chr1, persp_chr2, persp_chr3, persp_chr4, persp_chr5, persp_chr1, persp_chr7 };
+const unsigned char * const persp_slot[8] = { persp_slot0, persp_slot1, persp_slot2, persp_slot3, persp_slot4, persp_slot5, persp_slot1, persp_slot7 };
+const unsigned char * const persp_ps[8] = { persp_ps0, persp_ps1, persp_ps2, persp_ps3, persp_ps4, persp_ps5, persp_ps1, persp_ps7 };
+extern const unsigned char ump_persp0[], ump_persp1[], ump_persp2[], ump_persp3[], ump_persp4[], ump_persp5[], ump_persp7[];
 /* (3.47) option CAMERA FIXE : chaise d'arbitre à droite, vue en perspective (banque 11) */
-const unsigned char * const ump_persp[7] = { ump_persp0, ump_persp1, ump_persp2, ump_persp3, ump_persp4, ump_persp5, ump_persp1 };
-const unsigned char persp_ntile[7] = { 117, 151, 162, 119, 119, 147, 151 };
+const unsigned char * const ump_persp[8] = { ump_persp0, ump_persp1, ump_persp2, ump_persp3, ump_persp4, ump_persp5, ump_persp1, ump_persp7 };
+const unsigned char persp_ntile[8] = { 117, 151, 162, 119, 119, 147, 151, 157 };
 /* tuiles libérées : 1 panneaux 1, 2 panneaux 2, 4 public du stade, 8 public du club et de la salle (à ne pas charger) */
-const unsigned char persp_flags[7] = { 15, 5, 7, 0, 0, 15, 5 };
+const unsigned char persp_flags[8] = { 15, 5, 7, 0, 0, 15, 5, 7 };

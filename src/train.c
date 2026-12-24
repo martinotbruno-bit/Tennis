@@ -217,7 +217,7 @@ void train_event(void)
 /* Filet qui tremble en perspective (déplacé de highlight.c) */
 /* ---------------------------------------------------------------------- */
 #define BANK_PNET 16
-extern const unsigned char * const persp_net[7];
+extern const unsigned char * const persp_net[8];
 extern u8 net_shake, net_state;
 #pragma bss-name(push, "WBSS")
 static u8 pn_pos, pn_buf[17];
@@ -231,13 +231,14 @@ void pnet_tick(void)
        copie (avant, elles restaient « secouées » pour de bon) */
     if (pn_pos && (u8)(pn_pos >> 7) != want) { pn_pos = 0; net_state = 2; }
     if (want != net_state) {
+        u8 b = (u8)(cfg.env == ENV_RAT ? 24 : BANK_PNET);   /* (3.87 : Ratodrome, banque 24) */
         bank_read(BANK_PNET, &p, &persp_net[cfg.env], 2);
-        bank_read(BANK_PNET, &n, p, 1);
+        bank_read(b, &n, p, 1);
         k = (u8)(pn_pos & 0x7F);
         while (k < n) {
             const u8 *q = p + 1 + (u16)k * 33;
-            bank_read(BANK_PNET, pn_buf, q, 1);
-            bank_read(BANK_PNET, pn_buf + 1, q + 1 + (want ? 16 : 0), 16);
+            bank_read(b, pn_buf, q, 1);
+            bank_read(b, pn_buf + 1, q + 1 + (want ? 16 : 0), 16);
             if (!vbuf_raw((u16)pn_buf[0] << 4, pn_buf + 1, 16)) break;   /* budget de la trame : la suite à la suivante */
             ++k;
         }
@@ -272,7 +273,7 @@ static void tm_tick(void)
 void flags_draw(void)
 {
     tm_tick();
-    if (cfg.mode != GM_MATCH || cfg.env == ENV_NUDE || cfg.env == ENV_MARGAUX || hl_mode) return;
+    if (cfg.mode != GM_MATCH || cfg.env == ENV_NUDE || cfg.env == ENV_MARGAUX || cfg.env == ENV_RAT || hl_mode) return;   /* (3.87 : pas de drapeaux chez les rats) */
     if (!((u8)(cer - 4) < 7 || ola_on >= 2)) return;     /* (cer 4 à 10 : chaises, assis, retour ; fin du match) */
     flags_a((u8)(cfg.env == ENV_CASTLE ? 2 : (cfg.env == ENV_CLUB || cfg.env == ENV_PARK) ? 1 : 0));
 }

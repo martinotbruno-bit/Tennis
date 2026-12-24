@@ -90,8 +90,8 @@ static u8 sim_win(u8 a, u8 b, u8 salt)
 }
 
 static u8 nrounds(void) { return (u8)(c_n == 16 ? 4 : c_n == 8 ? 3 : c_n == 4 ? 2 : 0); }
-/* nombre de tournois (saison, Grand Martinot : 4 ; Martinworld Tour : 7) */
-static u8 nev(void) { return (u8)(c_type == CT_WORLD ? 7 : 4); }
+/* nombre de tournois (saison, Grand Martinot : 4 ; Martinworld Tour : 8, 3.87) */
+static u8 nev(void) { return (u8)(c_type == CT_WORLD ? 8 : 4); }
 
 u8 __fastcall__ comp_build(u8 unused)
 {
@@ -340,17 +340,19 @@ static void season_points(u8 events)
 /* (sans division : les routines de division de cc65 iraient dans la banque fixe) */
 static u8 ev_of(void) { u8 s = c_stage, n = nrounds(), e = 0; while (s >= n) { s -= n; ++e; } return e; }
 static u8 rd_of(void) { u8 s = c_stage, n = nrounds(); while (s >= n) s -= n; return s; }
-/* les 7 tournois (et leurs images d'annonce) : ceux du Grand Martinot (dur,
+/* les 8 tournois (et leurs images d'annonce) : ceux du Grand Martinot (dur,
    terre battue, gazon, dur), puis ceux que le Martinworld Tour ajoute pour
-   jouer sur toutes les surfaces (glace, plage, moquette) */
-static const u8 ev_surf[7] = { 2, 0, 1, 2, 5, 4, 3 };
-static const char * const ev_name[7] = { "OPEN D'AUGUSTRALIE", "DEBOGARROS", "MARTINBLEDON", "US OPAUL",
-                                         "MARGAUX-LES-NEIGES", "RIO DE BRUNEIRO", "DEBORCY MASTERS" };
+   jouer sur toutes les surfaces (glace, plage, moquette) ; (3.87) le London
+   Rat Open, sur dur, au Ratodrome */
+static const u8 ev_surf[8] = { 2, 0, 1, 2, 5, 4, 3, 2 };
+static const char * const ev_name[8] = { "OPEN D'AUGUSTRALIE", "DEBOGARROS", "MARTINBLEDON", "US OPAUL",
+                                         "MARGAUX-LES-NEIGES", "RIO DE BRUNEIRO", "DEBORCY MASTERS", "LONDON RAT OPEN" };
 /* ordre du Martinworld Tour, comme un calendrier : Augustralie (janvier), la
    glace des Alpes (février), terre, gazon, la plage (l'été), US Opaul, puis
-   la moquette de Bercy (l'automne, en salle) */
-static const u8 world_ev[7] = { 0, 4, 1, 2, 5, 3, 6 };
-static u8 ev_img(u8 e) { return c_type == CT_WORLD ? world_ev[e < 7 ? e : 6] : (u8)(e & 3); }
+   la moquette de Bercy (l'automne, en salle) ; en décembre, la finale sous
+   Londres, au Ratodrome (3.87) */
+static const u8 world_ev[8] = { 0, 4, 1, 2, 5, 3, 6, 7 };
+static u8 ev_img(u8 e) { return c_type == CT_WORLD ? world_ev[e & 7] : (u8)(e & 3); }
 
 /* ---------------------------------------------------------------------- */
 /* Podium d'une compétition gagnée : inscrits classés 1er (le joueur), 2e et
@@ -465,6 +467,7 @@ u8 __fastcall__ comp_surface(u8 unused)
         /* format imposé, comme les tournois du Grand Chelem : 3 sets, et la
            finale en 5 sets */
         c_fmt = (u8)(rd_of() == nrounds() - 1 ? 2 : 1);
+        c_env = ev_img(ev_of()) == 7 ? ENV_RAT : ENV_STADIUM;   /* (3.87) le London Rat Open au Ratodrome */
         return ev_surf[ev_img(ev_of())];
     }
     if (c_type == CT_CUSTOM && (c_opts & CO_VARIED)) return (u8)((c_surf + c_stage) & 3);
@@ -832,10 +835,7 @@ u8 __fastcall__ comp_path(u8 y)
 static const char * const comp_name[NCT] = { "TOURNOI", "POULES", "CHAMPIONNAT", "SAISON", "PERSONNALISÉ", "GRAND RATINOT", "MW RAT TOUR" };
 u8 __fastcall__ comp_cname(u8 t)
 {
-    const char *n = comp_name[t < NCT ? t : 0];
-    u8 i = 0;
-    while (*n) comp_l2[i++] = *n++;   /* (tampon de l'étape : lu aussitôt) */
-    comp_l2[i] = 0;
+    copy_txt(comp_l2, comp_name[t < NCT ? t : 0]);   /* (tampon de l'étape : lu aussitôt ; 3.87 : par copy_txt, place de la banque 5) */
     return 0;
 }
 
@@ -848,7 +848,7 @@ static const char * const comp_help[NCT * 4 + 4] = {
     /* saison */       "4 TOURNOIS DE 8 : TERRE,", "GAZON, DUR, MOQUETTE. UNE", "DÉFAITE ARRÊTE LE TOURNOI.", "POINTS PAR TOUR, CLASSEMENT.",
     /* personnalisé */ "VOTRE TOURNOI : 4 OU 8", "JOUEURS, ADVERSAIRES DE", "NIVEAU FIXE OU PROGRESSIF,", "SURFACE FIXE OU VARIÉE.",
     /* Grand Martinot */ "4 TOURNOIS DE 16 JOUEURS :", "AUGUSTRALIE, DEBOGARROS,", "MARTINBLEDON, US OPAUL.", "POINTS. 4 TITRES : CHELEM !",
-    /* Martinworld Tour */ "7 TOURNOIS DE 8, UN PAR", "SURFACE : DUR, GLACE, TERRE,", "GAZON, PLAGE, DUR, MOQUETTE.", "POINTS. 7 TITRES : CHELEM !",
+    /* Martinworld Tour */ "8 TOURNOIS DE 8 : DUR, GLACE,", "TERRE, GAZON, PLAGE, DUR,", "MOQUETTE, RATODROME (DUR).", "POINTS. 8 TITRES : CHELEM !",
     /* aide des touches du menu (k = NCT x 4 + 2 et 3) */ "", "", "HAUT/BAS : LIGNE <> : VALEUR", "START : JOUER   B : RETOUR",
 };
 /* Grand Martinot : tournoi à annoncer (premier tour, pas encore annoncé à
@@ -858,16 +858,17 @@ u8 __fastcall__ comp_gm_intro(u8 unused)
     (void)unused;
     if (c_type < CT_GRAND || rd_of() != 0 || c_shown == c_stage) return 0xFF;
     c_shown = c_stage;
-    return ev_img(ev_of());       /* image (0 à 6) ; gmintro.c retrouve le rang du tournoi */
+    return ev_img(ev_of());       /* image (0 à 7) ; gmintro.c retrouve le rang du tournoi */
 }
 
 u8 __fastcall__ comp_desc(u8 k)
 {
-    const char *t = comp_help[k];
-    u8 i = 0;
-    while (*t) comp_l1[i++] = *t++;
-    while (i < 28) comp_l1[i++] = ' ';
-    comp_l1[28] = 0;
+    char *d = comp_l1;
+    u8 i;
+    copy_txt(d, comp_help[k]);
+    for (i = 0; d[i]; ++i) ;
+    while (i < 28) d[i++] = ' ';
+    d[28] = 0;
     return 0;
 }
 
@@ -879,15 +880,4 @@ void *pw_p;
 u8 __fastcall__ pw_enc_far(u8 unused) { pw_encode(pw_s, (const PwData *)pw_p); return unused; }
 u8 __fastcall__ pw_dec_far(u8 unused) { (void)unused; return pw_decode(pw_s, (PwData *)pw_p); }
 
-/* (3.50, venu de screens.c : place de la banque 1) compétition perdue :
-   les trophées, la consigne et les points de la carrière */
-u16 __fastcall__ car_end_text(u16 row);   /* career.c */
-u8 __fastcall__ comp_lost(u8 a)
-{
-    txt_at(5, 21, "TROPHÉES :");
-    num2(comp_l2, c_trophies); comp_l2[2] = 0;
-    txt_at(16, 21, comp_l2);
-    txt_at(6, 26, "A : RETOUR AU TITRE");   /* (3.71 : centré) */
-    far_call(BANK_CAR, (void *)car_end_text, 23);
-    return a;
-}
+/* (3.87) comp_lost : dans complost.c (banque 15), place de la banque 5 */
