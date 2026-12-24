@@ -610,6 +610,46 @@ static void setup_cfg(u8 mode)
     last_mode = mode;
 }
 
+/* (3.81) rang mondial d'un adversaire de compétition (c_lv : personnage,
+   niveau << 8) : CHAMPION du 1er au 18e, EXPERT du 19e au 60e, NORMAL du
+   61e au 150e, FACILE du 151e au 400e ; dans chaque tranche, à sa place
+   selon son classement (career.c ch_rank : les meilleurs devant) */
+static const u8 wr_rank[21] = { 3, 1, 5, 2, 8, 6, 4, 7, 11, 9, 14, 10, 12, 13, 15, 16, 0, 18, 17, 0, 0 };
+static const u16 wr0[4] = { 151, 61, 19, 1 };
+static const u8 wrw[4] = { 250, 90, 42, 18 };
+static void wr_put(char **p, const char *s) { while (*s) *(*p)++ = *s++; }
+/* texte dans line : « 61E MONDIAL » ou (bit 15) « CLASSÉ 61E » */
+static void world_rank_f(u16 c_lv)
+{
+    u8 lv = (u8)(c_lv >> 8) & 3, r = wr_rank[(u8)c_lv];
+    u16 k;
+    char d[4], *p = line;
+    r = (u8)(r ? r - 1 : 9);
+    k = (u16)(wr0[lv] + (u16)r * wrw[lv] / 18);
+    if (c_lv & 0x8000) wr_put(&p, "CLASSÉ ");
+    r = 0;
+    c_lv = k;
+    do { d[r++] = (char)('0' + c_lv % 10); c_lv /= 10; } while (c_lv);
+    while (r) *p++ = d[--r];
+    *p++ = 'E';
+    if (k == 1) *p++ = 'R';
+    if (line[0] != 'C') wr_put(&p, " MONDIAL");
+    *p = 0;
+}
+/* affiche VS (career.c) : t = côté (bit 15 : fiche), texte dans comp_l1 ; 0 hors de l'adversaire
+   de l'ordinateur en compétition */
+u16 __fastcall__ world_txt_f(u16 t_form)
+{
+    if (last_mode != MODE_COMP) return 0;
+    if (!(u8)t_form) {   /* le joueur, sur la fiche (hors carrière : son classement fictif n'a pas cours ici) */
+        if (!(t_form & 0x8000) || cfg.ctrl[0] == CTRL_CPU) return 0;
+        { char *p = line; wr_put(&p, "CHALLENGER"); *p = 0; }
+    } else if (cfg.ctrl[1] != CTRL_CPU) return 0;
+    else world_rank_f(cfg.chr[1] | ((u16)cfg.level[1] << 8) | (t_form & 0x8000));
+    for (t_form = 0; line[t_form]; ++t_form) comp_l1[t_form] = line[t_form];   /* (fb de career.c, déjà effacé sur 14) */
+    return 1;
+}
+
 void comp_cfg(void)
 {
     u8 o = COMP(comp_opponent, 0);
@@ -730,7 +770,8 @@ static void comp_screen(void)
     team_label(c_pl[o], c_pl2[o], line);
     txt_at(16, 11, line);
     txt_at(3, 13, "ADVERSAIRE :");
-    txt_at(16, 13, level_name[COMP(comp_level, 0)]);
+    world_rank_f(c_pl[o] | ((u16)COMP(comp_level, 0) << 8));   /* (3.81) niveau de l'adversaire : son rang mondial */
+    txt_at(16, 13, line);
     txt_at(3, 15, surf_name[COMP(comp_surface, 0)]);
     txt_at(16, 15, env_name[c_env]);   /* (2.98 : un seul espace après TERRE BATTUE) */
     make_code();

@@ -54,6 +54,9 @@ static u8 fb_ord(u8 at, u16 v)
     return at;
 }
 
+/* (3.81) en compétition, le niveau de l'adversaire se lit dans son rang
+   mondial (world_txt_f, screens.c, banque 1 : écrit dans fb ; 0 sinon) */
+u16 __fastcall__ world_txt_f(u16 t_form);
 /* ligne r (0 à 2 : rangées 20 à 22) sous le buste t, page 0 (affiche) ou 1 (fiche) */
 static void side_text(u8 t, u8 r, u8 pg)
 {
@@ -62,7 +65,10 @@ static void side_text(u8 t, u8 r, u8 pg)
     fb_clear(14);
     if (!pg) {
         if (r == 0) { if (cfg.doubles) { fb[0] = '+'; fb_put(2, chr_nm(cfg.chr[t + 2])); } }
-        else if (r == 1) fb_put(0, cfg.ctrl[t] == CTRL_CPU ? lvl_name[cfg.level[t]] : cfg.ctrl[t] == CTRL_PAD1 ? (const char *)"MANETTE 1" : (const char *)"MANETTE 2");
+        else if (r == 1) {
+            if (far_call(1, (void *)world_txt_f, t)) return;   /* (3.81) compétition : rang mondial */
+            fb_put(0, cfg.ctrl[t] == CTRL_CPU ? lvl_name[cfg.level[t]] : cfg.ctrl[t] == CTRL_PAD1 ? (const char *)"MANETTE 1" : (const char *)"MANETTE 2");
+        }
         else if (cfg.doubles && cfg.ctrl[t + 2] == CTRL_PAD2) fb_put(0, "+ MANETTE 2");
         else if (cfg.ctrl[t] == CTRL_CPU) fb_put(0, style_name[char_style[c]]);
         return;
@@ -72,6 +78,7 @@ static void side_text(u8 t, u8 r, u8 pg)
     else {
         k = (t == 0 && cfg.ctrl[0] != CTRL_CPU) ? car_rank() : 0;
         if (k) { fb_put(0, "CARRIÈRE "); fb_ord(9, k); }
+        else if (far_call(1, (void *)world_txt_f, t | 0x8000)) ;   /* (3.81 : « CLASSÉ 61E », le même rang que sur l'affiche) */
         else if (ch_rank[c]) { fb_put(0, "CLASSEMENT "); fb_ord(11, ch_rank[c]); }
         else fb_put(0, c == 16 ? (const char *)"NO 1 DU COEUR" : c == 19 ? (const char *)"LÉGENDE" : (const char *)"JUNIOR");
     }
