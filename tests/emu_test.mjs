@@ -727,7 +727,7 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
 {
   // mode d'emploi illustré
   const e = boot(); runUntil(e, () => scr(e) === SS.TITLE, 100); e.run(30);
-  e.tap('DOWN'); e.tap('A'); e.run(60);
+  e.tap('UP'); e.tap('UP'); e.tap('A'); e.run(60);   /* (3.90 : MODE D'EMPLOI, 4e onglet) */
   let ok = 0;
   for (let p = 0; p < 13; p++) { e.run(20); let n = 0; for (let i = 0; i < 64; i++) if (e.peek('oam_buf', i * 4) < 0xF0) n++; if (n >= 12) ok++; e.tap('RIGHT'); e.run(10); }
   check(ok === 13, `mode d'emploi : deux joueurs animés sur le mini-court de chaque page (${ok}/13)`);
@@ -1464,7 +1464,7 @@ console.log('Scénarios');
   const f = boot();
   for (const a of [0x7AD9, 0x7ADA, 0x7ADB, 0x7AFF]) f.nes.cpu.mem[a] = 0x55;
   f.nes.cpu.mem[0x7FE6] = 0x5C;
-  f.tap('UP'); f.run(10); f.tap('A'); f.run(30);
+  f.tap('DOWN'); f.tap('DOWN'); f.run(10); f.tap('A'); f.run(30);   /* (3.90 : SCÉNARIOS) */
   for (let i = 0; i < 11; i++) { f.tap('DOWN'); f.run(8); }
   f.run(10);
   check(/MATCH EXPRESS/.test(f.text(0, 15, 32)) && /SETS DE 4 JEUX/.test(f.text(0, 21, 32)), 'scénario 12 choisi en 11 appuis : ' + f.text(0, 21, 32).trim());
@@ -1475,7 +1475,7 @@ console.log('Scénarios');
   // sauvegarde abîmée : étoiles remises à zéro
   const g = boot();
   g.nes.cpu.mem[0x7AD9] = 0xFF; g.nes.cpu.mem[0x7FE6] = 0;
-  g.tap('UP'); g.run(10); g.tap('A'); g.run(30);
+  g.tap('DOWN'); g.tap('DOWN'); g.run(10); g.tap('A'); g.run(30);   /* (3.90 : SCÉNARIOS) */
   check(/01 --- BALLE DE BREAK/.test(g.text(0, 4, 32)) && /02 --- \?/.test(g.text(0, 5, 32)), 'étoiles contrôlées (sauvegarde abîmée : remises à zéro)');
 }
 }
@@ -4038,7 +4038,7 @@ console.log('Version 3.08 : parc, mode d\'emploi, marque, bandeau, goutte');
 {
   // mode d'emploi : la ligne médiane s'arrête à la ligne de service du bas
   const e = boot(); runUntil(e, () => scr(e) === SS.TITLE, 100); e.run(30);
-  e.tap('DOWN'); e.tap('A'); e.run(30);
+  e.tap('UP'); e.tap('UP'); e.tap('A'); e.run(30);   /* (3.90 : MODE D'EMPLOI) */
   const nt = e.nes.ppu.vramMem, at = (r, c) => nt[0x2000 + r * 32 + c];
   check(at(10, 25) === 0xE5 && at(18, 25) === 0xE2 && at(17, 25) === 0xE3,   /* (3.84 : tuiles en $E0) */ `mini-court : croisement en haut, simple ligne de service en bas (${at(10, 25).toString(16)} ${at(18, 25).toString(16)} ${at(17, 25).toString(16)})`);
 }
@@ -4325,7 +4325,7 @@ console.log('Version 3.16 : niveau CHAMPION, défis, rappel des touches');
   const m2 = e.peek('sw_car', 9) | (e.peek('sw_car', 10) << 8);
   check(m2 === (0xFF | 0x100 | 0x800 | 0x2000), `défis cumulés : double, 5 sets et (3.62) sans céder un set en plus (${m2.toString(2)})`);
   // page DEFIS du palmarès
-  e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(40);
+  e.tap('UP'); e.run(4); e.tap('A'); e.run(40);   /* (3.90 : PALMARÈS, dernier onglet) */
   for (let k = 0; k < 3; k++) { e.tap('RIGHT'); e.run(30); }
   let t = ''; for (let y = 5; y < 21; y++) t += e.text(0, y, 32) + '|';
   check(e.peek('pal_page') === 3 && t.includes('DEFIS') && t.includes('BATTRE LE CHAMPION') && t.includes('11/16'), `palmarès : page DEFIS, 11 réussis sur 16 (« ${t.replace(/\0/g, ' ').replace(/ +/g, ' ').slice(0, 100)} »)`);
@@ -4371,7 +4371,7 @@ console.log('Version 3.17 : ralenti des services limites, palmarès, podium');
 {
   // palmarès : simple et double en lignes, les totaux sous leur titre
   const e = boot(); for (let i = 0; i < 30 && scr(e) !== SS.TITLE; i++) e.run(1);
-  e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(40);
+  e.tap('UP'); e.run(4); e.tap('A'); e.run(40);   /* (3.90 : PALMARÈS, dernier onglet) */
   const t = [5, 6, 7, 8].map(y => e.text(0, y, 32).replace(/\0/g, ' ').trim());
   check(t[0].startsWith('MATCHS  JOUES GAGNES PERDUS') && t[1].startsWith('SIMPLE') && t[2].startsWith('DOUBLE') && t[3] === 'TOUS LES MATCHS :', `palmarès : tableau simple / double, totaux titrés (« ${t.join(' | ')} »)`);
 }
@@ -4882,7 +4882,7 @@ console.log('Version 3.37 : vitrine des trophées');
   const a = (k) => e.peek('sw_alb', k), opp = e.peek('c_pl', e.peek('c_pod', 1));
   const okA = a(0) === 65 && a(1) === 1 && (a(2) & 15) === 0 && a(3) === e.peek('sv', 29) && a(3) > 0 && a(4) === opp;
   for (let k = 0; k < 40 && !(app(e) === AS.SCREENS && scr(e) === SS.TITLE); k++) { e.tap(k & 1 ? 'B' : 'A'); e.run(20); }   /* (retour à l'écran titre) */
-  e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(40);
+  e.run(30); e.tap('UP'); e.run(4); e.tap('A'); e.run(40);   /* (3.90 : PALMARÈS, dernier onglet) */
   for (let k = 0; k < 4; k++) { e.tap('RIGHT'); e.run(30); }
   const tx = (y) => e.text(0, y, 32).replace(/\0/g, ' ');
   let t = ''; for (let y = 5; y < 24; y++) t += tx(y) + '|';
@@ -4901,7 +4901,7 @@ console.log('Version 3.37 : vitrine des trophées');
   e.poke('sw_alb', 65, 0); e.poke('sw_alb', 10, 1);
   for (let i = 0; i < 10; i++) { e.poke('sw_alb', i % 7, 2 + i * 3); e.poke('sw_alb', 20 - i, 3 + i * 3); e.poke('sw_alb', i, 4 + i * 3); }
   let s = 0x5A; for (let i = 0; i < 32; i++) s = (((s << 1) | (s >> 7)) & 255) ^ e.peek('sw_alb', i); e.poke('sw_alb', s, 32);
-  e.run(30); e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(40);
+  e.run(30); e.tap('UP'); e.run(4); e.tap('A'); e.run(40);   /* (3.90 : PALMARÈS, dernier onglet) */
   for (let k = 0; k < 5; k++) { e.tap('RIGHT'); e.run(30); }
   const tx = (y) => e.text(0, y, 32).replace(/\0/g, ' ');
   const pg = e.peek('pal_page'), head = tx(5).trim().replace(/ +/g, ' '), l7 = tx(7).trim().replace(/ +/g, ' '), l9 = tx(9).trim().replace(/ +/g, ' '), l11 = tx(11).trim();
@@ -6016,7 +6016,7 @@ console.log('Version 3.62 : arbitre qui parle, public qui sursaute, larmes et ba
   const n2 = e.peek('sp_new');
   check(m === (1 | 8 | 0x1000 | 0x2000 | 0x4000 | 0x8000) && (n1 & 2) && !(n2 & 2), `défis : 10 aces, sans céder un set, set perdu remonté, série de 10 points (${m.toString(2)}) ; annonce d'un nouveau défi (${n1}), pas au match suivant (${n2})`);
   // page DEFIS : 16 lignes et une médaille devant chaque défi réussi
-  e.tap('DOWN'); e.run(4); e.tap('DOWN'); e.run(4); e.tap('A'); e.run(40);
+  e.tap('UP'); e.run(4); e.tap('A'); e.run(40);   /* (3.90 : PALMARÈS, dernier onglet) */
   for (let k = 0; k < 3; k++) { e.tap('RIGHT'); e.run(30); }
   let t = ''; for (let y = 5; y < 23; y++) t += e.text(0, y, 32) + '|';
   const med = []; for (let i = 0; i < 64; i++) { const y = e.peek('oam_buf', i * 4); if (y < 0xEF && e.peek('oam_buf', i * 4 + 3) === 9) med.push(((y + 2) >> 3) - 7 + ':' + (e.peek('oam_buf', i * 4 + 2) & 3)); }
@@ -6444,7 +6444,7 @@ if (sec('Version 3.85 : réglages par défaut, dernier match, nouveau record')) 
 console.log('Version 3.85 : réglages par défaut, dernier match, nouveau record');
 {
   // mode d'emploi : texte codé sur 6 bits (tools/gen_mantext.py), page 11 COMPÉTITIONS
-  const e = boot(); e.tap('DOWN'); e.tap('A'); e.run(10);
+  const e = boot(); e.tap('UP'); e.tap('UP'); e.tap('A'); e.run(10);   /* (3.90 : MODE D'EMPLOI) */
   for (let i = 0; i < 10; i++) { e.tap('RIGHT'); e.run(5); }
   const L = (i) => e.text(2, 5 + i, 18).replace(/\0/g, ' ').trimEnd();
   check(e.peek('page') === 10 && L(0) === 'TOURNOI, POULES,' && L(10) === 'RANG MONDIAL :' && L(13) === 'A PLUSIEURS : UN' && L(17) === 'REPRIS AU RETOUR.' && L(9) === '',
