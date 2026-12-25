@@ -6,15 +6,14 @@
 ; carré de gauche, serveur à droite du centre ; haut : l'autre).
 ; À la mise en place du service suivant, sv_place décale le relanceur
 ; ordinateur (NORMAL et plus) de ce côté : 1 px par cran, 2 en EXPERT et
-; CHAMPION ; à 4 (ou - 4), il l'annonce (« LEON / SERVICE LU ! ») ;
-; remise à zéro au premier point du match.
+; CHAMPION ; sans le dire (3.88b : plus de message) ; remise à zéro au premier point du match.
 ; sv_note en banque 15, appelé par hl_serve (highlight.c) ; sv_place en
 ; banque 24, par far_call (srv_pick_f, extra2.c) : les banques qui avaient
 ; la place. En assembleur : en C, trois fois plus long.
 
 .export _sv_note, _sv_place, _sv_lean
 .importzp _pad1, _pad2, tmp1, tmp2, ptr1
-.import _hl_srv, _cfg, _npl, _plx, _faults, _char_name, _set_msg, pushax
+.import _hl_srv, _cfg, _npl, _plx, _faults
 .import _sc_set_no, _sc_games, _sc_points
 
 CF_CTRL  = 2
@@ -105,7 +104,6 @@ upd:                            ; A (bas) = tendance sur 4 bits, tmp2 = croix ->
 @e:     rts
 
 .segment "BANK24"
-s_lit:  .byte "SERVICE LU !", 0      ; (14 signes au plus sur la ligne du message)
 ret0:   lda #0
         tax
         rts
@@ -147,11 +145,7 @@ _sv_place:
         lsr a
         lsr a
         lsr a
-:       pha
-        and #7
-        sta tmp2                ; (4 : il l'annonce, plus bas)
-        pla
-        asl a                   ; tendance * 16, signée
+:       asl a                   ; tendance * 16, signée
         asl a
         asl a
         asl a
@@ -180,20 +174,6 @@ _sv_place:
         lda _plx+1,x
         adc ptr1+1
         sta _plx+1,x
-        lda tmp2                ; tendance à 4 (ou - 4) : « LEON / SERVICE LU ! »
-        cmp #4
-        bne @r0
-        lda _cfg+CF_CHR,y
-        asl a
-        tay
-        lda _char_name,y
-        ldx _char_name+1,y
-        jsr pushax
-        lda #<s_lit
-        ldx #>s_lit
-        jsr pushax
-        lda #90
-        jsr _set_msg
 @r0:    lda #0
         tax
         rts

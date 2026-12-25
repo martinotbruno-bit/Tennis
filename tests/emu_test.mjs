@@ -1506,7 +1506,7 @@ console.log('IA adaptative');
   const x = run(2), y = run(0);
   const L = x.rx.filter(v => v < 128), R = x.rx.filter(v => v > 128);
   check(L.length >= 3 && R.length >= 3 && L[L.length - 1] - L[0] >= 4 && R[R.length - 1] - R[0] >= 4, 'EXPERT : relanceur décalé vers la droite à chaque service : ' + x.rx.join(','));
-  check(x.msg, 'annonce « SERVICE LU ! »');
+  check(!x.msg, 'pas de message « SERVICE LU ! » (3.88b)');
   check(y.rx.length >= 6 && y.rx.every(v => v === 82 || v === 174), 'FACILE : relanceur toujours à sa place : ' + y.rx.join(','));
 }
 }
