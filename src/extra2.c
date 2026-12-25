@@ -684,6 +684,7 @@ u16 __fastcall__ vs_cens_f(u16 a)
    cheveux clairs (joueur personnalisé) : teinte sombre de la même famille */
 static u8 hd_dark(u8 d) { return (u8)(d == 0x37 ? 0x18 : (d == 0x30 || d == 0x10) ? 0x00 : d); }
 /* palettes du joueur (couleurs de char_pal) : A et B */
+extern u8 vs_f[2];   /* (3.93, menuart.c) buste choisi */
 u16 __fastcall__ vs_pal_f(u16 sd)
 {
     u8 side = (u8)sd;
@@ -697,7 +698,7 @@ u16 __fastcall__ vs_pal_f(u16 sd)
     pal_buf[b + 3] = pal_buf[b + 6];                                  /* tenue (aussi dans A : bras croisés) */
     pal_buf[b + 7] = 0x30;
     if (cfg.env == ENV_NUDE) pal_buf[b + 3] = pal_buf[b + 6] = (u8)(pal_buf[b + 2] >= 0x20 ? pal_buf[b + 2] - 0x10 : pal_buf[b + 2]);   /* (club nudiste : la peau, ombrée) */
-    if (cfg.chr[side] == 16 || cfg.chr[side] == 19) {   /* Margaux, Papi : A (noir, peau, cheveux clairs), B (noir, peau, tenue) */
+    if (vs_f[side] >= 2) {   /* Margaux, Papi, (3.93) joueurs créés aux cheveux clairs : A (noir, peau, cheveux clairs), B (noir, peau, tenue) */
         pal_buf[b + 1] = pal_buf[b + 5] = 0x0F;
         pal_buf[b + 3] = D;
         pal_buf[b + 6] = pal_buf[b + 2];

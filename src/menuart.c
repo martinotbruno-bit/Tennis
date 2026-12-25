@@ -14,7 +14,7 @@
  *                    filet doré rangée 3 ;
  *   deco_frame       attributs de l'écran (deco_kind) et filet du bas
  *                    (deco_row) ;
- *   palmares_build   palmarès (déplacé de la banque 1, pleine). */
+ *   (palmares_build : banque 19 depuis la 3.93, palm.c). */
 #include "app.h"
 #include "gfx.h"
 #include "game.h"
@@ -33,13 +33,9 @@
 #define T_STAR   0xA4
 #define T_TITLE  0xB2      /* lettres doublées : 4 tuiles chacune, jusqu'à $FB (18 lettres distinctes) */
 
-extern u8 sw_rec[12];   /* (3.47) stats.c */
 extern const u8 menu_font2[], menu_deco[], menu_attr[], menu_big[], menu_grp[], menu_brk[];
 extern const char menu_bigchars[];
 extern u8 bg_dirty;
-extern u8 pal_page;
-void hl_rec_row(void);
-void car_pal_text(void);
 
 #pragma bss-name(push, "MENUBUF")     /* superposé aux tampons du zoom (highlight.c) : jamais en même temps */
 char deco_str[24];        /* titre à écrire (copié par screens.c) */
@@ -48,11 +44,14 @@ static u8 dt_map[24];
 u8 vs_row[VS_W];                /* (lu par extra2.c : mosaïque du club nudiste) */
 static u8 vs_at[64];
 static const u8 *vs_map1;      /* plan du buste droit (recopié à la fin de la glissade) */
+static u8 *vs_acc_p[2];        /* (3.93) rustine de l'accessoire du joueur créé (0 : aucune) */
+static u8 vs_acc_n[2];         /* tuiles du buste (les rustines suivent) */
+static u8 vs_acc_buf[2][1 + VS_ACC_MAX * 17 + 1 + 2 * (VS_W / 2) * (VS_H / 2)];   /* (copie de la rustine) */
+u8 vs_f[2];                    /* (3.93) buste : 0 homme, 1 femme, 2 Margaux, 3 Papi ou joueur aux cheveux clairs, 4 joueuse aux cheveux clairs (lu par extra2.c) */
 #pragma bss-name(push, "ZEROPAGE")
 static u8 vs_bk1;              /* sa banque (club nudiste : bustes sans vêtements ailleurs) */
 #pragma bss-name(pop)
 #pragma zpsym("vs_bk1")
-static char pb[8];
 #pragma bss-name(pop)
 
 void menu_deco_begin(void)
@@ -143,89 +142,8 @@ void deco_frame(void)
 
 /* ---------------------------------------------------------------------- */
 /* Palmarès (3 pages)                                                      */
-static const char * const ex_name[NEX] = {
-    "FRAPPES/CIBLES", "DÉPLACEMENTS", "RÉGULARITÉ", "PRÉCISION", "VOLÉE", "SERVICE",
-    "JOUEUR FIXE", "PERSONNALISÉ", "PLACEMENT" };   /* (3.47 : PLACEMENT à la place du TUTORIEL, sans record utile) */
-static const char * const rank_txt[6] = { "", "VAINQUEUR !", "FINALISTE", "DEMI-FINALE", "4E", "ÉLIMINÉ" };   /* (2.98 : colonne 18, après GRAND MARTINOT) */
 
-static void u16_at(u8 x, u8 y, u16 v)
-{
-    u8 i = 5;
-    pb[5] = 0;
-    do { pb[--i] = (char)('0' + v % 10); v /= 10; } while (v && i);
-    while (i) pb[--i] = ' ';
-    txt_at(x, y, pb);
-}
-u16 __fastcall__ pct16(u16 a, u16 b);   /* (3.43) banque fixe, en assembleur (fastmath.s) : (a * 100) / b sans calcul sur 32 bits */
-
-void defis_build(void);
-void rec_rows(void);                     /* (3.47, records.c) */
-void album_build(void);
-void palmares_build(void)
-{
-    u8 i;
-    u16 t;
-    char *ln = deco_str;
-    if (pal_page == 0) {
-        /* (3.17) simple et double en lignes, colonnes alignées sur leurs
-           titres ; les totaux qui suivent (tous les matchs) ont leur titre :
-           ils ne se lisent plus comme la colonne DOUBLE */
-        txt_at(3, 5, "MATCHS  JOUÉS GAGNÉS PERDUS");
-        for (i = 0; i < 2; ++i) {
-            txt_at(3, (u8)(6 + i), i ? "DOUBLE" : "SIMPLE");
-            u16_at(11, (u8)(6 + i), sv.played[i]); u16_at(18, (u8)(6 + i), sv.won[i]); u16_at(25, (u8)(6 + i), (u16)(sv.played[i] - sv.won[i]));
-        }
-        txt_at(3, 8, "TOUS LES MATCHS :");
-        txt_at(3, 9, "POINTS GAGNÉS"); u16_at(22, 9, sv.pts_w);
-        txt_at(3, 10, "POINTS PERDUS"); u16_at(22, 10, sv.pts_l);
-        txt_at(3, 11, "ACES"); u16_at(22, 11, sv.aces);
-        txt_at(3, 12, "DOUBLES FAUTES"); u16_at(22, 12, sv.dfaults);
-        txt_at(3, 13, "COUPS GAGNANTS"); u16_at(22, 13, sv.winners);
-        txt_at(3, 14, "FAUTES"); u16_at(22, 14, sv.errors);
-        txt_at(3, 15, "1ÈRES BALLES"); if (sv.fs_tot) { u16_at(22, 15, pct16(sv.fs_in, sv.fs_tot)); txt_at(27, 15, "%"); } else txt_at(26, 15, "-");   /* (3.11 : aucun service : un tiret, pas « 0% ») */
-        txt_at(3, 16, "TITRES"); u16_at(22, 16, sv.titles);
-        txt_at(3, 17, "COMPÉTITIONS"); u16_at(22, 17, sv.comps);
-        txt_at(3, 18, "RECORD ÉCHANGE"); u16_at(22, 18, sv.best_rally);
-        txt_at(3, 19, "RECORD ACES/MATCH"); u16_at(22, 19, sv.best_aces);
-        /* nombre, puis pourcentage suivi de « % » (sans ligne d'en-tête, place du record) */
-        txt_at(3, 20, "SERVICES CANON"); u16_at(17, 20, sx.ok); if (sx.tried) { u16_at(22, 20, pct16(sx.ok, sx.tried)); txt_at(27, 20, "%"); } else txt_at(26, 20, "-");
-        txt_at(3, 21, "COUPS PARFAITS"); u16_at(17, 21, sx.pok); u16_at(22, 21, pct16(sx.pok, sx.ptry)); txt_at(27, 21, "%");
-        bank_call(BANK_TRAIN, hl_rec_row);           /* RECORD SERVICE (highlight.c) */
-    } else if (pal_page == 1) {
-        txt_at(3, 5, "MEILLEURS RÉSULTATS");
-        for (i = 0; i < NCT; ++i) {
-            COMP(comp_cname, i); txt_at(3, (u8)(6 + i), comp_l2);
-            t = i < 5 ? sv.comp_best[i] : sw_best[i - 4];
-            txt_at(18, (u8)(6 + i), t ? rank_txt[t > 5 ? 5 : t] : (const char *)"-");
-        }
-        txt_at(3, 14, "HISTORIQUE");
-        for (i = 0; i < sv.hist_n && i < 8; ++i) {
-            COMP(comp_cname, sv.hist[i][0]); txt_at(3, (u8)(15 + i), comp_l2);
-            team_label(sv.hist[i][2], 255, ln); txt_at(18, (u8)(15 + i), ln);   /* (2.98 : noms de 5 lettres, après GRAND MARTINOT) */
-            ln[0] = (char)('0' + sv.hist[i][1]); ln[1] = 'E'; ln[2] = 0;
-            txt_at(25, (u8)(15 + i), sv.hist[i][1] == 1 ? "1ER" : ln);   /* (3.90 : après un nom de 6 lettres) */
-        }
-    } else if ((u8)(pal_page - 4) < 2) {
-        bank_call(4, album_build);                /* (3.38) vitrine des trophées (album.c, banque 4) */
-    } else if (pal_page >= 3) {
-        bank_call(25, defis_build);                /* (3.16) défis (defis.c, banque 25 depuis la 3.62) ; (3.86) derniers matchs, adversaires (pages 6 à 8) */
-    } else {
-        txt_at(3, 5, "RECORDS D'ENTRAÎNEMENT");
-        for (i = 0; i < NEX_SV; ++i) {          /* (3.47 : rangées 6 à 14, puis les records de match) */
-            txt_at(3, (u8)(6 + i), ex_name[i]);
-            u16_at(20, (u8)(6 + i), i == 8 ? sw_rec[10] : sv.best_train[i]);
-        }
-        bank_call(18, rec_rows);                 /* (3.47) records de match (records.c, banque 18 depuis la 3.71) */
-        bank_call(BANK_CAR, car_pal_text);       /* carrière (career.c) */
-    }
-    {   /* médailles (sprites, palmares_sprites) : or, argent, bronze */
-        static const u8 med[9] = { 0x28, 0x18, 0x38,  0x10, 0x00, 0x30,  0x17, 0x07, 0x27 };
-        for (i = 0; i < 9; ++i) pal_buf[17 + (i / 3) * 4 + i % 3] = med[i];
-    }
-    txt_at(2, 25, "GAUCHE/DROITE : PAGE");
-    txt_at(2, 26, "B : RETOUR");
-    txt_at(2, 27, "SELECT X2 : TOUT EFFACER");
-}
+/* palmares_build : en banque 19 depuis la 3.93 (palm.c) */
 
 /* title_court : en banque 29 depuis la 3.17 (palbank.c) */
 
@@ -243,13 +161,44 @@ static const u8 surf_bk[6] = { 0x07, 0x0A, 0x02, 0x05, 0x08, 0x0C };   /* fond :
 u16 __fastcall__ vs_cens_f(u16 a);
 #define vs_in_cens(side, x, y) ((u8)far_call(BANK_X2, (void *)vs_cens_f, (u16)(0x1000 | ((u16)(y) << 8) | ((x) << 1) | (side))))
 #define vs_cens_row(side, r) far_call(BANK_X2, (void *)vs_cens_f, (u16)(((u16)(r) << 8) | (side)))
+u8 * __fastcall__ cu_find(u8 c);   /* (gfx_a.s) profil du joueur créé, 0 sinon */
+static const u8 * const vs_acc_tab[30] = VS_ACC_TAB;
+static const u8 vs_acc_bk[30] = VS_ACC_BK;
+/* (3.93) buste d'un personnage : les joueurs créés aux cheveux blonds, gris
+   ou blancs prennent les bustes « cheveux clairs » (vraie couleur des cheveux) */
+static u8 vs_kind(u8 side)
+{
+    u8 c = cfg.chr[side], f = char_female[c];
+    const u8 *pf;
+    if (f && c == 16) return 2;                         /* Margaux : silhouette de fillette */
+    if (c == 19) return 3;                              /* Papi : cheveux gris (palettes à part) */
+    pf = cu_find(c);
+    if (pf && cfg.env != ENV_NUDE && (pf[11] == 0x37 || pf[11] == 0x10 || pf[11] == 0x30)) return (u8)(f ? 4 : 3);
+    return f;
+}
+/* tuile de la place v (à partir de 1) d'un buste */
+static u8 vs_slot(u8 side, u8 v)
+{
+    return (u8)(side ? 0x9F + v : v <= 64 ? 0x5F + v : v - 64);
+}
+/* (3.93) cases de la rangée r couvertes par la rustine de l'accessoire */
+static void vs_acc_row(u8 side, u8 r)
+{
+    const u8 *p = vs_acc_p[side];
+    u8 n, j, c;
+    if (!p) return;
+    for (n = *p++, j = 0; j < n; ++j, p += 17)
+        if ((c = (u8)(*p - r * VS_W)) < VS_W) vs_row[c] = vs_slot(side, (u8)(vs_acc_n[side] + 1 + j));
+}
 static void vs_side(u8 side)
 {
-    u8 c = cfg.chr[side], f = char_female[c], r, i, v, n, bk;
+    u8 c = cfg.chr[side], f = vs_f[side], r, i, v, n, bk;
     const u8 *chr, *map, *ab;
-    if (f && c == 16) f = 2;                            /* Margaux : silhouette de fillette */
-    if (c == 19) f = 3;                                 /* Papi : cheveux gris (palettes à part) */
-    if (side == 0) {
+    bk = VS_BANK;
+    if (f == 4) {                                       /* (3.93) joueuse aux cheveux clairs */
+        if (side) { chr = vs_hr_chr; map = vs_hr_map; ab = vs_hr_ab; n = VS_HR_N; bk = VS_HR_BANK; }
+        else { chr = vs_hl_chr; map = vs_hl_map; ab = vs_hl_ab; n = VS_HL_N; bk = VS_HL_BANK; }
+    } else if (side == 0) {
         if (f == 3) { chr = vs_pl_chr; map = vs_pl_map; ab = vs_pl_ab; n = VS_PL_N; }
         else if (f == 2) { chr = vs_gl_chr; map = vs_gl_map; ab = vs_gl_ab; n = VS_GL_N; }
         else { chr = f ? vs_fl_chr : vs_ml_chr; map = f ? vs_fl_map : vs_ml_map; ab = f ? vs_fl_ab : vs_ml_ab; n = f ? VS_FL_N : VS_ML_N; }
@@ -258,17 +207,31 @@ static void vs_side(u8 side)
         else if (f == 2) { chr = vs_gr_chr; map = vs_gr_map; ab = vs_gr_ab; n = VS_GR_N; }
         else { chr = f ? vs_fr_chr : vs_mr_chr; map = f ? vs_fr_map : vs_mr_map; ab = f ? vs_fr_ab : vs_mr_ab; n = f ? VS_FR_N : VS_MR_N; }
     }
-    bk = VS_BANK;
     if (cfg.env == ENV_NUDE && f < 2) {   /* club nudiste : bustes sans vêtements */
         if (side) { chr = f ? vs_frn_chr : vs_mrn_chr; map = f ? vs_frn_map : vs_mrn_map; ab = f ? vs_frn_ab : vs_mrn_ab; n = f ? VS_FRN_N : VS_MRN_N; bk = f ? VS_FRN_BANK : VS_MRN_BANK; }
         else { chr = f ? vs_fln_chr : vs_mln_chr; map = f ? vs_fln_map : vs_mln_map; ab = f ? vs_fln_ab : vs_mln_ab; n = f ? VS_FLN_N : VS_MLN_N; bk = f ? VS_FLN_BANK : VS_MLN_BANK; }
     }
     tz_bank = bk;
     if (side) { vs_map1 = map; vs_bk1 = bk; }
+    vs_acc_p[side] = 0; vs_acc_n[side] = n;
+    if (cfg.env != ENV_NUDE) {              /* (3.93) accessoire d'un joueur créé : rustine copiée */
+        const u8 *pf = cu_find(c);
+        if (pf && (r = (u8)((pf[8] >> 2) & 3)) != 0 && vs_acc_tab[i = (u8)(f * 6 + side * 3 + r - 1)]) {
+            vs_acc_p[side] = vs_acc_buf[side];
+            bank_read(vs_acc_bk[i], vs_acc_buf[side], vs_acc_tab[i], sizeof vs_acc_buf[0]);
+        }
+    }
     if (side == 0) {
         vram_adr(0x0600); tz_n = (u8)(n > 64 ? 64 : n); tz_unpack(chr);
         if (n > 64) { vram_adr(0x0010); tz_n = (u8)(n - 64); tz_unpack(tz_src); }
     } else { vram_adr(0x0A00); tz_n = n; tz_unpack(chr); }
+    if (vs_acc_p[side]) {                   /* tuiles de la rustine, après celles du buste */
+        const u8 *p = vs_acc_p[side] + 1;
+        for (i = 0; i < vs_acc_p[side][0]; ++i, p += 17) {
+            vram_adr((u16)vs_slot(side, (u8)(n + 1 + i)) << 4);
+            for (v = 1; v < 17; ++v) vram_put(p[v]);
+        }
+    }
     for (r = 0; r < VS_H; ++r) {
         bank_read(bk, vs_row, map + r * VS_W, VS_W);
         for (i = 0; i < VS_W; ++i) {
@@ -277,6 +240,7 @@ static void vs_side(u8 side)
             vs_row[i] = v;
         }
         vs_cens_row(side, r);
+        vs_acc_row(side, r);
         vram_adr(NTADR(side ? 20 : 0, 4 + r) + (side ? 0x400 : 0));   /* buste droit : écran 1 (glissade) */
         for (i = 0; i < VS_W; ++i) vram_put(vs_row[i]);
     }
@@ -287,6 +251,14 @@ static void vs_side(u8 side)
             u8 bx = (u8)(side ? 10 + i : i), by = (u8)(2 + r), q = (u8)(((by & 1) << 1) | (bx & 1)), a = (u8)((by >> 1) * 8 + (bx >> 1));
             u8 p = (u8)((side ? 2 : 0) + (vs_row[i] && !vs_in_cens(side, (u8)(i * 2), (u8)(r * 2)) ? 1 : 0));   /* (club nudiste : la mosaïque en palette A) */
             vs_at[a] = (u8)((vs_at[a] & (u8)~(3 << (q * 2))) | (p << (q * 2)));
+        }
+    }
+    if (vs_acc_p[side]) {                   /* (3.93) blocs dont la palette change avec l'accessoire */
+        const u8 *p = vs_acc_p[side];
+        p += 1 + p[0] * 17;
+        for (i = *p++; i; --i, p += 2) {
+            u8 bx = (u8)(p[0] % 6 + (side ? 10 : 0)), by = (u8)(p[0] / 6 + 2), q = (u8)(((by & 1) << 1) | (bx & 1)), a = (u8)((by >> 1) * 8 + (bx >> 1));
+            vs_at[a] = (u8)((vs_at[a] & (u8)~(3 << (q * 2))) | (((side ? 2 : 0) + p[1]) << (q * 2)));
         }
     }
 }
@@ -336,6 +308,7 @@ u8 __fastcall__ vs_anim(u8 t)
             bank_read(vs_bk1, vs_row, vs_map1 + r * VS_W, VS_W);
             for (i = 0; i < VS_W; ++i) { v = vs_row[i]; if (v) vs_row[i] = (u8)(0x9F + v); }
             vs_cens_row(1, r);
+            vs_acc_row(1, r);
             vbuf_raw(NTADR(20, 4 + r), vs_row, VS_W);
         }
     } else if (t == 27) split_stop();
@@ -351,10 +324,12 @@ void vs_build(void)
     u8 i;
     /* texte : moitié gauche palette 1, moitié droite palette 3 (blanc) */
     /* (Margaux n'a pas de blanc : son texte prend la palette blanche de l'autre côté) */
-    u8 l0 = (u8)(cfg.chr[0] == 16 || cfg.chr[0] == 19), l1 = (u8)(cfg.chr[1] == 16 || cfg.chr[1] == 19);
-    u8 tl = (u8)(l0 && !l1 ? 0xFF : 0x55);
-    u8 tr = (u8)(l1 && !l0 ? 0x55 : 0xFF);
-    if (l0 && l1) tl = tr = (u8)(cfg.chr[0] == 19 ? 0x55 : 0xFF);     /* Papi contre Margaux : la tenue blanche de Papi */
+    u8 l0, l1, tl, tr;
+    vs_f[0] = vs_kind(0); vs_f[1] = vs_kind(1);         /* (3.93) */
+    l0 = (u8)(vs_f[0] >= 2); l1 = (u8)(vs_f[1] >= 2);
+    tl = (u8)(l0 && !l1 ? 0xFF : 0x55);
+    tr = (u8)(l1 && !l0 ? 0x55 : 0xFF);
+    if (l0 && l1) tl = tr = (u8)(vs_f[0] != 2 ? 0x55 : 0xFF);     /* Papi contre Margaux : la tenue blanche de Papi */
     for (i = 0; i < 64; ++i) vs_at[i] = (i & 7) < 4 ? tl : tr;
     vram_adr(0x2400); vram_fill(0, 0x3C0);     /* écran 1 : le buste droit seul (glissade) */
     vs_side(0);

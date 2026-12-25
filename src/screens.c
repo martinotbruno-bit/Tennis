@@ -1054,7 +1054,7 @@ static void palmares_screen(void)
     SV(sv_check);
     screen_begin();
     deco("PALMARÈS", 0, 24);
-    bank_call(BANK_PODIUM, palmares_build);
+    bank_call(19, palmares_build);   /* (3.93 : banque 19, palm.c) */
     ppu_on();
     scr_state = SS_PALMARES;
 }

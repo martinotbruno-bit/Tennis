@@ -27,6 +27,12 @@ extern const unsigned char vs_pl_chr[], vs_pl_map[], vs_pl_ab[];
 extern const unsigned char vs_pr_chr[], vs_pr_map[], vs_pr_ab[];
 #define VS_PR_N 81
 #define VS_PR_CENS 0, 0, 0, 0   /* poitrine masquée au club nudiste (x, y, l, h en tuiles du buste) */
+extern const unsigned char vs_hl_chr[], vs_hl_map[], vs_hl_ab[];
+#define VS_HL_N 76
+#define VS_HL_BANK 25
+extern const unsigned char vs_hr_chr[], vs_hr_map[], vs_hr_ab[];
+#define VS_HR_N 76
+#define VS_HR_BANK 9
 extern const unsigned char vs_mln_chr[], vs_mln_map[], vs_mln_ab[];
 #define VS_MLN_N 73
 #define VS_MLN_BANK 2
@@ -39,3 +45,7 @@ extern const unsigned char vs_fln_chr[], vs_fln_map[], vs_fln_ab[];
 extern const unsigned char vs_frn_chr[], vs_frn_map[], vs_frn_ab[];
 #define VS_FRN_N 69
 #define VS_FRN_BANK 10
+extern const unsigned char vs_acc_ml_cap[], vs_acc_ml_glasses[], vs_acc_mr_cap[], vs_acc_mr_glasses[], vs_acc_fl_cap[], vs_acc_fl_glasses[], vs_acc_fl_band[], vs_acc_fr_cap[], vs_acc_fr_glasses[], vs_acc_fr_band[], vs_acc_pl_cap[], vs_acc_pl_glasses[], vs_acc_pr_cap[], vs_acc_pr_glasses[], vs_acc_hl_cap[], vs_acc_hl_glasses[], vs_acc_hl_band[], vs_acc_hr_cap[], vs_acc_hr_glasses[], vs_acc_hr_band[];
+#define VS_ACC_MAX 12
+#define VS_ACC_TAB { vs_acc_ml_cap, vs_acc_ml_glasses, 0, vs_acc_mr_cap, vs_acc_mr_glasses, 0, vs_acc_fl_cap, vs_acc_fl_glasses, vs_acc_fl_band, vs_acc_fr_cap, vs_acc_fr_glasses, vs_acc_fr_band, 0, 0, 0, 0, 0, 0, vs_acc_pl_cap, vs_acc_pl_glasses, 0, vs_acc_pr_cap, vs_acc_pr_glasses, 0, vs_acc_hl_cap, vs_acc_hl_glasses, vs_acc_hl_band, vs_acc_hr_cap, vs_acc_hr_glasses, vs_acc_hr_band }   /* [buste : homme, femme, Margaux, Papi, joueuse aux cheveux clairs][droite][accessoire - 1] */
+#define VS_ACC_BK { 24, 24, 0, 24, 24, 0, 24, 24, 24, 24, 24, 16, 0, 0, 0, 0, 0, 0, 16, 16, 0, 16, 16, 0, 16, 16, 16, 4, 16, 4 }

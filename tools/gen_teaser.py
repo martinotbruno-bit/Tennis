@@ -536,6 +536,20 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
         ex, ey = R(turn, 1)
         ret['face'] = (ex, ey)
         face_features(f, ex, ey, face, hid, tilt, female, hs)
+        # (3.93) accessoires des joueurs créés sur l'affiche VS (rustines, vs_acc)
+        acc = VS_ACC[0] if VS_LINE else None
+        if acc == 'cap':
+            dome = f.m_ell(R(0, -6.6), 11.3, 9.9, tilt) & f.m_poly([R(-20, -30), R(20, -30), R(20, -3.6), R(-20, -3.6)])
+            brim = f.m_poly([R(-12.6, -4.4), R(12.6, -4.4), R(12.0, -1.5), R(-12.0, -1.5)])
+            f.part(dome | brim, O, o, sh=(1.2, 1.0))
+        elif acc == 'glasses':
+            lens = f.m_ell(R(turn - 4.4, 0.6), 3.5, 2.6, tilt) | f.m_ell(R(turn + 4.4, 0.6), 3.5, 2.6, tilt)
+            bridge = f.m_line([R(turn - 1.2, 0.2), R(turn + 1.2, 0.2)], 0.9)
+            arms = f.m_line([R(turn - 7.8, 0.2), R(-10.4, -0.4)], 0.9) | f.m_line([R(turn + 7.8, 0.2), R(10.4, -0.4)], 0.9)
+            f.part(lens | bridge | arms, 0, None, group=hid)   # (couleur des contours : noire aussi sur les bustes aux cheveux clairs)
+        elif acc == 'band':
+            band = f.m_ell(R(0, -1.5), 12.6, 13.4, tilt) & f.m_poly([R(-20, -8.6), R(20, -8.6), R(20, -5.6), R(-20, -5.6)])
+            f.part(band, O, o, sh=(1.0, 0.8))
 
     order = list(j['order'])
     # le buste (et le short ou la robe) passe devant le haut des deux cuisses
@@ -1608,6 +1622,7 @@ def export(out):
 # joueur (A : sombre, peau ombrée, peau ; B : tenue ombrée, tenue, blanc ;
 # le texte blanc de l'écran s'écrit dans les blocs B)
 VS_LINE = False
+VS_ACC = [None]          # (3.93) accessoire dessiné sur le buste (cap, glasses, band)
 POSES['bust'] = dict(
     s=dict(pelvis=(80, 118), torso=-90, legL=(97, 94, 165), legR=(83, 86, 15),
            armL=(98, -12), armR=(82, 192), tilt=0.0, turn=1.2,
@@ -1617,19 +1632,24 @@ VS_W, VS_H = 12, 14                    # tuiles
 VS_PALS_G = {0: (5, 1, 6), 1: (5, 1, 3)}  # Margaux : A (noir, peau, cheveux) ; B (noir, peau, tenue)
 VS_PALS = {0: (5, 1, 3), 1: (5, 3, 6)}  # A : (sombre, peau, tenue) ; B : (sombre, tenue, blanc : texte blanc ombré de sombre)
 # la peau ne devient jamais blanche ; le blanc des yeux se fond dans la peau
+VS_ACC_MAX = 12          # (3.93) cases d'une rustine d'accessoire au plus (tampon de menuart.c)
 VS_COST = {(1, 6): 12, (2, 6): 12, (6, 1): 1, (6, 3): 6, (4, 3): 1}
 VS_MAX = 95
 VS_BANK = 10
+VS_H_BANK = (25, 9)     # (3.93) buste de la joueuse aux cheveux clairs (gauche, droite)
+VS_ACC_BANKS = [(24, 1250), (16, 1250), (4, 1200), (6, 1200), (2, 1050)]   # rustines des accessoires (banque, place)
 
 
 def vs_render(female, mirror, k=1.38):
     W, H = VS_W * 8, VS_H * 8
     global VS_LINE
-    f = Fig(W, H, k, 80 - (W / 2) / k, 36.0 if female in (1, 2) else 32.5)   # homme plus grand : tête entière dans le cadre
+    f = Fig(W, H, k, 80 - (W / 2) / k, 36.0 if female in (1, 2, 4) else 32.5)   # homme plus grand : tête entière dans le cadre
     VS_LINE = True
-    light = female in (2, 3)        # cheveux clairs (Margaux, Papi) : palettes à part
+    light = female in (2, 3, 4)     # cheveux clairs (Margaux, Papi ; 3.93 : joueuse créée blonde, grise, blanche) : palettes à part
     if female == 3:
         female = 0
+    if female == 4:
+        female = 1
     sk = skeleton(POSES['bust']['s'], female)
     body(f, sk, female, 'focus', racket_hand='X', racket_dir=0, racket_len=50)
     VS_LINE = False
@@ -1678,7 +1698,7 @@ def vs_render(female, mirror, k=1.38):
 
 def vs_export():
     arts = {}
-    for female in (0, 1, 2, 3):
+    for female in (0, 1, 2, 3, 4):
         for mirror in (0, 1):
             arts[(female, mirror)] = vs_render(female, mirror)
     # (2.79) club nudiste : bustes sans vêtements (homme, femme), rangés avec
@@ -1697,8 +1717,18 @@ def vs_export():
          '#define VS_BANK %d' % VS_BANK, '#define VS_W %d' % VS_W, '#define VS_H %d' % VS_H]
     tot = 0
     for (female, mirror), a in arts.items():
-        nm = 'vs_%s%s' % ('mfgp'[female], 'r' if mirror else 'l')
+        nm = 'vs_%s%s' % ('mfgph'[female], 'r' if mirror else 'l')
         chr_ = pack(b''.join(a['tiles']))
+        if female == 4:
+            # (3.93) joueuse créée aux cheveux clairs : banques à part
+            bk = VS_H_BANK[mirror]
+            Lb = ['/* Fichier généré par tools/gen_teaser.py — ne pas modifier. */',
+                  '/* (3.93) affiche VS : buste de la joueuse aux cheveux clairs, banque %d. */' % bk, '']
+            Lb += arr_c(nm + '_chr', chr_) + arr_c(nm + '_map', bytes(a['nt'])) + arr_c(nm + '_ab', bytes(a['ab']))
+            open(os.path.join(ROOT, 'src', 'assets_%s.c' % nm), 'w').write('\n'.join(Lb) + '\n')
+            H += ['extern const unsigned char %s_chr[], %s_map[], %s_ab[];' % (nm, nm, nm), '#define %s_N %d' % (nm.upper(), len(a['tiles'])), '#define %s_BANK %d' % (nm.upper(), bk)]
+            print('buste %s (banque %d) : %d tuiles, %d octets' % (nm, bk, len(a['tiles']), len(chr_) + len(a['nt']) + len(a['ab'])))
+            continue
         L += arr_c(nm + '_chr', chr_) + arr_c(nm + '_map', bytes(a['nt'])) + arr_c(nm + '_ab', bytes(a['ab'])) + ['']
         H += ['extern const unsigned char %s_chr[], %s_map[], %s_ab[];' % (nm, nm, nm), '#define %s_N %d' % (nm.upper(), len(a['tiles']))]
         H += ['#define %s_CENS %d, %d, %d, %d   /* poitrine masquée au club nudiste (x, y, l, h en tuiles du buste) */' % ((nm.upper(),) + tuple(a['cens']))]
@@ -1713,6 +1743,56 @@ def vs_export():
         H += ['extern const unsigned char %s_chr[], %s_map[], %s_ab[];' % (nm, nm, nm),
               '#define %s_N %d' % (nm.upper(), len(a['tiles'])), '#define %s_BANK %d' % (nm.upper(), bk)]
         print('buste %s (sans vêtements, banque %d) : %d tuiles, %d octets' % (nm, bk, len(a['tiles']), len(chr_) + len(a['nt']) + len(a['ab'])))
+    # (3.93) accessoires des joueurs créés : cases du buste qui changent,
+    # (case, 16 octets) ; la tuile va dans une place libre après celles du
+    # buste (menuart.c, vs_acc). Homme : casquette, lunettes ; femme : + bandeau
+    accs = ('cap', 'glasses', 'band')
+    pt = []
+    LA = {}
+    room = dict(VS_ACC_BANKS)
+    pbk = []
+    for female in (0, 1, 2, 3, 4):
+        for mirror in (0, 1):
+            base = arts[(female, mirror)]
+            for ai, acc in enumerate(accs):
+                if female == 2 or (acc == 'band' and female in (0, 3)):
+                    pt.append('0'); pbk.append(0); continue
+                VS_ACC[0] = acc
+                try:
+                    a2 = vs_render(female, mirror)
+                finally:
+                    VS_ACC[0] = None
+                cells = []
+                for ty in range(VS_H):
+                    for tx in range(VS_W):
+                        t2 = tile_bytes(a2['idx'], tx, ty)
+                        if t2 != tile_bytes(base['idx'], tx, ty):
+                            cells.append((ty * VS_W + tx, t2))
+                free = (95 if not mirror else 96) - len(base['tiles'])
+                bad = sum(1 for by in range(VS_H // 2) for bx in range(VS_W // 2) if a2['attr'][by, bx] != base['attr'][by, bx])
+                assert len(cells) <= free and len(cells) <= VS_ACC_MAX, ('accessoire VS', female, mirror, acc, len(cells), free)
+                nm = 'vs_acc_%s%s_%s' % ('mfgph'[female], 'rl'[not mirror], acc)
+                data = [len(cells)]
+                for c, t in cells:
+                    data += [c] + list(t)
+                # blocs de 16 x 16 dont la palette change (casquette dans la tenue : palette B)
+                blk = [(by * (VS_W // 2) + bx, int(a2['attr'][by, bx] == 1)) for by in range(VS_H // 2) for bx in range(VS_W // 2)
+                       if a2['attr'][by, bx] != base['attr'][by, bx]]
+                data += [len(blk)] + [v for b_ in blk for v in b_]
+                bk = next(b for b, r in VS_ACC_BANKS if room[b] >= len(data))
+                room[bk] -= len(data)
+                LA.setdefault(bk, []).extend(arr_c(nm, bytes(data)))
+                pt.append(nm); pbk.append(bk)
+                print('accessoire VS %s : %d cases (place %d), %d blocs de palette changés' % (nm, len(cells), free, bad))
+    for bk, _ in VS_ACC_BANKS:
+        open(os.path.join(ROOT, 'src', 'assets_vsacc%d.c' % bk), 'w').write('\n'.join(
+            ['/* Fichier généré par tools/gen_teaser.py — ne pas modifier. */',
+             '/* (3.93) affiche VS : accessoires des joueurs créés (cases du buste qui changent : nombre, puis case et 16 octets), banque %d. */' % bk, '']
+            + LA.get(bk, ['const unsigned char vs_acc_vide%d = 0;' % bk])) + '\n')
+    H.append('extern const unsigned char %s;' % ', '.join('%s[]' % n for n in pt if n != '0'))
+    H.append('#define VS_ACC_MAX %d' % VS_ACC_MAX)
+    H.append('#define VS_ACC_TAB { %s }   /* [buste : homme, femme, Margaux, Papi, joueuse aux cheveux clairs][droite][accessoire - 1] */' % ', '.join(pt))
+    H.append('#define VS_ACC_BK { %s }' % ', '.join(map(str, pbk)))
     open(os.path.join(ROOT, 'src', 'assets_vs.c'), 'w').write('\n'.join(L))
     open(os.path.join(ROOT, 'src', 'assets_vs.h'), 'w').write('\n'.join(H) + '\n')
     print('affiche VS : %d octets' % tot)

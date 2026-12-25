@@ -109,19 +109,55 @@ u16 __fastcall__ sleeve_f(u16 t);   /* (3.60, s2x.s, banque 26) : manches de pol
 #define BANK_FIX 26
 static void s2x(u8 h, u16 base, u8 dst)
 {
-    zb_nt[236] = (u8)(h * 8); zb_nt[237] = (u8)(base >> 8); zb_nt[238] = dst;
+    zb_nt[236] = (u8)(h * 8); zb_nt[237] = (u8)((base >> 8) | (zb_nt[237] & 0x80)); zb_nt[238] = dst;   /* (3.93 : bit 7, source déjà en RAM, big_acc) */
     s2x_go();
 }
 
+/* (3.93) joueur créé avec un accessoire : les 6 tuiles sources copiées en
+   RAM (SRC de s2x.s), le sprite de l'accessoire vu de face (sprp.s : $FA
+   casquette, $FD lunettes, $FE bandeau) collé sur la tête (x + 4, y 0 : à
+   cheval sur les 2 tuiles du haut), puis agrandi depuis la RAM (BH bit 7) */
+u8 * __fastcall__ cu_find(u8 c);
+#pragma static-locals(push, off)   /* (variables sur la pile : la RAM cartouche est pleine) */
+#define PPUA (*(volatile u8 *)0x2006)
+#define PPUD (*(volatile u8 *)0x2007)
+static void ppu_rd(u8 t, u8 *d)
+{
+    u8 i;
+    PPUA = (u8)(0x10 | (t >> 4)); PPUA = (u8)(t << 4);
+    i = PPUD;
+    for (i = 0; i < 16; ++i) d[i] = PPUD;
+}
+static void big_acc(u8 c)
+{
+    u8 *pf = cu_find(c), *src = zb_nt + 40, a, t, i, k, m, *acc = zb_nt + 200;
+    if (!pf || cfg.env == ENV_NUDE) return;
+    a = (u8)((pf[8] >> 2) & 3);
+    t = (u8)(a == 1 ? 0xFA : a == 2 ? 0xFD : a == 3 && (pf[8] & 2) ? 0xFE : 0);
+    if (!t) return;
+    for (k = 0; k < 6; ++k) ppu_rd(zb_nt[(u8)(230 + k)], src + k * 16);
+    ppu_rd(t, acc);
+    for (i = 0; i < 8; ++i)
+        for (k = 0; k < 2; ++k) {
+            u8 p0 = k ? (u8)(acc[i] << 4) : (u8)(acc[i] >> 4), p1 = k ? (u8)(acc[i + 8] << 4) : (u8)(acc[i + 8] >> 4);
+            m = (u8)~(p0 | p1);
+            src[k * 16 + i] = (u8)((src[k * 16 + i] & m) | p0);
+            src[k * 16 + i + 8] = (u8)((src[k * 16 + i + 8] & m) | p1);
+        }
+    zb_nt[237] = 0x80;          /* (s2x : la table de destination y est ajoutée) */
+}
+#pragma static-locals(pop)
 void big_person(u8 c, u8 pose, u16 base, u8 dst)   /* (3.58 : aussi pour la photo du journal, gmnews.c ; 3.59 : adouci, s2x) */
 {
     u8 k, m = (u8)(person_row[1] + pose * 3);
     u8 *tl = zb_nt + 230;
     const u8 *map = char_female[c] ? person_map_f : person_map_m;
+    zb_nt[237] = 0;
     for (k = 0; k < 6; ++k) {
         tl[k] = row_tile(map[m + (k >> 1)] | ((u16)(k & 1) << 8));   /* (3.22) rangée -> tuile */
         if (c == 16 && k < 2) bank_read(19, tl + k, (k ? marg_mapr : marg_map) + NPOSE + pose, 1);   /* Margaux (de face ; tables en banque 19) */
     }
+    big_acc(c);                                   /* (3.93) accessoire du joueur créé */
     s2x(3, base, dst);
     far_call(BANK_FIX, (void *)outline_f, dst);   /* (3.60) contour sombre, comme l'affiche */
 }
@@ -130,6 +166,7 @@ void big_person(u8 c, u8 pose, u16 base, u8 dst)   /* (3.58 : aussi pour la phot
 u8 big_troph(u8 w, u8 dst)
 {
     if (!far_call(BANK_CLAP, (void *)troph_ram_f, w)) return 0;
+    zb_nt[237] = 0;
     s2x(3, 0x9000, dst);
     far_call(BANK_FIX, (void *)sleeve_f, dst);
     far_call(BANK_FIX, (void *)outline_f, dst);
@@ -140,6 +177,7 @@ void s2x_cup(u16 base, u8 dst)
 {
     u8 i;
     for (i = 0; i < 4; ++i) zb_nt[(u8)(230 + i)] = (u8)(trophy_tile + i);
+    zb_nt[237] = 0;
     s2x(2, base, dst);
     far_call(BANK_FIX, (void *)outline_f, 0x200 | dst);   /* (3.60) contour brun */
 }

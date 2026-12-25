@@ -3000,7 +3000,8 @@ console.log('Séquences animées du match');
     let all = 0, n = 0;
     for (let f = 0; f < 120 && e.peek('cer') === 5; f++) { e.run(1); if (f >= 30) { n++; if ([0, 1, 2, 3].every(p => (e.peek('pose_now', p) & 63) === 42)) all++; } }
     const ys = [0, 1, 2, 3].map(p => e.peekS16('ply', p * 2) / 64);
-    check(n > 60 && all === n && ys.join() === '99,159,87,171', `double : les 4 joueurs assis pendant toute la pause (${all}/${n} trames), chaises symétriques autour du filet dessiné (${ys.join(', ')})`);
+    check(n > 60 && all === n && ['99,159,87,171', '159,99,171,87'].includes(ys.join()),   /* (3.93 : selon le tirage au sort, les équipes échangent leurs chaises) */
+      `double : les 4 joueurs assis pendant toute la pause (${all}/${n} trames), chaises symétriques autour du filet dessiné (${ys.join(', ')})`);
   }
   {
     // (3.72) simple : le court est 8 px plus bas à l'écran qu'en double, les
@@ -3375,7 +3376,17 @@ console.log('Créateur de joueur (3.90)');
   e.tap('START'); e.run(40);
   check(scr(e) === SS.COMP && e.peek('cu_map', 0) === 1 && e.peek('char_female', 0) === 1 && [...Array(30).keys()].some(r => e.text(0, r, 32).includes('BRUNOX')),
     'tableau de la compétition : BRUNOX à la place d\'ALEX, nom entier');
-  e.tap('A'); for (let n = 0; n < 400 && app(e) !== AS.MATCH; n++) { e.run(1); if (scr(e) === SS.PRESENT && n % 30 === 0) e.tap('A'); }
+  e.tap('A'); runUntil(e, () => scr(e) === SS.PRESENT, 300); e.run(90);
+  {
+    // (3.93) affiche : joueuse blonde, buste « cheveux clairs » et casquette (rustine de cases)
+    const rd = (f) => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+    const N = +rd('assets_vs.h').match(/VS_HL_N (\d+)/)[1];
+    const accs = fs.readdirSync(new URL('../src/', import.meta.url)).filter(f => /^assets_vsacc\d+\.c$/.test(f)).map(rd).join('');
+    const m = accs.match(/vs_acc_hl_cap\[\d+\] = \{\s*0x[0-9A-F]{2},0x([0-9A-F]{2})/), cell = parseInt(m[1], 16), v = N + 1, t = v <= 64 ? 0x5F + v : v - 64;
+    const got = e.nes.ppu.vramMem[0x2000 + (4 + Math.floor(cell / 12)) * 32 + cell % 12];
+    check(scr(e) === SS.PRESENT && e.peek('vs_f', 0) === 4 && got === t, `(3.93) affiche : buste de joueuse aux cheveux clairs, casquette dessinée (buste ${e.peek('vs_f', 0)}, case ${cell} : ${got} / ${t})`);
+  }
+  for (let n = 0; n < 400 && app(e) !== AS.MATCH; n++) { e.run(1); if (scr(e) === SS.PRESENT && n % 30 === 0) e.tap('A'); }
   e.run(60);
   let cap = false; for (let n = 0; n < 300 && !cap; n++) { e.run(1); cap = [...Array(64).keys()].some(i => e.peek('oam_buf', i * 4) < 0xEF && e.peek('oam_buf', i * 4 + 1) === 0xFA); }
   const tl = e.text(0, 0, 32) + e.text(0, 1, 32);
