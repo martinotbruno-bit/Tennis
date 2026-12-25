@@ -1404,7 +1404,7 @@ rle = lzv.encode
 def packw(chr_):
     """(3.89) tuiles des images : format à grande fenêtre (lzv.encode_w, décodé
     par unlzw.s en banque 25), chargées en $0010 (highlight.c, teaser.c)"""
-    return bytes(lzv.encode_w(chr_, 0x0010))
+    return bytes(lzv.encode_w(chr_, 0x0010, 8))
 
 def nz_blobs(out, blobs):
     """(3.49b) images sans vêtements à ranger (même calcul que dans export)"""

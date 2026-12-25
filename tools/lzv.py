@@ -282,7 +282,7 @@ def ocost(o):
     return 8 if o < 128 else 8 + gbits(((o - 128) >> 7) + 1)
 
 
-def encode_w(d, addr):
+def encode_w(d, addr, lam=0, lmin=2):
     d = list(d)
     n = len(d)
     INF = 1 << 60
@@ -343,7 +343,7 @@ def encode_w(d, addr):
                     q.popleft()
                 if q:
                     v, j = q[0]
-                    c = v + 8 * i + 1 + gbits(i - j)
+                    c = v + 8 * i + 1 + gbits(i - j) + lam
                     if c < LC[i]:
                         LC[i], LO[i], LP[i] = c, MO[j], ('l', j)
         if i == n:
@@ -351,15 +351,15 @@ def encode_w(d, addr):
         if LC[i] < INF and LO[i]:
             o = LO[i]
             for L in _lens(rep_len(i, o), 1):
-                c = LC[i] + 1 + gbits(L)
+                c = LC[i] + 1 + gbits(L) + lam
                 if c < MC[i + L]:
                     MC[i + L], MO[i + L], MP[i + L] = c, o, ('r', i, L)
         for bl, bo, ob in cands[i]:
             for src, sc in (('L', LC[i]), ('M', MC[i])):
                 if sc >= INF:
                     continue
-                for L in _lens(bl, 2):
-                    c = sc + 1 + ob + gbits(L - 1)
+                for L in _lens(bl, lmin) if bl >= lmin else ():
+                    c = sc + 1 + ob + gbits(L - 1) + lam
                     if c < MC[i + L]:
                         MC[i + L], MO[i + L], MP[i + L] = c, bo, ('n' + src, i, L, bo)
     st = 'L' if LC[n] <= MC[n] else 'M'
