@@ -203,7 +203,7 @@ void palmares_build(void)
             COMP(comp_cname, sv.hist[i][0]); txt_at(3, (u8)(15 + i), comp_l2);
             team_label(sv.hist[i][2], 255, ln); txt_at(18, (u8)(15 + i), ln);   /* (2.98 : noms de 5 lettres, après GRAND MARTINOT) */
             ln[0] = (char)('0' + sv.hist[i][1]); ln[1] = 'E'; ln[2] = 0;
-            txt_at(24, (u8)(15 + i), sv.hist[i][1] == 1 ? "1ER" : ln);
+            txt_at(25, (u8)(15 + i), sv.hist[i][1] == 1 ? "1ER" : ln);   /* (3.90 : après un nom de 6 lettres) */
         }
     } else if ((u8)(pal_page - 4) < 2) {
         bank_call(4, album_build);                /* (3.38) vitrine des trophées (album.c, banque 4) */

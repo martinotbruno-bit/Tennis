@@ -782,9 +782,9 @@ static void comp_screen(void)
     o = COMP(comp_opponent, 0);
     team_label(c_pl[COMP(comp_me, 0)], c_pl2[0], line);
     txt_off = 0x40; txt_at(3, 11, line); txt_off = 0;
-    txt_at(9, 11, "CONTRE");
+    txt_at(10, 11, "CONTRE");   /* (3.90 : noms de 6 lettres) */
     team_label(c_pl[o], c_pl2[o], line);
-    txt_at(16, 11, line);
+    txt_at(17, 11, line);
     txt_at(3, 13, "ADVERSAIRE :");
     far_call(BANK_GMI, (void *)world_rank_f, c_pl[o] | ((u16)COMP(comp_level, 0) << 8));   /* (3.81) niveau de l'adversaire : son rang mondial (dans comp_l1) */
     txt_at(16, 13, comp_l1);

@@ -95,10 +95,10 @@ void lm_build(void)
     }
     k = (u8)(pal_page == 7 ? 0 : 11);
     txt_at(3, 5, pal_page == 7 ? "ADVERSAIRES 1/2" : "ADVERSAIRES 2/2");
-    txt_at(2, 7, "NOM   STYLE         RANG  V-D");
+    txt_at(2, 7, "NOM    STYLE        RANG  V-D");   /* (3.90 : noms de 6 lettres) */
     for (y = 8; k < (u8)(pal_page == 7 ? 11 : NCHARS); ++k, ++y) {
         team_label(k, 255, lb); txt_at(2, y, lb);
-        txt_at(8, y, style_name[char_style[k]]);
+        txt_at(9, y, style_name[char_style[k]]);
         v = lm_rank[k]; v = (u8)(v ? v : 10);
         if (v == 1) txt_at(22, y, "1ER"); else lm_num(22, y, v, 'E');
         v = sw_h2h[0] == 'H' ? sw_h2h[1 + k] : 0;

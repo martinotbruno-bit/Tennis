@@ -18,12 +18,12 @@ void team_label(u8 a, u8 b, char *out);   /* banque fixe */
 #pragma static-locals(push, off)
 u16 __fastcall__ band_graph_f(u16 t)
 {
-    char b[6];
+    char b[7];
     u8 k = (u8)t, i, n;
     u16 v;
     for (i = 0; i < 28; ++i) bb[i] = ' ';
     team_label(cfg.chr[k], cfg.doubles ? cfg.chr[k + 2] : 255, b);
-    for (n = 0; b[n] && n < 5; ++n) bb[n] = b[n];
+    for (n = 0; b[n] && n < 6; ++n) bb[n] = b[n];
     if (!st_first_tot[k]) { bb[19] = bb[20] = bb[21] = '-'; return 0; }
     v = (u16)(st_vsum[k] / st_first_tot[k] + 80);
     n = (u8)(v > 128 ? (v - 120) >> 3 : 1);

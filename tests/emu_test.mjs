@@ -328,8 +328,8 @@ console.log("Séquence d'ouverture (Londres 1903)");
   // sans appui : jusqu'au bout, puis le jeu démarre (RAM remise à zéro) et l'écran titre
   let fr = 100; while ((m[0x100] & 0x80) && fr < 13000) { e.run(1); fr++; }
   let z = 0; for (let i = 0x7B00; i < 0x7F80; i++) z |= m[i];   /* (à la sortie : le menu du titre s'en sert ensuite) */
-  runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.TITLE && e.text(10, 16, 5) === 'JOUER', 300);
-  check(fr > 3000 && fr < 13000 && e.text(10, 16, 5) === 'JOUER' && m[0x100] === 0 && z === 0, `séquence complète (${fr} trames) puis écran titre, rien ne reste (tampons $7B00-$7F7F à zéro)`);
+  runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.TITLE && e.text(9, 16, 5) === 'JOUER', 300);
+  check(fr > 3000 && fr < 13000 && e.text(9, 16, 5) === 'JOUER' && m[0x100] === 0 && z === 0, `séquence complète (${fr} trames) puis écran titre, rien ne reste (tampons $7B00-$7F7F à zéro)`);
 }
 {
   // START : sortie immédiate, à tout moment (manette lue par la NMI : un appui d'une trame suffit)
@@ -338,7 +338,7 @@ console.log("Séquence d'ouverture (Londres 1903)");
     const e = new Emu(rom), m = e.nes.cpu.mem; e.run(at); e.tap('START', 1, 1, 0);
     let n = 0; while ((m[0x100] & 0x80) && n < 30) { e.run(1); n++; }
     worst = Math.max(worst, n);
-    title = title && runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.TITLE && e.text(10, 16, 5) === 'JOUER', 120);
+    title = title && runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.TITLE && e.text(9, 16, 5) === 'JOUER', 120);
   }
   check(worst < 8 && title, `START : la séquence s'arrête tout de suite (${worst} trames au plus) et le titre arrive`);
 }
@@ -374,7 +374,7 @@ console.log('Démarrage et cartouche MMC3');
   // motifs copiés en CHR-RAM : la tuile 'A' de la police n'est pas vide
   const v = e.nes.ppu.vramMem; let nz = 0; for (let i = 0; i < 16; i++) nz += v[0x41 * 16 + i];
   check(nz > 0, 'police chargée en CHR-RAM depuis la banque 2');
-  check(e.text(10, 16, 5) === 'JOUER', 'menu du titre affiché');
+  check(e.text(9, 16, 5) === 'JOUER', 'menu du titre affiché');
   // cartouche MMC3 (version 2.62) : en-tête, et banque de 16 Ko n = blocs de 8 Ko 2n ($8000) et 2n + 1 ($A000)
   const fs = await import('fs'); const hdr = fs.readFileSync(rom).subarray(0, 8);
   check(hdr[4] === 32 && hdr[5] === 0 && ((hdr[6] >> 4) | (hdr[7] & 0xF0)) === 4 && (hdr[6] & 2) === 2, `en-tête : MMC3 (mapper 4), 512 Ko, CHR-RAM, sauvegarde (${[...hdr].map(b => b.toString(16)).join(' ')})`);
@@ -394,7 +394,7 @@ if (sec("Mode d'emploi")) {
 console.log("Mode d'emploi");
 {
   const e = boot();
-  e.tap('DOWN'); e.tap('A'); e.run(10);
+  e.tap('UP'); e.tap('UP'); e.tap('A'); e.run(10);   /* (3.90 : MODE D'EMPLOI, 4e onglet) */
   check(app(e) === AS.MANUAL && e.peek('cur_bank') === 4, "le mode d'emploi s'ouvre (banque 4)");
   check(e.text(2, 4, 9) === 'COMMANDES' && e.text(25, 25, 5) === ' 1/13' && e.nes.ppu.vramMem[0x2000 + 3 * 32 + 1] === 0xA2 && e.nes.ppu.vramMem[0x2000 + 24 * 32 + 1] === 0xA2, 'page 1 : commandes ; (3.84) titre doré, filets du cadre, numéro de page en bas');
   for (let i = 0; i < 12; i++) { e.tap('RIGHT'); e.run(5); }
@@ -568,7 +568,7 @@ for (const view of [0, 1]) {
     const h = new Emu(rom); for (let i = 0; i < 0x2000; i++) h.nes.cpu.mem[0x6000 + i] = sram[i];
     h.run(40); h.tap('START', 1, 1, 0); h.run(4); h.tap('START', 1, 1, 0); h.run(40);
     runUntil(h, () => scr(h) === SS.TITLE, 200); h.run(30);
-    h.tap('DOWN'); h.tap('DOWN'); h.tap('A'); runUntil(h, () => scr(h) === SS.PALMARES, 120); h.run(10);
+    h.tap('UP'); h.tap('A'); runUntil(h, () => scr(h) === SS.PALMARES, 120);   /* (3.90 : PALMARÈS, dernier onglet) */ h.run(10);
     h.tap('RIGHT'); h.run(20); h.tap('RIGHT'); h.run(20);
     const rows = [15, 16, 17, 18].map(r => h.text(3, r, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim());
     check(e.peek('sw_rec', 0) === 0x52 && JSON.stringify(R) === JSON.stringify(want) && ctx[0] < 21 && ctx[1] === 0 && rows[0] === 'RECORDS DE MATCH' && rows[1].startsWith('ECHANGE ' + want[0]) && rows[1].endsWith('STADE') && (want[2] ? rows[3].startsWith('SERIE ' + want[2]) && ctx[4] === ctx[0] : rows[3] === 'SERIE -'),   /* (série : 0 si le joueur, qui ne fait que servir, ne gagne aucun point) */
@@ -622,7 +622,7 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   const f = new Emu(rom); for (let i = 0; i < 0x2000; i++) f.nes.cpu.mem[0x6000 + i] = sram[i];
   f.run(40); f.tap('START', 1, 1, 0); f.run(4); f.tap('START', 1, 1, 0); f.run(40);
   runUntil(f, () => scr(f) === SS.TITLE, 200); f.run(30);
-  const t = f.text(4, 25, 22);
+  const t = f.text(4, 26, 22);
   f.tap('B'); f.run(60); const pr = scr(f);
   f.tap('A'); runUntil(f, () => app(f) === AS.MATCH, 300); f.run(20);
   check(t === 'B : REPRENDRE LE MATCH' && pr === SS.PRESENT && snap(f) === before && !f.peek('cer'), `reprise du match : « ${t} », même score (${snap(f)})`);
@@ -1191,7 +1191,7 @@ console.log('Revanche et palmarès');
   // fondu, la boucle principale ne lit pas les manettes)
   const lit = (st) => runUntil(e, () => scr(e) === st && e.peek('ppu_mask') !== 0 && e.peek('fade_lvl') === 0, 120);
   e.tap('B'); lit(SS.MENU); e.tap('B'); lit(SS.TITLE);
-  e.tap('DOWN'); e.tap('DOWN'); e.tap('A'); lit(SS.PALMARES); e.run(2);
+  e.tap('UP'); e.tap('A'); lit(SS.PALMARES);   /* (3.90 : dernier onglet) */ e.run(2);
   check(scr(e) === SS.PALMARES && e.text(3, 6, 6) === 'SIMPLE' && e.text(11, 5, 5) === 'JOUES', 'écran palmarès');
   e.tap('RIGHT'); e.run(8); e.tap('RIGHT'); e.run(8);
   check(e.text(3, 5, 12) === "RECORDS D'EN", "page des records d'entraînement");
@@ -1439,7 +1439,7 @@ console.log('Scénarios');
 {
   // (3.88) page des scénarios depuis le titre : liste, verrous, niveau, départ au score imposé, étoiles
   const e = boot();
-  e.tap('UP'); e.run(10); e.tap('A'); e.run(30);
+  e.tap('DOWN'); e.tap('DOWN'); e.run(10); e.tap('A'); e.run(30);   /* (3.90 : SCÉNARIOS, 3e onglet) */
   check(scr(e) === 19, 'page des scénarios depuis le titre (SCÉNARIOS)');
   check(/01 --- BALLE DE BREAK/.test(e.text(0, 4, 32)) && /02 --- \?/.test(e.text(0, 5, 32)), 'scénario 1 ouvert, 2 fermé : ' + e.text(0, 5, 32).trim());
   check(/CONTRE LEON, CLUB/.test(e.text(0, 20, 32)) && /DUR, 1 SET/.test(e.text(0, 21, 32)), 'détails : ' + e.text(0, 21, 32).trim());
@@ -1538,7 +1538,7 @@ console.log('Code de reprise');
     const h = new Emu(rom); for (let i = 0; i < 0x2000; i++) h.nes.cpu.mem[0x6000 + i] = sram[i];
     h.run(40); h.tap('START', 1, 1, 0); h.run(4); h.tap('START', 1, 1, 0); h.run(40);
     runUntil(h, () => scr(h) === SS.TITLE, 200); h.run(30);
-    const t = h.text(4, 25, 28);
+    const t = h.text(4, 26, 28);
     h.tap('B'); h.run(40);
     const got2 = ['c_type', 'c_stage', 'c_seed', 'c_results', 'c_surf', 'c_env', 'c_cond'].map(n => h.peek(n));
     check(t === 'B : REPRENDRE LA COMPETITION' && scr(h) === SS.COMP && JSON.stringify(got2) === JSON.stringify(want) && h.text(10, 22, 15).replace(/ /g, '') === code,
@@ -3326,88 +3326,84 @@ for (const view of [0, 1]) {
         `balle de match : bandeau au centre avant le service (« ${txt.replace(/ +/g, ' ').trim()} »), disparu seul`);
 }
 }
-if (sec('Joueur personnalisé en compétition (2.75)')) {
-console.log('Joueur personnalisé en compétition (2.75)');
+if (sec('Créateur de joueur (3.90)')) {
+console.log('Créateur de joueur (3.90)');
 {
-  // (2.77) ordre : TON JOUEUR (joueur 1, puis joueur 2 humain), puis l'affiche
-  // VS, qui montre le joueur conçu, puis le tableau
+  // (2.77, 3.90) compétition à deux humains : page TON JOUEUR du joueur 1 puis du
+  // joueur 2 (manette 2 seule), puis la page du court, puis le tableau
   const e = boot(); e.customSkip = false; e.pickSkip = false; toMenu(e);
-  setOpts(e, { MODE: MODE.COMP, COMP: 1, TYPE: 0, CPART: 1, P1: 0, P2: 1, FMT: 3 }); e.poke('pk_off', 0); e.run(1);   // (sans saut automatique : pages de choix montrées)
+  setOpts(e, { MODE: MODE.COMP, COMP: 1, TYPE: 0, CPART: 1, P1: 0, P2: 1, FMT: 3 }); e.poke('pk_off', 0); e.run(1);
   e.tap('START'); e.run(20);
   const first = scr(e), t1 = e.text(4, 4, 20);
-  e.tap('DOWN'); e.tap('A'); let n = 0;
-  while (e.peek('cu_sav', 1 + e.peek('cu_st', 2)) !== 'Z'.charCodeAt(0) && n++ < 40) e.tap('UP', 1, 1, 2);
-  e.tap('A');
   e.tap('START'); e.run(20);
   const second = scr(e), t2 = e.text(4, 4, 20);
-  e.tap('START'); e.run(20); const still = scr(e);   /* (3.75 : la page du joueur 2 ne lit que la manette 2) */
+  e.tap('START'); e.run(20); const still = scr(e);
   e.tap('START', 2); runUntil(e, () => scr(e) === SS.PICK, 120); e.run(40);
-  // (2.77h) plus de page de choix du joueur en compétition : la page du court
   const poster = scr(e), t3 = e.text(0, 0, 32) + e.text(0, 1, 32) + e.text(0, 2, 32);
   e.tap('A'); e.tap('A'); e.tap('A'); runUntil(e, () => scr(e) === SS.COMP, 200);
-  const name = [...Array(30).keys()].map(r => e.text(0, r, 32)).filter(l => /\bZ/.test(l)).length;
-  check(first === SS.CUSTOM && t1.startsWith('JOUEUR 1') && second === SS.CUSTOM && t2.startsWith('JOUEUR 2') && still === SS.CUSTOM && poster === SS.PICK && !t3.includes('TON JOUEUR') && t3.includes('LIEU') && scr(e) === SS.COMP && name >= 1,
-    `compétition : TON JOUEUR (« ${t1.trim()} », « ${t2.trim()} », le joueur 2 à la manette 2 seule : ${still === SS.CUSTOM}), puis la page du court sans choix du joueur (${poster}, « ${t3.replace(/\s+/g, ' ').trim()} »), puis le tableau (${scr(e)}, ${name})`);
-  // (profil remis d'origine pour la suite)
-  e.poke('cu_sav', 0, 0);
+  check(first === SS.CUSTOM && t1.startsWith('JOUEUR 1') && second === SS.CUSTOM && t2.startsWith('JOUEUR 2') && still === SS.CUSTOM && poster === SS.PICK && t3.includes('LIEU') && scr(e) === SS.COMP,
+    `compétition : TON JOUEUR (« ${t1.trim()} », « ${t2.trim()} », le joueur 2 à la manette 2 seule : ${still === SS.CUSTOM}), puis la page du court (${poster}), puis le tableau (${scr(e)})`);
 }
 {
-  const e = boot(); e.customSkip = false; toMenu(e); setOpts(e, { MODE: MODE.COMP, COMP: 0, P1: 0, FMT: 3 }); e.tap('START'); e.run(20);
-  check(scr(e) === SS.CUSTOM && e.text(3, 7, 6) === 'PROFIL' && e.text(13, 7, 9) === "D'ORIGINE", 'compétition : écran « TON JOUEUR » avant le tableau, profil d\'origine par défaut');
-  // nom BRUNO, femme, peau ébène, cheveux blonds, tenue rose
+  // atelier du titre : un joueur de 6 lettres, joueuse, couleurs, casquette ;
+  // il revient en compétition (TON JOUEUR) et en match (nom entier, couleurs, casquette)
+  const e = boot(); e.customSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 100); e.run(30);
+  e.tap('DOWN'); e.tap('A'); e.run(30);
+  check(scr(e) === 20 && e.text(3, 4, 6) === 'JOUEUR' && e.text(14, 4, 7) === 'NOUVEAU', `titre : onglet CRÉER UN JOUEUR, atelier ouvert sur NOUVEAU (« ${e.text(14, 4, 12).trim()} »)`);
+  const W = (i) => e.peek('cu_x', 12 + i);
   e.tap('DOWN'); e.tap('A');
-  for (const L of 'BRUNO') { let n = 0; while (e.peek('cu_sav', 1 + e.peek('cu_st', 2)) !== L.charCodeAt(0) && n++ < 40) e.tap('UP', 1, 1, 2); e.tap('RIGHT', 1, 1, 2); }
+  for (const [k, L] of [...'BRUNOX'].entries()) { let n = 0; while (W(k) !== L.charCodeAt(0) && n++ < 40) e.tap('UP', 1, 1, 2); e.tap('RIGHT', 1, 1, 2); }
   e.tap('A');
-  e.tap('DOWN'); e.tap('RIGHT');
-  e.tap('DOWN'); e.tap('RIGHT'); e.tap('RIGHT');
-  e.tap('DOWN'); e.tap('RIGHT'); e.tap('RIGHT'); e.tap('RIGHT');
-  e.tap('DOWN'); e.tap('RIGHT'); e.tap('RIGHT'); e.tap('RIGHT'); e.tap('RIGHT');
-  const sav = Array.from({ length: 12 }, (_, i) => e.peek('cu_sav', 1 + i));
-  check(e.text(13, 7, 9) === 'PERSO 1/1' && String.fromCharCode(...sav.slice(0, 7)) === 'BRUNO  ' && sav[8] === 3 && sav[9] === 0x07 && sav[10] === 0x35 && sav[11] === 0x37,
-    `profil : BRUNO, femme, peau ébène, tenue rose, cheveux blonds (${sav.map(v => v.toString(16)).join(' ')})`);
+  e.tap('DOWN'); e.tap('RIGHT');                                  // FEMME
+  e.tap('DOWN'); e.tap('RIGHT'); e.tap('RIGHT');                  // peau
+  e.tap('DOWN'); e.tap('RIGHT'); e.tap('RIGHT'); e.tap('RIGHT');  // cheveux
+  e.tap('DOWN'); e.tap('RIGHT'); e.tap('RIGHT'); e.tap('RIGHT'); e.tap('RIGHT');   // tenue
+  e.tap('DOWN'); e.tap('RIGHT');                                  // CASQUETTE
+  e.run(4);
+  const p = Array.from({ length: 12 }, (_, i) => e.peek('cl_p', i));
+  const acc = e.text(14, 16, 9), oam = [...Array(64).keys()].some(i => e.peek('oam_buf', i * 4 + 1) === 0xFA);
+  check(String.fromCharCode(...p.slice(0, 6)) === 'BRUNOX' && p[7] === 1 && (p[8] & 0x0F) === 7 && e.text(14, 6, 6) === 'BRUNOX' && acc === 'CASQUETTE' && oam,
+    `atelier : BRUNOX, joueuse, casquette (profil ${p.map(v => v.toString(16)).join(' ')}, « ${acc} », casquette sur l'aperçu : ${oam})`);
+  e.tap('B'); e.run(30);
+  check(scr(e) === SS.TITLE, 'B : retour au titre');
+  toMenu(e); setOpts(e, { MODE: MODE.COMP, COMP: 0, P1: 0, FMT: 3 }); e.tap('START'); e.run(20);
+  const r0 = e.text(13, 9, 11).replace(/\0/g, ' ');
+  e.tap('LEFT'); e.run(4);                                        // (les joueurs créés après TITOU : à gauche d'ALEX)
+  const r1 = e.text(13, 9, 11).replace(/\0/g, ' ');
+  e.tap('RIGHT'); e.run(4); const r2 = e.text(13, 9, 11).replace(/\0/g, ' '); e.tap('LEFT'); e.run(4);
+  check(scr(e) === SS.CUSTOM && r0.startsWith('ALEX') && r1 === 'BRUNOX  (*)' && r2.startsWith('ALEX'), `TON JOUEUR : ALEX, puis le joueur créé (« ${r0} », « ${r1} », « ${r2} »)`);
   e.tap('START'); e.run(40);
-  check(scr(e) === SS.COMP && e.peek('cu_map', 0) === 1 && e.peek('char_female', 0) === 1 && e.text(0, 0, 32 * 30 > 0 ? 32 : 32) !== null &&
-        [...Array(30).keys()].some(r => e.text(0, r, 32).includes('BRUN')), 'tableau de la compétition : le joueur personnalisé à la place d\'ALEX');
+  check(scr(e) === SS.COMP && e.peek('cu_map', 0) === 1 && e.peek('char_female', 0) === 1 && [...Array(30).keys()].some(r => e.text(0, r, 32).includes('BRUNOX')),
+    'tableau de la compétition : BRUNOX à la place d\'ALEX, nom entier');
   e.tap('A'); for (let n = 0; n < 400 && app(e) !== AS.MATCH; n++) { e.run(1); if (scr(e) === SS.PRESENT && n % 30 === 0) e.tap('A'); }
   e.run(60);
-  const pl = [17, 18, 19].map(i => e.peek('pal_buf', i));
-  check(app(e) === AS.MATCH && pl[0] === 0x07 && pl[1] === 0x35 && pl[2] === 0x0F &&   // (2.77 : en match, contour, raquette et cheveux noirs)
-        [0, 1, 2, 3].some(r => e.text(0, r, 32).includes('BRUN')),
-    `en match : couleurs du profil (${pl.map(v => v.toString(16)).join(' ')}), nom « BRUN » en haut`);
-  // retour au menu : personnages d'origine ; le profil reste gardé
+  let cap = false; for (let n = 0; n < 300 && !cap; n++) { e.run(1); cap = [...Array(64).keys()].some(i => e.peek('oam_buf', i * 4) < 0xEF && e.peek('oam_buf', i * 4 + 1) === 0xFA); }
+  const tl = e.text(0, 0, 32) + e.text(0, 1, 32);
+  check(app(e) === AS.MATCH && e.peek('pal_buf', 17) === p[9] && e.peek('pal_buf', 18) === p[10] && tl.includes('BRUNOX') && cap,
+    `en match : couleurs du profil, nom « BRUNOX » en entier en haut, casquette dessinée (${cap})`);
+  // retour au menu : personnages d'origine ; le joueur créé reste rangé
   e.tap('START', 1, 1, 2); e.tap('SELECT', 1, 1, 2);
   runUntil(e, () => app(e) === AS.SCREENS, 400); e.run(30);
   if (scr(e) !== SS.MENU) { e.tap('B'); runUntil(e, () => scr(e) === SS.MENU, 200); e.run(20); }
-  check(e.peek('cu_map', 0) === 0 && e.peek('char_female', 0) === 0 && e.peek('cu_sav', 0) === 0xC5, 'hors compétition : ALEX d\'origine, profil gardé dans la sauvegarde');
-  e.tap('START'); e.run(20);
-  check(scr(e) === SS.CUSTOM && e.text(13, 9, 5) === 'BRUNO' && e.text(13, 7, 9) === 'PERSO 1/1', 'compétition suivante : le profil revient');
-  e.tap('LEFT');                        // (curseur sur PROFIL : PERSO 1/1 -> D'ORIGINE, 2.77)
-  e.tap('START'); e.run(40);
-  check(scr(e) === SS.COMP && e.peek('cu_map', 0) === 0 && [...Array(30).keys()].some(r => e.text(0, r, 32).includes('ALEX')), 'profil « D\'ORIGINE » : ALEX tel quel (sans obligation)');
+  check(e.peek('cu_map', 0) === 0 && e.peek('char_female', 0) === 0 && e.peek('cl_p', 8) & 1, 'hors compétition : ALEX d\'origine, le joueur créé reste rangé');
 }
 {
-  // (2.77) bibliothèque des profils : NOUVEAU, création à la première
-  // modification, défilement, suppression par SELECT
-  const e = boot(); e.customSkip = false; toMenu(e); setOpts(e, { MODE: MODE.COMP, COMP: 1, P1: 0, FMT: 3 }); e.tap('START'); e.run(30);
-  const row = () => e.text(13, 7, 10).replace(/\0/g, ' ').trim(), nm = () => e.text(13, 9, 7).replace(/\0/g, ' ').trim();
-  const seen = [];
-  e.tap('RIGHT'); seen.push(row());                                           // NOUVEAU
-  for (let i = 0; i < 5; i++) e.tap('DOWN'); e.tap('RIGHT'); for (let i = 0; i < 5; i++) e.tap('UP'); seen.push(row());   // tenue : PERSO 1/1
-  e.tap('RIGHT'); e.tap('RIGHT'); seen.push(row());                          // D'ORIGINE
-  e.tap('DOWN'); e.tap('A'); let n = 0; while (e.peek('cu_sav', 1) !== 'Z'.charCodeAt(0) && n++ < 40) e.tap('UP', 1, 1, 2); e.tap('A'); e.tap('UP');
-  seen.push(row() + ' ' + nm());                                              // PERSO 2/2 ZLEX
-  e.tap('RIGHT'); e.tap('RIGHT'); e.tap('RIGHT'); seen.push(row() + ' ' + nm());   // PERSO 1/2 ALEX
-  e.tap('RIGHT'); seen.push(row() + ' ' + nm());                              // PERSO 2/2 ZLEX
-  e.tap('SELECT'); seen.push(row());                                          // D'ORIGINE
-  e.tap('RIGHT'); seen.push(row());                                           // PERSO 1/1
-  const want = ['NOUVEAU', 'PERSO 1/1', "D'ORIGINE", 'PERSO 2/2 ZLEX', 'PERSO 1/2 ALEX', 'PERSO 2/2 ZLEX', "D'ORIGINE", 'PERSO 1/1'];
-  // (2.77) NOM : GAUCHE/DROITE fait défiler les joueurs existants, puis les
-  // profils rangés (qui reprennent leur personnage de base)
-  e.tap('LEFT'); e.tap('DOWN');                                               // D'ORIGINE, curseur sur NOM
-  const names = []; for (let k = 0; k < 22; k++) { e.tap('RIGHT'); names.push(e.text(13, 9, 7).replace(/\0/g, ' ').trim() + (e.text(13, 7, 5) === 'PERSO' ? '*' + e.peek('opt_val', O.P1) : '')); }
-  check(names[0] === 'MAYA' && names[19] === 'TITOU' && names[20] === 'ALEX*0' && names[21] === 'ALEX' && e.text(13, 7, 9) === "D'ORIGINE",
-    `NOM : défilement des joueurs puis des profils rangés (${names.join(' ')})`);
-  check(seen.join('|') === want.join('|'), `profils : nouveau, création, défilement, suppression (${seen.join(', ')})`);
+  // (3.90) exhibition : le joueur créé parmi les joueurs (page des joueurs),
+  // puis suppression par SELECT dans l'atelier
+  const e = boot(); e.pickSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 100); e.run(30);
+  e.tap('DOWN'); e.tap('A'); e.run(30);
+  e.tap('DOWN'); e.tap('DOWN'); e.tap('RIGHT'); e.run(4);       // NOUVEAU -> créé dès le premier changement
+  e.tap('B'); e.run(30);
+  e.tap('UP'); e.tap('A'); e.run(30); e.tap('START'); e.run(40);
+  const names = []; for (let i = 0; i < 2; i++) { e.tap(i ? 'RIGHT' : 'LEFT'); e.run(30); names.push(e.peek('cl_selA', 0) + ':' + e.text(2, 19, 10).replace(/[\0>]/g, ' ').trim()); }
+  e.tap('LEFT'); e.run(30);
+  const ok = scr(e) === SS.PICK && names[0] === '1:JOUEUR' && names[1] === '0:ALEX' && e.peek('cl_selA', 0) === 1 && e.peek('cu_map', 2) === 1;
+  check(ok, `page des joueurs : le joueur créé après TITOU, à gauche d'ALEX (${names.join(', ')})`);
+  e.tap('B'); runUntil(e, () => scr(e) === SS.MENU, 100); e.run(20); e.tap('B'); runUntil(e, () => scr(e) === SS.TITLE, 100); e.run(60);
+  e.tap('DOWN'); e.tap('A'); e.run(30);
+  const before = e.text(14, 4, 7).trim();
+  e.tap('SELECT'); e.run(4);
+  check(before === '1/1' && e.text(14, 4, 7) === 'NOUVEAU' && !(e.peek('cl_p', 8) & 1) && e.peek('cl_selA', 0) === 0, `atelier : SELECT supprime le joueur affiché (« ${before} » puis « ${e.text(14, 4, 7)} »)`);
 }
 }
 if (sec('Version 2.76 : lignes, bandeau, smash')) {

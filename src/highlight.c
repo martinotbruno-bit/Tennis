@@ -229,9 +229,10 @@ void __fastcall__ band_text(u8 t)
     }
     if (sc_server == t) bb[0] = '@';                          /* balle : au service */
     team_label(cfg.chr[t], cfg.doubles ? cfg.chr[t + 2] : 255, bb + 2);
-    bb[7] = ' ';   /* (2.96 : en double, 5 lettres « AL/MA » : l'espace écrasait la dernière) */
+    for (i = 2; bb[i]; ++i) ;
+    bb[i] = ' ';   /* (2.96 : en double, 5 lettres « AL/MA » ; 3.90 : noms de 6 lettres, jeux une case plus à droite) */
     for (i = 0; i <= sc_set_no && i < MAX_SETS; ++i)
-        bb[8 + i * 3] = (char)('0' + (i < sc_set_no ? sc_hist[i][t] : sc_games[t]));
+        bb[9 + i * 3] = (char)('0' + (i < sc_set_no ? sc_hist[i][t] : sc_games[t]));
     rules_point_label(t, bb + 24);
 }
 /* Annonces du score par l'arbitre : « Game! » à la fin d'un jeu,
@@ -554,11 +555,10 @@ static u8 zb_spr[ZS][16];      /* leurs tuiles */
 static const u8 dbl[16] = { 0x00, 0x03, 0x0C, 0x0F, 0x30, 0x33, 0x3C, 0x3F,
                             0xC0, 0xC3, 0xCC, 0xCF, 0xF0, 0xF3, 0xFC, 0xFF };
 
-static u8 vdummy;
 static void vread(u16 a, u8 *d, u8 n)
 {
     vram_adr(a);
-    vdummy = PPU_DATA;             /* lecture différée du PPU : la première rend l'ancien tampon */
+    __asm__("lda $2007");          /* lecture différée du PPU : la première rend l'ancien tampon (3.90 : sans variable, RAM pleine) */
     while (n--) *d++ = PPU_DATA;
 }
 static void vwrite(u16 a, const u8 *d, u8 n)

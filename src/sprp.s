@@ -26,7 +26,7 @@ pj_hi:   .res 1
 .export _run_x, _run_y, _run_dir, _run_pose
 .import _row1_ovr, _view_x, _swap_on, _rp_slow, _ms
 MS_REPLAY = 5
-.import _spr_meta, _oam_buf
+.import _spr_meta, _oam_buf, _bank_call, pusha
 .importzp _meta_x, _meta_y, _meta_tile, _meta_attr, _meta_t1, _meta_t2, _oam_i
 .import _person_map_m, _person_map_f, _person_row, _prof_map, _char_female
 .import _row_l, _row_r
@@ -35,7 +35,7 @@ MS_REPLAY = 5
 .import _ms_timer, _confetti_tile
 .export _win_fx
 .import incsp8
-.importzp sp, tmp1, tmp2, tmp3, ptr3, ptr4
+.importzp sp, tmp1, tmp2, tmp3, ptr1, ptr3, ptr4
 
 POSE_RUN1 = 1
 POSE_RUN2 = 2
@@ -85,6 +85,9 @@ runfr:  .byte $FF, 0, 3, $FE, $FE, $FF, $FF, $FF, $FE, $FF, $FF
         .byte $FE, $FF                         ; 40, 41 (3.29) revers à une main, balle lointaine à gauche (sans miroir)
         .byte $FF                              ; 42 (3.40) assise (POSE_SIT)
 POSE_SIT  = 42                                 ; (3.40 : hors de la table des rangées ; la 31 est les bras levés)
+POSE_DIVE = 21
+POSE_SUPINE = 30
+.import cu_find_c                              ; (3.90 : profil d'un joueur créé, gfx_a.s)
 PROF_SIT  = 12                                 ; image 4 de prof_map : assis de profil
 
 .segment "CODE"
@@ -119,6 +122,58 @@ PROF_SIT  = 12                                 ; image 4 de prof_map : assis de 
 rows_prof:
     ROWS3 _prof_map
     rts
+; (3.90) accessoire d'un joueur créé, en banque 19 (appelé par spr_person,
+; profil dans ptr1) : un sprite de plus sur la tête, avant les 6 du
+; personnage (donc par-dessus, et oam_i - 24 désigne toujours le
+; personnage) ; ni de profil, ni au plongeon, ni allongé (tête ailleurs)
+.segment "BANK19"
+; tuile : [accessoire * 4 + joueuse * 2 + de face] ; 1 casquette, 2 lunettes
+; (de face), 3 bandeau (joueuse, de face) ; 0 rien
+acc_tile:
+    .byte 0, 0, 0, 0, $FA, $FA, $FA, $FA, 0, $FD, 0, $FD, 0, 0, 0, $FE
+acc_put:
+    ldy #8
+    lda (ptr1),y
+    and #$0E                ; accessoire (bits 2-3), joueuse (bit 1)
+    ora pfront
+    tay
+    lda acc_tile,y
+    beq @no
+    sta tmp1
+    lda ppose
+    cmp #POSE_DIVE
+    beq @no
+    cmp #POSE_SUPINE
+    beq @no
+    cmp #POSE_SIT
+    beq @no
+    ldx pc
+    lda _run_dir,x
+    and #$03
+    beq @put
+    ldy ppose
+    lda runfr,y
+    bpl @no
+@put:
+    ldx _oam_i
+    ldy _meta_y
+    dey                     ; (le PPU affiche les sprites une ligne plus bas)
+    tya
+    sta _oam_buf,x
+    lda tmp1
+    sta _oam_buf+1,x
+    lda ppal
+    sta _oam_buf+2,x
+    lda _meta_x
+    clc
+    adc #4
+    sta _oam_buf+3,x
+    txa
+    adc #4                  ; (C = 0 : meta_x <= 240)
+    sta _oam_i
+@no:
+    rts
+.segment "CODE"
 ; u8 __fastcall__ row_tile(u16 a) : tuile de la rangée a & 255, côté a >> 8
 ; (0 gauche, 1 droite) ; pour le podium (banque 8)
 .export _row_tile
@@ -574,6 +629,20 @@ spr_person_common:
     ldx pc
     lda ppose
     sta _run_pose,x
+    ; (3.90) accessoire d'un joueur créé (casquette, lunettes, bandeau) :
+    ; acc_put (banque 19, place de la banque fixe), seulement pour un profil
+    lda pc
+    jsr cu_find_c           ; AX : profil, 0 si personnage ordinaire
+    cpx #0
+    beq @nacc
+    sta ptr1
+    stx ptr1+1
+    lda #19                 ; (BANK_CAR)
+    jsr pusha
+    lda #<acc_put
+    ldx #>acc_put
+    jsr _bank_call
+@nacc:
     lda ptile
     sta _meta_tile
     lda pt1

@@ -371,19 +371,10 @@ extern u8 cu_st[6];
 #define cu_n   cu_st[4]
 extern u8 cu_c[4];
 #pragma zpsym("cu_c")
-#define CU_ROWS 7
+#define CU_ROWS 2
 #define CU_VX   13
-#define CU_Y(r) (u8)(7 + (r) * 2)
-/* PALE ($36) et CLAIRE ($37) se confondaient : CLAIRE ($36), HALEE ($26, hâlée) */
-static const u8 cu_skin[5] = { 0x36, 0x26, 0x27, 0x17, 0x07 };
-static const char * const cu_skin_n[5] = { "CLAIRE", "HÂLÉE", "MATE", "BRUNE", "ÉBÈNE" };
-static const u8 cu_hair[6] = { 0x0F, 0x07, 0x17, 0x37, 0x10, 0x30 };
-static const char * const cu_hair_n[6] = { "NOIRS", "BRUNS", "ROUX", "BLONDS", "GRIS", "BLANCS" };
-static const u8 cu_out[15] = { 0x30, 0x10, 0x00, 0x37, 0x35, 0x24, 0x27, 0x07, 0x2B, 0x3B, 0x39, 0x2C, 0x31, 0x1C, 0x0C };
-static const char * const cu_out_n[15] = { "BLANC", "GRIS", "ANTHRACITE", "CRÈME", "ROSE", "MAGENTA", "ORANGE",
-                                           "CHOCOLAT", "VERT", "MENTHE", "ANIS", "CYAN", "CIEL", "CANARD", "PÉTROLE" };
-static const char * const cu_lbl[CU_ROWS] = { "PROFIL", "NOM", "GENRE", "PEAU", "CHEVEUX", "TENUE", "VALIDER" };
-static const char cu_abc[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ-";
+#define CU_Y(r) (u8)(9 + (r) * 4)
+static const char * const cu_lbl[CU_ROWS] = { "JOUEUR", "VALIDER" };   /* (3.90 : l'habillage se fait dans l'atelier, CRÉER UN JOUEUR) */
 extern const u8 char_pal_rom[NCHARS][3];        /* (gfx.c) */
 /* (déplacés de la banque fixe) sexe d'origine des personnages ;
    personnages d'origine (au démarrage, aux réglages, hors compétition) */
@@ -394,7 +385,6 @@ void cust_reset(void)
     cu_map[0] = cu_map[1] = cu_map[2] = cu_map[3] = 0;
 }
 
-static u8 cu_find(const u8 *t, u8 n, u8 v) { u8 i; for (i = 0; i < n; ++i) if (t[i] == v) return i; return 0; }
 
 /* profil k d'après le personnage c (nom, sexe, couleurs d'origine) ; inactif */
 static void cu_from_char(u8 k, u8 c)
@@ -442,7 +432,7 @@ static void cl_load(u8 k)               /* profil choisi -> page du joueur k */
 {
     u8 *s = cu_slot(k), v = cl_sel(k);
     if (v >= 1 && v <= CL_N && (cl_p[v - 1][8] & 1)) {
-        memcpy(s, cl_p[v - 1], 12); s[8] = (u8)((s[8] & 2) | 1);
+        memcpy(s, cl_p[v - 1], 12); s[8] |= 1;   /* (3.90 : accessoire gardé, bits 2-3) */
         /* octet 7 : son personnage de base + 1 (style de jeu), 0 : inconnu ; dans la page, la fin du nom */
         if (s[7] && s[7] <= NCHARS) { cu_c[k] = (u8)(s[7] - 1); if (k < 2) opt_val[k ? 4 : 3] = cu_c[k]; }
         s[7] = 0;
@@ -452,30 +442,6 @@ static void cl_load(u8 k)               /* profil choisi -> page du joueur k */
     cu_from_char(k, cu_c[k]);
     if (v == 9) s[8] |= 1;
 }
-static void cl_store(u8 k)              /* page du joueur k -> son profil (créé au besoin) */
-{
-    u8 *s = cu_slot(k), v = cl_sel(k), j;
-    if (v == 0 || v == 9) {
-        for (j = 0; j < CL_N && (cl_p[j][8] & 1); ++j) ;
-        if (j == CL_N) return;          /* (bibliothèque pleine : modification pour cette compétition seulement) */
-        cl_sel(k) = v = (u8)(j + 1);
-    }
-    memcpy(cl_p[v - 1], s, 12);
-    cl_p[v - 1][7] = (u8)(cu_c[k] + 1);   /* (son personnage de base) */
-    cl_p[v - 1][8] = (u8)(1 | (s[8] & 2));
-}
-static void cl_cycle(u8 k, u8 d)        /* PROFIL : D'ORIGINE, profils rangés, NOUVEAU */
-{
-    u8 v = cl_sel(k), i, free = 0;
-    for (i = 0; i < CL_N; ++i) if (!(cl_p[i][8] & 1)) free = 1;
-    for (i = 0; i < 10; ++i) {
-        if (d) v = (u8)(v == 9 ? 0 : v + 1); else v = (u8)(v == 0 ? 9 : v - 1);
-        if (v == 0 || (v == 9 && free) || (v <= CL_N && (cl_p[v - 1][8] & 1))) break;
-    }
-    cl_sel(k) = v;
-    cl_load(k);
-}
-
 /* NOM : GAUCHE/DROITE fait défiler les personnages (le joueur
    d'origine change : opt_val), puis les profils rangés */
 static void cl_pick(u8 k, u8 d)
@@ -520,30 +486,13 @@ static void cu_live(void)                       /* aperçu : profil en cours app
 static void cu_value(u8 r, u8 now)              /* valeur de la rangée r (now : pendant l'affichage) */
 {
     u8 *s = cu_slot(cu_k), i;
-    char b[11];
-    const char *v = "";
-    for (i = 0; i < 10; ++i) b[i] = ' ';
-    b[10] = 0;
-    switch (r) {
-    case 0:                             /* profil : rang dans la bibliothèque */
-        i = cl_sel(cu_k);
-        if (!i) v = "D'ORIGINE";
-        else if (i == 9) v = "NOUVEAU";
-        else { u8 n = 0, r2 = 0, j; for (j = 0; j < CL_N; ++j) if (cl_p[j][8] & 1) { ++n; if (j + 1 == i) r2 = n; }
-               memcpy(b, "PERSO  / ", 9); b[6] = (char)('0' + r2); b[8] = (char)('0' + n); v = 0; }
-        break;
-    case 1:
-        for (i = 0; i < 7; ++i) b[i] = (char)s[i];
-        if (cu_ed) b[cu_pos] = (char)(b[cu_pos] + 0x40);   /* lettre en cours : en or (3.72 : espace en or, vide comme l'ancienne tuile « _ », devenue Ù) */
-        v = 0; break;
-    case 2: v = (s[8] & 2) ? "FEMME" : "HOMME"; break;
-    case 3: v = cu_skin_n[cu_find(cu_skin, 5, s[9])]; break;
-    case 4: v = cu_hair_n[cu_find(cu_hair, 6, s[11])]; break;
-    case 5: v = cu_out_n[cu_find(cu_out, 15, s[10])]; break;
-    default: return;
-    }
-    if (v) for (i = 0; *v; ++i) b[i] = *v++;
-    if (now) vbuf_text(CU_VX, CU_Y(r), b, 10); else txt_at(CU_VX, CU_Y(r), b);
+    char b[12];
+    for (i = 0; i < 11; ++i) b[i] = ' ';
+    b[11] = 0;
+    if (r) return;
+    for (i = 0; i < 7; ++i) b[i] = (char)s[i];   /* le nom (6 lettres ; MARGAUX : 7) */
+    if (cl_sel(cu_k) >= 1 && cl_sel(cu_k) <= CL_N) { b[8] = '('; b[9] = '*'; b[10] = ')'; }   /* (joueur créé) */
+    if (now) vbuf_text(CU_VX, CU_Y(0), b, 11); else txt_at(CU_VX, CU_Y(0), b);
 }
 
 /* page du joueur cu_k (écran coupé : appelée après screen_begin, screens.c) */
@@ -558,13 +507,15 @@ void cust_page(void)
         for (r = 0; (b[r] = q[r]) != 0; ++r) ;
         b[7] = (char)('1' + cu_k); b[19] = (char)((cu_k & 1) ? '2' : '1');   /* (joueurs 1 et 3 : manette 1 ; 2 et 4 : manette 2) */
         txt_at(4, 4, b);
-    } else txt_at(4, 4, "NOM ET TENUE, FACULTATIF");
+    } else txt_at(4, 4, "CHOISIS TON JOUEUR");
     txt_off = 0;
-    for (r = 0; r < CU_ROWS; ++r) { txt_at(3, CU_Y(r), cu_lbl[r]); cu_value(r, 0); }
+    for (r = 0; r < CU_ROWS; ++r) txt_at(3, CU_Y(r), cu_lbl[r]);
+    cu_value(0, 0);
     txt_at(1, CU_Y(cu_row), ">");
-    txt_at(3, 21, "GAUCHE/DROITE : CHANGER");
-    txt_at(3, 22, "NOM : A POUR L'ÉCRIRE");
-    txt_at(3, 23, "SELECT : EFFACER LE PROFIL");
+    txt_at(2, 19, "GAUCHE/DROITE : CHOISIR");
+    txt_at(2, 20, "(*) : UN JOUEUR CRÉÉ");
+    txt_at(2, 22, "CRÉER UN JOUEUR :");
+    txt_at(2, 23, "  À L'ÉCRAN TITRE");
     txt_at(2, 25, "START : JOUER   B : RETOUR");
     cu_live();
 }
@@ -591,7 +542,7 @@ u16 __fastcall__ cust_build(u16 first)
     }
     cl_init();                                  /* (bibliothèque des profils) */
     if (cu_sav[0] != CU_MAGIC) { cu_from_char(0, cu_c[0]); cu_from_char(1, cu_n > 1 ? cu_c[1] : 0); cu_sav[0] = CU_MAGIC; }
-    for (k = 0; k < cu_n; ++k) cl_load(k);       /* le profil choisi la dernière fois */
+    for (k = 0; k < cu_n; ++k) cl_load(k);       /* le joueur choisi la dernière fois */
     cu_k = 0; cu_row = 0; cu_ed = 0;
     cust_page();
     return 0;
@@ -601,75 +552,32 @@ u16 __fastcall__ cust_build(u16 first)
    3 retour au menu */
 u16 __fastcall__ cust_tick(u16 pad16)
 {
-    u8 *s = cu_slot(cu_k), r = cu_row, i, ch;
+    u8 r = cu_row;
     /* (3.75) les pages « MANETTE 2 » (joueurs 2 et 4, partenaire) se règlent
        à la manette 2 seule ; (3.77b) les autres à la manette 1 seule (pad16) */
     u8 pad = (u8)((cu_k & 1) ? pad2_new : (u8)pad16);
     spr_begin();
     spr_person(212, 150, cu_c[cu_k], 1, (frame_cnt & 64) ? POSE_JOY : POSE_IDLE, 0, 0);
     spr_end();
-    if (cu_ed) {                                /* saisie du nom */
-        if (pad & (PAD_A | PAD_B | PAD_START)) { cu_ed = 0; sfx_menu_ok(); }
-        else if ((pad & PAD_LEFT) && cu_pos) { --cu_pos; sfx_menu_move(); }
-        else if ((pad & PAD_RIGHT) && cu_pos < 6) { ++cu_pos; sfx_menu_move(); }
-        else if (pad & (PAD_UP | PAD_DOWN)) {
-            ch = s[cu_pos];
-            for (i = 0; cu_abc[i] && cu_abc[i] != (char)ch; ++i) ;
-            if (!cu_abc[i]) i = 0;
-            if (pad & PAD_UP) { if (!cu_abc[++i]) i = 0; } else i = (u8)(i ? i - 1 : sizeof(cu_abc) - 2);
-            s[cu_pos] = (u8)cu_abc[i];
-            s[8] |= 1; sfx_menu_val(1);
-            cl_store(cu_k);
-            cu_value(0, 1);
-        } else return 0;
-        cu_value(1, 1);
-        return 0;
-    }
     if (pad & PAD_B) { sfx_menu_back(); cust_reset(); return 3; }
     if ((pad & PAD_START) || ((pad & PAD_A) && r == CU_ROWS - 1)) {
         sfx_menu_ok();
-        /* nom vide : celui du personnage */
-        for (i = 0; i < 7 && s[i] == ' '; ++i) ;
-        if (i == 7) { ch = s[8]; cu_from_char(cu_k, cu_c[cu_k]); s[8] = ch; }
         cust_reset();
         if (cu_k + 1 < cu_n) { ++cu_k; cu_row = 0; return 2; }
         return 1;
     }
     if (pad & (PAD_UP | PAD_DOWN)) {
         vbuf_text(1, CU_Y(r), " ", 1);
-        r = (u8)((pad & PAD_UP) ? (r ? r - 1 : CU_ROWS - 1) : (r + 1 < CU_ROWS ? r + 1 : 0));
-        cu_row = r;
+        cu_row = r = (u8)(r ^ 1);
         vbuf_text(1, CU_Y(r), ">", 1);
         sfx_menu_move();
         return 0;
     }
-    if ((pad & PAD_A) && r == 1) { cu_ed = 1; cu_pos = 0; s[8] |= 1; cl_store(cu_k); sfx_menu_ok(); cu_value(0, 1); cu_value(1, 1); cu_live(); return 0; }
-    if ((pad & PAD_SELECT) && r == 0 && cl_sel(cu_k) >= 1 && cl_sel(cu_k) <= CL_N) {   /* supprimer le profil choisi */
-        cl_p[cl_sel(cu_k) - 1][8] = 0; cl_sel(cu_k) = 0; cl_load(cu_k);
-        sfx_menu_back();
-        for (i = 0; i < 6; ++i) cu_value(i, 1);
-        cu_live();
-        return 0;
-    }
-    if (pad & (PAD_LEFT | PAD_RIGHT | PAD_A)) {
+    if ((pad & (PAD_LEFT | PAD_RIGHT | PAD_A)) && !r) {   /* les personnages, puis les joueurs créés */
         u8 d = (u8)((pad & PAD_LEFT) ? 0 : 1);
-        switch (r) {
-        case 1:                         /* NOM : joueurs existants, puis profils rangés */
-        case 0:                         /* profil suivant ou précédent : toute la page change */
-            if (r) cl_pick(cu_k, d); else cl_cycle(cu_k, d);
-            sfx_menu_val(d);
-            for (i = 0; i < 6; ++i) cu_value(i, 1);
-            cu_live();
-            return 0;
-        case 2: s[8] ^= 2; s[8] |= 1; break;
-        case 3: i = cu_find(cu_skin, 5, s[9]); s[9] = cu_skin[d ? (i + 1) % 5 : (i + 4) % 5]; s[8] |= 1; break;
-        case 4: i = cu_find(cu_hair, 6, s[11]); s[11] = cu_hair[d ? (i + 1) % 6 : (i + 5) % 6]; s[8] |= 1; break;
-        case 5: i = cu_find(cu_out, 15, s[10]); s[10] = cu_out[d ? (i + 1) % 15 : (i + 14) % 15]; s[8] |= 1; break;
-        default: return 0;
-        }
+        cl_pick(cu_k, d);
         sfx_menu_val(d);
-        cl_store(cu_k);                 /* rangé dans le profil (créé depuis D'ORIGINE ou NOUVEAU) */
-        cu_value(0, 1); cu_value(r, 1);
+        cu_value(0, 1);
         cu_live();
     }
     return 0;

@@ -1,7 +1,7 @@
 #ifndef ASSETS_H
 #define ASSETS_H
 /* banque fixe */
-extern const unsigned char logo_tiles[56], logo_tiles_i[56];   /* « ROYAL MARTINOT » (3.29 : en banque 1, et sa copie en banque 7 pour intro.c) */
+extern const unsigned char logo_tiles[56];   /* « ROYAL MARTINOT » (3.29 : en banque 1, et sa copie en banque 7 pour intro.c) */
 extern const unsigned char bigball_tiles[16];
 /* personnages : réserve commune de tuiles à partir de $10 ; pour chaque
    vue (person_row[face] = face * NPOSE * 3) et chaque pose, 3 octets = tuile

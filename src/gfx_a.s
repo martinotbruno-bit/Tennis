@@ -5,7 +5,7 @@
 ; Conventions cc65 (fastcall) : dernier paramètre dans A/X, les autres sur la
 ; pile du C, le premier le plus profond ; la fonction appelée les retire.
 
-.export _cu_slot, _chr_nm, _pal_set_court, _pal_set_menu, _pal_set_player
+.export cu_find_c, _cu_slot, _chr_nm, _pal_set_court, _pal_set_menu, _pal_set_player
 .export _pal_players_match, _spr_begin, _txt_at, _vbuf_reset, _vbuf_text
 .export _num2, _clear_screen, _chr_copy, _bank_unrle, _bank_unlz, _bank_read
 .export _chr_borrow_restore, _chr_reload, _people_dirty, _people_tiles, _team_label

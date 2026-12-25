@@ -609,7 +609,8 @@ u8 __fastcall__ comp_ctrl(u8 o)
 }
 #pragma static-locals(pop)
 
-static char nb[6];
+static char ctl[20];                    /* (tampon des lignes du tableau, comp_draw_table) */
+#define nb (ctl + 13)                   /* (3.90 : noms de 6 lettres, au bout du tampon des lignes : RAM pleine) */
 /* nombre sur 5 chiffres (jusqu'à 65 535 ; le Martinworld Tour va jusqu'à
    14 000 points), sans zéros de tête */
 static void num5(char *o, u16 v)
@@ -740,9 +741,9 @@ u8 __fastcall__ comp_open_pg(u8 unused)
 }
 
 /* tableau ou classement à partir de la ligne y (rendu coupé) */
+#define line ctl
 u8 __fastcall__ comp_draw_table(u8 y)
 {
-    static char line[20];
     u8 i, a, b, n;
     switch (c_type) {
     case CT_GROUPS:
@@ -751,17 +752,17 @@ u8 __fastcall__ comp_draw_table(u8 y)
             head_at(3, y, "POULE A      POULE B");
             for (i = 0; i < 4; ++i) {
                 ent_at(i, 3, (u8)(y + 1 + i));
-                num2(line, wins[i]); line[2] = 'V'; line[3] = 0; txt_at(9, (u8)(y + 1 + i), line);
+                num2(line, wins[i]); line[2] = 'V'; line[3] = 0; txt_at(10, (u8)(y + 1 + i), line);
                 ent_at((u8)(i + 4), 16, (u8)(y + 1 + i));
-                num2(line, wins[i + 4]); txt_at(22, (u8)(y + 1 + i), line);
+                num2(line, wins[i + 4]); txt_at(23, (u8)(y + 1 + i), line);
             }
         } else {
             groups_semis();
             head_at(3, y, "DEMI-FINALES");
             for (i = 0; i < 2; ++i) {
                 ent_at(sf_a[i], 3, (u8)(y + 1 + i));
-                txt_at(9, (u8)(y + 1 + i), "-");
-                ent_at(sf_b[i], 11, (u8)(y + 1 + i));
+                txt_at(10, (u8)(y + 1 + i), "-");
+                ent_at(sf_b[i], 12, (u8)(y + 1 + i));
             }
         }
         break;
@@ -802,6 +803,7 @@ u8 __fastcall__ comp_draw_table(u8 y)
     }
     return 0;
 }
+#undef line
 
 u8 __fastcall__ comp_who(u8 y);
 /* parcours : les tours du tournoi en cours, celui à jouer surligné (rien

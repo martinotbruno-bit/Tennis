@@ -2138,6 +2138,19 @@ for k, (r, sg) in enumerate(((0, 1), (0, -1), (1, 1), (1, -1))):
 SPR_FREE = list(range(next_spr, 0xF6))   # (3.75) tuiles libres avant les tuiles en dur (drapeau $F6-$F9 et 0xFB, trace 0xFC)
 print("tuiles de sprites libres : %d (%s)" % (len(SPR_FREE), ",".join("%02X" % t for t in SPR_FREE)))
 next_spr = max(next_spr, 0xFB)
+# (3.90) accessoires des joueurs créés (sprp.s, acc_tile) : un sprite de plus
+# sur la tête (colonnes 4 à 11 du personnage, rangées 0 à 7), par-dessus.
+# Couleurs : 2 la tenue, 3 les cheveux. Tuiles jamais affichées en match.
+def acc_rows(rows):
+    t = blank()
+    for y, x0, x1, v in rows:
+        for x in range(x0, x1 + 1): t[y][x] = v
+    return t
+for i, rows in ((0xFA, ((0, 2, 5, 2), (1, 1, 6, 2), (2, 0, 7, 2))),          # casquette (visière au-dessus des yeux)
+                (0xFD, ((3, 1, 6, 3), (4, 1, 2, 3), (4, 5, 6, 3))),          # lunettes noires (de face)
+                (0xFE, ((1, 1, 6, 2),))):                                    # bandeau (joueuses, de face)
+    assert spr_tiles[i] is None, "accessoires : tuile %#x déjà prise" % i
+    spr_tile(i, acc_rows(rows))
 FLAG_TILE = next_spr
 spr_tile(FLAG_TILE, flag_pole()); next_spr += 1
 # (3.49b) trace au sol des ralentis (ptover.c rp_mark_f, tuile 0xFC en dur,
@@ -2453,7 +2466,7 @@ def _persp_check_texts():
     modules du match (seuls les écrans de menu, qui rechargent la police, les
     emploient) : sinon leur tuile, prise par une ligne du court, s'afficherait"""
     import glob, re as _re
-    menus = {'screens.c', 'menuart.c', 'manual.c', 'comp.c', 'intro.c', 'credits.c', 'podium.c', 'teaser.c', 'pick.c', 'album.c'}   # (3.40 : album.c, vitrine du palmarès)
+    menus = {'screens.c', 'menuart.c', 'manual.c', 'comp.c', 'intro.c', 'credits.c', 'podium.c', 'teaser.c', 'pick.c', 'album.c', 'creator.c', 'career.c'}   # (3.40 : album.c, vitrine du palmarès ; 3.90 : créateur de joueur, page TON JOUEUR)
     for f in glob.glob(os.path.join(ROOT, 'src', '*.c')):
         b = os.path.basename(f)
         if b in menus or b.startswith('assets') or b == 'music_data.c': continue
@@ -3027,7 +3040,6 @@ for ch in LOGO:
 src.append('#pragma rodata-name(push, "RODATA1")   /* (3.29) logo : une copie par banque qui le lit (écrans, banque 1 ; générique, banque 7) : place en banque fixe */\n')
 src.append(c_array('logo_tiles', bytes(logo)))
 src.append('#pragma rodata-name(pop)\n#pragma rodata-name(push, "RODATA7")\n')
-src.append(c_array('logo_tiles_i', bytes(logo)))
 src.append('#pragma rodata-name(pop)\n')
 src.append('#pragma rodata-name(push, "RODATA1")   /* (3.29) lu seulement par screens.c (banque 1) : place en banque fixe */\n')
 src.append(c_array('bigball_tiles', bytes(ball_tiles)))

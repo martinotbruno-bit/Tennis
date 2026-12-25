@@ -816,7 +816,7 @@ extern char bb[28];
 #pragma static-locals(push, off)
 u16 __fastcall__ band_name_f(u16 a)
 {
-    char b[6];
+    char b[7];
     u8 t = (u8)(a & 1), n, i;
     team_label(cfg.chr[t], cfg.doubles ? cfg.chr[t + 2] : 255, b);
     for (n = 0; b[n]; ++n) ;

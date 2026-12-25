@@ -344,7 +344,7 @@ extern u8 sw_spd[4];
 void hl_rec_row(void)
 {
     u16 k = (u16)sw_spd[1] + 80;
-    char n[6];
+    char n[7];
     txt_at(3, 22, "RECORD SERVICE");
     if (!sw_spd[1]) { txt_at(22, 22, "---"); return; }
     n[0] = (char)('0' + k / 100); n[1] = (char)('0' + (k / 10) % 10); n[2] = (char)('0' + k % 10); n[3] = 0;
@@ -425,7 +425,7 @@ void mp_tick(void)
         if (mp_nb) nb_pend = 0;
         else {
             hl_flags |= 2;
-            if (msg_timer && !memcmp(msg1, t_mp, 14)) msg_timer = 1;   /* (l'annonce du haut s'efface : le bandeau la remplace) */
+            if (msg_timer) { for (r = 0; r < 14 && msg1[r] == t_mp[r]; ++r) ; if (r == 14) msg_timer = 1; }   /* (l'annonce du haut s'efface : le bandeau la remplace ; 3.90 : sans memcmp, place en banque fixe) */
             sfx_crowd(4);
         }
     }
@@ -543,7 +543,7 @@ static u8 sp_g;
 #pragma bss-name(pop)
 static void sp_num(u8 x, u8 y, u16 v)          /* nombre, dernier chiffre en colonne x */
 {
-    char n[6];
+    char n[7];
     u8 i = 5;
     n[5] = 0;
     do { n[--i] = (char)('0' + v % 10); v /= 10; } while (v && i);
@@ -566,7 +566,7 @@ static void sp_row(u8 y, const char *l, u8 a, u8 b)
 }
 static void sp_name(u8 x, u8 y, u8 t, u8 right)  /* nom de l'équipe (« AL/MA » en double) */
 {
-    char b[6];
+    char b[7];
     team_label(cfg.chr[t], cfg.doubles ? cfg.chr[t + 2] : 255, b);
     sp_gold(t);
     txt_at(right ? (u8)(x + 1 - strlen(b)) : x, y, b);

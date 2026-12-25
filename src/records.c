@@ -14,7 +14,7 @@ static const char * const env_short[8] = { "STADE", "CLUB", "SALLE", "NUDISTE", 
 void rec_rows(void)
 {
     u8 k, v, y;
-    char n[6];
+    char n[7];
     txt_at(3, 15, "RECORDS DE MATCH");
     for (k = 0; k < 3; ++k) {
         y = (u8)(16 + k);

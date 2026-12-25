@@ -51,7 +51,7 @@ static const char * const cu_hair_n[6] = { "NOIRS", "BRUNS", "ROUX", "BLONDS", "
 static const u8 cu_out[15] = { 0x30, 0x10, 0x00, 0x37, 0x35, 0x24, 0x27, 0x07, 0x2B, 0x3B, 0x39, 0x2C, 0x31, 0x1C, 0x0C };
 static const char * const cu_out_n[15] = { "BLANC", "GRIS", "ANTHRACITE", "CRÈME", "ROSE", "MAGENTA", "ORANGE",
                                            "CHOCOLAT", "VERT", "MENTHE", "ANIS", "CYAN", "CIEL", "CANARD", "PÉTROLE" };
-static const char * const acc_n[4] = { "AUCUN", "CASQUETTE", "LUNETTES", "BANDEAU" };
+static const char * const acc_n[4] = { "BANDEAU", "CASQUETTE", "LUNETTES", "BANDEAU" };   /* (joueuse : 0 AUCUN, sprp.s acc_tile) */
 static const char * const cr_lbl[CR_ROWS] = { "JOUEUR", "NOM", "GENRE", "PEAU", "CHEVEUX", "TENUE", "ACCESSOIRE", "JEU" };
 static const char cu_abc[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ-";
 extern const u8 char_pal_rom[NCHARS][3];       /* (gfx.c, banque fixe) */
@@ -149,7 +149,7 @@ static void cr_value(u8 r, u8 now)
     case 3: v = cu_skin_n[cu_find(cu_skin, 5, CR_W[9])]; break;
     case 4: v = cu_hair_n[cu_find(cu_hair, 6, CR_W[11])]; break;
     case 5: v = cu_out_n[cu_find(cu_out, 15, CR_W[10])]; break;
-    case 6: v = acc_n[(CR_W[8] >> 2) & 3]; break;
+    case 6: v = acc_n[(CR_W[8] >> 2) & 3]; if ((CR_W[8] & 0x0E) == 2) v = "AUCUN"; break;   /* (joueur : le bandeau est dessiné ; joueuse : sans, sauf choix 3) */
     default:                                    /* JEU : comme un personnage */
         b[0] = 'C'; b[1] = 'O'; b[2] = 'M'; b[3] = 'M'; b[4] = 'E';
         v = char_name[(u8)(CR_W[7] - 1)];
@@ -247,11 +247,11 @@ u16 __fastcall__ cre_tick(u16 pad16)
         sfx_menu_val((u8)(d > 0));
         cr_all(); cr_live();
         return 0;
-    case 2: CR_W[8] ^= 2; break;
+    case 2: CR_W[8] ^= 2; if ((CR_W[8] & 0x0E) == 0x0C) CR_W[8] &= 0xF3; cr_value(6, 1); break;   /* (joueur : 3 choix, le bandeau des joueuses repasse au premier) */
     case 3: i = cu_find(cu_skin, 5, CR_W[9]); CR_W[9] = cu_skin[(u8)(i + 5 + d) % 5]; break;
     case 4: i = cu_find(cu_hair, 6, CR_W[11]); CR_W[11] = cu_hair[(u8)(i + 6 + d) % 6]; break;
     case 5: i = cu_find(cu_out, 15, CR_W[10]); CR_W[10] = cu_out[(u8)(i + 15 + d) % 15]; break;
-    case 6: CR_W[8] = (u8)((CR_W[8] & 0xF3) | ((((CR_W[8] >> 2) + 4 + d) & 3) << 2)); break;
+    case 6: i = (u8)((CR_W[8] & 2) ? 4 : 3); CR_W[8] = (u8)((CR_W[8] & 0xF3) | ((u8)(((CR_W[8] >> 2) & 3) + i + d) % i << 2)); break;
     case 7: CR_W[7] = (u8)((CR_W[7] - 1 + NCHARS + d) % NCHARS + 1); break;
     default: return 0;
     }

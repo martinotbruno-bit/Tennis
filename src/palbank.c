@@ -130,7 +130,7 @@ u16 __fastcall__ team_label_f(u16 ab)
     char *out = tl_out;
     const char *n = chr_nm(a);
     u8 k;
-    if (b == 255) { for (k = 0; k < 5; ++k) out[k] = n[k]; if (out[4] <= ' ') out[4] = 0; out[5] = 0; return 0; }   /* (2.98 : 5 lettres) */
+    if (b == 255) { for (k = 0; k < 6 && n[k] > ' '; ++k) out[k] = n[k]; out[k] = 0; return 0; }   /* (2.98 : 5 lettres ; 3.90 : 6, joueurs créés) */
     /* 2 lettres par joueur ; nom long (MARGAUX) : première et dernière
        lettres (« MX »), pour ne pas se confondre avec MAYA (« MA ») */
     for (k = 3; n[k + 1] > ' '; ++k) ;
