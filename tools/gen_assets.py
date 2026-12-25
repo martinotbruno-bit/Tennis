@@ -1721,7 +1721,8 @@ def draw_profile(frame, female, nude=False):
     put(c, 11, 3, 1)                    # nez
     if female:
         fill(c, 3, 2, 4, 4, 3); put(c, 4, 1, 3)   # queue de cheval
-    fill(c, 6, 1, 10, 1, 2)             # (3.75) bandeau (aussi pour la joueuse : tuile de droite commune)
+    if not female:
+        fill(c, 6, 1, 10, 1, 2)         # bandeau (3.91 : pas pour la joueuse, comme de face)
     fill(c, 7, 6, 8, 6, 1)              # cou
     # buste de profil (plus étroit)
     if nude:
@@ -1992,17 +1993,23 @@ def acc_tile_rows(rows):
     return t
 ACC_PROF = [acc_tile_rows(((0, 1, 5, 2), (1, 1, 7, 2))),        # casquette, visière vers l'avant
             acc_tile_rows(((2, 3, 6, 3), (3, 5, 6, 3)))]        # lunettes (branche, verre 2x2 sur l'oeil)
-ACC_PROF_T = None
+ACC_PROF_T = next_spr
+spr_tile(next_spr, ACC_PROF[0]); spr_tile(next_spr + 1, ACC_PROF[1]); next_spr += 2
+# (3.91) tuiles gauche et droite indépendantes (marg_map, marg_mapr) : les
+# moitiés identiques ne sont rangées qu'une fois
+marg_tl = {}
+def marg_tile(t):
+    global next_spr
+    k = tuple(map(tuple, t))
+    if k not in marg_tl:
+        marg_tl[k] = next_spr; spr_tile(next_spr, t); next_spr += 1
+    return marg_tl[k]
 for key in dict.fromkeys(marg_keys):
     if marg_class(key) == 'res':
         if not any(v for t in marg_data[key] for r in t for v in r):
-            assert ACC_PROF_T is None, "Margaux : une seule tête vide attendue"
-            ACC_PROF_T = next_spr; marg_pool[key] = 0
-            spr_tile(next_spr, ACC_PROF[0]); spr_tile(next_spr + 1, ACC_PROF[1]); next_spr += 2
+            marg_pool[key] = (0, 0)     # tête vide (plongeon, allongée) : rangée telle quelle
             continue
-        marg_pool[key] = next_spr
-        spr_tile(next_spr, marg_data[key][0]); spr_tile(next_spr + 1, marg_data[key][1]); next_spr += 2
-assert ACC_PROF_T == 0xAC, "accessoires de profil : tuiles $AC-$AD attendues (sprp.s), %#x" % ACC_PROF_T
+        marg_pool[key] = (marg_tile(marg_data[key][0]), marg_tile(marg_data[key][1]))
 pv = margaux_profile_hair(draw_profile(0, 1))
 marg_previews.append(pv)
 tp = canvas_tiles(pv)
@@ -2072,7 +2079,7 @@ for cls in ('C', 'R', 'F'):
                 (poolr if side else pool)[key] = t
     for key in dict.fromkeys(marg_keys):
         if marg_class(key) == cls:
-            marg_pool[key] = idx; idx += 2
+            marg_pool[key] = (idx, idx + 1); idx += 2
             tiles += list(marg_data[key]); nude += list(marg_data[key])   # (Margaux jamais au club nudiste)
     if cls == 'F':
         # accessoires des séquences : chaise, gourde, serviette, raquette au sol
@@ -2085,7 +2092,6 @@ for cls in ('C', 'R', 'F'):
                    acc_tile_rows(((3, 3, 3, 3), (4, 3, 3, 3), (5, 3, 3, 3), (6, 3, 3, 3)))]   # lunettes
         tiles += ACC_SUP; nude += ACC_SUP; idx += 2
     swap_sets[cls] = (tiles, nude)
-assert ACC_SUP_T == 0xDB, "accessoires allongés : tuiles $DB-$DC attendues (sprp.s), %#x" % ACC_SUP_T
 NSWAP = max(len(swap_sets['C'][0]), len(swap_sets['R'][0]) + 4 + 12, len(swap_sets['F'][0]))   # (3.29 : + les 4 cases des bustes vus de dos après le jeu R)
 DIVE_T0 = SWAP0 + len(swap_sets['R'][0]) + 4          # (3.75) jeux A puis B du plongeon
 for j, tag in enumerate(('DA', 'DB')):
@@ -2120,7 +2126,8 @@ for k in dict.fromkeys(person_keys + prof_keys):
     c = row_class(k)
     _chk_tile(row_l[row_ids[k]], a0, n0, c); _chk_tile(row_r[row_ids[k]], a1, n1, c)
 print('rangées vérifiées : %d (tuiles de gauche et de droite, habillées et au naturel)' % len(row_l))
-marg_map = [marg_pool[k] for k in marg_keys]
+marg_map = [marg_pool[k][0] for k in marg_keys]
+marg_mapr = [marg_pool[k][1] for k in marg_keys]
 print('tuiles partagées : %d (célébrations %d, revers %d)' % (NSWAP, len(swap_sets['C'][0]), len(swap_sets['R'][0])))
 assert next_spr <= 256, "trop de tuiles de sprites (%d)" % next_spr
 
@@ -3075,7 +3082,13 @@ src.append(c_array('person_map_f', bytes(person_map[2 * NPOSE * 3:])))
 src.append(c_array('prof_map', bytes(prof_map)))
 src.append(c_array('row_l', bytes(row_l)))   # (3.22) rangée -> tuile de gauche
 src.append(c_array('row_r', bytes(row_r)))   # (3.22) rangée -> tuile de droite
+src.append('#pragma rodata-name(push, "RODATA19")   /* (3.91) tête de Margaux et accessoires : lus en banque 19 (sprp.s) */\n')
 src.append(c_array('marg_map', bytes(marg_map)))
+src.append(c_array('marg_mapr', bytes(marg_mapr)))
+# accessoires de profil [accessoire * 2 + joueuse] (bandeau de la joueuse : celui de face) ; allongé [accessoire]
+src.append(c_array('acc_prof', bytes([0, 0, ACC_PROF_T, ACC_PROF_T, ACC_PROF_T + 1, ACC_PROF_T + 1, 0, 0xFE])))
+src.append(c_array('acc_sup', bytes([0, ACC_SUP_T, ACC_SUP_T + 1, 0])))
+src.append('#pragma rodata-name(pop)\n')
 src.append('const unsigned char person_row[2] = {0,%d};\n' % (NPOSE * 3))
 src.append('#if NPOSE != %d\n#error "NPOSE (assets.h) ne correspond pas a tools/gen_assets.py"\n#endif\n' % NPOSE)
 src.append('#pragma rodata-name(push, "RODATA29")   /* (3.75) lu seulement par palbank.c (banque 29) : place en banque fixe */\nconst unsigned int people_bytes = %d;\n#pragma rodata-name(pop)\n' % ((POOL_END - POOL0) * 16))

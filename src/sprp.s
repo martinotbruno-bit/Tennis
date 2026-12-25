@@ -30,7 +30,7 @@ MS_REPLAY = 5
 .importzp _meta_x, _meta_y, _meta_tile, _meta_attr, _meta_t1, _meta_t2, _oam_i
 .import _person_map_m, _person_map_f, _person_row, _prof_map, _char_female
 .import _row_l, _row_r
-.import _marg_map, _marg_prof_l, _marg_prof_r
+.import _marg_map, _marg_mapr, _marg_prof_l, _marg_prof_r, _acc_prof, _acc_sup
 .import _sfx_step
 .import _ms_timer, _confetti_tile
 .export _win_fx
@@ -123,6 +123,62 @@ PROF_SIT  = 12                                 ; image 4 de prof_map : assis de 
 rows_prof:
     ROWS3 _prof_map
     rts
+; (3.91) tête de Margaux (appelé par spr_person, après ses 6 sprites)
+.segment "BANK19"
+marg_put:
+    lda _oam_i
+    sec
+    sbc #24
+    tax                     ; première entrée OAM de ce personnage
+    lda ppose
+    cmp #POSE_SIT           ; assise : de profil
+    beq @mprof
+    ldy pc
+    lda _run_dir,y
+    and #$03
+    beq @mhead
+    ldy ppose
+    lda runfr,y
+    bpl @mprof
+@mhead:
+    lda ppose               ; marg_map[face * NPOSE + pose]
+    ldy pfront
+    beq :+
+    clc
+    adc #NPOSE
+:   tay
+    lda _marg_map,y
+    beq @mdone               ; (3.90) tête vide (plongeon, allongée) : rangée telle quelle
+    sta tmp1
+    lda _marg_mapr,y
+    sta tmp2
+    jmp @mput
+@mprof:
+    lda _marg_prof_l
+    sta tmp1
+    lda _marg_prof_r
+    sta tmp2
+@mput:
+    ; en miroir, les deux tuiles s'échangent ; le 2e sprite est 4 octets plus
+    ; loin, l'index reboucle sur 256 (rotation des sprites)
+    lda pflip
+    beq @mnf
+    lda tmp1
+    ldy tmp2
+    sty tmp1
+    sta tmp2
+@mnf:
+    lda tmp1
+    sta _oam_buf+1,x
+    inx
+    inx
+    inx
+    inx
+    lda tmp2
+    sta _oam_buf+1,x
+@mdone:
+    rts
+
 ; (3.90) accessoire d'un joueur créé, en banque 19 (appelé par spr_person,
 ; profil dans ptr1) : un sprite de plus sur la tête, avant les 6 du
 ; personnage (donc par-dessus, et oam_i - 24 désigne toujours le personnage).
@@ -133,12 +189,7 @@ rows_prof:
 ; 2 lunettes (de face), 3 bandeau (joueuse, de face) ; 0 rien
 acc_tile:
     .byte 0, 0, 0, 0, $FA, $FA, $FA, $FA, 0, $FD, 0, $FD, 0, 0, 0, $FE
-; de profil : [accessoire * 2 + joueuse] (le bandeau est déjà dessiné)
-acc_prof:
-    .byte 0, 0, $AC, $AC, $AD, $AD, 0, 0
-; allongé : [accessoire]
-acc_sup:
-    .byte 0, $DB, $DC, 0
+; de profil, allongé : acc_prof, acc_sup (gen_assets.py, banque 19)
 ; plongeon : coin de la tête de l'étape (envol, vol, réception, appui ; 4 :
 ; plongeon d'origine) moins 1 en x (tête de profil : ancre x 4 pour x 5)
 dv_x:   .byte 8, 9, 9, 8, 6
@@ -175,7 +226,7 @@ acc_put:
     lsr a
     lsr a
     tay
-    lda acc_sup,y
+    lda _acc_sup,y
     ldx #0
     ldy #12
     bne @put                ; (toujours)
@@ -202,7 +253,7 @@ acc_put:
     lsr a
     sty tmp3
     tay
-    lda acc_prof,y
+    lda _acc_prof,y
     ldy tmp3
 @put:
     sta tmp1
@@ -735,61 +786,16 @@ spr_person_common:
     sta _meta_attr
     jsr _spr_meta
 
-    ; Margaux : tuiles de sa tête (cheveux longs, blonds et bouclés)
+    ; Margaux : tuiles de sa tête (cheveux longs, blonds et bouclés) ;
+    ; (3.91) marg_put, en banque 19 avec ses tables
     lda pc
     cmp #MARGAUX
     bne @done
-    lda _oam_i
-    sec
-    sbc #24
-    tax                     ; première entrée OAM de ce personnage
-    lda ppose
-    cmp #POSE_SIT           ; assise : de profil
-    beq @prof
-    ldy pc
-    lda _run_dir,y
-    and #$03
-    beq @head
-    ldy ppose
-    lda runfr,y
-    bpl @prof
-@head:
-    lda ppose               ; marg_map[face * NPOSE + pose]
-    ldy pfront
-    beq :+
-    clc
-    adc #NPOSE
-:   tay
-    lda _marg_map,y
-    beq @done               ; (3.90) tête vide (plongeon, allongée) : rangée telle quelle
-    sta tmp1
-    clc
-    adc #1
-    sta tmp2
-    jmp @put
-@prof:
-    lda _marg_prof_l
-    sta tmp1
-    lda _marg_prof_r
-    sta tmp2
-@put:
-    ; en miroir, les deux tuiles s'échangent ; le 2e sprite est 4 octets plus
-    ; loin, l'index reboucle sur 256 (rotation des sprites)
-    lda pflip
-    beq @nf
-    lda tmp1
-    ldy tmp2
-    sty tmp1
-    sta tmp2
-@nf:
-    lda tmp1
-    sta _oam_buf+1,x
-    inx
-    inx
-    inx
-    inx
-    lda tmp2
-    sta _oam_buf+1,x
+    lda #19
+    jsr pusha
+    lda #<marg_put
+    ldx #>marg_put
+    jsr _bank_call
 @done:
     ; tête entièrement dans le bandeau du haut (lignes 0 à 31 : score et
     ; annonces) : ses 2 sprites passent derrière le texte du bandeau, qui

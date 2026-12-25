@@ -120,7 +120,7 @@ void big_person(u8 c, u8 pose, u16 base, u8 dst)   /* (3.58 : aussi pour la phot
     const u8 *map = char_female[c] ? person_map_f : person_map_m;
     for (k = 0; k < 6; ++k) {
         tl[k] = row_tile(map[m + (k >> 1)] | ((u16)(k & 1) << 8));   /* (3.22) rangée -> tuile */
-        if (c == 16 && k < 2) tl[k] = (u8)(marg_map[NPOSE + pose] + k);   /* Margaux (de face) */
+        if (c == 16 && k < 2) bank_read(19, tl + k, (k ? marg_mapr : marg_map) + NPOSE + pose, 1);   /* Margaux (de face ; tables en banque 19) */
     }
     s2x(3, base, dst);
     far_call(BANK_FIX, (void *)outline_f, dst);   /* (3.60) contour sombre, comme l'affiche */
