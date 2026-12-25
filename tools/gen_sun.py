@@ -432,7 +432,7 @@ BANK0 = 22
 # (3.54) images compressées : place laissée à chaque banque par son code (la
 # 22 garde aussi les tables) ; la 27 n'en a plus aucune
 BANKS = (26, 22, 24, 25, 23)
-CAP = {22: 10900, 23: 11400, 24: 13000, 25: 13300, 26: 9528}   # (3.69) 22 et 26 : environ 1 Ko gardé pour le code de ces banques
+CAP = {22: 8980, 23: 11400, 24: 12330, 25: 13300, 26: 9528 - 1580}   # (3.89 : 22, 24 et 26 recalées sur le .map après le passage au format LZB : la 25 en reçoit le reste)   # (3.69) 22 et 26 : environ 1 Ko gardé pour le code de ces banques
 
 
 def rle(d):

@@ -630,6 +630,7 @@ static void label_draw(u8 y, u8 shown)
 
 /* un plan : image haute définition, fond uni, sol ; palettes du joueur */
 u16 __fastcall__ hd_backdrop_f(u16 z);   /* extra2.c (banque 30) */
+u16 __fastcall__ unlzw_f(u16 src);       /* unlzw.s (banque 25) */
 u16 __fastcall__ cens_hd_f(u16 a); u16 __fastcall__ nude_art_f(u16 a);   /* extra2.c : club nudiste */
 static void cut_build(u8 art)
 {
@@ -642,8 +643,8 @@ static void cut_build(u8 art)
     fade_skip = 1; fade_lvl = 0;
     ppu_off();
     vram_adr(0x0000); vram_fill(0, 16);
-    tz_bank = a->bank; tz_n = a->ntile;
-    tz_unpack(a->chr);
+    tz_bank = a->bank;
+    far_call(25, (void *)unlzw_f, (u16)a->chr);   /* (3.89) grande fenêtre (unlzw.s) : l'adresse ($0010) est dans le flux */
     vram_adr((u16)T_BACK << 4); for (i = 0; i < 8; ++i) vram_put(z8[i]); for (i = 0; i < 8; ++i) vram_put(z8[i]);
     vram_adr((u16)T_GND << 4); for (i = 0; i < 8; ++i) vram_put(ff[i]); for (i = 0; i < 8; ++i) vram_put(ff[i]);
     vram_adr(0x2000);

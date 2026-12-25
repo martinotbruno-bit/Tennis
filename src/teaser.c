@@ -22,6 +22,7 @@
 #include "assets.h"
 #include "comp.h"
 #include "assets_tz.h"
+u16 __fastcall__ unlzw_f(u16 src);       /* (3.89) unlzw.s (banque 25) */
 
 #pragma static-locals(off)
 
@@ -108,8 +109,8 @@ static void cut_build(void)
     /* tuiles : 0 vide, puis l'image (décompressée), bandes et sol */
     vram_adr(0x0000);
     vram_fill(0, 16);
-    tz_bank = a->bank; tz_n = a->ntile;
-    tz_unpack(a->chr);
+    tz_bank = a->bank;
+    far_call(25, (void *)unlzw_f, (u16)a->chr);   /* (3.89) grande fenêtre (unlzw.s) */
     tile_bits(T_STREAK, z8, z8);
     tile_bits(T_GROUND, ff, ff);
     ts_back(0x2000, z);

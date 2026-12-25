@@ -1483,55 +1483,97 @@ _chr_data:
     .incbin "../assets/tiles.chr"
 
 .segment "BOOT"   ; (3.86) après les échantillons : place perdue à leur alignement
-; void vram_unlz(const unsigned char *data) : (3.86) décompression LZ vers
-; PPUDATA (tools/lzv.py), rendu coupé ; fenêtre de 128 octets dans vram_buf
-; (vidé à la fin)
+; void vram_unlz(const unsigned char *data) : décompression vers PPUDATA,
+; rendu coupé ; fenêtre de 128 octets dans vram_buf (vidé à la fin).
+; (3.89) format « LZB », au bit près (tools/lzv.py) : environ 20 % plus
+; petit que le LZ à l'octet de la 3.86. ptr1 : flux ; tmp1 : bits (avec
+; une sentinelle) ; X : position dans la fenêtre ; tmp3, tmp4 : compte
+; sur 16 bits ; ptr2 : dernier décalage (le premier est toujours nouveau) ;
+; ptr2+1 : source de la copie
 _vram_unlz:
     sta ptr1
     stx ptr1+1
     ldy #0
-    sty tmp3            ; position dans la fenêtre
-@tok:
-    jsr @get
-    cmp #$FF
-    beq @end
-    tax
-    bmi @cpy
-    inx                 ; littéraux : n + 1
-@lit:
+    ldx #0
+    lda #$80
+    sta tmp1
+@am:                    ; après une copie : 0 littéraux, 1 nouveau décalage
+    jsr @bit
+    bcs @new
+    jsr @gam
+@ll:
     jsr @get
     jsr @put
-    dex
-    bne @lit
-    beq @tok
-@cpy:
-    and #$7F
-    adc #3              ; (C = 0 : cmp #$FF, octet < $FF) longueur l + 3
-    tax
+    jsr @dec
+    bne @ll
+    jsr @bit            ; après des littéraux : 0 dernier décalage, 1 nouveau
+    bcs @new
+    jsr @gam
+    bcc @cpy            ; (C = 0 : @gam)
+@new:
     jsr @get
-    eor #$FF            ; -(o + 1)
-    adc tmp3            ; (C = 0)
+    cmp #$80
+    bcs @end
+    adc #1              ; (C = 0)
+    sta ptr2
+    jsr @gam
+    inc tmp3            ; longueur - 1 -> longueur
+    bne @cpy
+    inc tmp4
+@cpy:
+    txa
+    sec
+    sbc ptr2
 @cl:
     and #$7F
-    sta tmp4
+    sta ptr2+1
     tay
     lda _vram_buf,y
-    jsr @put
-    lda tmp4
-    adc #1              ; (C = 0 : @put)
-    dex
-    bne @cl
-    beq @tok
-@put:                   ; octet vers le PPU et la fenêtre (C = 0 au retour)
-    sta PPUDATA
-    ldy tmp3
-    sta _vram_buf,y
-    iny
-    tya
-    and #$7F
-    sta tmp3
     ldy #0
+    jsr @put
+    jsr @dec
+    beq @am
+    lda ptr2+1
+    adc #1              ; (C = 0 : @dec ; 1 à 128, jamais 0)
+    bne @cl
+@put:                   ; octet vers le PPU et la fenêtre
+    sta PPUDATA
+    sta _vram_buf,x
+    inx
+    txa
+    and #$7F
+    tax
+    rts
+@dec:                   ; compte - 1 ; Z : fini (C = 0)
+    lda tmp3
+    bne :+
+    dec tmp4
+:   dec tmp3
+    lda tmp3
+    ora tmp4
     clc
+    rts
+@gam:                   ; gamma d'Elias entrelacé -> tmp3, tmp4 (C = 0 au retour)
+    lda #1
+    sta tmp3
+    sty tmp4
+@gl:
+    jsr @bit
+    bcc @gr
+    jsr @bit
+    rol tmp3
+    rol tmp4
+    bcc @gl             ; (16 bits au plus : C = 0)
+@gr:
+    rts
+@bit:                   ; bit suivant -> C
+    asl tmp1
+    bne @br
+    jsr @get
+    sec
+    rol a
+    sta tmp1
+@br:
     rts
 @get:
     lda (ptr1),y

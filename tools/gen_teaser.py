@@ -1401,6 +1401,11 @@ _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lzv
 rle = lzv.encode
 
+def packw(chr_):
+    """(3.89) tuiles des images : format à grande fenêtre (lzv.encode_w, décodé
+    par unlzw.s en banque 25), chargées en $0010 (highlight.c, teaser.c)"""
+    return bytes(lzv.encode_w(chr_, 0x0010))
+
 def nz_blobs(out, blobs):
     """(3.49b) images sans vêtements à ranger (même calcul que dans export)"""
     nb = []
@@ -1409,7 +1414,7 @@ def nz_blobs(out, blobs):
             if (name, female, 'n') not in out:
                 continue
             res = out[(name, female, 'n')]
-            chr_ = pack(b''.join(res['tiles']))
+            chr_ = packw(b''.join(res['tiles']))
             mp, at_ = map_rle(res)
             key = (chr_, mp, at_)
             if any(b['key'] == key for b in blobs) or any(b['key'] == key for b in nb):
@@ -1423,7 +1428,7 @@ def export(out):
     for name, pose, k, cen, zoom in SHOTS:
         for female in (0, 1, 2):
             res = out[(name, female)]
-            chr_ = pack(b''.join(res['tiles']))
+            chr_ = packw(b''.join(res['tiles']))
             mp, at_ = map_rle(res)
             key = (chr_, mp, at_)
             same = [i for i, b in enumerate(blobs) if b['key'] == key]
@@ -1554,7 +1559,7 @@ def export(out):
             if (name, female, 'n') not in out:
                 continue
             res = out[(name, female, 'n')]
-            chr_ = pack(b''.join(res['tiles']))
+            chr_ = packw(b''.join(res['tiles']))
             mp, at_ = map_rle(res)
             key = (chr_, mp, at_)
             ref = [b for b in blobs if b['key'] == key]
