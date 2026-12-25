@@ -3381,6 +3381,10 @@ console.log('Créateur de joueur (3.90)');
   const tl = e.text(0, 0, 32) + e.text(0, 1, 32);
   check(app(e) === AS.MATCH && e.peek('pal_buf', 17) === p[9] && e.peek('pal_buf', 18) === p[10] && tl.includes('BRUNOX') && cap,
     `en match : couleurs du profil, nom « BRUNOX » en entier en haut, casquette dessinée (${cap})`);
+  // (3.91) l'accessoire dans toutes les situations : allongée de joie en fin de match
+  e.cerSkip = false; e.poke('cer_skip', 0); e.poke('sc_winner', 0); e.poke('cer', 7); e.poke('cer_t', 120);
+  let sup = false; for (let n = 0; n < 120 && !sup; n++) { e.run(1); sup = (e.peek('pose_now', 0) & 63) === 30 && [...Array(64).keys()].some(i => e.peek('oam_buf', i * 4) < 0xEF && e.peek('oam_buf', i * 4 + 1) === 0xDB && (e.peek('oam_buf', i * 4 + 2) & 3) === 0); }
+  check(sup, `(3.91) allongée à la fin du match : la casquette reste dessinée (${sup})`);
   // retour au menu : personnages d'origine ; le joueur créé reste rangé
   e.tap('START', 1, 1, 2); e.tap('SELECT', 1, 1, 2);
   runUntil(e, () => app(e) === AS.SCREENS, 400); e.run(30);

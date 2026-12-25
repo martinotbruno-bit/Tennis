@@ -1980,10 +1980,29 @@ def marg_class(key):
     if u <= SET_R: return 'R'
     if u <= SET_F: return 'F'
     return 'res'
+# (3.90) accessoires de profil (course, assise, plongeon) : ancre (4, 0) du
+# personnage de profil tourné vers la droite (tête x 5 à 11), miroir par le
+# sprite ; couleurs 2 la tenue, 3 les cheveux. Ils prennent la place de la
+# tête vide de Margaux (plongeon, allongée : rangée du haut vide, marg_map à 0,
+# sprp.s laisse alors la rangée telle quelle)
+def acc_tile_rows(rows):
+    t = blank()
+    for y, x0, x1, v in rows:
+        for x in range(x0, x1 + 1): t[y][x] = v
+    return t
+ACC_PROF = [acc_tile_rows(((0, 1, 5, 2), (1, 1, 7, 2))),        # casquette, visière vers l'avant
+            acc_tile_rows(((2, 3, 6, 3), (3, 5, 6, 3)))]        # lunettes (branche, verre 2x2 sur l'oeil)
+ACC_PROF_T = None
 for key in dict.fromkeys(marg_keys):
     if marg_class(key) == 'res':
+        if not any(v for t in marg_data[key] for r in t for v in r):
+            assert ACC_PROF_T is None, "Margaux : une seule tête vide attendue"
+            ACC_PROF_T = next_spr; marg_pool[key] = 0
+            spr_tile(next_spr, ACC_PROF[0]); spr_tile(next_spr + 1, ACC_PROF[1]); next_spr += 2
+            continue
         marg_pool[key] = next_spr
         spr_tile(next_spr, marg_data[key][0]); spr_tile(next_spr + 1, marg_data[key][1]); next_spr += 2
+assert ACC_PROF_T == 0xAC, "accessoires de profil : tuiles $AC-$AD attendues (sprp.s), %#x" % ACC_PROF_T
 pv = margaux_profile_hair(draw_profile(0, 1))
 marg_previews.append(pv)
 tp = canvas_tiles(pv)
@@ -2059,7 +2078,14 @@ for cls in ('C', 'R', 'F'):
         # accessoires des séquences : chaise, gourde, serviette, raquette au sol
         PROP0 = idx
         tiles += PROPS; nude += PROPS; idx += len(PROPS)
+        # (3.90) accessoires du joueur créé allongé (jeu F) : ancre (0, 12),
+        # tête x 1 à 4, y 15 à 18, le haut du crâne à gauche
+        ACC_SUP_T = idx
+        ACC_SUP = [acc_tile_rows(((3, 0, 1, 2), (4, 0, 1, 2), (5, 0, 1, 2), (6, 0, 1, 2), (2, 2, 2, 2), (3, 2, 2, 2), (4, 2, 2, 2), (5, 2, 2, 2), (6, 2, 2, 2), (7, 2, 2, 2))),   # casquette
+                   acc_tile_rows(((3, 3, 3, 3), (4, 3, 3, 3), (5, 3, 3, 3), (6, 3, 3, 3)))]   # lunettes
+        tiles += ACC_SUP; nude += ACC_SUP; idx += 2
     swap_sets[cls] = (tiles, nude)
+assert ACC_SUP_T == 0xDB, "accessoires allongés : tuiles $DB-$DC attendues (sprp.s), %#x" % ACC_SUP_T
 NSWAP = max(len(swap_sets['C'][0]), len(swap_sets['R'][0]) + 4 + 12, len(swap_sets['F'][0]))   # (3.29 : + les 4 cases des bustes vus de dos après le jeu R)
 DIVE_T0 = SWAP0 + len(swap_sets['R'][0]) + 4          # (3.75) jeux A puis B du plongeon
 for j, tag in enumerate(('DA', 'DB')):

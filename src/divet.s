@@ -8,7 +8,7 @@
 ; Appelé par slot_tick (cer.c) après le calcul des poses, en match et au
 ; ralenti. Étapes : [étape * 2 + joueuse] (8-9 : au naturel), tuiles dans
 ; dive_chr, index dans dive_idx (banque 23, gen_assets.py).
-.export _dive_tick, _dive_p = dvp
+.export _dive_tick, _dive_p = dvp, _dive_have = have   ; (3.90 : étapes affichées, accessoires, sprp.s)
 .import _dive_t, _pose_now, _swap_on, _swap_nude, _view_x, _swp_dst
 .import _npl, _cfg, _char_female, _sc_swap, _bank_read, _vram_buf
 .importzp _vram_len

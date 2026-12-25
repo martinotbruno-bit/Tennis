@@ -15,7 +15,7 @@
 ; blanc (noir sur les surfaces claires). Tuiles $01 à $06 de la table du
 ; décor (inutilisées par cet écran ; chr_reload les rétablit ensuite).
 ; Rendu coupé, PPU écrit directement. En assembleur : tuiles, tribunes et
-; lignes de côté en banque 26, morceaux de rangées en banque 13 (place).
+; lignes de côté en banque 26, morceaux de rangées en banque 19 (place).
 
 .export _pod_decor
 .import pusha, _bank_call
@@ -117,14 +117,14 @@ _pod_decor:
         inc tmp2
 :       dey
         bne @vr
-        ; morceaux de rangées (banque 13)
-        lda #13
+        ; morceaux de rangées (banque 19 ; 3.90 : la 13 est pleine)
+        lda #19
         jsr pusha
         lda #<dc_rows
         ldx #>dc_rows
         jmp _bank_call
 
-.segment "RODATA13"
+.segment "RODATA19"
 
 ; morceaux de rangées : adresse (poids fort, faible), n, tuiles ; n < $80 :
 ; n tuiles données ; n >= $80 : une tuile répétée n - $80 fois ; 0 : fin

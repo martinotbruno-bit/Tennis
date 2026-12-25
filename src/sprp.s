@@ -87,7 +87,7 @@ runfr:  .byte $FF, 0, 3, $FE, $FE, $FF, $FF, $FF, $FE, $FF, $FF
 POSE_SIT  = 42                                 ; (3.40 : hors de la table des rangées ; la 31 est les bras levés)
 POSE_DIVE = 21
 POSE_SUPINE = 30
-.import cu_find_c
+.import cu_find_c, _dive_have
 .importzp _cu_map                              ; (3.90 : profil d'un joueur créé, gfx_a.s)
 PROF_SIT  = 12                                 ; image 4 de prof_map : assis de profil
 
@@ -125,54 +125,126 @@ rows_prof:
     rts
 ; (3.90) accessoire d'un joueur créé, en banque 19 (appelé par spr_person,
 ; profil dans ptr1) : un sprite de plus sur la tête, avant les 6 du
-; personnage (donc par-dessus, et oam_i - 24 désigne toujours le
-; personnage) ; ni de profil, ni au plongeon, ni allongé (tête ailleurs)
+; personnage (donc par-dessus, et oam_i - 24 désigne toujours le personnage).
+; De face, de dos ; de profil (course, assis) ; au plongeon (tête de l'étape
+; affichée, dive_tick) ; allongé (jeu F). Tuiles : gen_assets.py.
 .segment "BANK19"
-; tuile : [accessoire * 4 + joueuse * 2 + de face] ; 1 casquette, 2 lunettes
-; (de face), 3 bandeau (joueuse, de face) ; 0 rien
+; de face / de dos : [accessoire * 4 + joueuse * 2 + de face] ; 1 casquette,
+; 2 lunettes (de face), 3 bandeau (joueuse, de face) ; 0 rien
 acc_tile:
     .byte 0, 0, 0, 0, $FA, $FA, $FA, $FA, 0, $FD, 0, $FD, 0, 0, 0, $FE
+; de profil : [accessoire * 2 + joueuse] (le bandeau est déjà dessiné)
+acc_prof:
+    .byte 0, 0, $AC, $AC, $AD, $AD, 0, 0
+; allongé : [accessoire]
+acc_sup:
+    .byte 0, $DB, $DC, 0
+; plongeon : coin de la tête de l'étape (envol, vol, réception, appui ; 4 :
+; plongeon d'origine) moins 1 en x (tête de profil : ancre x 4 pour x 5)
+dv_x:   .byte 8, 9, 9, 8, 6
+dv_y:   .byte 4, 14, 18, 5, 16
 acc_put:
     ldy #8
     lda (ptr1),y
-    and #$0E                ; accessoire (bits 2-3), joueuse (bit 1)
-    ora pfront
-    tay
-    lda acc_tile,y
-    beq @no
-    sta tmp1
+    and #$0E                ; accessoire * 4 + joueuse * 2
+    sta tmp2
     lda ppose
-    cmp #POSE_DIVE
-    beq @no
     cmp #POSE_SUPINE
-    beq @no
+    beq @sup
+    cmp #POSE_DIVE
+    beq @dive
     cmp #POSE_SIT
-    beq @no
+    beq @prof
     ldx pc
     lda _run_dir,x
     and #$03
-    beq @put
+    beq @front
     ldy ppose
     lda runfr,y
-    bpl @no
+    bpl @prof
+@front:
+    lda tmp2
+    ora pfront
+    tay
+    lda acc_tile,y
+    ldx #4
+    ldy #0
+    beq @put                ; (toujours)
+@sup:
+    lda tmp2
+    lsr a
+    lsr a
+    tay
+    lda acc_sup,y
+    ldx #0
+    ldy #12
+    bne @put                ; (toujours)
+@dive:
+    ldx pfront              ; jeu affiché : A de dos, B de face
+    lda _dive_have,x
+    and #$7F
+    lsr a
+    cmp #5
+    bcs @no                 ; (rien d'affiché)
+    tax
+    lda dv_y,x
+    pha
+    lda dv_x,x
+    tax
+    pla
+    tay
+    jmp @pt
+@prof:
+    ldx #4
+    ldy #0
+@pt:
+    lda tmp2
+    lsr a
+    sty tmp3
+    tay
+    lda acc_prof,y
+    ldy tmp3
 @put:
+    sta tmp1
+    sty tmp3                ; décalage vertical
+    lda tmp1                ; (tuile 0 : rien)
+    beq @no
+    lda pflip               ; miroir : ancre 8 - x, sprite retourné
+    beq :+
+    txa
+    eor #$FF
+    clc
+    adc #9
+    tax
+:   txa
+    clc
+    adc _meta_x
+    bcs @no                 ; (hors de l'écran à droite)
+    pha
     ldx _oam_i
-    ldy _meta_y
-    dey                     ; (le PPU affiche les sprites une ligne plus bas)
-    tya
+    sta _oam_buf+3,x
+    pla
+    lda _meta_y
+    clc
+    adc tmp3
+    bcs @no2
+    sec
+    sbc #1                  ; (le PPU affiche les sprites une ligne plus bas)
     sta _oam_buf,x
     lda tmp1
     sta _oam_buf+1,x
-    lda ppal
+    lda pflip
+    beq :+
+    lda #$40
+:   ora ppal
     sta _oam_buf+2,x
-    lda _meta_x
+    txa
     clc
     adc #4
-    sta _oam_buf+3,x
-    txa
-    adc #4                  ; (C = 0 : meta_x <= 240)
     sta _oam_i
 @no:
+    rts
+@no2:
     rts
 .segment "CODE"
 ; u8 __fastcall__ row_tile(u16 a) : tuile de la rangée a & 255, côté a >> 8
@@ -689,6 +761,7 @@ spr_person_common:
     adc #NPOSE
 :   tay
     lda _marg_map,y
+    beq @done               ; (3.90) tête vide (plongeon, allongée) : rangée telle quelle
     sta tmp1
     clc
     adc #1
