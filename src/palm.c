@@ -36,7 +36,7 @@ void rec_rows(void);                     /* (3.47, records.c) */
 void album_build(void);
 void palmares_build(void)
 {
-    u8 i;
+    u8 i, u;
     u16 t;
     char *ln = deco_str;
     if (pal_page == 0) {
@@ -66,10 +66,11 @@ void palmares_build(void)
         bank_call(BANK_TRAIN, hl_rec_row);           /* RECORD SERVICE (highlight.c) */
     } else if (pal_page == 1) {
         txt_at(3, 5, "MEILLEURS RÉSULTATS");
-        for (i = 0; i < NCT; ++i) {
-            COMP(comp_cname, i); txt_at(3, (u8)(6 + i), comp_l2);
+        for (u = 6, i = 0; i < NCT; ++i) {
+            if (i == CT_SEASON) continue;   /* (3.94c : plus de type SAISON depuis la 3.94) */
+            COMP(comp_cname, i); txt_at(3, u, comp_l2);
             t = i < 5 ? sv.comp_best[i] : sw_best[i - 4];
-            txt_at(18, (u8)(6 + i), t ? rank_txt[t > 5 ? 5 : t] : (const char *)"-");
+            txt_at(18, u++, t ? rank_txt[t > 5 ? 5 : t] : (const char *)"-");
         }
         txt_at(3, 14, "HISTORIQUE");
         for (i = 0; i < sv.hist_n && i < 8; ++i) {

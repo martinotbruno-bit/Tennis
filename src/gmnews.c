@@ -33,7 +33,6 @@ void split_stop(void);
 void big_person(u8 c, u8 pose, u16 base, u8 dst);
 void s2x_cup(u16 base, u8 dst);
 u8 big_troph(u8 w, u8 dst);       /* (3.59, podium.c) */   /* (3.59, podium.c) */   /* (podium.c, même banque) */
-void __fastcall__ pod_dbl(u16 sa, u16 da);
 
 #define PPUSTATUS (*(volatile u8 *)0x2002)
 #define PPUADDR   (*(volatile u8 *)0x2006)

@@ -7,9 +7,9 @@
 ; à gauche au poing serré. Chaque entrée des tables : tuile du bloc de 24
 ; (4 x 6, ordre de big_person), première et dernière rangée de la tuile,
 ; masque des pixels ; ceux de couleur 3 sous le masque passent en couleur 0.
-.export _pod_noracket, _pod_fx, _pod_dbl
+.export _pod_noracket, _pod_fx
 .import _gm_st, _c_dbl, _oam_buf, _pal_buf, _pod_t, _pal_sv, _fl_t, _medals, _cup_t
-.import _far_call, _clap_tick_f, _sfx_crowd, _music_play, pusha, pushax, incsp2, _pod_buf
+.import _far_call, _clap_tick_f, _sfx_crowd, _music_play, pusha, pushax, _pod_buf
 .importzp sp
 .importzp tmp1, tmp2, tmp3, tmp4, ptr1, ptr2, sreg, _pal_dirty
 
@@ -350,65 +350,5 @@ j_sp:   .byte 1, 1, 1,  0, 1, 1, 1               ; palette des sprites
 j_s0:   .byte 3, 2, 0,  3, 2, 0, 0               ; début dans jtab (selon la hauteur de la marche)
 j_d:    .byte 23, 24, 26,  23, 24, 26, 26        ; durée
 
-; ---------------------------------------------------------------------------
-; void __fastcall__ pod_dbl(u16 sa, u16 da), rendu coupé : la tuile du PPU
-; en sa agrandie deux fois en 4 tuiles écrites en da (haut-gauche,
-; haut-droite, bas-gauche, bas-droite ; chaque bit devient 2 bits).
-; (3.52 : remplace dbl_tile en C, 538 octets ; la place sert aux sauts)
-_pod_dbl:
-        sta ptr2                ; da
-        stx ptr2+1
-        ldy #1
-        lda (sp),y
-        sta ptr1+1              ; sa
-        dey
-        lda (sp),y
-        sta ptr1
-        jsr incsp2
-        bit PPUSTATUS
-        lda ptr1+1
-        sta PPUADDR
-        lda ptr1
-        sta PPUADDR
-        lda PPUDATA             ; (lecture à vide)
-        ldx #0
-:       lda PPUDATA
-        sta _pod_buf,x
-        inx
-        cpx #16
-        bne :-
-        bit PPUSTATUS
-        lda ptr2+1
-        sta PPUADDR
-        lda ptr2
-        sta PPUADDR
-        ldx #0                  ; bloc : quart de tuile et plan
-@b:     ldy #0                  ; rangée agrandie i
-@i:     sty tmp1
-        tya
-        lsr a
-        clc
-        adc d_src,x             ; octet source : rangée i / 2 du quart
-        tay
-        lda _pod_buf,y
-        ldy d_hi,x
-        beq :+
-        lsr a                   ; moitié gauche : quartet haut
-        lsr a
-        lsr a
-        lsr a
-:       and #15
-        tay
-        lda d_dbl,y
-        sta PPUDATA
-        ldy tmp1
-        iny
-        cpy #8
-        bne @i
-        inx
-        cpx #8
-        bne @b
-        rts
-d_src:  .byte 0, 8, 0, 8, 4, 12, 4, 12
-d_hi:   .byte 1, 1, 0, 0, 1, 1, 0, 0
-d_dbl:  .byte $00, $03, $0C, $0F, $30, $33, $3C, $3F, $C0, $C3, $CC, $CF, $F0, $F3, $FC, $FF
+; (3.94c : pod_dbl, l'agrandissement en 4 tuiles, retiré : plus appelé depuis
+; les poses agrandies de s2x.s)

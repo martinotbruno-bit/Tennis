@@ -32,7 +32,7 @@ def darken(c):          # même règle que palbank.c
 
 src = open(os.path.join(ROOT, 'src', 'gfx.c')).read()
 names = re.findall(r'"(\w+) ?"', src[src.index('char_name'):src.index('char_female')])
-cp = [tuple(int(x, 16) for x in m) for m in re.findall(r'\{ 0x(\w\w), 0x(\w\w), 0x(\w\w) \}', src[src.index('char_pal'):src.index('style_name')])]
+cp = [tuple(int(x, 16) for x in m) for m in re.findall(r'\{ 0x(\w\w), 0x(\w\w), 0x(\w\w) \}', src[src.index('char_pal'):src.index('};', src.index('char_pal'))])]   # (3.94d : style_name a quitté gfx.c, fin du tableau)
 # (3.35) palettes des courts et couleur de la balle : palbank.c depuis la
 # 3.12 (le contrôle ne trouvait plus surf_pal dans gfx.c)
 pb = open(os.path.join(ROOT, 'src', 'palbank.c')).read()

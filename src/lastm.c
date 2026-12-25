@@ -95,17 +95,18 @@ void lm_build(void)
     }
     k = (u8)(pal_page == 7 ? 0 : 11);
     txt_at(3, 5, pal_page == 7 ? "ADVERSAIRES 1/2" : "ADVERSAIRES 2/2");
-    txt_at(2, 7, "NOM    STYLE        RANG  V-D");   /* (3.90 : noms de 6 lettres) */
+    txt_at(2, 7, "NOM    STYLE         RANG V-D");   /* (3.90 : noms de 6 lettres ; 3.94c : colonnes séparées, « FOND DE COURT » ne touche plus le rang) */
     for (y = 8; k < (u8)(pal_page == 7 ? 11 : NCHARS); ++k, ++y) {
         team_label(k, 255, lb); txt_at(2, y, lb);
         txt_at(9, y, style_name[char_style[k]]);
-        v = lm_rank[k]; v = (u8)(v ? v : 10);
-        if (v == 1) txt_at(22, y, "1ER"); else lm_num(22, y, v, 'E');
+        v = lm_rank[k];
+        if (!v) txt_at(24, y, "-");        /* (3.94c : pas classé, Margaux, Papi, Titou ; avant : 10E) */
+        else if (v == 1) txt_at(23, y, "1ER"); else lm_num(23, y, v, 'E');
         v = sw_h2h[0] == 'H' ? sw_h2h[1 + k] : 0;
-        if (!v) { txt_at(28, y, "-"); continue; }
+        if (!v) { txt_at(29, y, "-"); continue; }
         i = (u8)(v >> 4);                  /* victoires-défaites */
-        lm_num(25, y, i, '-');
-        lm_num((u8)(i >= 10 ? 28 : 27), y, (u8)(v & 15), 0);
+        lm_num(27, y, i, '-');
+        lm_num((u8)(i >= 10 ? 30 : 29), y, (u8)(v & 15), 0);
     }
     txt_at(2, 21, "V-D : VOS VICTOIRES-DÉFAITES");
     txt_at(2, 22, "EN SIMPLE CONTRE LA CONSOLE");

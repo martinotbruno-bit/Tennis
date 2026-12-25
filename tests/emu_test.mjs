@@ -6542,8 +6542,8 @@ console.log('Version 3.85 : réglages par défaut, dernier match, nouveau record
   const e = boot(); e.tap('UP'); e.tap('UP'); e.tap('A'); e.run(10);   /* (3.90 : MODE D'EMPLOI) */
   for (let i = 0; i < 10; i++) { e.tap('RIGHT'); e.run(5); }
   const L = (i) => e.text(2, 5 + i, 18).replace(/\0/g, ' ').trimEnd();
-  check(e.peek('page') === 10 && L(0) === 'TOURNOI, POULES,' && L(10) === 'RANG MONDIAL :' && L(13) === 'A PLUSIEURS : UN' && L(17) === 'REPRIS AU RETOUR.' && L(9) === '',
-    `mode d'emploi, page 11 : « ${L(10)} », « ${L(13)} », « ${L(17)} »`);
+  check(e.peek('page') === 10 && L(0) === 'TOURNOI, POULES,' && L(2) === 'PERSONNALISE,' && L(9) === 'RANG MONDIAL :' && L(12) === 'A PLUSIEURS : UN' && L(16) === 'REPRIS AU RETOUR.' && L(8) === '',   /* (3.94d : plus de ligne SAISON) */
+    `mode d'emploi, page 11 : « ${L(9)} », « ${L(12)} », « ${L(16)} »`);
 }
 {
   // SELECT dans les réglages : toutes les valeurs par défaut

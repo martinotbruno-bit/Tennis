@@ -23,8 +23,8 @@ extern const u8 char_style[NCHARS];
 #define NSTYLES 9
 /* (3.87) noms des styles : une copie dans chaque banque qui les lit (mode
    d'emploi, fiche des joueurs, fiches des adversaires), place en banque fixe */
-#define STYLE_NAMES { "ÉQUILIBRÉ", "FOND DE COURT", "PUISSANCE", "FILET", \
-    "DÉFENSIF", "OFFENSIF", "TACTIQUE", "PLACEMENT", "FANTAISIE" }
+#define STYLE_NAMES { "EQUILIBRE", "FOND DE COURT", "PUISSANCE", "FILET", \
+    "DEFENSIF", "OFFENSIF", "TACTIQUE", "PLACEMENT", "FANTAISIE" }   /* (3.94c : sans accent, accents.py ne lit pas les en-têtes) */
 #define STYLE_NAME_COPY static const char * const style_name[NSTYLES] = STYLE_NAMES
 
 #define NSURF 6         /* 4 surfaces réelles + 2 fantaisie */

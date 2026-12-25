@@ -4,8 +4,9 @@
 Vérifie dans les sources C :
 - que chaque caractère des chaînes existe dans la police (sinon il
   s'afficherait comme un blanc) ;
-- que les textes placés par txt_at(x, y, "...") ne dépassent pas la colonne 30
-  (les colonnes 0-1 et 30-31 peuvent être rognées par les téléviseurs) ;
+- que les textes placés par txt_at(x, y, "...") ne dépassent pas l'écran
+  (3.94d : cible mini NES, les 32 colonnes sont visibles ; avant : colonne 30,
+  pour les téléviseurs qui rognent les bords) ;
 - que les lignes du mode d'emploi font au plus 28 caractères ;
 - que les annonces du bandeau (set_msg, set2, tmsg, win_label) font au plus
   14 caractères.
@@ -16,7 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 gen = (ROOT / 'tools' / 'gen_assets.py').read_text(encoding='utf-8')
 font_src = gen[gen.index('FONT = {'):gen.index('\n}', gen.index('FONT = {'))]
 glyphs = set(re.findall(r"""^ ["'](.)["']:""", font_src, re.M)) | {' '}
-glyphs |= set('ÉÈÊÀÂÇÎÔÙ')   # (3.72) lettres accentuées (gen_assets.py, ACCENTS)
+glyphs |= set('ÉÈÊËÀÂÇÎÏÔÙÛÜ')   # (3.72) lettres accentuées, ramenées sans accent par accents.py (3.94d : liste complète)
 
 STR = r'"((?:[^"\\]|\\.)*)"'
 problems = []
@@ -36,8 +37,8 @@ for f in sorted((ROOT / 'src').glob('*.c')):
             problems.append(f'{f.name}: « {t} » : caractère(s) absent(s) de la police {bad}')
     for m in re.finditer(r'txt_at\(\s*(\d+)\s*,\s*[^,]+,\s*' + STR, code):
         x, t = int(m.group(1)), m.group(2)
-        if x + len(t) > 30:
-            problems.append(f'{f.name}: txt_at({x}, …, « {t} ») dépasse la colonne 30')
+        if x + len(t) > 32:
+            problems.append(f'{f.name}: txt_at({x}, …, « {t} ») dépasse l\'écran')
     for m in re.finditer(r'(?:set_msg|set2|tmsg)\(\s*' + STR + r'(?:\s*,\s*' + STR + r')?', code):
         for t in m.groups():
             if t is not None and len(t) > 14:
@@ -53,7 +54,7 @@ for f in sorted((ROOT / 'src').glob('*.c')):
         for t in re.findall(STR, code[i:j]):
             if len(t) > 14:
                 problems.append(f'{f.name}: annonce « {t} » trop longue')
-    if f.name == 'manual.c':
+    if f.name == 'manual.c' and 'page_text' in code:   # (3.94d : les pages sont dans gen_mantext.py, qui limite déjà à 18 caractères)
         i = code.index('page_text'); j = code.index('};', i)
         for t in re.findall(STR, code[i:j]):
             if len(t) > 28:

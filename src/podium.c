@@ -98,8 +98,6 @@ static const u8 surf_col[7] = { 0x26, 0x1A, 0x12, 0x13, 0x28, 0x21, 0x25 };   /*
 /* une tuile source (adresse PPU sa) -> 4 tuiles agrandies (haut-gauche,
    haut-droite, bas-gauche, bas-droite) à partir de l'adresse PPU da
    (3.52 : en assembleur, podfx.s) */
-void __fastcall__ pod_dbl(u16 sa, u16 da);
-#define dbl_tile pod_dbl
 /* personnage c, vu de face, dans la pose donnée : 24 tuiles à partir de la
    tuile dst de la table base ($0000 décor, $1000 sprites). Tuile source k
    (rangée k/2, colonne k&1) -> tuiles dst + 4k .. dst + 4k + 3 */
