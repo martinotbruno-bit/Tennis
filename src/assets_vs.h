@@ -46,6 +46,6 @@ extern const unsigned char vs_frn_chr[], vs_frn_map[], vs_frn_ab[];
 #define VS_FRN_N 69
 #define VS_FRN_BANK 10
 extern const unsigned char vs_acc_ml_cap[], vs_acc_ml_glasses[], vs_acc_mr_cap[], vs_acc_mr_glasses[], vs_acc_fl_cap[], vs_acc_fl_glasses[], vs_acc_fl_band[], vs_acc_fr_cap[], vs_acc_fr_glasses[], vs_acc_fr_band[], vs_acc_pl_cap[], vs_acc_pl_glasses[], vs_acc_pr_cap[], vs_acc_pr_glasses[], vs_acc_hl_cap[], vs_acc_hl_glasses[], vs_acc_hl_band[], vs_acc_hr_cap[], vs_acc_hr_glasses[], vs_acc_hr_band[];
-#define VS_ACC_MAX 12
+#define VS_ACC_MAX 16
 #define VS_ACC_TAB { vs_acc_ml_cap, vs_acc_ml_glasses, 0, vs_acc_mr_cap, vs_acc_mr_glasses, 0, vs_acc_fl_cap, vs_acc_fl_glasses, vs_acc_fl_band, vs_acc_fr_cap, vs_acc_fr_glasses, vs_acc_fr_band, 0, 0, 0, 0, 0, 0, vs_acc_pl_cap, vs_acc_pl_glasses, 0, vs_acc_pr_cap, vs_acc_pr_glasses, 0, vs_acc_hl_cap, vs_acc_hl_glasses, vs_acc_hl_band, vs_acc_hr_cap, vs_acc_hr_glasses, vs_acc_hr_band }   /* [buste : homme, femme, Margaux, Papi, joueuse aux cheveux clairs][droite][accessoire - 1] */
-#define VS_ACC_BK { 24, 24, 0, 24, 24, 0, 24, 24, 24, 24, 24, 16, 0, 0, 0, 0, 0, 0, 16, 16, 0, 16, 16, 0, 16, 16, 16, 4, 16, 4 }
+#define VS_ACC_BK { 24, 24, 0, 24, 24, 0, 24, 24, 24, 24, 16, 24, 0, 0, 0, 0, 0, 0, 16, 16, 0, 16, 16, 0, 16, 16, 16, 23, 23, 23 }

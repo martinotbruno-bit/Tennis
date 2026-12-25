@@ -113,6 +113,20 @@ static void s2x(u8 h, u16 base, u8 dst)
     s2x_go();
 }
 
+/* (3.94) lunettes de soleil toujours sombres : sur les images en grand, elles
+   prennent la couleur des cheveux (couleur 3) ; un joueur créé qui les porte
+   a des cheveux clairs assombris (même famille) */
+u8 * __fastcall__ cu_find(u8 c);
+#pragma static-locals(push, off)
+static void hd_glass(u8 i, u8 c)
+{
+    const u8 *pf = cu_find(c);
+    u8 h;
+    if (!pf || ((pf[8] >> 2) & 3) != 2) return;
+    h = pal_buf[i];
+    pal_buf[i] = (u8)(h == 0x37 ? 0x08 : (h == 0x30 || h == 0x10) ? 0x00 : h == 0x17 ? 0x07 : h);
+}
+#pragma static-locals(pop)
 /* (3.93) joueur créé avec un accessoire : les 6 tuiles sources copiées en
    RAM (SRC de s2x.s), le sprite de l'accessoire vu de face (sprp.s : $FA
    casquette, $FD lunettes, $FE bandeau) collé sur la tête (x + 4, y 0 : à
@@ -349,10 +363,12 @@ void podium_build(void)
     pal_set_player(61, c_pl[0]);
     pal_set_player(62, c_dbl ? c_pl2[0] : c_pl[c_pod[1]]);
     pal_set_player(63, c_dbl ? c_pl[c_pod[1]] : c_pl[c_pod[2]]);
+    hd_glass(7, c_pl[0]); hd_glass(11, c_dbl ? c_pl2[0] : c_pl[c_pod[1]]); hd_glass(15, c_dbl ? c_pl[c_pod[1]] : c_pl[c_pod[2]]);
     third_c = c_pl[c_pod[gm ? 1 : 2]];       /* (Grand Martinot en double : le finaliste en sprites) */
     /* sprites : 0 le 3e en double (sinon le vainqueur), 1 le 2e ; confettis */
     pal_set_player(0, c_dbl ? third_c : c_pl[0]);
     pal_set_player(1, c_pl[c_pod[1]]);
+    hd_glass(19, c_dbl ? third_c : c_pl[0]); hd_glass(23, c_pl[c_pod[1]]);
 
     /* (le court : lignes, filet, chaise, tribunes du haut, ramasseurs, tapis :
        pod_decor, poddecor.s, banque 26) */

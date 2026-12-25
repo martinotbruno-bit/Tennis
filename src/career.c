@@ -58,6 +58,7 @@ static u8 fb_ord(u8 at, u16 v)
 /* (3.81) en compétition, le niveau de l'adversaire se lit dans son rang
    mondial (world_txt_f, wrank.c, banque 14 : écrit dans fb ; 0 sinon) */
 u16 __fastcall__ world_txt_f(u16 t_form);
+u16 __fastcall__ sea_f(u16 op);   /* (3.94, season.c) */
 /* ligne r (0 à 2 : rangées 20 à 22) sous le buste t, page 0 (affiche) ou 1 (fiche) */
 static void side_text(u8 t, u8 r, u8 pg)
 {
@@ -67,6 +68,7 @@ static void side_text(u8 t, u8 r, u8 pg)
     if (!pg) {
         if (r == 0) { if (cfg.doubles) { fb[0] = '+'; fb_put(2, chr_nm(cfg.chr[t + 2])); } }
         else if (r == 1) {
+            if (opt_val[25] && c_active && cfg.ctrl[t] == CTRL_CPU && (k = far_call(6, (void *)sea_f, 0x80 | c)) != 0) { fb_put(fb_ord(0, k), " MONDIAL"); return; }   /* (3.94) saison mondiale : rang vivant */
             if (far_call(14, (void *)world_txt_f, t)) return;   /* (3.81) compétition : rang mondial */
             fb_put(0, cfg.ctrl[t] == CTRL_CPU ? lvl_name[cfg.level[t]] : cfg.ctrl[t] == CTRL_PAD1 ? (const char *)"MANETTE 1" : (const char *)"MANETTE 2");
         }
@@ -78,7 +80,8 @@ static void side_text(u8 t, u8 r, u8 pg)
     else if (r == 1) fb_put(0, ch_left[c] ? (char_female[c] ? (const char *)"GAUCHÈRE" : (const char *)"GAUCHER") : (char_female[c] ? (const char *)"DROITIÈRE" : (const char *)"DROITIER"));
     else {
         k = (t == 0 && cfg.ctrl[0] != CTRL_CPU) ? car_rank() : 0;
-        if (k) { fb_put(0, "CARRIÈRE "); fb_ord(9, k); }
+        if (k) { fb_put(0, "MONDIAL "); fb_ord(8, k); }
+        else if (opt_val[25] && c_active && (k = far_call(6, (void *)sea_f, 0x80 | c)) != 0) { fb_put(0, "CLASSEMENT "); fb_ord(11, k); }   /* (3.94) saison mondiale : rang vivant */
         else if (far_call(14, (void *)world_txt_f, t | 0x8000)) ;   /* (3.81 : « CLASSÉ 61E », le même rang que sur l'affiche) */
         else if (ch_rank[c]) { fb_put(0, "CLASSEMENT "); fb_ord(11, ch_rank[c]); }
         else fb_put(0, c == 16 ? (const char *)"NO 1 DU COEUR" : c == 19 ? (const char *)"LÉGENDE" : (const char *)"JUNIOR");
@@ -146,24 +149,14 @@ void fiche_tick(void)
 u8 car_srv, car_spd, car_acc;          /* bonus du joueur 1 pour ce match (game.c, shots.c) */
 #pragma bss-name(pop)
 
-/* contrôle du bloc de la carrière : même calcul que stats.c (blk_sum), copié
-   ici (banque 19 : une fonction de la banque 5 ne s'appelle pas directement) */
-static void car_sum(void)
-{
-    u8 n = 11, c = 0x3B;
-    const u8 *b = sw_car;
-    while (n--) c = (u8)(((c << 1) | (c >> 7)) ^ *b++);
-    sw_car[11] = c;
-}
 static u16 car_pts(void) { return (u16)(sw_car[1] | (sw_car[2] << 8)); }
 /* 1 + 99 x 600 / (600 + points) : 100e à 0 point, 50e à 600, 10e vers 5 400,
    1er au-delà de 58 800 (calcul sur 16 bits : pas de routine 32 bits dans la
    banque fixe) */
-static u16 rank_of(u16 p) { return (u16)(1 + 59400U / (600U + (p > 64000U ? 64000U : p))); }
 u16 car_rank(void)
 {
     if (sw_car[0] != 'C' || !opt_val[O_CAREER]) return 0;
-    return rank_of(car_pts());
+    return far_call(6, (void *)sea_f, 2);   /* (3.94) parmi les personnages classés */
 }
 static u8 car_lvl(u8 k)                 /* crans de la qualité k (0 service, 1 vitesse, 2 précision) */
 {
@@ -181,54 +174,26 @@ void car_match_setup(void)
     car_spd = on ? (u8)(car_lvl(1) * 2) : 0;
     car_acc = on ? car_lvl(2) : 0;
 }
-/* fin d'une compétition (stats.c, sv_comp_end) */
-void car_comp_end(void)
-{
-    static const u8 base[9] = { 25, 100, 60, 35, 35, 18, 18, 18, 18 };   /* x 4 : 400 au vainqueur */
-    static const u8 tm[NCT] = { 4, 4, 6, 8, 4, 12, 12 };
-    static const u8 lm[3] = { 2, 4, 6 };
-    u16 g, p;
-    u8 r;
-    sw_car[6] = sw_car[7] = 0;
-    if (!opt_val[O_CAREER] || c_dbl || c_type == CT_CUSTOM || sw_car[0] != 'C') { car_sum(); return; }
-    g = (u16)(((u16)base[c_rank < 9 ? c_rank : 0] * 4 * tm[c_type] * lm[c_lvl < 3 ? c_lvl : 1]) >> 4);
-    p = car_pts();
-    p = (u16)(p + g < p ? 0xFFFF : p + g);
-    sw_car[1] = (u8)p; sw_car[2] = (u8)(p >> 8);
-    sw_car[6] = (u8)g; sw_car[7] = (u8)(g >> 8);
-    if (sw_car[3] < 255) ++sw_car[3];
-    if (c_rank == 1 && sw_car[4] < 255) ++sw_car[4];
-    r = (u8)rank_of(p);
-    if (!sw_car[5] || r < sw_car[5]) sw_car[5] = r;
-    car_sum();
-}
-/* écran de fin de compétition : « CARRIERE : +400 PTS, 57E » (rangée y) */
-u16 __fastcall__ car_end_text(u16 y)
-{
-    u16 g = (u16)(sw_car[6] | (sw_car[7] << 8));
-    u8 x;
-    if (!g) return 0;
-    fb_clear(28);
-    fb_put(0, "CARRIÈRE : +");
-    x = fb_num(12, g); fb_put(x, " PTS, ");
-    fb_ord((u8)(x + 6), car_rank());
-    txt_at(2, (u8)y, fb);
-    return 0;
-}
+/* (3.94) fin d'une compétition, écran de fin : la saison mondiale (season.c, banque 2) */
+void sea_comp_end(void);
+void car_comp_end(void) { bank_call(7, sea_comp_end); }   /* (seasend.c, banque 7) */
+#define SEA(op) far_call(6, (void *)sea_f, (op))
+u16 __fastcall__ sea_end_f(u16 y);
+u16 __fastcall__ car_end_text(u16 y) { return far_call(2, (void *)sea_end_f, y); }   /* (seatxt.c, banque 2) */
 /* palmarès, page des records (rangées 18 à 22) */
 static const char * const sk_name[3] = { "SERVICE", "VITESSE", "PRÉCISION" };
 void car_pal_text(void)
 {
     u8 k, x, n;
-    if (sw_car[0] != 'C' || !sw_car[3]) { txt_at(3, 19, "CARRIÈRE : PAS ENCORE"); return; }
+    if (sw_car[0] != 'C' || !sw_car[3]) { txt_at(3, 19, "SAISON MONDIALE : PAS ENCORE"); return; }
     fb_clear(28);
-    fb_put(0, "CARRIÈRE "); x = fb_ord(9, rank_of(car_pts()));
+    fb_put(0, "MONDIAL "); x = fb_ord(8, far_call(6, (void *)sea_f, 2));
     fb_put((u8)(x + 2), "MEILLEUR "); fb_ord((u8)(x + 11), sw_car[5]);
     txt_at(3, 19, fb);
-    fb_clear(28);
-    x = fb_num(0, car_pts()); fb_put(x, " PTS  ");
-    x = fb_num((u8)(x + 6), sw_car[3]); fb_put(x, " COMP.  ");
-    x = fb_num((u8)(x + 8), sw_car[4]); fb_put(x, " TITRES");
+    fb_clear(28);   /* (3.94) « SAISON 2 ÉTAPE 3/8  5 TITRES » */
+    fb_put(0, "SAISON "); x = fb_num(7, SEA(5)); fb_put(x, " ÉTAPE ");
+    x = fb_num((u8)(x + 7), (u16)(SEA(6) + 1)); fb_put(x, "/8  ");
+    x = fb_num((u8)(x + 4), sw_car[4]); fb_put(x, sw_car[4] > 1 ? " TITRES" : " TITRE");
     txt_at(3, 20, fb);
     for (k = 0; k < 3; ++k) {
         fb_clear(16);

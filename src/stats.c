@@ -134,7 +134,7 @@ void car_comp_end(void);
 u8 __fastcall__ so_save(u8 unused)
 {
     u8 i;
-    hc_check(); sw_car[8] = opt_val[NOPT_SAVE + 1]; car_commit();   /* option CARRIERE */
+    hc_check(); sw_car[8] = (u8)((sw_car[8] & 0xFE) | opt_val[NOPT_SAVE + 1]);   /* (3.94 : bits 1-7, étape et année de la saison mondiale) */ car_commit();   /* option CARRIERE */
     for (i = 0; i < NOPT_SAVE; ++i) so.opt[i] = opt_val[i];
     so.sig[0] = 'P'; so.sig[1] = 'O';
     sw_view[0] = 'V'; sw_view[1] = (u8)(opt_val[NOPT_SAVE] | (opt_val[NOPT_SAVE + 2] ? 0 : 2) | (inc_off ? 4 : 0) | (cam_on ? 8 : 0) | (plc_on ? 16 : 0) | (shk_off ? 32 : 0)); sw_view[2] = (u8)(0x5A ^ sw_view[1]);   /* (3.05 : bit 1, marque refusée ; les anciennes sauvegardes la gardent) */
@@ -151,7 +151,7 @@ u8 __fastcall__ so_load(u8 unused)
     if (so.sig[0] != 'P' || so.sig[1] != 'O' || so.sum != so_sum()) return 0;
     for (i = 0; i < NOPT_SAVE; ++i) opt_val[i] = so.opt[i];
     if (sw_view[0] == 'V' && sw_view[1] < 64 && sw_view[2] == (u8)(0x5A ^ sw_view[1])) { opt_val[NOPT_SAVE] = (u8)(sw_view[1] & 1); opt_val[NOPT_SAVE + 2] = (u8)!(sw_view[1] & 2); inc_off = (u8)((sw_view[1] >> 2) & 1); cam_on = (u8)((sw_view[1] >> 3) & 1); plc_on = (u8)((sw_view[1] >> 4) & 1); shk_off = (u8)(sw_view[1] >> 5); }   /* (3.40 : bit 2, incidents refusés ; 3.47 : bit 3, côté fixe ; 3.71 : bit 5, tremblement refusé) */
-    hc_check(); opt_val[NOPT_SAVE + 1] = (u8)(sw_car[8] == 1);
+    hc_check(); opt_val[NOPT_SAVE + 1] = (u8)(sw_car[8] & 1);
     return 1;
 }
 

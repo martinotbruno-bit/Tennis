@@ -12,15 +12,15 @@ BANK0 = game
 BANK1 = screens menumk
 BANK5 = comp stats password
 BANK3 = extras assets_court assets_persp3
-BANK2 = assets_tz2 assets_nz2 outmsg assets_vsacc2
-BANK4 = manual assets_tz4 album assets_vsacc4
-BANK6 = assets_nude assets_gm2 assets_tz6 assets_nz6 hawk assets_vsacc6
-BANK7 = boot ump assets_tz7 assets_nz7
+BANK2 = assets_tz2 assets_nz2 outmsg seatxt
+BANK4 = manual assets_tz4 album seamenu
+BANK6 = assets_nude assets_gm2 assets_tz6 assets_nz6 hawk season
+BANK7 = boot ump assets_tz7 assets_nz7 seasend
 BANK8 = podium menuart assets_menu8 gmnews
 BANK9 = assets_tz9 assets_nz9 rain rain3 assets_vs_hr
 BANK10 = music_data assets_tz10 assets_vs assets_nz10
 BANK11 = assets_persp assets_nz11
-BANK12 = assets_courts12 assets_tz12 assets_menu12 assets_nz12 assets_clap
+BANK12 = assets_courts12 assets_tz12 assets_menu12 assets_nz12 assets_clap assets_vsacc12
 BANK13 = assets_swap shots cer assets_menu
 BANK14 = assets_gm gmintro assets_help assets_tz14 assets_nz14 wrank
 BANK15 = highlight perfadj complost
@@ -31,11 +31,11 @@ BANK19 = career assets_nz19 palm
 BANK20 = fly assets_tz20 train mkset
 BANK21 = teaser
 BANK22 = sunset mdraw assets_sun gmnews2 aiweak assets_rat22
-BANK23 = assets_sun23 assets_dive assets_nz23 rain4 chalj gmtour defis2 gmsky3 gmparpal gmskyb23 ptmsg aisig parx newsart credits sardyn
+BANK23 = assets_sun23 assets_dive assets_nz23 rain4 chalj gmtour defis2 gmsky3 gmparpal gmskyb23 ptmsg aisig parx newsart credits sardyn assets_vsacc23
 BANK24 = assets_sun24 assets_nz24 chal ubub gmskyb24 assets_rat24 assets_vsacc24
 BANK25 = creator assets_sun25 assets_nz25 rain5 assets_redge gmnews3 defis lastm assets_rat25 assets_vs_hl
 BANK26 = assets_sun26 assets_nz26 cds gmspin joy gmsky2 rato assets_rato assets_port2
-BANK27 = assets_nz27 gmshow gmpar shake assets_st
+BANK27 = assets_nz27 gmshow gmpar shake assets_st assets_vsacc27
 BANK28 =
 BANK29 = pick assets_port play2 palbank pmark ptover
 BANK30 = extra2 assets_divx
@@ -57,7 +57,7 @@ src/assets_port.c src/assets_port2.c: tools/gen_port.py
 src/assets_help.c: tools/gen_help.py
 	python3 tools/gen_help.py
 
-src/assets_vs.c src/assets_vs.h src/assets_vs_hl.c src/assets_vs_hr.c src/assets_vsacc24.c src/assets_vsacc16.c src/assets_vsacc4.c src/assets_vsacc6.c src/assets_vsacc2.c src/assets_tz.h src/assets_tz2.c src/assets_tz4.c src/assets_tz9.c src/assets_tz10.c src/assets_tz12.c src/assets_tz6.c src/assets_tz7.c src/assets_tz18.c src/assets_tz20.c src/assets_nz2.c src/assets_nz6.c src/assets_nz7.c src/assets_nz9.c src/assets_nz11.c src/assets_nz16.c src/assets_nz18.c src/assets_nz19.c src/assets_nz23.c src/assets_nz24.c src/assets_nz25.c src/assets_nz27.c src/assets_nz10.c src/assets_nz12.c src/assets_nz26.c src/assets_tz14.c src/assets_nz14.c src/assets_cens.h: tools/gen_teaser.py
+src/assets_vs.c src/assets_vs.h src/assets_vs_hl.c src/assets_vs_hr.c src/assets_vsacc24.c src/assets_vsacc16.c src/assets_vsacc23.c src/assets_vsacc27.c src/assets_vsacc12.c src/assets_tz.h src/assets_tz2.c src/assets_tz4.c src/assets_tz9.c src/assets_tz10.c src/assets_tz12.c src/assets_tz6.c src/assets_tz7.c src/assets_tz18.c src/assets_tz20.c src/assets_nz2.c src/assets_nz6.c src/assets_nz7.c src/assets_nz9.c src/assets_nz11.c src/assets_nz16.c src/assets_nz18.c src/assets_nz19.c src/assets_nz23.c src/assets_nz24.c src/assets_nz25.c src/assets_nz27.c src/assets_nz10.c src/assets_nz12.c src/assets_nz26.c src/assets_tz14.c src/assets_nz14.c src/assets_cens.h: tools/gen_teaser.py
 	python3 tools/gen_teaser.py
 
 src/assets_sun.c src/assets_sun23.c src/assets_sun24.c src/assets_sun25.c src/assets_sun26.c: tools/gen_sun.py

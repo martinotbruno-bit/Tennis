@@ -414,7 +414,7 @@ console.log('Menu de configuration');
   e.tap('DOWN'); e.tap('RIGHT'); e.tap('RIGHT'); e.run(5);
   check(e.peek('opt_val', O.MODE) === MODE.COMP && e.peek('opt_val', O.CAREER) === 0 && e.peek('nvis') === 8, 'mode compétition : lignes adaptées (COMPETITION, JEU, HUMAINS)');
   e.tap('RIGHT'); e.run(5);
-  check(e.peek('opt_val', O.MODE) === MODE.COMP && e.peek('opt_val', O.CAREER) === 1 && e.peek('nvis') === 6 && e.text(16, menuY(e, 1), 9).includes('CARRIERE'), 'mode CARRIERE : compétition qui compte, en simple, sans JEU ni HUMAINS');
+  check(e.peek('opt_val', O.MODE) === MODE.COMP && e.peek('opt_val', O.CAREER) === 1 && e.peek('nvis') === 6 && e.text(16, menuY(e, 1), 15) === 'SAISON MONDIALE' && e.text(16, menuY(e, 2), 12) === 'JANV : CHELE', 'mode SAISON MONDIALE (3.94, à la place de la carrière) : en simple, sans JEU ni HUMAINS ; l\'étape du calendrier (« JANV : CHELEM »)');
   e.tap('RIGHT'); e.run(5);
   check(e.peek('opt_val', O.MODE) === MODE.TRAIN && e.peek('nvis') === 4, 'mode entraînement : lignes adaptées');
   openOpts(e);
@@ -604,13 +604,42 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   // carrière : tournoi gagné = points, classement, ligne au palmarès ; bonus en match
   const { e } = playComp(0, { CAREER: 1 }, () => true);
   const pts = e.peek('sw_car', 1) | (e.peek('sw_car', 2) << 8);
-  check(pts === 400 && e.peek('sw_car', 3) === 1 && e.peek('sw_car', 4) === 1 && e.peek('sw_car', 5) === 60, `carrière : tournoi gagné, ${pts} points, ${e.peek('sw_car', 5)}e`);
+  check(pts === 1600 && e.peek('c_surf') === 2 && e.peek('sw_car', 3) === 1 && e.peek('sw_car', 4) === 1 && e.peek('sw_car', 5) === 28 && ((e.peek('sw_car', 8) >> 1) & 7) === 1,
+    `saison mondiale : 1re étape (CHELEM sur dur) gagnée, ${pts} points (x 4), ${e.peek('sw_car', 5)}e, étape suivante (${e.peek('sw_car', 8)})`);
   const f = boot(); toMenu(f); setOpts(f, { MODE: MODE.COMP, COMP: 0, CAREER: 1 }); f.tap('B'); f.run(30); toMenu(f); f.run(10);
-  check(rowOf(f, 25) < 0 && f.text(16, menuY(f, 1), 9).includes('CARRIERE'), 'carrière : le mode CARRIERE dans les réglages');
+  check(rowOf(f, 25) < 0 && f.text(16, menuY(f, 1), 15) === 'SAISON MONDIALE' && f.text(16, menuY(f, 2), 12) === 'JANV : CHELE', 'saison mondiale : le mode dans les réglages, 1re étape sur une console neuve');
   f.poke('sw_car', 0x43, 0); f.poke('sw_car', 2000 & 255, 1); f.poke('sw_car', 2000 >> 8, 2);
   let c = 0x3B; for (let i = 0; i < 11; i++) c = (((c << 1) | (c >> 7)) & 255) ^ f.peek('sw_car', i); f.poke('sw_car', c, 11);
   f.tap('START'); f.run(60); skipIntro(f); toMatch(f);
   check(f.peek('car_srv') === 4 && f.peek('car_spd') === 4 && f.peek('car_acc') === 1, `carrière : 2 000 points, service +${f.peek('car_srv')}, vitesse +${f.peek('car_spd')}, précision ${f.peek('car_acc')}`);
+}
+{
+  // (3.94) saison mondiale : étape perdue (le rival, juste devant) ; dernière
+  // étape gagnée : bilan de la saison, saison suivante, points divisés par 2
+  const run = (stop, win, p0) => {
+    const e = boot();
+    e.poke('sw_car', 0x43, 0); e.poke('sw_car', p0 & 255, 1); e.poke('sw_car', p0 >> 8, 2); e.poke('sw_car', 1 | (stop << 1), 8);
+    let c = 0x3B; for (let i = 0; i < 11; i++) c = (((c << 1) | (c >> 7)) & 255) ^ e.peek('sw_car', i); e.poke('sw_car', c, 11);
+    startWith(e, { MODE: MODE.COMP, COMP: 0, FMT: 3, CAREER: 1 }); skipIntro(e);
+    const ty = e.peek('c_type'), sf = e.peek('c_surf');
+    let m = 0;
+    while (scr(e) === SS.COMP && m < 8) {
+      toMatch(e); if (app(e) !== AS.MATCH) break;
+      e.poke('sc_winner', win ? 0 : 1); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
+      runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20); runUntil(e, () => e.peek('ppu_mask') !== 0, 30);
+      m++; e.tap('A'); e.run(40); skipIntro(e);
+    }
+    for (let k = 0; k < 900 && !(scr(e) === SS.COMP_END && e.peek('ppu_mask')); k++) { e.run(1); if (k % 60 === 59) e.tap('A'); }
+    e.run(30);
+    const txt = (y) => e.text(0, y, 32).replace(/[^ -Z]/g, ' ').trim();
+    return { e, ty, sf, txt, pts: e.peek('sw_car', 1) | (e.peek('sw_car', 2) << 8) };
+  };
+  const a = run(3, false, 3000);
+  check(a.ty === 0 && a.sf === 0 && a.pts === 3072 && a.txt(23) === 'MONDIAL : +72 PTS, 18E' && a.txt(24) === 'RIVAL : LOLA (17E)' && ((a.e.peek('sw_car', 8) >> 1) & 7) === 4,
+    `saison mondiale : étape perdue (AVRIL, tournoi sur terre) : « ${a.txt(23)} », « ${a.txt(24)} »`);
+  const b = run(7, true, 9000);
+  check(b.pts === 5300 && b.e.peek('sw_car', 8) === 17 && b.txt(5) === 'SAISON 1 FINIE : 8E MONDIAL',
+    `saison mondiale : dernière étape gagnée, bilan « ${b.txt(5)} », saison 2 à ${b.pts} points (${b.e.peek('sw_car', 8)})`);
 }
 {
   // reprise d'un match après extinction (RAM de cartouche gardée par la pile)

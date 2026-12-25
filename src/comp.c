@@ -835,8 +835,10 @@ u8 __fastcall__ comp_path(u8 y)
 
 /* nom de chaque compétition (menu, écrans, palmarès), copié dans comp_l2 */
 static const char * const comp_name[NCT] = { "TOURNOI", "POULES", "CHAMPIONNAT", "SAISON", "PERSONNALISÉ", "GRAND RATINOT", "MW RAT TOUR" };
+u16 __fastcall__ sea_txt_f(u16 unused);   /* (3.94, seamenu.c, banque 4) */
 u8 __fastcall__ comp_cname(u8 t)
 {
+    if (t & 0x80) { far_call(4, (void *)sea_txt_f, 0); return 0; }   /* (3.94) saison mondiale : l'étape (« MAI : CHELEM ») */
     copy_txt(comp_l2, comp_name[t < NCT ? t : 0]);   /* (tampon de l'étape : lu aussitôt ; 3.87 : par copy_txt, place de la banque 5) */
     return 0;
 }

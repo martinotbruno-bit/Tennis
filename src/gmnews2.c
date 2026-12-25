@@ -50,6 +50,20 @@ typedef struct {
 } NS;
 #define G ((NS *)zb_nt)
 
+/* (3.94) lunettes de soleil toujours sombres : sur les images en grand, elles
+   prennent la couleur des cheveux (couleur 3) ; un joueur créé qui les porte
+   a des cheveux clairs assombris (même famille) */
+u8 * __fastcall__ cu_find(u8 c);
+#pragma static-locals(push, off)
+static void hd_glass(u8 i, u8 c)
+{
+    const u8 *pf = cu_find(c);
+    u8 h;
+    if (!pf || ((pf[8] >> 2) & 3) != 2) return;
+    h = pal_buf[i];
+    pal_buf[i] = (u8)(h == 0x37 ? 0x08 : (h == 0x30 || h == 0x10) ? 0x00 : h == 0x17 ? 0x07 : h);
+}
+#pragma static-locals(pop)
 /* page : blanc, gris clair, gris, noir (texte) ; sprites : champion,
    partenaire, coupe, journal */
 static const u8 n_pal[32] = {
@@ -133,6 +147,7 @@ void news_tick(void)
             for (i = 0; i < 32; ++i) pal_buf[i] = n_pal[i];
             pal_set_player(0, c_pl[0]);
             if (c_dbl) pal_set_player(1, c_pl2[0]);
+            hd_glass(19, c_pl[0]); if (c_dbl) hd_glass(23, c_pl2[0]);
             /* (3.67) plus de fanfare : l'hymne continue */
         }
         /* secousse */

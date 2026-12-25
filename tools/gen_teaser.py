@@ -539,9 +539,15 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
         # (3.93) accessoires des joueurs créés sur l'affiche VS (rustines, vs_acc)
         acc = VS_ACC[0] if VS_LINE else None
         if acc == 'cap':
-            dome = f.m_ell(R(0, -6.6), 11.3, 9.9, tilt) & f.m_poly([R(-20, -30), R(20, -30), R(20, -3.6), R(-20, -3.6)])
-            brim = f.m_poly([R(-12.6, -4.4), R(12.6, -4.4), R(12.0, -1.5), R(-12.0, -1.5)])
-            f.part(dome | brim, O, o, sh=(1.2, 1.0))
+            # (3.94) visière nette : pièce à part, plus large que la calotte (contour sombre
+            # tout autour), ombre de son bord et ombre portée sur le front
+            dome = f.m_ell(R(0, -6.9), 11.0, 9.9, tilt) & f.m_poly([R(-20, -30), R(20, -30), R(20, -4.2), R(-20, -4.2)])
+            f.part(dome, O, o, sh=(1.2, 1.0))
+            low = f.m_poly([R(-20, -4.9), R(20, -4.9), R(20, 10), R(-20, 10)])
+            brim = f.m_ell(R(0, -4.9), 11.6, 3.6, tilt) & low
+            f.part(brim, O, o, sh=(0, 1.1))
+            shadow = (f.m_ell(R(0, -4.9), 10.6, 4.8, tilt) & low) & ~f.m_ell(R(0, -4.9), 11.6, 3.6, tilt)
+            f.paint(shadow, 0, within=[hid])
         elif acc == 'glasses':
             lens = f.m_ell(R(turn - 4.4, 0.6), 3.5, 2.6, tilt) | f.m_ell(R(turn + 4.4, 0.6), 3.5, 2.6, tilt)
             bridge = f.m_line([R(turn - 1.2, 0.2), R(turn + 1.2, 0.2)], 0.9)
@@ -1632,12 +1638,12 @@ VS_W, VS_H = 12, 14                    # tuiles
 VS_PALS_G = {0: (5, 1, 6), 1: (5, 1, 3)}  # Margaux : A (noir, peau, cheveux) ; B (noir, peau, tenue)
 VS_PALS = {0: (5, 1, 3), 1: (5, 3, 6)}  # A : (sombre, peau, tenue) ; B : (sombre, tenue, blanc : texte blanc ombré de sombre)
 # la peau ne devient jamais blanche ; le blanc des yeux se fond dans la peau
-VS_ACC_MAX = 12          # (3.93) cases d'une rustine d'accessoire au plus (tampon de menuart.c)
+VS_ACC_MAX = 16          # (3.93) cases d'une rustine d'accessoire au plus (tampon de menuart.c)
 VS_COST = {(1, 6): 12, (2, 6): 12, (6, 1): 1, (6, 3): 6, (4, 3): 1}
 VS_MAX = 95
 VS_BANK = 10
 VS_H_BANK = (25, 9)     # (3.93) buste de la joueuse aux cheveux clairs (gauche, droite)
-VS_ACC_BANKS = [(24, 1250), (16, 1250), (4, 1200), (6, 1200), (2, 1050)]   # rustines des accessoires (banque, place)
+VS_ACC_BANKS = [(24, 1250), (16, 1250), (23, 590), (27, 500), (12, 480)]   # rustines des accessoires (banque, place)
 
 
 def vs_render(female, mirror, k=1.38):

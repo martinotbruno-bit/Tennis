@@ -168,7 +168,7 @@ static char line[32];
 #define D_COMP  2
 #define D_CAR   3
 static const char * const dmode_name[NMODES] = {
-    "JOUEUR VS CPU", "2 JOUEURS", "COMPÉTITION", "CARRIÈRE", "ENTRAÎNEMENT", "DEMO CPU" };   /* (3.11 : « 1 JOUEUR VS CPU », 15 lettres : la flèche « > » tombait sur le cadre) */
+    "JOUEUR VS CPU", "2 JOUEURS", "COMPÉTITION", "SAISON MONDIALE", "ENTRAÎNEMENT", "DEMO CPU" };   /* (3.11 : « 1 JOUEUR VS CPU », 15 lettres : la flèche « > » tombait sur le cadre) */
 u16 __fastcall__ menu_f(u16 a);
 #define MENU(op, v) far_call(BANK_PICK, (void *)menu_f, (u16)(((op) << 8) | (v)))
 #define dmode() ((u8)MENU(1, 0))
@@ -218,7 +218,7 @@ static const char *opt_text(u8 o)
         return cond_name[v];
     case O_FMT:    return fmt_name[v];
     case O_REPLAY: return v == 0 ? "NON" : v == 1 ? "OUI, TÉLÉ" : "OUI, SIMPLE";   /* (1 avec gros plan et zoom) */
-    case O_COMP:   return cname(v);
+    case O_COMP:   return cname((u8)(v | (opt_val[O_CAREER] << 7)));   /* (3.94) saison mondiale : l'étape */
     case O_CSIZE:  return v ? "8" : "4";
     case O_CPROG:  return v ? "PROGRESSIFS" : "NIVEAU FIXE";
     case O_CVAR:   return v ? "VARIÉES" : "IDENTIQUES";
@@ -827,7 +827,7 @@ void comp_end_screen(void)
         nude_unlocked = 1;
         pod_new = (u8)!was_unlocked;
         bank_call(BANK_PODIUM, podium_build);
-        far_call(BANK_CAR, (void *)car_end_text, pod_new ? 6 : 7);   /* (sous les trophées ; rangée 7 : « MODE NUDISTE DEBLOQUE ! ») */
+        far_call(BANK_CAR, (void *)car_end_text, pod_new ? 0x105 : 0x107);   /* (sous le titre ; 3.94 : une seule ligne, $100 ; rangée 5 quand « VAINQUEUR ! NUDISTE DEBLOQUE ! » occupe la 6) */
     } else {
         pal_set_player(0, c_pl[0]);
         deco(c_type == CT_GRAND ? (const char *)"GRAND RATINOT" : c_type == CT_WORLD ? (const char *)"MW RAT TOUR" : cname(c_type), 0, 24);   /* (3.83) titre doré et cadre, comme la page du tableau (avant : texte nu en haut) */
@@ -1161,7 +1161,7 @@ void screens_tick(void)
             if (o == O_CPART && !comp_single()) i = 2;   /* (CPU ou MANETTE 2) */
             if (pad1_new & PAD_RIGHT) v = (u8)(v + 1 == i ? 0 : v + 1);
             else v = (u8)(v ? v - 1 : i - 1);
-            if (o == O_COMP && v == CT_CUSTOM && opt_val[O_CAREER]) v = (u8)((pad1_new & PAD_RIGHT) ? v + 1 : v - 1);   /* (la carrière : pas de tournoi personnalisé) */
+            if (o == O_COMP && v == CT_SEASON) v = (u8)((pad1_new & PAD_RIGHT) ? v + 1 : v - 1);   /* (3.94 : plus de type SAISON ; saison mondiale : l'étape est imposée, pick.c) */
             /* le club nudiste n'apparaît qu'une fois débloqué */
             /* Margaux ne va jamais au club nudiste : ni ce lieu avec elle, ni
                elle dans ce lieu */

@@ -87,7 +87,7 @@ static u8 pk_rows(void)
     if (m != MODE_COMP) return R_ENV | R_SURF | R_COND;
     if (ct == CT_KO) return R_COND;
     if (ct >= CT_GRAND) return 0;
-    return (u8)(ct == CT_SEASON ? R_ENV | R_COND : R_ENV | R_SURF | R_COND);
+    return (u8)(ct == CT_SEASON || opt_val[25] ? R_ENV | R_COND : R_ENV | R_SURF | R_COND);   /* (3.94 : saison mondiale, surface de l'étape) */
 }
 static u8 pk_list(u8 *l)
 {
@@ -416,9 +416,11 @@ u16 __fastcall__ pick_tick(u16 pad)
 #define O_CSIZE  12
 #define O_CPROG  13
 #define O_CVAR   14
+u16 __fastcall__ sea_f(u16 op);   /* (3.94, season.c, banque 6) */
 u16 __fastcall__ comp_opts_f(u16 unused)
 {
     (void)unused;
+    if (opt_val[25]) far_call(6, (void *)sea_f, 0);   /* (3.94) saison mondiale : compétition et surface de l'étape */
     c_type = opt_val[O_COMP];
     c_opts = (u8)((opt_val[O_CSIZE] ? CO_SIZE8 : 0) | (opt_val[O_CPROG] ? CO_PROG : 0) | (opt_val[O_CVAR] ? CO_VARIED : 0));
     c_lvl = opt_val[O_LEVEL];
@@ -497,7 +499,8 @@ static void __fastcall__ set_dmode(u8 d)
     static const u8 im[NMODES] = { MODE_1P, MODE_2P, MODE_COMP, MODE_COMP, MODE_TRAIN, MODE_DEMO };
     opt_val[O_MODE] = im[d];
     opt_val[O_CAREER] = (u8)(d == D_CAR);
-    if (d == D_CAR) { opt_val[O_TYPE] = 0; opt_val[O_CPART] = 0; if (opt_val[O_COMP] == CT_CUSTOM) opt_val[O_COMP] = 0; }
+    if (d == D_CAR) { opt_val[O_TYPE] = 0; opt_val[O_CPART] = 0; far_call(6, (void *)sea_f, 0); }   /* (3.94) saison mondiale : l'étape impose compétition et surface */
+    else if (opt_val[O_COMP] == CT_SEASON) opt_val[O_COMP] = 0;   /* (le type SAISON : remplacé par la saison mondiale) */
 }
 static void build_visible(void)
 {
@@ -568,6 +571,7 @@ static u8 __fastcall__ menu_keys(u8 p)
         cursor = 0;
         return (u8)(menu_pg ? 1 : 2);
     }
+    if (o == O_COMP && d == D_CAR && (p & (PAD_LEFT | PAD_RIGHT))) return 1;   /* (3.94) saison mondiale : l'étape est imposée */
     if (o >= O_INCID && (p & (PAD_LEFT | PAD_RIGHT))) { *tog_v[o - O_INCID] ^= 1; sfx_menu_val((u8)(p & PAD_RIGHT)); return 1; }   /* (3.40, 3.47, 3.71) oui / non */
     /* lignes dont la valeur est le mode interne */
     if ((o == O_MODE || o == O_VERSUS || (o == O_TYPE && d == D_1P)) && (p & (PAD_LEFT | PAD_RIGHT))) {
