@@ -414,7 +414,7 @@ console.log('Menu de configuration');
   e.tap('DOWN'); e.tap('RIGHT'); e.tap('RIGHT'); e.run(5);
   check(e.peek('opt_val', O.MODE) === MODE.COMP && e.peek('opt_val', O.CAREER) === 0 && e.peek('nvis') === 8, 'mode compétition : lignes adaptées (COMPETITION, JEU, HUMAINS)');
   e.tap('RIGHT'); e.run(5);
-  check(e.peek('opt_val', O.MODE) === MODE.COMP && e.peek('opt_val', O.CAREER) === 1 && e.peek('nvis') === 6 && e.text(16, menuY(e, 1), 15) === 'SAISON MONDIALE' && e.text(16, menuY(e, 2), 12) === 'JANV : CHELE', 'mode SAISON MONDIALE (3.94, à la place de la carrière) : en simple, sans JEU ni HUMAINS ; l\'étape du calendrier (« JANV : CHELEM »)');
+  check(e.peek('opt_val', O.MODE) === MODE.COMP && e.peek('opt_val', O.CAREER) === 1 && e.peek('nvis') === 7 && e.text(16, menuY(e, 1), 15) === 'SAISON MONDIALE' && e.text(16, menuY(e, 2), 12) === 'JANV : CHELE', 'mode SAISON MONDIALE (3.94, à la place de la carrière) : en simple, sans JEU, HUMAINS 1 ou 2 ; l\'étape du calendrier (« JANV : CHELEM »)');
   e.tap('RIGHT'); e.run(5);
   check(e.peek('opt_val', O.MODE) === MODE.TRAIN && e.peek('nvis') === 4, 'mode entraînement : lignes adaptées');
   openOpts(e);
@@ -616,16 +616,17 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
 {
   // (3.94) saison mondiale : étape perdue (le rival, juste devant) ; dernière
   // étape gagnée : bilan de la saison, saison suivante, points divisés par 2
-  const run = (stop, win, p0) => {
-    const e = boot();
+  const run = (stop, win, p0, nh = 1) => {
+    const e = boot(); e.poke('nude_unlocked', 1);
     e.poke('sw_car', 0x43, 0); e.poke('sw_car', p0 & 255, 1); e.poke('sw_car', p0 >> 8, 2); e.poke('sw_car', 1 | (stop << 1), 8);
     let c = 0x3B; for (let i = 0; i < 11; i++) c = (((c << 1) | (c >> 7)) & 255) ^ e.peek('sw_car', i); e.poke('sw_car', c, 11);
-    startWith(e, { MODE: MODE.COMP, COMP: 0, FMT: 3, CAREER: 1 }); skipIntro(e);
+    startWith(e, { MODE: MODE.COMP, COMP: 0, FMT: 3, CAREER: 1, CPART: nh - 1 }); skipIntro(e);
     const ty = e.peek('c_type'), sf = e.peek('c_surf');
     let m = 0;
     while (scr(e) === SS.COMP && m < 8) {
       toMatch(e); if (app(e) !== AS.MATCH) break;
-      e.poke('sc_winner', win ? 0 : 1); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
+      const w = typeof win === 'string' ? win[e.peek('c_me')] === '1' : win;
+      e.poke('sc_winner', w ? 0 : 1); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
       runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20); runUntil(e, () => e.peek('ppu_mask') !== 0, 30);
       m++; e.tap('A'); e.run(40); skipIntro(e);
     }
@@ -637,9 +638,13 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   const a = run(3, false, 3000);
   check(a.ty === 0 && a.sf === 0 && a.pts === 3072 && a.txt(23) === 'MONDIAL : +72 PTS, 18E' && a.txt(24) === 'RIVAL : LOLA (17E)' && ((a.e.peek('sw_car', 8) >> 1) & 7) === 4,
     `saison mondiale : étape perdue (AVRIL, tournoi sur terre) : « ${a.txt(23)} », « ${a.txt(24)} »`);
+  // (3.94) à deux (HUMAINS 2) : chacun ses points, son rang, sa ligne
+  const d = run(3, '10', 3000, 2), c2 = (i) => d.e.peek('sw_c2', i);
+  check(d.e.peek('c_nh') === 2 && d.pts === 3400 && (c2(0) | (c2(1) << 8)) === 72 && c2(3) === 0 && c2(4) === 89 && /^[A-Z]+ : \+400 PTS, 17E$/.test(d.txt(5)) && /^[A-Z]+ : \+72 PTS, 89E$/.test(d.txt(7)),
+    `saison mondiale à deux : « ${d.txt(5)} » / « ${d.txt(7)} » (podium : rangées 5 et 7)`);
   const b = run(7, true, 9000);
-  check(b.pts === 5300 && b.e.peek('sw_car', 8) === 17 && b.txt(5) === 'SAISON 1 FINIE : 8E MONDIAL',
-    `saison mondiale : dernière étape gagnée, bilan « ${b.txt(5)} », saison 2 à ${b.pts} points (${b.e.peek('sw_car', 8)})`);
+  check(b.pts === 5300 && b.e.peek('sw_car', 8) === 17 && b.txt(7) === 'SAISON 1 FINIE : 8E MONDIAL',
+    `saison mondiale : dernière étape gagnée, bilan « ${b.txt(7)} », saison 2 à ${b.pts} points (${b.e.peek('sw_car', 8)})`);
 }
 {
   // reprise d'un match après extinction (RAM de cartouche gardée par la pile)

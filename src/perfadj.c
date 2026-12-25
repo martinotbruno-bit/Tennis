@@ -9,7 +9,7 @@ extern u8 hit_perf, hit_margin, rally_hits;
    moins rapide et plus court, sauf s'il est lui-même parfait ; l'ordinateur
    la subit moins aux niveaux Expert et Champion. perf_heavy : numéro de la frappe
    qui reçoit la balle lourde (rally_hits vaut 1 au service, 0 : aucune) */
-#pragma bss-name(push, "SAVEWK")
+#pragma bss-name(push, "BSS")   /* (3.94) */
 u8 perf_heavy;
 #pragma bss-name(pop)
 void perf_adj(void)

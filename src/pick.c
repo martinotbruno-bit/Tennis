@@ -75,7 +75,7 @@ extern u8 ppu_emph;
 
 /* les 8 tournois Martinot (ordre des images d'annonce, gmintro.c) : surface */
 static const u8 ev_surf[8] = { 2, 0, 1, 2, 5, 4, 3, 2 };
-#pragma bss-name(push, "SAVEWK")
+#pragma bss-name(push, "BSS")   /* (3.94 : en RAM interne ; SAVEWK cède sa place au joueur 2 de la saison mondiale) */
 u8 pk_cev;                              /* (3.70) tournoi choisi ($FF : aucun) : sa musique aux présentations des tours suivants (ptmsg.c) */
 #pragma bss-name(pop)
 
@@ -416,11 +416,11 @@ u16 __fastcall__ pick_tick(u16 pad)
 #define O_CSIZE  12
 #define O_CPROG  13
 #define O_CVAR   14
-u16 __fastcall__ sea_f(u16 op);   /* (3.94, season.c, banque 6) */
+u16 __fastcall__ sea_cal_f(u16 op);   /* (3.94, seasend.c, banque 4) */
 u16 __fastcall__ comp_opts_f(u16 unused)
 {
     (void)unused;
-    if (opt_val[25]) far_call(6, (void *)sea_f, 0);   /* (3.94) saison mondiale : compétition et surface de l'étape */
+    if (opt_val[25]) far_call(4, (void *)sea_cal_f, 0);   /* (3.94) saison mondiale : compétition et surface de l'étape */
     c_type = opt_val[O_COMP];
     c_opts = (u8)((opt_val[O_CSIZE] ? CO_SIZE8 : 0) | (opt_val[O_CPROG] ? CO_PROG : 0) | (opt_val[O_CVAR] ? CO_VARIED : 0));
     c_lvl = opt_val[O_LEVEL];
@@ -499,8 +499,7 @@ static void __fastcall__ set_dmode(u8 d)
     static const u8 im[NMODES] = { MODE_1P, MODE_2P, MODE_COMP, MODE_COMP, MODE_TRAIN, MODE_DEMO };
     opt_val[O_MODE] = im[d];
     opt_val[O_CAREER] = (u8)(d == D_CAR);
-    if (d == D_CAR) { opt_val[O_TYPE] = 0; opt_val[O_CPART] = 0; far_call(6, (void *)sea_f, 0); }   /* (3.94) saison mondiale : l'étape impose compétition et surface */
-    else if (opt_val[O_COMP] == CT_SEASON) opt_val[O_COMP] = 0;   /* (le type SAISON : remplacé par la saison mondiale) */
+    if (d == D_CAR) { opt_val[O_TYPE] = 0; opt_val[O_CPART] &= 1; far_call(4, (void *)sea_cal_f, 0); }   /* (3.94) saison mondiale : l'étape impose compétition et surface ; 1 ou 2 joueurs */
 }
 static void build_visible(void)
 {
@@ -528,10 +527,8 @@ static void build_visible(void)
     if (d == D_COMP || d == D_CAR) {
         add_opt(O_COMP);
         if (opt_val[O_COMP] == CT_CUSTOM) { add_opt(O_CSIZE); add_opt(O_CPROG); add_opt(O_CVAR); }
-        if (d == D_COMP) {
-            add_opt(O_TYPE);
-            add_opt(O_CPART);   /* HUMAINS : 1 à 4 en simple, 1 ou 2 en double */
-        }
+        if (d == D_COMP) add_opt(O_TYPE);
+        add_opt(O_CPART);   /* HUMAINS : 1 à 4 en simple, 1 ou 2 en double (3.94 : saison mondiale, 1 ou 2) */
         add_opt(O_LEVEL);
         /* Grand Martinot, Martinworld Tour : au stade, de jour, surfaces
            imposées, 3 sets et finale en 5. Joueurs, tournoi, lieu et

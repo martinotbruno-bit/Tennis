@@ -31,7 +31,10 @@ static const u8 ch_left[NCHARS] = { 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
 static const u8 ch_rank[NCHARS] = { 3, 1, 5, 2, 8, 6, 4, 7, 11, 9, 14, 10, 12, 13, 15, 16, 0, 18, 17, 0, 0 };
 
 extern u8 sw_h2h[NCHARS + 2], sw_car[12];   /* stats.c (carrière : sw_car) : 'H', vos victoires (4 bits hauts) et défaites contre chaque personnage, contrôle */
-extern u16 car_rank(void);             /* classement de la carrière (0 : pas de carrière) */
+static u16 car_rank(u8 k);             /* rang mondial du joueur humain k (0 : pas de saison) */
+extern u8 sw_c2[5], c_me;               /* (3.94) saison à deux : dossier du joueur 2 (seasend.c) ; joueur dont c'est le tour (comp.c) */
+#pragma zpsym("c_me")
+static u8 hw(void) { return (u8)(c_nh > 1 ? c_me : 0); }
 
 #define fb comp_l1                     /* (tampon de texte de 29 caractères de comp.c : libre sur l'affiche et les écrans de fin) */
 static u8 fch_t, fch_pg, fch_row, fch_on, fch_h2h;
@@ -79,7 +82,7 @@ static void side_text(u8 t, u8 r, u8 pg)
     if (r == 0) { fb[0] = (char)('0' + (ch_h[c] + 100) / 100); fb[1] = ','; fb[2] = (char)('0' + ch_h[c] / 10 % 10); fb[3] = (char)('0' + ch_h[c] % 10); fb_put(5, "M"); }
     else if (r == 1) fb_put(0, ch_left[c] ? (char_female[c] ? (const char *)"GAUCHÈRE" : (const char *)"GAUCHER") : (char_female[c] ? (const char *)"DROITIÈRE" : (const char *)"DROITIER"));
     else {
-        k = (t == 0 && cfg.ctrl[0] != CTRL_CPU) ? car_rank() : 0;
+        k = cfg.ctrl[t] != CTRL_CPU ? car_rank((u8)(t ? hw() ^ 1 : hw())) : 0;   /* (3.94 : à deux, chacun son rang) */
         if (k) { fb_put(0, "MONDIAL "); fb_ord(8, k); }
         else if (opt_val[25] && c_active && (k = far_call(6, (void *)sea_f, 0x80 | c)) != 0) { fb_put(0, "CLASSEMENT "); fb_ord(11, k); }   /* (3.94) saison mondiale : rang vivant */
         else if (far_call(14, (void *)world_txt_f, t | 0x8000)) ;   /* (3.81 : « CLASSÉ 61E », le même rang que sur l'affiche) */
@@ -149,14 +152,14 @@ void fiche_tick(void)
 u8 car_srv, car_spd, car_acc;          /* bonus du joueur 1 pour ce match (game.c, shots.c) */
 #pragma bss-name(pop)
 
-static u16 car_pts(void) { return (u16)(sw_car[1] | (sw_car[2] << 8)); }
+static u16 car_pts(void) { u8 *b = hw() ? sw_c2 - 1 : sw_car; return (u16)(b[1] | (b[2] << 8)); }   /* (3.94 : du joueur dont c'est le tour) */
 /* 1 + 99 x 600 / (600 + points) : 100e à 0 point, 50e à 600, 10e vers 5 400,
    1er au-delà de 58 800 (calcul sur 16 bits : pas de routine 32 bits dans la
    banque fixe) */
-u16 car_rank(void)
+static u16 car_rank(u8 k)
 {
     if (sw_car[0] != 'C' || !opt_val[O_CAREER]) return 0;
-    return far_call(6, (void *)sea_f, 2);   /* (3.94) parmi les personnages classés */
+    return far_call(6, (void *)sea_f, 2 | (k << 8));   /* (3.94) parmi les personnages classés et l'autre joueur */
 }
 static u8 car_lvl(u8 k)                 /* crans de la qualité k (0 service, 1 vitesse, 2 précision) */
 {
@@ -169,15 +172,17 @@ static u8 car_lvl(u8 k)                 /* crans de la qualité k (0 service, 1 
 void car_match_setup(void)
 {
     u8 on = (u8)(opt_val[O_CAREER] && c_active && !c_dbl && c_type != CT_CUSTOM && cfg.mode == GM_MATCH &&
-                 cfg.ctrl[0] != CTRL_CPU && sw_car[0] == 'C');
+                 cfg.ctrl[0] != CTRL_CPU && cfg.ctrl[1] == CTRL_CPU && sw_car[0] == 'C');   /* (3.94 : pas entre deux joueurs humains) */
     car_srv = on ? (u8)(car_lvl(0) * 2) : 0;
     car_spd = on ? (u8)(car_lvl(1) * 2) : 0;
     car_acc = on ? car_lvl(2) : 0;
 }
 /* (3.94) fin d'une compétition, écran de fin : la saison mondiale (season.c, banque 2) */
 void sea_comp_end(void);
-void car_comp_end(void) { bank_call(7, sea_comp_end); }   /* (seasend.c, banque 7) */
+void car_comp_end(void) { bank_call(4, sea_comp_end); }   /* (seasend.c, banque 4) */
 #define SEA(op) far_call(6, (void *)sea_f, (op))
+#define CAL(op) far_call(4, (void *)sea_cal_f, (op))
+u16 __fastcall__ sea_cal_f(u16 op);
 u16 __fastcall__ sea_end_f(u16 y);
 u16 __fastcall__ car_end_text(u16 y) { return far_call(2, (void *)sea_end_f, y); }   /* (seatxt.c, banque 2) */
 /* palmarès, page des records (rangées 18 à 22) */
@@ -187,14 +192,20 @@ void car_pal_text(void)
     u8 k, x, n;
     if (sw_car[0] != 'C' || !sw_car[3]) { txt_at(3, 19, "SAISON MONDIALE : PAS ENCORE"); return; }
     fb_clear(28);
-    fb_put(0, "MONDIAL "); x = fb_ord(8, far_call(6, (void *)sea_f, 2));
+    fb_put(0, "MONDIAL "); x = fb_ord(8, SEA(2));
     fb_put((u8)(x + 2), "MEILLEUR "); fb_ord((u8)(x + 11), sw_car[5]);
     txt_at(3, 19, fb);
     fb_clear(28);   /* (3.94) « SAISON 2 ÉTAPE 3/8  5 TITRES » */
-    fb_put(0, "SAISON "); x = fb_num(7, SEA(5)); fb_put(x, " ÉTAPE ");
-    x = fb_num((u8)(x + 7), (u16)(SEA(6) + 1)); fb_put(x, "/8  ");
+    fb_put(0, "SAISON "); x = fb_num(7, CAL(5)); fb_put(x, " ÉTAPE ");
+    x = fb_num((u8)(x + 7), (u16)(CAL(6) + 1)); fb_put(x, "/8  ");
     x = fb_num((u8)(x + 4), sw_car[4]); fb_put(x, sw_car[4] > 1 ? " TITRES" : " TITRE");
     txt_at(3, 20, fb);
+    if (sw_c2[4]) {   /* (3.94) le joueur 2 de la saison à deux */
+        fb_clear(28);
+        fb_put(0, "J2 MONDIAL "); x = fb_ord(11, SEA(0x102));
+        fb_put((u8)(x + 2), "MEILLEUR "); fb_ord((u8)(x + 11), sw_c2[4]);
+        txt_at(3, 24, fb);
+    }
     for (k = 0; k < 3; ++k) {
         fb_clear(16);
         fb_put(0, sk_name[k]);

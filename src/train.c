@@ -538,7 +538,7 @@ u16 __fastcall__ srv_box(u16 unused)
    à droite sous chaque nom (colonnes 21 et 27), en or pour l'équipe en tête
    (vainqueur du match, ou du plus de sets) */
 extern u8 st_lim[2], st_warn[2], st_sanc[2], st_errors[2], st_forced[2];
-#pragma bss-name(push, "SAVEWK")
+#pragma bss-name(push, "BSS")   /* (3.94) */
 static u8 sp_g;
 #pragma bss-name(pop)
 static void sp_num(u8 x, u8 y, u16 v)          /* nombre, dernier chiffre en colonne x */
@@ -697,7 +697,7 @@ u16 __fastcall__ fw_draw(u16 t16)
 /* ---------------------------------------------------------------------- */
 #define RS_R0 5
 #define RS_R1 26   /* (3.77b : tableau des sets, statistiques, ligne d'information 25) */
-#pragma bss-name(push, "SAVEWK")     /* (après les blocs sauvegardés : leurs adresses ne bougent pas) */
+#pragma bss-name(push, "BSS")     /* (3.94 : en RAM interne) */
 static u8 rs_row, rs_t;
 #pragma bss-name(pop)
 u16 __fastcall__ res_hide_f(u16 a)

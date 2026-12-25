@@ -13,6 +13,9 @@
 extern u8 sw_car[12];
 u16 __fastcall__ sea_f(u16 op);
 #define SEA(op) far_call(6, (void *)sea_f, (op))
+#define CAL(op) far_call(4, (void *)sea_cal_f, (op))
+u16 __fastcall__ sea_cal_f(u16 op);
+u16 __fastcall__ sea_txt2_f(u16 y);
 #define fb comp_l1
 static void fb_clear(u8 n) { u8 i; for (i = 0; i < n; ++i) fb[i] = ' '; fb[n] = 0; }
 static void fb_put(u8 at, const char *s) { while (*s && at < 28) fb[at++] = *s++; }
@@ -36,11 +39,12 @@ u16 __fastcall__ sea_end_f(u16 y)
     u8 x, riv;
     const char *nm;
     if (!g) return 0;
+    if (c_nh > 1) return far_call(7, (void *)sea_txt2_f, y);   /* (à deux : une ligne par joueur, seatxt2.c) */
     e = SEA(4);
     r = e ? e : SEA(2);
     fb_clear(28);
     if ((y >> 8) && e) {   /* (podium : une ligne ; fin de saison, le bilan) */
-        fb_put(0, "SAISON "); x = fb_num(7, (u16)(SEA(5) - 1)); fb_put(x, " FINIE : ");
+        fb_put(0, "SAISON "); x = fb_num(7, (u16)(CAL(5) - 1)); fb_put(x, " FINIE : ");
         x = fb_ord((u8)(x + 9), e); fb_put(x, " MONDIAL");
         txt_at(2, (u8)y, fb);
         return 0;
@@ -52,7 +56,7 @@ u16 __fastcall__ sea_end_f(u16 y)
     if (y >> 8) return 0;
     fb_clear(28);
     if (e) {
-        fb_put(0, "SAISON "); x = fb_num(7, (u16)(SEA(5) - 1)); fb_put(x, " FINIE : ");
+        fb_put(0, "SAISON "); x = fb_num(7, (u16)(CAL(5) - 1)); fb_put(x, " FINIE : ");
         x = fb_ord((u8)(x + 9), e);
         if (e <= 10) fb_put(x, " !");
     } else {
