@@ -31,6 +31,7 @@
 #define SS_CDS      16   /* (3.34) le coup du set, avant la fin de set (highlight.c) */
 #define SS_SEQ      18   /* séquences (seq.s ; 3.71 : cachées, START de la manette 2 au titre) */
 #define SS_SCEN     19   /* (3.88) page des scénarios (scen.c, banque 14) */
+#define SS_CREATE   20   /* (3.90) l'atelier du créateur de joueur (creator.c, banque 25) */
 void seq_build(void); u16 __fastcall__ seq_tick(u16 pad);
 #define SS_PODW     17   /* (3.50) podium, plan large sur le court (podwide.s, banque 10) */
 void podw_build(void); u16 __fastcall__ podw_tick(u16 a);
@@ -39,6 +40,7 @@ u16 __fastcall__ champ_tick(u16 a);
 u16 __fastcall__ cds_tick(u16 a);      /* (3.34, highlight.c) */
 extern u8 sw_rec[12];   /* (3.47) stats.c */
 extern u8 cds_sc;                      /* (3.34) note du coup du set (cds.c) ; 0 : aucun */
+u16 __fastcall__ cre_build(u16 unused); u16 __fastcall__ cre_tick(u16 pad);   /* (3.90) creator.c */
 u16 __fastcall__ cust_build(u16 arg);   /* joueur personnalisé (career.c, banque 19) */
 u16 __fastcall__ cust_tick(u16 pad);
 void cust_page(void);
@@ -313,7 +315,7 @@ static void draw_logo(u8 y)
 /* Titre                                                                   */
 u8 title_cur;
 static u8 seq_from;   /* (3.71) 1 : on vient des séquences cachées */
-static const char * const title_items[4] = { "JOUER", "MODE D'EMPLOI", "PALMARÈS", "SCÉNARIOS" };   /* (3.88 : SCÉNARIOS ; le code de reprise reste sur SELECT) */   /* (3.71 : à nouveau, à la place de l'onglet SEQUENCES ; aussi sur SELECT) */
+static const char * const title_items[5] = { "JOUER", "CRÉER UN JOUEUR", "SCÉNARIOS", "MODE D'EMPLOI", "PALMARÈS" };   /* (3.90 : CRÉER UN JOUEUR) */   /* (3.88 : SCÉNARIOS ; le code de reprise reste sur SELECT) */   /* (3.71 : à nouveau, à la place de l'onglet SEQUENCES ; aussi sur SELECT) */
 
 u16 __fastcall__ msave_ok(u16 unused); void msave_load_cfg(void); void __fastcall__ msave_mode(u8 m);   /* career.c */
 static u8 comp_saved(void); static void code_go(void);   /* (3.47) reprise rapide de la compétition */
@@ -346,13 +348,13 @@ void title_screen(void)
     }
     set_attr_rows(8, 11, 2);
     txt_at(4, 14, "PLATINUM DIAMOND EDITION");
-    set_attr_rows(24, 27, 3);
+    /* (3.90 : rangées 24-27 en palette normale : onglet PALMARÈS en rangée 24) */
     deco_row = 15; bank_call(BANK_PODIUM, deco_filet);
-    deco_row = 24; bank_call(BANK_PODIUM, deco_filet);
+    deco_row = 25; bank_call(BANK_PODIUM, deco_filet);
     pal_buf[9] = 0x27; pal_buf[10] = 0x28; pal_buf[11] = 0x30;   /* logo et balle : couleurs d'origine */
-    for (i = 0; i < 4; ++i) txt_at(10, (u8)(16 + i * 2), title_items[i]);
+    for (i = 0; i < 5; ++i) txt_at(9, (u8)(16 + i * 2), title_items[i]);   /* (3.90 : 5 onglets, rangées 16 à 24 ; filet du bas en 25) */
     /* match interrompu (console éteinte) : on peut le reprendre */
-    txt_at(4, 25, far_call(BANK_CAR, (void *)msave_ok, 0) ? "B : REPRENDRE LE MATCH" : comp_saved() ? "B : REPRENDRE LA COMPÉTITION" : "HAUT/BAS PUIS A - START");   /* (3.47 : ou la compétition) */
+    txt_at(4, 26, far_call(BANK_CAR, (void *)msave_ok, 0) ? "B : REPRENDRE LE MATCH" : comp_saved() ? "B : REPRENDRE LA COMPÉTITION" : "HAUT/BAS PUIS A - START");   /* (3.47 : ou la compétition) */
     txt_at(4, 27, "(C) 2026 BRUNO MARTINOT");
     ppu_on();
     if (music_cur != MUS_TITLE) music_play(MUS_TITLE);   /* même marche qu'au menu, sans reprise */
@@ -1097,8 +1099,8 @@ void screens_tick(void)
     bank_call(23, sar_dyn);   /* (3.67) fin des notes de la Sarabande et de la marche */
     switch (scr_state) {
     case SS_TITLE:
-        if (pad1_new & PAD_UP)   { title_cur = (u8)((title_cur + 3) & 3); sfx_menu_move(); idle = 0; }
-        if (pad1_new & PAD_DOWN) { title_cur = (u8)((title_cur + 1) & 3); sfx_menu_move(); idle = 0; }
+        if (pad1_new & PAD_UP)   { title_cur = (u8)(title_cur ? title_cur - 1 : 4); sfx_menu_move(); idle = 0; }
+        if (pad1_new & PAD_DOWN) { title_cur = (u8)(title_cur < 4 ? title_cur + 1 : 0); sfx_menu_move(); idle = 0; }
         if (pad1_new & PAD_SELECT) { sfx_menu_ok(); code_screen(); break; }
         if ((pad1_new & PAD_B) && (v = (u8)far_call(BANK_CAR, (void *)msave_ok, 0)) != 0) {
             sfx_menu_ok(); last_mode = (u8)(v - 1); bank_call(BANK_CAR, msave_load_cfg); present_screen(); break;
@@ -1107,16 +1109,17 @@ void screens_tick(void)
         if (pad1_new & (PAD_START | PAD_A)) {
             sfx_menu_ok();
             if ((pad1_new & PAD_START) || title_cur == 0) menu_screen();
-            else if (title_cur == 1) go_req = GO_MANUAL;
-            else if (title_cur == 2) { pal_page = 0; pal_confirm = 0; palmares_screen(); }
-            else scen_screen();
+            else if (title_cur == 1) { screen_begin(); far_call(BANK_CRE, (void *)cre_build, 0); ppu_on(); scr_state = SS_CREATE; }   /* (en-tête dessiné par creator.c) */
+            else if (title_cur == 2) scen_screen();
+            else if (title_cur == 3) go_req = GO_MANUAL;
+            else { pal_page = 0; pal_confirm = 0; palmares_screen(); }
             break;
         }
         /* (3.71) revoir les séquences (seq.s) : START de la manette 2, caché
            (contrôle des cérémonies sans jouer une compétition entière) */
         if (pad2_new & PAD_START) { seq_from = 1; sfx_menu_ok(); screen_begin(); bank_call(26, seq_build); break; }
         spr_begin();
-        spr1(64, (u8)((16 + title_cur * 2) * 8 - 1 - ((frame_cnt >> 3) & 1)), (u8)(ball_base + 8), 2);   /* balle qui sautille (3.76 : jaune, palette 2) */
+        spr1(56, (u8)((16 + title_cur * 2) * 8 - 1 - ((frame_cnt >> 3) & 1)), (u8)(ball_base + 8), 2);   /* balle qui sautille (3.76 : jaune, palette 2) */
         spr_end();
         {   /* reflet qui passe sur le logo et la balle ; scintillement de l'édition */
             static const u8 glint[8] = { 0x28, 0x38, 0x30, 0x30, 0x38, 0x28, 0x28, 0x28 };
@@ -1316,6 +1319,9 @@ void screens_tick(void)
         break;
     case SS_CODE:
         code_tick();
+        break;
+    case SS_CREATE:
+        if (far_call(BANK_CRE, (void *)cre_tick, pad1_new)) title_screen();
         break;
     case SS_CUSTOM:
         v = (u8)far_call(BANK_CAR, (void *)cust_tick, pad1_new);   /* (3.77b : manette 1 seule ; manette 2 pour ses pages, career.c) */

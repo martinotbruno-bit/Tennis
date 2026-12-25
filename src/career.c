@@ -437,6 +437,7 @@ static void cl_init(void)
         }
     cl_magic[0] = 0x52; cl_magic[1] = 0x4D;
 }
+u16 __fastcall__ cl_init_f(u16 unused) { (void)unused; cl_init(); return 0; }   /* (3.90 : pour l'atelier, creator.c) */
 static void cl_load(u8 k)               /* profil choisi -> page du joueur k */
 {
     u8 *s = cu_slot(k), v = cl_sel(k);

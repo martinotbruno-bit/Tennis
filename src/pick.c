@@ -62,7 +62,8 @@ static u8 pk_t, pk_ev, pk_row;
 u8 pk_off;                              /* (banc d'essai : pages sautées, parcours d'avant) */
 #pragma bss-name(pop)
 
-u16 __fastcall__ cust_preview_f(u16 unused); void cust_reset(void);   /* career.c (BANK_CAR) */
+u16 __fastcall__ cust_preview_f(u16 unused);   /* career.c (BANK_CAR) */
+u16 __fastcall__ pk_cyc_f(u16 arg); u16 __fastcall__ pk_dress_f(u16 unused); u16 __fastcall__ pk_leave_f(u16 arg);   /* (3.90) creator.c */
 void vs_build(void); void vs_texts(void); u8 __fastcall__ vs_anim(u8 t);   /* banques 8 et 19 */
 void menu_deco_begin(void);
 void load_court(void);                                                  /* banque 3 */
@@ -160,7 +161,7 @@ static void draw_players(u8 st)
     cfg.ctrl[0] = CTRL_PAD1;
     cfg.ctrl[1] = (u8)(m == MODE_2P || ((m == MODE_2P_TEAM || m == MODE_COMP) && opt_val[O_CPART]) ? CTRL_PAD2 : CTRL_CPU);
     cfg.level[1] = opt_val[O_LEVEL];
-    if (m == MODE_COMP) far_call(BANK_CAR, (void *)cust_preview_f, 0);   /* (le joueur conçu sur TON JOUEUR) */
+    far_call(m == MODE_COMP ? BANK_CAR : BANK_CRE, m == MODE_COMP ? (void *)cust_preview_f : (void *)pk_dress_f, 0);   /* (le joueur choisi sur TON JOUEUR ; 3.90 : hors compétition, les joueurs créés) */
     pal_set_player(0, cfg.chr[0]);
     pal_set_player(1, cfg.chr[1]);
     bank_call(BANK_PODIUM, vs_build);
@@ -303,7 +304,7 @@ static u16 leave(u8 r)
     ppu_off();
     split_stop();
     ppu_emph = 0;
-    bank_call(BANK_CAR, cust_reset);    /* (profils : appliqués par la compétition elle-même) */
+    far_call(BANK_CRE, (void *)pk_leave_f, (u16)(r == 1 && opt_val[O_MODE] != MODE_COMP));   /* (compétition : profils appliqués par la compétition elle-même ; 3.90 : sinon les joueurs créés restent habillés) */
     chr_reload();
     spr_begin(); spr_end();
     { u8 l[6]; pk_cev = (u8)(r == 1 && pk_list(l) && l[0] == PK_EV ? pk_ev : 0xFF); }
@@ -337,7 +338,7 @@ static u8 bad_env(u8 v)
 
 u16 __fastcall__ pick_tick(u16 pad)
 {
-    u8 p = (u8)pad, st = pk_stage(), l[6], n, v, o;
+    u8 p = (u8)pad, st = pk_stage(), l[6], n, v;
     s8 d;
     /* (3.75) 2 joueurs : la page du joueur 2 se règle à la manette 2 ;
        (3.77b) à elle seule */
@@ -386,11 +387,7 @@ u16 __fastcall__ pick_tick(u16 pad)
                 opt_val[O_COND] = v;
             }
         } else {
-            o = (u8)(st == PK_P1 ? O_P1 : O_P2);
-            v = opt_val[o];
-            do v = (u8)((v + NCHARS + d) % NCHARS);
-            while (v == opt_val[o == O_P1 ? O_P2 : O_P1] || (v == 16 && opt_val[O_ENV] == ENV_NUDE));
-            opt_val[o] = v;
+            far_call(BANK_CRE, (void *)pk_cyc_f, (u16)((st == PK_P1 ? 0 : 1) | (d > 0 ? 256 : 0)));   /* (3.90 : puis les joueurs créés, creator.c) */
         }
         draw(1);
         return 0;

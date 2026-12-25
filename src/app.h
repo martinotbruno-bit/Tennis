@@ -22,6 +22,7 @@
 #define BANK_FLY    20   /* survol du stade avant une finale (fly.c) */
 #define BANK_TRAIN  20   /* entraînement (train.c) */
 #define BANK_CAR    19   /* fiche des joueurs, face-à-face, carrière (career.c) */
+#define BANK_CRE    25   /* (3.90) créateur de joueur (creator.c) */
 #define BANK_RULES  18   /* règles du score (rules.c, appelées par rules_far.c, banque fixe) */
 #define BANK_HL     15   /* ralenti : gros plan et arrêt sur image zoomé (highlight.c), récapitulatif du score */
 #define BANK_SUN    22   /* soleil couchant du crépuscule (sunset.c) */
