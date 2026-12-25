@@ -878,7 +878,7 @@ Pour loger ce contenu, la cartouche passe de NROM (32 Ko) à **MMC1** : 128 Ko d
 | Relecture des textes (`check_texts.py`) | 0 problème |
 | Contraste (`contrast.py 25`) | 0 paire sous ΔE 25 (personnages, courts, balle, tenues) |
 | Profil CPU, double, 6 000 trames | 27 trames d'échange en dépassement (0,45 %), sans défaut d'image |
-| Compilation | Reproductible : SHA-256 `ea5ee353fb650d9bc45a71c1bb7c9847c286750b51d8f275d8ec563ebbc58695` (version 3.93) sur deux compilations propres |
+| Compilation | Reproductible : SHA-256 `1b4177dcb2603330af0ca965483f6f82de515584143a4c886b39511be4fd99ee` (version 3.94) sur deux compilations propres |
 
 ## 3. Conformité par section du CDC
 
