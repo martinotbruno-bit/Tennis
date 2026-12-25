@@ -15,7 +15,7 @@ BANK3 = extras assets_court assets_persp3
 BANK2 = assets_tz2 assets_nz2 outmsg seatxt
 BANK4 = manual assets_tz4 album seasend
 BANK6 = assets_nude assets_gm2 assets_tz6 assets_nz6 hawk season
-BANK7 = boot ump assets_tz7 assets_nz7 seatxt2
+BANK7 = boot ump assets_tz7 assets_nz7 seapage
 BANK8 = podium menuart assets_menu8 gmnews
 BANK9 = assets_tz9 assets_nz9 rain rain3 assets_vs_hr seamenu
 BANK10 = music_data assets_tz10 assets_vs assets_nz10
@@ -40,7 +40,7 @@ BANK28 =
 BANK29 = pick assets_port play2 palbank pmark ptover
 BANK30 = extra2 assets_divx
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/hawkbg.o $(BUILD)/stcrowd.o $(BUILD)/strow.o $(BUILD)/stedge.o $(BUILD)/padblk.o $(BUILD)/flaga.o $(BUILD)/angry.o $(BUILD)/susp.o $(BUILD)/scen.o $(BUILD)/svread.o $(BUILD)/unlzw.o $(BUILD)/intro_blobs.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/hawkbg.o $(BUILD)/stcrowd.o $(BUILD)/strow.o $(BUILD)/stedge.o $(BUILD)/padblk.o $(BUILD)/flaga.o $(BUILD)/angry.o $(BUILD)/susp.o $(BUILD)/scen.o $(BUILD)/svread.o $(BUILD)/unlzw.o $(BUILD)/intro_blobs.o $(BUILD)/seanews.o
 
 all: $(ROM)
 
@@ -127,6 +127,8 @@ $(BUILD)/slip.o: src/slip.s | $(BUILD)
 $(BUILD)/fastmath.o: src/fastmath.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/fastmath.s
 
+$(BUILD)/seanews.o: src/seanews.s | $(BUILD)
+	$(CA65) -t nes -g -o $@ src/seanews.s
 $(BUILD)/clap.o: src/clap.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/clap.s
 

@@ -295,9 +295,9 @@ _susp_go:
         jmp _far_call
 
 ; ---------------------------------------------------------------------------
-.segment "BANK25"
+.segment "BANK9"
 ; void man_deco(void) : (3.84) habillage du mode d'emploi (manual.c, banque 4
-; pleine) : police et ornements, titre doré « MODE D'EMPLOI », filet du bas
+; pleine ; banque 9 depuis la 3.94b, avant 25) : police et ornements, titre doré « MODE D'EMPLOI », filet du bas
 ; rangée 24, attributs des écrans de texte (menuart.c, banque 8)
 md_txt: .byte "MODE D'EMPLOI", 0
 _man_deco:
@@ -580,7 +580,7 @@ _hand_screen:
         clc
         adc #'1'
         sta _deco_str+7
-        lda #25
+        lda #9                          ; (3.94b : banque 9)
         jsr pusha
         lda #<_deco_go
         ldx #>_deco_go

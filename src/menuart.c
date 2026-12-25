@@ -37,7 +37,7 @@ extern const u8 menu_font2[], menu_deco[], menu_attr[], menu_big[], menu_grp[], 
 extern const char menu_bigchars[];
 extern u8 bg_dirty;
 
-#pragma bss-name(push, "MENUBUF")     /* superposé aux tampons du zoom (highlight.c) : jamais en même temps */
+#pragma bss-name(push, "MENUART")     /* (3.94c : en tête de la zone, cfg) superposé aux tampons du zoom (highlight.c) : jamais en même temps */
 char deco_str[24];        /* titre à écrire (copié par screens.c) */
 u8 deco_kind, deco_row;   /* type d'écran (attributs) ; rangée du filet du bas */
 static u8 dt_map[24];

@@ -62,9 +62,11 @@ u16 __fastcall__ crowd_rx_f(u16 a)
      CHOIX DU TOURNOI : sa musique, à la présentation de chaque tour. */
 extern u8 c_type, pk_cev;
 static const u8 cev_surf[8] = { 2, 0, 1, 2, 5, 4, 3, 2 };   /* (surfaces des 8 tournois, pick.c) */
+u16 __fastcall__ sea_wx_f(u16 a);
 u16 __fastcall__ venue_mus_f(u16 a)
 {
     u8 m;
+    far_call(9, (void *)sea_wx_f, a);   /* (3.94b) compétition de la saison mondiale (bit 1) : pluie d'avril, canicule d'août (seanews.s) */
     if (a & 1) {
         if (c_type < 5 && cfg.cond == COND_DAY) cfg.cond = COND_NIGHT;
         m = MUS_FINAL;

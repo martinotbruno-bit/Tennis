@@ -1222,8 +1222,23 @@ u8 match_tick(void)
     ++ai_tick;
     /* fatigue (option) : au-delà de 10 frappes dans l'échange, tous les
        joueurs ralentissent peu à peu (niveau 0..10), puis récupèrent au point suivant */
-    tired = 0;
-    if (cfg.fatigue && rally_hits > 10) tired = (u8)(rally_hits > 20 ? 10 : rally_hits - 10);
+    /* (3.94b) cfg.fatigue : le seuil (10 frappes ; 5 dans la canicule d'août
+       de la saison mondiale ; 0 : pas de fatigue). En assembleur (banque
+       pleine) : tired = min(rally_hits - seuil, 10) au-delà du seuil */
+    __asm__("lda #0");
+    __asm__("sta _tired");
+    __asm__("ldx _cfg+27");
+    __asm__("beq %g", nofat);
+    __asm__("lda _rally_hits");
+    __asm__("sec");
+    __asm__("sbc _cfg+27");
+    __asm__("bcc %g", nofat);
+    __asm__("cmp #11");
+    __asm__("bcc %g", fat);
+    __asm__("lda #10");
+fat:
+    __asm__("sta _tired");
+nofat:
     for (p = 0; p < npl; ++p) {
         ctrl = cfg.ctrl[p];
         if (dive_t[p] >= 8) {

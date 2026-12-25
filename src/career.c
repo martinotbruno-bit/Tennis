@@ -63,6 +63,8 @@ static u8 fb_ord(u8 at, u16 v)
 u16 __fastcall__ world_txt_f(u16 t_form);
 u16 __fastcall__ sea_f(u16 op);   /* (3.94, season.c) */
 /* ligne r (0 à 2 : rangées 20 à 22) sous le buste t, page 0 (affiche) ou 1 (fiche) */
+u16 __fastcall__ sea_cal_f(u16 op);
+#define CAL(op) far_call(4, (void *)sea_cal_f, (op))
 static void side_text(u8 t, u8 r, u8 pg)
 {
     u8 c = cfg.chr[t];
@@ -97,7 +99,7 @@ static void foot_text(u8 r, u8 pg)
     fb_clear(28);
     if (!pg || !fch_h2h) {
         if (r == 0) { fb_put(0, surf_name[cfg.surface]); fb_put(cfg.env == ENV_MARGAUX ? 15 : 16, env_name[cfg.env]); }   /* (3.71 : « COURT MARGAUX », 13 lettres, une colonne plus à gauche : le X était coupé) */
-        else { fb_put(0, cfg.cond == COND_NIGHT && cfg.env == ENV_HALL ? (const char *)"SOIRÉE" : cnd_name[cfg.cond]);   /* (en salle, la nuit est une soirée) */ fb_put(cfg.games_per_set == 4 ? 15 : 16, fmt_nm[cfg.games_per_set == 4 ? 3 : cfg.sets_to_win - 1]); }   /* (3.11 : « RAPIDE 4 JEUX », 13 lettres, une colonne plus à gauche : le X était coupé) */
+        else { fb_put(0, cfg.cond == COND_NIGHT && cfg.env == ENV_HALL ? (const char *)"SOIRÉE" : (opt_val[25] && cfg.cond == COND_DAY && CAL(6) == 6) ? (const char *)"CANICULE" : cnd_name[cfg.cond]);   /* (en salle, la nuit est une soirée ; 3.94b : saison mondiale, août, la canicule) */ fb_put(cfg.games_per_set == 4 ? 15 : 16, fmt_nm[cfg.games_per_set == 4 ? 3 : cfg.sets_to_win - 1]); }   /* (3.11 : « RAPIDE 4 JEUX », 13 lettres, une colonne plus à gauche : le X était coupé) */
         return;
     }
     v = sw_h2h[1 + cfg.chr[1]];
@@ -161,13 +163,14 @@ static u16 car_rank(u8 k)
     if (sw_car[0] != 'C' || !opt_val[O_CAREER]) return 0;
     return far_call(6, (void *)sea_f, 2 | (k << 8));   /* (3.94) parmi les personnages classés et l'autre joueur */
 }
-static u8 car_lvl(u8 k)                 /* crans de la qualité k (0 service, 1 vitesse, 2 précision) */
+static u8 lvl_of(u8 k, u16 p)           /* crans de la qualité k (0 service, 1 vitesse, 2 précision) pour p points */
 {
-    u16 n = car_pts() / 400;
+    u16 n = p / 400;
     if (n > 15) n = 15;
     n = (n + 2 - k) / 3;
     return (u8)(n > 5 ? 5 : n);
 }
+#define car_lvl(k) lvl_of((k), car_pts())
 /* début d'un match : bonus si la carrière est en jeu */
 void car_match_setup(void)
 {
@@ -181,11 +184,9 @@ void car_match_setup(void)
 void sea_comp_end(void);
 void car_comp_end(void) { bank_call(4, sea_comp_end); }   /* (seasend.c, banque 4) */
 #define SEA(op) far_call(6, (void *)sea_f, (op))
-#define CAL(op) far_call(4, (void *)sea_cal_f, (op))
-u16 __fastcall__ sea_cal_f(u16 op);
 u16 __fastcall__ sea_end_f(u16 y);
 u16 __fastcall__ car_end_text(u16 y) { return far_call(2, (void *)sea_end_f, y); }   /* (seatxt.c, banque 2) */
-/* palmarès, page des records (rangées 18 à 22) */
+/* palmarès, page des records (rangées 19 à 24) */
 static const char * const sk_name[3] = { "SERVICE", "VITESSE", "PRÉCISION" };
 void car_pal_text(void)
 {
@@ -195,25 +196,31 @@ void car_pal_text(void)
     fb_put(0, "MONDIAL "); x = fb_ord(8, SEA(2));
     fb_put((u8)(x + 2), "MEILLEUR "); fb_ord((u8)(x + 11), sw_car[5]);
     txt_at(3, 19, fb);
-    fb_clear(28);   /* (3.94) « SAISON 2 ÉTAPE 3/8  5 TITRES » */
+    fb_clear(28);   /* « SAISON 2 ÉTAPE 3/8  5 TITRES » */
     fb_put(0, "SAISON "); x = fb_num(7, CAL(5)); fb_put(x, " ÉTAPE ");
     x = fb_num((u8)(x + 7), (u16)(CAL(6) + 1)); fb_put(x, "/8  ");
     x = fb_num((u8)(x + 4), sw_car[4]); fb_put(x, sw_car[4] > 1 ? " TITRES" : " TITRE");
     txt_at(3, 20, fb);
-    if (sw_c2[4]) {   /* (3.94) le joueur 2 de la saison à deux */
+    if (sw_c2[4]) {   /* le joueur 2 de la saison à deux */
         fb_clear(28);
         fb_put(0, "J2 MONDIAL "); x = fb_ord(11, SEA(0x102));
         fb_put((u8)(x + 2), "MEILLEUR "); fb_ord((u8)(x + 11), sw_c2[4]);
         txt_at(3, 24, fb);
     }
     for (k = 0; k < 3; ++k) {
-        fb_clear(16);
+        fb_clear(26);
         fb_put(0, sk_name[k]);
-        for (n = car_lvl(k), x = 10; n; --n) fb[x++] = '@';
+        for (n = lvl_of(k, (u16)(sw_car[1] | (sw_car[2] << 8))), x = 10; n; --n) fb[x++] = '@';
         while (x < 15) fb[x++] = '-';
+        if (sw_c2[4]) {   /* (3.94b) les qualités du joueur 2 */
+            fb_put(17, "J2 ");
+            for (n = lvl_of(k, (u16)(sw_c2[0] | (sw_c2[1] << 8))), x = 20; n; --n) fb[x++] = '@';
+            while (x < 25) fb[x++] = '-';
+        }
         txt_at(3, (u8)(21 + k), fb);
     }
 }
+
 
 /* ====================================================================== */
 /* Sauvegarde du match en cours (cartouche à pile) : à la fin de     */
@@ -291,6 +298,7 @@ void msave_load_cfg(void)
     u8 i;
     u8 *d = (u8 *)&cfg;
     for (i = 0; i < sizeof(MatchCfg); ++i) d[i] = pod_buf[2 + i];
+    if (cfg.fatigue == 1) cfg.fatigue = 10;   /* (3.94b : match suspendu avant : 1 voulait dire « oui », c'est le seuil) */
     mresume = 1;
     cust_resume();                      /* joueur personnalisé d'un match de compétition */
 }

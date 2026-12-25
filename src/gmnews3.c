@@ -40,6 +40,8 @@ static u8 num(u8 k, u8 v)
 /* (3.58) la colonne de l'article, une ligne par trame avant le choc (page
    noire) : le vainqueur, la compétition, l'adversaire de la finale, le
    score des sets s'il est connu, aces et coups gagnants ; lignes aérées */
+u16 __fastcall__ sea_news_f(u16 i);
+extern u8 opt_val[];
 u16 __fastcall__ news_col_f(u16 a)
 {
     u8 j = (u8)a;
@@ -49,7 +51,7 @@ u16 __fastcall__ news_col_f(u16 a)
     case 0: k = cat(0, char_name[c_pl[0]]); break;
     case 1: if (c_dbl) { ++G->ar; k = cat(cat(0, "ET "), char_name[c_pl2[0]]); } break;
     case 2: ++G->ar; k = cat(0, c_dbl ? "REMPORTENT LE" : "REMPORTE LE"); break;
-    case 3: ++G->ar; k = cat(0, c_type == CT_GRAND ? "GRAND RATINOT" : "MW RAT TOUR"); break;   /* (3.71 : colonne de 16 signes) */
+    case 3: ++G->ar; k = cat(0, opt_val[25] ? (const char *)sea_news_f(5) : c_type == CT_GRAND ? (const char *)"GRAND RATINOT" : (const char *)"MW RAT TOUR"); break;   /* (3.94b : « CHELEM MAI », seanews.c, même banque) */   /* (3.71 : colonne de 16 signes) */
     case 4: G->ar += 2; k = cat(0, "FINALE CONTRE"); break;
     case 5: ++G->ar; k = cat(0, char_name[c_pl[o]]); break;
     case 6: if (c_dbl) { ++G->ar; k = cat(cat(0, "ET "), char_name[c_pl2[o]]); } ++G->ar; break;

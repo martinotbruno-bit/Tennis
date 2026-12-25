@@ -26,6 +26,9 @@ void pod_extra_build(void);
 void pod_decor(void);                  /* (poddecor.s, banque 26) */
 #define BANK_DECOR 26
 u16 __fastcall__ pod_extra_tick(u16 t);
+u16 __fastcall__ sea_cal_f(u16 op);   /* (3.94b, seasend.c) */
+void news_build(void);
+extern u8 opt_val[];
 
 #define BANK_CLAP 12                   /* (3.18c) clap.s, assets_clap.c */
 u16 __fastcall__ clap_build_f(u16 u);   /* (3.18c, clap.s) */
@@ -348,7 +351,7 @@ void podium_build(void)
         bank_call(BANK_GM, gm_enter_build);   /* (3.54 : gmshow.c, avec son bandeau) */
         return;
     }
-    pod_busy = gm; gm_st = (u8)(gm ? 3 : 0);
+    pod_busy = (u8)(gm || (opt_val[25] && far_call(4, (void *)sea_cal_f, 10) == 4)); gm_st = (u8)(gm ? 3 : 0);   /* (3.94b) saison mondiale, Chelem gagné : la une du journal ensuite */
     for (i = 0; i < 64; ++i) at[i] = 0;
     make_tiles();
 
@@ -575,8 +578,9 @@ void __fastcall__ win_pose(u8 k);
 void podium_sprites(void)
 {
     u8 i, o, cy, y;
-    if (gm_st && (pad1_new & PAD_START)) { far_call(30, (void *)gm_skip_f, 0); return; }   /* (3.72) START : tout de suite le générique (extra2.c) */
+    if (gm_st && c_type >= CT_GRAND && (pad1_new & PAD_START)) { far_call(30, (void *)gm_skip_f, 0); return; }   /* (3.72) START : tout de suite le générique (extra2.c) */
     if (gm_st && gm_st != 3) { gm_tick(); return; }
+    if (pod_busy && !gm_st && (pad1_new & (PAD_A | PAD_START)) && pod_t > 60) { news_build(); return; }   /* (3.94b) Chelem de la saison mondiale : la une (gmnews.c) */
     scroll_y = 0;                    /* (3.61) pas de glissement au fondu : le décor sous les sprites */
     /* (3.53) gros plan du Grand Martinot : A amène la coupe, puis (3.55) le tour d'honneur */
     if (gm_st == 3 && (pad1_new & PAD_A) && pod_t > 60) {

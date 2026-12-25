@@ -73,6 +73,7 @@ void sea_comp_end(void)
     for (k = 0; k < n; ++k) {   /* (meilleur rang : les deux joueurs ont leurs points) */
         b = k ? sw_c2 - 1 : sw_car;
         r = (u8)SEA(7 | (k << 8));
+        if (b[5] && r < b[5]) sw_car[7] |= (u8)(0x80 >> k);   /* (3.94b) meilleur classement battu (bit 7 : J1, bit 6 : J2 ; les points de l'étape tiennent sur 14 bits) */
         if (!b[5] || r < b[5]) b[5] = r;
     }
     for (k = 0; k < 2; ++k) {   /* (fin de l'année : points divisés par 2, pour les deux) */

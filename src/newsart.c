@@ -43,9 +43,11 @@ static const char *head(void)
     if (sc_sets[w ^ 1] + 1 == sc_sets[w]) return n_head[2];
     return tb ? n_head[3] : n_art[0];
 }
+u16 __fastcall__ sea_news_f(u16 i);
 u16 __fastcall__ news_art_f(u16 i)
 {
     const char *s = n_art[i];
+    if (i && far_call(25, (void *)sea_news_f, i)) return 0;   /* (3.94b) saison mondiale : points, rang, étape (seanews.s) */
     if (i == 0) s = head();
     else if (i == 4 && c_type != CT_GRAND) s = "DIMANCHE 23 NOVEMBRE.";
     vbuf_text(2, (u8)(24 + i), s, slen(s));

@@ -188,7 +188,7 @@ marg_put:
 ; de face / de dos : [accessoire * 4 + joueuse * 2 + de face] ; 1 casquette,
 ; 2 lunettes (de face), 3 bandeau (joueuse, de face) ; 0 rien
 acc_tile:
-    .byte 0, 0, 0, 0, $FA, $FA, $FA, $FA, 0, $FD, 0, $FD, 0, 0, 0, $FE
+    .byte 0, 0, 0, 0, $EF, $FA, $EF, $FA, 0, $FD, 0, $FD, 0, 0, 0, $FE   ; (3.94c : casquette de dos, $EF)
 ; de profil, allongé : acc_prof, acc_sup (gen_assets.py, banque 19)
 ; plongeon : coin de la tête de l'étape (envol, vol, réception, appui ; 4 :
 ; plongeon d'origine) moins 1 en x (tête de profil : ancre x 4 pour x 5)

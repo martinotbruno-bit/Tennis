@@ -14,6 +14,7 @@ extern u8 pal_page;
 extern char deco_str[24];
 void hl_rec_row(void);
 void car_pal_text(void);
+void sea_page(void);
 #define pb (deco_str + 16)  /* (chiffres : fin du tampon du titre, libre ici) */
 static const char * const ex_name[NEX] = {
     "FRAPPES/CIBLES", "DÉPLACEMENTS", "RÉGULARITÉ", "PRÉCISION", "VOLÉE", "SERVICE",
@@ -77,6 +78,8 @@ void palmares_build(void)
             ln[0] = (char)('0' + sv.hist[i][1]); ln[1] = 'E'; ln[2] = 0;
             txt_at(25, (u8)(15 + i), sv.hist[i][1] == 1 ? "1ER" : ln);   /* (3.90 : après un nom de 6 lettres) */
         }
+    } else if (pal_page == 9) {
+        bank_call(7, sea_page);                  /* (3.94b) CLASSEMENT MONDIAL (seapage.c, banque 7) */
     } else if ((u8)(pal_page - 4) < 2) {
         bank_call(4, album_build);                /* (3.38) vitrine des trophées (album.c, banque 4) */
     } else if (pal_page >= 3) {
@@ -88,7 +91,7 @@ void palmares_build(void)
             u16_at(20, (u8)(6 + i), i == 8 ? sw_rec[10] : sv.best_train[i]);
         }
         bank_call(18, rec_rows);                 /* (3.47) records de match (records.c, banque 18 depuis la 3.71) */
-        bank_call(BANK_CAR, car_pal_text);       /* carrière (career.c) */
+        bank_call(BANK_CAR, car_pal_text);       /* saison mondiale (career.c) */
     }
     {   /* médailles (sprites, palmares_sprites) : or, argent, bronze */
         static const u8 med[9] = { 0x28, 0x18, 0x38,  0x10, 0x00, 0x30,  0x17, 0x07, 0x27 };

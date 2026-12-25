@@ -643,8 +643,53 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   check(d.e.peek('c_nh') === 2 && d.pts === 3400 && (c2(0) | (c2(1) << 8)) === 72 && c2(3) === 0 && c2(4) === 89 && /^[A-Z]+ : \+400 PTS, 17E$/.test(d.txt(5)) && /^[A-Z]+ : \+72 PTS, 89E$/.test(d.txt(7)),
     `saison mondiale à deux : « ${d.txt(5)} » / « ${d.txt(7)} » (podium : rangées 5 et 7)`);
   const b = run(7, true, 9000);
-  check(b.pts === 5300 && b.e.peek('sw_car', 8) === 17 && b.txt(7) === 'SAISON 1 FINIE : 8E MONDIAL',
+  check(b.pts === 5300 && b.e.peek('sw_car', 8) === 17 && b.txt(7) === 'MONDIAL : SAISON FINIE, 8E',
     `saison mondiale : dernière étape gagnée, bilan « ${b.txt(7)} », saison 2 à ${b.pts} points (${b.e.peek('sw_car', 8)})`);
+  // (3.94c) à deux : le joueur 2 gagne, c'est son personnage au podium
+  const g = run(3, '01', 3000, 2);
+  check(g.e.peek('c_hc', 0) !== g.e.peek('c_hc', 1) && g.e.peek('c_pl', 0) === g.e.peek('c_hc', 1) && /^[A-Z]+ : \+400 PTS, \d+E$/.test(g.txt(7)) && g.txt(6).includes('VAINQUEUR'),
+    `(3.94c) à deux, le joueur 2 gagne : son personnage au podium (« ${g.txt(7)} », « ${g.txt(6)} »)`);
+  // (3.94c) à deux, tous deux battus : le rival de chacun
+  const l = run(3, '00', 3000, 2), riv = [...Array(30).keys()].map(l.txt).filter(t => /^RIVAL : [A-Z]+ \(\d+E\)$/.test(t));
+  check(riv.length === 2, `(3.94c) à deux, étape perdue : un rival pour chacun (« ${riv.join(' », « ')} »)`);
+  // (3.94c) Chelem gagné : la une du journal, puis le champion
+  const j = run(4, true, 3000), rows = (x) => [...Array(30).keys()].map(x.txt).join('|');
+  const podT = rows(j);
+  j.e.run(60); j.e.tap('A'); j.e.run(400);
+  const news = rows(j);
+  j.e.tap('A'); j.e.run(200);
+  check(podT.includes('MONDIAL : +1600') && news.includes('CHELEM MAI') && news.includes('+1600 PTS MONDIAL') && news.includes('RANG MONDIAL : ') && news.includes('ETAPE 5 SUR 8.') && scr(j.e) !== SS.COMP_END,
+    `(3.94c) Chelem de la saison gagné : la une du journal (« ${news.split('|').filter(t => /CHELEM|MONDIAL|ETAPE/.test(t)).join(' / ')} »), puis la suite (${scr(j.e)})`);
+}
+{
+  // (3.94c) météo de la saison : averses d'avril (sur terre), canicule d'août (fatigue après 5 frappes)
+  const poster = (stage, delay) => {
+    const e = boot();
+    e.poke('sw_car', 0x43, 0); e.poke('sw_car', 3000 & 255, 1); e.poke('sw_car', 3000 >> 8, 2); e.poke('sw_car', 1 | (stage << 1) | (1 << 4), 8); e.poke('sw_car', 2, 3); e.poke('sw_car', 1, 4); e.poke('sw_car', 15, 5);
+    let c = 0x3B; for (let i = 0; i < 11; i++) c = (((c << 1) | (c >> 7)) & 255) ^ e.peek('sw_car', i); e.poke('sw_car', c, 11);
+    e.run(delay); toMenu(e); setOpts(e, { MODE: MODE.COMP, COMP: 0, FMT: 3, CAREER: 1 }); e.tap('START');
+    for (let n = 0; n < 90 && scr(e) === SS.MENU; n++) e.run(1);
+    passCustom(e); e.run(10);
+    for (let n = 0; n < 600 && scr(e) !== SS.PRESENT; n++) { e.run(1); if (scr(e) === SS.COMP && n % 40 === 39) e.tap('A'); }
+    let t = ''; for (let n = 0; n < 300; n++) { e.run(1); if (n % 30 === 29) for (let y = 19; y < 26; y++) t += e.text(0, y, 32) + '|'; }
+    return { t, cond: e.peek('cfg', 15), fat: e.peek('cfg', 27) };
+  };
+  const ap = [0, 1, 2, 3].map(d => poster(3, d)), au = poster(6, 0);
+  check(ap.some(r => r.cond === 2) && ap.every(r => r.fat === 10 && (r.cond === 0 || r.cond === 2)) && au.t.includes('CANICULE') && au.fat === 5,
+    `(3.94c) météo : avril ${ap.map(r => r.cond === 2 ? 'pluie' : 'sec').join('/')}, fatigue ${ap[0].fat} ; août : CANICULE ${au.t.includes('CANICULE')}, fatigue après ${au.fat} frappes`);
+}
+{
+  // (3.94c) palmarès, page 9 : le classement mondial (10 premiers, puis le joueur)
+  const e = boot();
+  [0x43, 0xF8, 0x11, 2, 1, 13, 0x40, 0x86, 11, 0x23, 2].forEach((v, i) => e.poke('sw_car', v, i));
+  let c = 0x3B; for (let i = 0; i < 11; i++) c = (((c << 1) | (c >> 7)) & 255) ^ e.peek('sw_car', i); e.poke('sw_car', c, 11);
+  skipIntro(e); runUntil(e, () => scr(e) === SS.TITLE, 600); e.run(60);
+  e.tap('UP'); e.run(10); e.tap('A'); runUntil(e, () => scr(e) === SS.PALMARES, 120); e.run(30);
+  e.tap('LEFT'); e.run(40);
+  const t = (y) => e.text(0, y, 32).replace(/[^ -Z]/g, ' ').trim();
+  const top = [...Array(10).keys()].map(i => t(7 + i));
+  check(e.peek('pal_page') === 9 && t(5) === 'CLASSEMENT MONDIAL' && /^1ER +[A-Z]+$/.test(top[0]) && /^10E +[A-Z]+$/.test(top[9]) && t(18) === 'JOUEUR 1 : 13E MONDIAL',
+    `(3.94c) palmarès, page 9 : « ${t(5)} », « ${top[0]} » … « ${top[9]} », « ${t(18)} »`);
 }
 {
   // reprise d'un match après extinction (RAM de cartouche gardée par la pile)
@@ -3422,7 +3467,7 @@ console.log('Créateur de joueur (3.90)');
   }
   for (let n = 0; n < 400 && app(e) !== AS.MATCH; n++) { e.run(1); if (scr(e) === SS.PRESENT && n % 30 === 0) e.tap('A'); }
   e.run(60);
-  let cap = false; for (let n = 0; n < 300 && !cap; n++) { e.run(1); cap = [...Array(64).keys()].some(i => e.peek('oam_buf', i * 4) < 0xEF && e.peek('oam_buf', i * 4 + 1) === 0xFA); }
+  let cap = false; for (let n = 0; n < 300 && !cap; n++) { e.run(1); cap = [...Array(64).keys()].some(i => e.peek('oam_buf', i * 4) < 0xEF && [0xFA, 0xEF].includes(e.peek('oam_buf', i * 4 + 1))); }   /* (3.94c : de dos, tuile 0xEF) */
   const tl = e.text(0, 0, 32) + e.text(0, 1, 32);
   check(app(e) === AS.MATCH && e.peek('pal_buf', 17) === p[9] && e.peek('pal_buf', 18) === p[10] && tl.includes('BRUNOX') && cap,
     `en match : couleurs du profil, nom « BRUNOX » en entier en haut, casquette dessinée (${cap})`);

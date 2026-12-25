@@ -44,7 +44,9 @@ static const u8 ch_rank[NCHARS] = { 3, 1, 5, 2, 8, 6, 4, 7, 11, 9, 14, 10, 12, 1
 #define STOP() ((u8)((sw_car[8] >> 1) & 7))
 #define YEAR() ((u8)(sw_car[8] >> 4))
 
-static u8 sc[NCHARS];           /* score des personnages (fill) : 4 x rang + dérive, petit = mieux ; 0 hors classement */
+u8 sea_sc[NCHARS];              /* (3.94b : lu par seapage.c, op 11) */
+#define sc sea_sc
+/* score des personnages (fill) : 4 x rang + dérive, petit = mieux ; 0 hors classement */
 static u8 i_, k_, h_, riv_, ms_, om_, w_;
 static s8 d_;
 
@@ -97,6 +99,7 @@ static u16 rank_p(u16 p)
         if (h_ < lo) { lo = h_; top = c; }
     }
     if (!b) riv_ = top;
+    if (c_nh > 1 && om_ < ms_ && om_ >= b) riv_ = 0xFE;   /* (à deux : l'autre joueur, s'il est juste devant) */
     if (k_ < 18) return (u16)(k_ + 1);
     return r < 19 ? 19 : r;
 }
@@ -104,7 +107,8 @@ static u16 rank_p(u16 p)
 /* op 2 : rang du joueur ; 3 : son rival ; 4 : saison qui vient de
    s'achever : rang final (0 sinon) ; 7 : rang après l'étape en cours ;
    9 : contrôle des dossiers ; $80 + c : rang vivant du personnage c (0 :
-   hors classement) ; + $100 : le joueur 2. (Calendrier, ops 0, 5, 6, 8, 10 :
+   hors classement ; $C0 + c : le même sans recalculer les scores) ; + $100 :
+   le joueur 2. (Calendrier, ops 0, 5, 6, 8, 10 :
    sea_cal_f, seasend.c.) */
 u16 __fastcall__ sea_f(u16 op)
 {
@@ -113,11 +117,12 @@ u16 __fastcall__ sea_f(u16 op)
     if (sw_c2[2] != c2_sum()) { sw_c2[0] = sw_c2[1] = sw_c2[3] = sw_c2[4] = 0; sw_c2[2] = c2_sum(); }   /* (dossier du joueur 2 neuf ou abîmé) */
     w_ = (u8)(op >> 8);
     om_ = msv(pts_w((u8)(w_ ^ 1)));
+    if (o == 11) { fill(y, s); return 0; }   /* (seapage.c : sea_sc rempli) */
     if (o == 7) { fill(y, (u8)(s + 1)); return rank_p(pts()); }
     if (o == 4) { if (s || !y) return 0; om_ = msv((u16)(pts_w((u8)(w_ ^ 1)) << 1)); fill((u8)(y - 1), 8); return rank_p((u16)(pts() << 1)); }   /* (avant la division par 2) */
-    fill(y, s);
+    if (!(o & 0x40)) fill(y, s);   /* ($C0 + c : scores déjà calculés, seapage.c) */
     if (o & 0x80) {
-        o &= 0x7F;
+        o &= 0x3F;
         rank_p(pts());              /* (ms_ : score du joueur ; avant h_, que rank_p emploie) */
         if (!(h_ = sc[o])) return 0;
         for (k_ = (u8)(1 + (ms_ < h_) + (om_ < h_)), i_ = 0; i_ < NCHARS; ++i_) if (sc[i_] && sc[i_] < h_) ++k_;

@@ -129,12 +129,12 @@ u8 __fastcall__ comp_build(u8 unused)
        quarts (poules : deux par poule) ; ils ne se rencontrent qu'à la fin,
        ou au gré des tableaux */
     if (c_dbl || !c_nh) c_nh = 1;
-    c_me = 0; HM = 0; hum_e[0] = 0;
+    c_me = 0; HM = 0; hum_e[0] = 0; c_hc[0] = c_pl[0];   /* (3.94b : c_hc, le personnage de chaque joueur humain dans la compétition : seatxt.c, pod_fix) */
     for (i = 0; i < 4; ++i) { os_st[i] = os_res[i] = os_ov[i] = os_rk[i] = 0; os_gr[i] = 0; }
     for (i = 1; i < c_nh; ++i) {
         j = (u8)(i == 1 ? c_n >> 1 : i == 2 ? c_n >> 2 : (c_n >> 1) + (c_n >> 2));
         hum_e[i] = j;
-        c_pl[j] = c_hc[i] == c_pl[0] ? pool[np - i] : c_hc[i];
+        c_hc[i] = c_pl[j] = c_hc[i] == c_pl[0] ? pool[np - i] : c_hc[i];
         c_rt[j] = 1;
     }
     (void)unused;
@@ -393,6 +393,7 @@ static u8 o_reach(u8 h, u8 e)
 }
 #pragma static-locals(pop)
 u8 c_pod[3];
+u16 __fastcall__ pod_fix(u16 u);
 u8 __fastcall__ comp_podium(u8 unused)
 {
     u8 nr, k;
@@ -422,6 +423,10 @@ u8 __fastcall__ comp_podium(u8 unused)
         c_pod[2] = ko_opp(0, 3, (u8)(nr - 2));
         break;
     }
+    /* (3.94b) un autre joueur humain que le joueur 1 a gagné : les
+       cérémonies montrent l'inscrit 0 ; son personnage y passe (une fois :
+       c_hc), le joueur 1 à sa place, et les places suivent */
+    if (HM) far_call(9, (void *)pod_fix, 0);   /* (seanews.s) */
     return 0;
 }
 

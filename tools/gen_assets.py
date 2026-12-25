@@ -2179,7 +2179,8 @@ def acc_rows(rows):
     for y, x0, x1, v in rows:
         for x in range(x0, x1 + 1): t[y][x] = v
     return t
-for i, rows in ((0xFA, ((0, 2, 5, 2), (1, 2, 5, 2), (2, 0, 7, 2))),          # casquette (3.94 : calotte étroite, visière qui dépasse : lisible en grand)
+for i, rows in ((0xFA, ((0, 2, 5, 2), (1, 1, 6, 2), (2, 0, 7, 2), (3, 3, 4, 2))),   # casquette de face (3.94 : visière qui dépasse ; 3.94c : calotte sur toute la tête, visière en bec qui avance au milieu : pas un bonnet)
+                (0xEF, ((0, 2, 5, 2), (1, 1, 6, 2), (2, 0, 7, 2), (3, 1, 6, 2), (4, 1, 2, 2), (4, 5, 6, 2), (5, 1, 6, 2))),   # (3.94c) casquette de dos : toute la tête jusqu'à la nuque, ouverture au-dessus de la patte
                 (0xFD, ((3, 1, 6, 3), (4, 1, 2, 3), (4, 5, 6, 3))),          # lunettes noires (de face)
                 (0xFE, ((1, 1, 6, 2),))):                                    # bandeau (joueuses, de face)
     assert spr_tiles[i] is None, "accessoires : tuile %#x déjà prise" % i
@@ -2499,7 +2500,7 @@ def _persp_check_texts():
     modules du match (seuls les écrans de menu, qui rechargent la police, les
     emploient) : sinon leur tuile, prise par une ligne du court, s'afficherait"""
     import glob, re as _re
-    menus = {'screens.c', 'menuart.c', 'manual.c', 'comp.c', 'intro.c', 'credits.c', 'podium.c', 'teaser.c', 'pick.c', 'album.c', 'creator.c', 'career.c', 'palm.c'}   # (3.93 : palmarès, palm.c ; 3.40 : album.c, vitrine du palmarès ; 3.90 : créateur de joueur, page TON JOUEUR)
+    menus = {'screens.c', 'menuart.c', 'manual.c', 'comp.c', 'intro.c', 'credits.c', 'podium.c', 'teaser.c', 'pick.c', 'album.c', 'creator.c', 'career.c', 'palm.c', 'seatxt.c'}   # (3.94c : seatxt.c, lignes de la saison à l'écran de fin de compétition ; 3.93 : palmarès, palm.c ; 3.40 : album.c, vitrine du palmarès ; 3.90 : créateur de joueur, page TON JOUEUR)
     for f in glob.glob(os.path.join(ROOT, 'src', '*.c')):
         b = os.path.basename(f)
         if b in menus or b.startswith('assets') or b == 'music_data.c': continue

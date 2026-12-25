@@ -118,6 +118,8 @@ u16 __fastcall__ armtop_f(u16 t);
 u16 __fastcall__ hand_f(u16 t);
 u16 __fastcall__ outline_f(u16 t);   /* (3.60, s2x.s) */   /* (3.59, s2x.s) : la photo sans raquette, bras droit en miroir */
 
+u16 __fastcall__ sea_news_f(u16 i);
+extern u8 opt_val[];
 void news_build(void)
 {
     u8 i, r, k;
@@ -134,7 +136,7 @@ void news_build(void)
     txt_at(24, 4, "1 EURO");
     row_fill(5, 1, 30, N_RULE);
     /* gros titre */
-    big_txt(7, c_slam ? "GRAND CHELEM !" : c_type == CT_GRAND ? "SACRE HISTORIQUE !" : "ROI DU MONDE !");
+    big_txt(7, opt_val[25] ? (const char *)far_call(25, (void *)sea_news_f, 0) : c_slam ? (const char *)"GRAND CHELEM !" : c_type == CT_GRAND ? (const char *)"SACRE HISTORIQUE !" : (const char *)"ROI DU MONDE !");   /* (3.94b) saison mondiale : « CHELEM DE MAI ! » (seanews.c) */
     /* photo : cadre, public en trame, sol */
     for (r = 10; r < 22; ++r) {
         vram_adr(NTADR(1, r));

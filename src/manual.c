@@ -225,7 +225,7 @@ static void draw_page(void)
     clear_screen();
     pal_set_menu();
     spr_begin(); spr_end();
-    bank_call(25, man_deco);   /* (3.84) titre doré, cadre, filet du bas (susp.s) */
+    bank_call(9, man_deco);    /* (3.84) titre doré, cadre, filet du bas (susp.s, banque 9 depuis la 3.94b) */
     i = (u8)(page + 1);
     n[0] = (char)(i >= 10 ? '1' : ' '); n[1] = (char)('0' + i % 10); n[2] = '/'; n[3] = (char)('0' + NPAGES / 10); n[4] = (char)('0' + NPAGES % 10); n[5] = 0;
     txt_at(25, 25, n);
