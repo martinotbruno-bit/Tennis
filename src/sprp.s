@@ -87,7 +87,8 @@ runfr:  .byte $FF, 0, 3, $FE, $FE, $FF, $FF, $FF, $FE, $FF, $FF
 POSE_SIT  = 42                                 ; (3.40 : hors de la table des rangées ; la 31 est les bras levés)
 POSE_DIVE = 21
 POSE_SUPINE = 30
-.import cu_find_c                              ; (3.90 : profil d'un joueur créé, gfx_a.s)
+.import cu_find_c
+.importzp _cu_map                              ; (3.90 : profil d'un joueur créé, gfx_a.s)
 PROF_SIT  = 12                                 ; image 4 de prof_map : assis de profil
 
 .segment "CODE"
@@ -631,6 +632,11 @@ spr_person_common:
     sta _run_pose,x
     ; (3.90) accessoire d'un joueur créé (casquette, lunettes, bandeau) :
     ; acc_put (banque 19, place de la banque fixe), seulement pour un profil
+    lda _cu_map             ; (aucun joueur créé : rien à chercher, cas courant)
+    ora _cu_map+1
+    ora _cu_map+2
+    ora _cu_map+3
+    beq @nacc
     lda pc
     jsr cu_find_c           ; AX : profil, 0 si personnage ordinaire
     cpx #0
