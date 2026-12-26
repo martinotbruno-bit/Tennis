@@ -102,6 +102,7 @@ void menu_bk_pick(void)
 #define O_CAM    31   /* (3.47) côté fixe : le joueur reste en bas, la caméra change de coin (cer.c) */
 #define O_PLACE  32   /* (3.47) repère de placement (extras.c) */
 #define O_SHAKE  33   /* (3.71) tremblement de l'écran au coup parfait : oui, non (shk_off, shake.c) */
+#define O_ERASE  34   /* (3.94f) page des options : effacer toutes les données (double confirmation) */
 
 #define MODE_1P      0
 #define MODE_2P      1
@@ -166,6 +167,8 @@ u8 nvis, cursor;     /* non statiques : lus par les tests */
 u8 last_mode; static u8 demo_dbl;   /* (last_mode : aussi seqgo.c) */
 static u16 idle;
 extern u8 sp_new;   /* (stats.c : bit 1, un défi de plus réussi) */
+extern u8 erase_st;   /* (3.94f) EFFACER LES DONNÉES (erase.c, banque 18) */
+u16 __fastcall__ erase_f(u16 pad);
 static const char *t_foot;   /* (3.94e) ligne d'aide du titre, qui clignote */
 static char line[32];
 
@@ -195,6 +198,7 @@ static const char *row_label(u8 o)
     if (o == O_CAM) return "CÔTÉ FIXE";
     if (o == O_PLACE) return "REPÈRE";
     if (o == O_SHAKE) return "TREMBLEMENT";
+    if (o == O_ERASE) return "EFFACER";
     if (o == O_CPART) return "HUMAINS";
     return opt_label[o];
 }
@@ -208,6 +212,7 @@ static const char *opt_text(u8 o)
     case O_VERSUS: return v ? "ENSEMBLE" : "CONTRE";
     case O_OPTS:   return "A : OUVRIR";
     case O_BACK:   return "A : RÉGLAGES";
+    case O_ERASE:  return "LES DONNÉES";
     case O_SHAKE:
     case O_INCID:  return v ? "NON" : "OUI";
     case O_CAM:
@@ -1168,6 +1173,12 @@ void screens_tick(void)
         if (pad1_new & PAD_DOWN) { cursor = (u8)(cursor + 1 == nvis ? 0 : cursor + 1); sfx_menu_move(); }
         if (pad1_new & PAD_SELECT) { bank_call(4, opt_reset); sfx_menu_ok(); cursor = 0; menu_soft(); break; }   /* (3.85) réglages par défaut (susp.s, banque 4) */
         o = vis[cursor];
+        /* (3.94f) EFFACER LES DONNÉES : deux confirmations (A), B renonce ;
+           puis tout est effacé et la console redémarre (wipe_all, tippick.c) */
+        if (erase_st || ((pad1_new & PAD_A) && o == O_ERASE)) {
+            if (far_call(18, (void *)erase_f, pad1_new)) info_o = 0xFF;   /* (B : renonce ; l'aide de la ligne est redessinée, menu_info_tick) */
+            break;
+        }
         /* page des options, mode affiché, 1 JOUEUR en simple ou en double,
            2 JOUEURS contre ou ensemble : pick.c (menu_f) */
         if ((v = (u8)MENU(4, pad1_new)) != 0) {

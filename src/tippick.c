@@ -26,3 +26,4 @@ u16 __fastcall__ tip_pick(u16 hum)
     else tip_show((u8)(9 | ((r - 10) << 5)), tips_c);
     return 0;
 }
+
