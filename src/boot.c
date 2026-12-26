@@ -4,6 +4,7 @@
  * (intro/) passe à l'allumage, avant même l'initialisation du jeu (crt0.s).
  * Ici ne restent que les réglages du démarrage, puis l'écran titre. */
 #include "app.h"
+#include "runtime.h"
 #include "audio.h"
 #include "stats.h"
 
@@ -21,6 +22,7 @@ void intro_begin(void)
     if ((u8)far_call(BANK_X2, (void *)so_load, 0) && opt_val[22] < 3) snd_set(opt_val[22]);
     music_play(MUS_TITLE);           /* (3.67) Marche des Turcs dès l'écran titre */
     save_keep[0] = 0;
+    fade_lvl = 64;                   /* (3.94e) l'écran titre s'allume en fondu, comme les autres (il apparaissait d'un coup après l'ouverture) */
     go_req = GO_SCREEN;
     go_arg = SCR_TITLE;
 }

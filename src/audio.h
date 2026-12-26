@@ -13,6 +13,7 @@ void sfx_menu_move(void);
 void sfx_menu_ok(void);
 void sfx_menu_val(u8 right);
 void sfx_menu_back(void);
+void sfx_menu_no(void);     /* (3.94e) action impossible */
 void sfx_toss(void);
 void sfx_step(void);               /* bruit de pas discret */
 void sfx_perfect(void);            /* « tchak » sec de la frappe parfaite */

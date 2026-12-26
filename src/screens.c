@@ -165,6 +165,8 @@ u8 vis[NOPT];        /* (lu par menuart.c : accolades des groupes) */
 u8 nvis, cursor;     /* non statiques : lus par les tests */
 u8 last_mode; static u8 demo_dbl;   /* (last_mode : aussi seqgo.c) */
 static u16 idle;
+extern u8 sp_new;   /* (stats.c : bit 1, un défi de plus réussi) */
+static const char *t_foot;   /* (3.94e) ligne d'aide du titre, qui clignote */
 static char line[32];
 
 /* Modes affichés, lignes visibles du menu : banque 29 (pick.c, menu_f) */
@@ -359,7 +361,8 @@ void title_screen(void)
     pal_buf[9] = 0x27; pal_buf[10] = 0x28; pal_buf[11] = 0x30;   /* logo et balle : couleurs d'origine */
     for (i = 0; i < 5; ++i) txt_at(9, (u8)(16 + i * 2), title_items[i]);   /* (3.90 : 5 onglets, rangées 16 à 24 ; filet du bas en 25) */
     /* match interrompu (console éteinte) : on peut le reprendre */
-    txt_at(4, 26, far_call(BANK_CAR, (void *)msave_ok, 0) ? "B : REPRENDRE LE MATCH" : comp_saved() ? "B : REPRENDRE LA COMPÉTITION" : "HAUT/BAS PUIS A - START");   /* (3.47 : ou la compétition) */
+    t_foot = far_call(BANK_CAR, (void *)msave_ok, 0) ? "B : REPRENDRE LE MATCH" : comp_saved() ? "B : REPRENDRE LA COMPÉTITION" : "HAUT/BAS PUIS A - START";   /* (3.47 : ou la compétition) */
+    txt_at(4, 26, t_foot);   /* (3.94e : clignote, screens_tick) */
     txt_at(4, 27, "(C) 2026 BRUNO MARTINOT");
     ppu_on();
     if (music_cur != MUS_TITLE) music_play(MUS_TITLE);   /* même marche qu'au menu, sans reprise */
@@ -572,7 +575,7 @@ static void menu_sprites(void)
     /* balle qui rebondit (sur la première ligne, sans monter : elle
        croiserait le bas des portraits, 9 sprites sur une même ligne) */
     spr1(9, (u8)(MY0 * 8 + cursor * 8 - 1 - (cursor || MY0 > 5 ? bounce[(frame_cnt >> 2) & 7] : 0)), (u8)(ball_base + 8), 2);   /* (3.76 : balle jaune, palette 2) */
-    menu_marks();                           /* pastille de la surface, vignette du lieu (menumk.c, même banque) */
+    bank_call(27, menu_marks);              /* pastille de la surface, vignette du lieu (menumk.c ; 3.94e : banque 27, place pour le titre) */
     /* plus de portraits des joueurs de part et d'autre du titre : les
        joueurs se choisissent sur l'affiche VS, après les réglages (pick.c) */
     spr_end();
@@ -779,7 +782,7 @@ static void comp_screen(void)
     if (c_pg) {
         /* page 2 : le tableau ou le classement, sous le titre ; saison, Grand Martinot : page 3, le tableau du tournoi */
         if (c_pg == 2) COMP(comp_draw_ko, 10); else COMP(comp_draw_table, 10);
-        txt_at(3, 25, "A : JOUER   B : MENU");
+        txt_at(3, 25, "A : JOUER   B : RETOUR");
         txt_at(3, 26, c_pg == 2 ? "GAUCHE : LE CLASSEMENT" : pg_max() == 2 ? "< LE MATCH    LE TABLEAU >" : "GAUCHE : LE MATCH");
         goto done;
     }
@@ -801,7 +804,7 @@ static void comp_screen(void)
     for (o = 0; o < PW_LEN; ++o) { vram_put((u8)code_buf[o]); if (o == 3 || o == 7) vram_put(' '); }
     if (c_dbl) txt_at(3, 23, c_hum2 ? "DOUBLE À 2 JOUEURS" : "COMPÉTITION EN DOUBLE");
     susp_page();   /* (3.82) match suspendu à la fin d'un set : « MATCH EN COURS : 1-0 » (susp.s) */
-    txt_at(3, 25, "A : JOUER   B : MENU");
+    txt_at(3, 25, "A : JOUER   B : RETOUR");
     txt_at(3, 26, pg_max() == 2 ? "DROITE : LE CLASSEMENT" : "DROITE : LE TABLEAU");
 done:
     {   /* médailles des 3 premiers (classements) : or, argent, bronze */
@@ -918,7 +921,7 @@ static void code_tick(void)
     if (pad1_new & PAD_START) {
         pw_s = code_buf; pw_p = &pw;
         if ((u8)far_call(BANK_COMP, (void *)pw_dec_far, 0)) { code_go(); return; }
-        sfx_fault();
+        sfx_menu_no();   /* (3.94e : le son « impossible » des menus ; avant : la faute du match) */
         vbuf_text(9, 13, "CODE INVALIDE", 13);
     }
     spr_begin();
@@ -1006,6 +1009,7 @@ static void results_screen(void)
     txt_off = 0;
     far_call(BANK_TRAIN, (void *)stats_page_f, 1);   /* (3.77b) tableau des sets et statistiques (train.c) */
     far_call(BANK_PICK, (void *)res_alt_f, 2);   /* plus long échange, rangée 25 (palbank.c) */
+    if (!(sp_new & 2)) txt_at(11, 28, "SAUVEGARDÉ");   /* (3.94e) palmarès enregistré (sv_after_match) ; la rangée sert sinon à « NOUVEAU DÉFI RÉUSSI ! » */
     if (last_mode == MODE_COMP) txt_at(4, 27, "A : CONTINUER");
     else txt_at(4, 27, "A : REVANCHE   B : MENU");
     far_call(BANK_TRAIN, (void *)res_hide_f, 0);   /* (3.70) le tableau se remplit ligne par ligne (train.c) */
@@ -1044,7 +1048,8 @@ static void training_results(void)
         txt_at(6, 16, "BIEN PLACÉES :");
         if (tr_score >= tr_total) txt_at(24, 16, "100 %"); else { num2(b, (u8)((u16)tr_score * 100 / tr_total)); b[2] = 0; txt_at(24, 16, b); txt_at(27, 16, "%"); }
     }
-    txt_at(3, 25, "A : RECOMMENCER  B : MENU");
+    txt_at(3, 25, "A : RECOMMENCER   B : MENU");
+    txt_at(11, 27, "SAUVEGARDÉ");                  /* (3.94e) record enregistré (sv_after_train) */
     ppu_on();
     scr_state = SS_TRAIN_RES;
 }
@@ -1111,6 +1116,7 @@ void screens_tick(void)
             sfx_menu_ok(); last_mode = (u8)(v - 1); bank_call(BANK_CAR, msave_load_cfg); present_screen(); break;
         }
         if ((pad1_new & PAD_B) && comp_saved()) { code_go(); break; }   /* (3.47) reprise rapide de la compétition */
+        if (pad1_new & PAD_B) sfx_menu_no();   /* (3.94e) rien à reprendre */
         if (pad1_new & (PAD_START | PAD_A)) {
             sfx_menu_ok();
             menu_bk_pick();      /* (3.94e) nouveau fond au hasard : l'instant de l'appui dépend du joueur */
@@ -1136,7 +1142,14 @@ void screens_tick(void)
                 pal_dirty = 1;
             }
         }
-        if ((frame_cnt & 3) == 0 && ++idle > 300) {    /* démo automatique après 20 s */
+        {   /* (3.94e) la ligne d'aide clignote : allumée 3/4 du temps */
+            static const char blank[] = "                            ";
+            u8 t = (u8)(frame_cnt & 63), n = 0;
+            while (t_foot[n]) ++n;
+            if (t == 0) vbuf_text(4, 26, t_foot, n);
+            else if (t == 48) vbuf_text(4, 26, blank, n);
+        }
+        if ((frame_cnt & 3) == 0 && ++idle > 450) {    /* démo automatique après 30 s (3.94e ; avant : 20 s) */
             idle = 0;
             setup_cfg(MODE_DEMO);
             cfg.doubles = demo_dbl;    /* alterne simple et double d'une démo à l'autre */

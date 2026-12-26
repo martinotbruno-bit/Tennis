@@ -12,7 +12,7 @@
 .export _noise_hold, _noise_pri, _audio_lock, _music_cur, _snd_mode, _note_period, _mus_buf, _step_t
 .export _music_stop, _music_play, _music_none
 .export _sfx_hit, _sfx_bounce, _sfx_net, _sfx_fault, _sfx_whistle, _sfx_crowd
-.export _sfx_menu_move, _sfx_menu_ok, _sfx_menu_val, _sfx_menu_back, _sfx_toss
+.export _sfx_menu_move, _sfx_menu_ok, _sfx_menu_val, _sfx_menu_back, _sfx_menu_no, _sfx_toss
 .export _sfx_step, _snd_set, _sfx_canon, _sfx_perfect, _sfx_clap, _sfx_ooh
 .export _sfx_groan, _sfx_hush, _sfx_out, _sfx_svfault, _sfx_let, _sfx_umpire
 .export _sfx_swing, _sfx_fw_launch, _sfx_fw_pop
@@ -317,8 +317,12 @@ _sfx_menu_val:
     jmp menu_tone
 :   P1 $55, $92, 220
     jmp menu_tone
-_sfx_menu_back:
-    P1 $95, $A3, 200
+_sfx_menu_back:                 ; (3.94e : plus grave et qui descend plus vite, bien distinct de « valider », qui monte)
+    P1 $95, $A2, 260
+    jmp menu_tone
+; (3.94e) « impossible » : bourdon grave, onde étroite, qui descend encore
+_sfx_menu_no:
+    P1 $5A, $83, 640
     jmp menu_tone
 _sfx_toss:
     P1 $81, $8B, 400

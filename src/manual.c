@@ -250,7 +250,7 @@ void manual_tick(void)
 {
     if (pad1_new & PAD_RIGHT) { page = (u8)(page + 1 == NPAGES ? 0 : page + 1); sfx_menu_move(); fade_skip = 1; draw_page(); }
     else if (pad1_new & PAD_LEFT) { page = (u8)(page ? page - 1 : NPAGES - 1); sfx_menu_move(); fade_skip = 1; draw_page(); }
-    else if (pad1_new & (PAD_B | PAD_START)) { sfx_menu_ok(); go_req = GO_SCREEN; go_arg = SCR_TITLE; }
+    else if (pad1_new & (PAD_B | PAD_START)) { sfx_menu_back(); go_req = GO_SCREEN; go_arg = SCR_TITLE; }
     else illus_tick();
 }
 

@@ -178,7 +178,7 @@ static void draw_players(u8 st)
         txt_at((u8)((st == PK_P1 ? 2 : 18) + n), 19, ">");
     }
     line_at(24, "GAUCHE/DROITE : CHOISIR");
-    line_at(25, "A : VALIDER    B : RETOUR");
+    line_at(25, "A : VALIDER   B : RETOUR");
     line_at(27, "START : TOUT VALIDER");
     pk_t = 23;                          /* (affiche déjà en place : recopie du buste droit) */
     if (SOLO()) {                       /* (3.02) entraînement sans adversaire : la moitié droite vide */
@@ -204,7 +204,7 @@ static void draw_event(void)
     b[i] = 0;
     with_arrows(23, b);
     line_at(25, "GAUCHE/DROITE : CHOISIR");
-    line_at(27, "A : VALIDER    B : RETOUR");
+    line_at(27, "A : VALIDER   B : RETOUR");
     ppu_on();
 }
 

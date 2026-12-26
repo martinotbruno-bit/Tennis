@@ -643,7 +643,7 @@ _can_hit:
 :   bmi @no
     lda _bounces
     bne @yes
-    ; avant le rebond (smash sauté) : |PX(ply[p]) - NET_Y| <= 70
+    ; avant le rebond (smash sauté) : |PX(ply[p]) - NET_Y| <= 52 (3.94e ; avant : 70)
     ldy CP2
     lda _ply,y
     ldx _ply+1,y
@@ -666,8 +666,8 @@ _can_hit:
     eor #$FF
     adc #0
 :   bne @no             ; >= 256
-    cpx #71
-    bcs @no
+    cpx #53             ; (3.94e : 52 px du filet au plus, juste derrière la ligne de service ; avant : 70,
+    bcs @no             ;  presque au fond : un lob se smashait en sautant du milieu du court)
     ; ordinateur : seulement au niveau expert
     ldy CP
     lda _cfg+CFG_CTRL,y

@@ -132,6 +132,10 @@ void shot_select(void)
         } else {
             depth = 62; speed = 80; grav = 10; spread += 4;
             if (hit_jump) { depth = 56; speed = 96; grav = 12; spread += 4; }
+            /* (3.94e) smash de loin (au-delà de 52 px du filet, la ligne de service
+               est à 45) : le lob a obligé à reculer, le smash est moins appuyé
+               et plus risqué (le lob se smashait trop facilement du milieu du court) */
+            else if ((u8)iabs(PX(ply[p]) - NET_Y) > 52) { speed = 58; spread += 6; }
             if (pad & PAD_UP) { depth += 12; spread += 2; }          /* vers la ligne de fond */
             else if (pad & PAD_DOWN) { depth = 34; sh_short = 1; spread += 2; hit_margin = 8; }   /* angle court */
             speed = (u8)(speed + (power >> 1));                      /* armé : plus fort... */

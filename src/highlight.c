@@ -191,7 +191,7 @@ void __fastcall__ band_text(u8 t)
             for (i = 6; *q; ) bb[i++] = *q++;
             return;
         }
-        q = t ? (toss_q == 1 ? "A : SERVIR     B : LE CÔTÉ" : toss_q == 4 ? "A : SERVIR   B : RECEVOIR" : "A : EN HAUT    B : EN BAS")
+        q = t ? (toss_q == 1 ? "A : SERVIR   B : LE CÔTÉ" : toss_q == 4 ? "A : SERVIR   B : RECEVOIR" : "A : EN HAUT   B : EN BAS")
               : (toss_q == 1 ? "GAGNE LE TIRAGE" : toss_q == 4 ? "SERVIR OU RECEVOIR ?" : "CHOISIT SON CÔTÉ");
         if (!t) team_label(cfg.chr[toss_c], cfg.doubles ? cfg.chr[toss_c + 2] : 255, bb);   /* (2.98 : la 2e ligne écrivait le nom après bb, sur band_pg) */
         for (i = (u8)(t ? 1 : 6); *q; ) bb[i++] = *q++;

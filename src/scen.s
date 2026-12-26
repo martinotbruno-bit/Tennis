@@ -12,7 +12,7 @@
 .export _scn_on, _scn_cur, _scn_lvl
 .importzp ptr1, ptr2, _frame_cnt
 .import _comp_l1, _comp_l2, _txt_at, _vbuf_text, _spr_begin, _spr_end, _spr1
-.import _sfx_menu_move, _bank_call, _set_msg, _msave_tail, pusha, pushax
+.import _sfx_menu_move, _sfx_menu_no, _bank_call, _set_msg, _msave_tail, pusha, pushax
 .import _char_name, _env_name, _surf_name, _ball_base, _cfg
 .import _sc_hist, _sc_sets, _sc_games, _sc_points, _sc_set_no, _sc_tiebreak
 .import _sc_server, _sc_swap, _sc_set_first_server, _sc_over, _sc_winner
@@ -91,7 +91,7 @@ T_FMT = 15                      ; (sets gagnants - 1 ; + 3 : sets de 4 jeux)
 T_LVL = 19
         .byte "FACILE  ", 0, "NORMAL  ", 0, "EXPERT  ", 0, "CHAMPION", 0
 T_KEY = 23
-        .byte "A : JOUER        B : RETOUR", 0, "A VOUS !", 0
+        .byte "A : JOUER   B : RETOUR     ", 0, "A VOUS !", 0
 T_NAM = 25
         .byte "BALLE DE BREAK", 0, "SAUVER LE SET", 0, "LA REMONTADA", 0
         .byte "SOUS LA PLUIE", 0, "NOCTURNE", 0, "POUR LE TITRE", 0
@@ -444,7 +444,9 @@ _scen_tick:
         sec
         sbc #1
         jsr scn_get
-        beq @mv                 ; (fermé)
+        bne @go
+        jsr _sfx_menu_no        ; (fermé ; 3.94e : son « impossible »)
+        jmp @mv
 @go:    lda #2
         ldx #0
         rts
