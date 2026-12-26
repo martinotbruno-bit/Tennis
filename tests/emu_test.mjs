@@ -459,15 +459,15 @@ console.log('Court Margaux');
   e.tap('START'); runUntil(e, () => scr(e) === SS.PRESENT && litScr(e), 120);
   check(e.text(2, 3, 26) === 'BIENVENUE AU COURT MARGAUX', 'présentation du court Margaux');
   e.tap('A'); e.run(30);
-  // petit panneau dans le bandeau, à droite du score de gauche (rangées 2-3, colonnes 5 à 8) :
+  // petit panneau dans le bandeau, à droite du score de gauche (rangées 2-3, colonnes 7 à 10 ; 3.94e, avant 5 à 8) :
   // ses 8 tuiles, chargées en CHR-RAM à la place du public du club nudiste ; zone des annonces libre
   const nt = (x, y) => e.nes.ppu.vramMem[0x2000 + y * 32 + x];
   // données en banque 26 (3.87 ; avant : banque 3) : lues directement dans la ROM (16 Ko par banque)
   const rb = (sym, off) => e.nes.rom.rom[26][e.addr(sym) - 0x8000 + off];
   const idx = [...Array(8).keys()].map((k) => rb('sign_idx', k));
-  const placed = idx.every((t, k) => nt(5 + (k % 4), 2 + (k >> 2)) === t);
+  const placed = idx.every((t, k) => nt(7 + (k % 4), 2 + (k >> 2)) === t);   /* (3.94e : colonnes 7 à 10) */
   let same = true; for (let b = 0; b < 128; b++) if (e.nes.ppu.vramMem[idx[b >> 4] * 16 + (b & 15)] !== rb('sign_chr', b)) same = false;
-  check(placed && same && !/[A-Z]/.test(e.text(9, 3, 14)) && e.nes.cpu.mem[e.addr('pal_buf') + 1] === [0x15, 0x24, 0x25, 0x05, 0x35, 0x34][e.nes.cpu.mem[e.addr('cfg') + 14] % 6],
+  check(placed && same && !/[A-Z]/.test(e.text(11, 3, 14)) && e.nes.cpu.mem[e.addr('pal_buf') + 1] === [0x15, 0x24, 0x25, 0x05, 0x35, 0x34][e.nes.cpu.mem[e.addr('cfg') + 14] % 6],
     'court rose (teinte selon la surface, 2.79) avec le petit panneau MARGAUX à côté du score');
   allCpu(e); e.poke('crowd_timer', 60); e.run(70);
   check(e.peek('crowd_timer') === 0, 'coeurs, fleurs et étoiles scintillent puis se reposent');
@@ -837,7 +837,7 @@ console.log('Version 2.73 : bandes du ralenti, survol, bandeau, dehors de peu');
     if (endF >= 0 && (e.peek('hl_mode') || e.peek('rp_pending'))) endF = -1;           /* (2.76 : après un ralenti ou un zoom, pas de délai) */
     if (endF >= 0 && e.peek('band_vis') === 3 && !e.peek('cer')) { minDelay = Math.min(minDelay, f - endF); endF = -1; }
     if (e.peek('band_vis') === 3 && !e.peek('cer')) rise.add(e.peek('split_l'));
-    if (!hud && m === 0 && f > 600 && !e.peek('cer') && e.peek('ms_timer') < 30) hud = e.text(1, 2, 4).replace(/\0/g, ' ');   /* (3.02 : hors cérémonie, HUD posé) */
+    if (!hud && m === 0 && f > 600 && !e.peek('cer') && e.peek('ms_timer') < 30) hud = e.text(1, 3, 4).replace(/\0/g, ' ');   /* (3.02 : hors cérémonie, HUD posé) */
     pm = m;
   }
   check(rpF > 50 && bars === 0, `ralenti sans bandes noires (${rpF} trames, ${bars} avec bandes)`);
@@ -4845,7 +4845,7 @@ console.log('Version 3.37 : arbitre vivant');
     const loud = e.peek('ump_loud');
     e.run(1);
     if (loud && e.peek('ms') === 1) tossEarly++;
-    if (loud === 1 && e.peek('ump_loud') === 2) { e.run(2); shown = e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim(); }
+    if (loud === 1 && e.peek('ump_loud') === 2) { e.run(2); shown = e.text(9, 2, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 3, 14).replace(/\0/g, ' ').trim(); }
     if (loud === 2 && e.peek('ump_loud') === 0) served++;
   }
   check(served >= 3 && shown === 'SILENCE / MERCI' && tossEarly === 0,
@@ -4864,7 +4864,7 @@ console.log('Version 3.37 : arbitre vivant');
   let warnAt = -1, warn = '', faultAt = -1, msg = '';
   for (let f = 0; f < 2000; f++) {
     e.run(1);
-    const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
+    const hud = () => e.text(9, 2, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 3, 14).replace(/\0/g, ' ').trim();
     if (warnAt < 0 && e.peek('msg_timer')) { warnAt = f; e.run(3); f += 3; warn = hud(); }
     if (e.peek('ms') === 3) { faultAt = f; e.run(3); msg = hud(); break; }
   }
@@ -4881,7 +4881,7 @@ console.log('Version 3.37 : coup de colère');
   let scenes = 0, seq = '', slams = 0, warn = '', pen = '', penOk = 0, tossDuringPen = 0, msgs = [], bandIn = 0;
   for (let mt = 0; mt < 3 && penOk < 1; mt++) {   /* (3.45 : jusqu'à trois matchs : selon le hasard, un match peut finir après une seule scène) */
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: [2, 1, 3][mt], P1: 2, P2: 1 }); allCpu(e);   /* (3.42 : joueur 0 au caractère le plus emporté, joueur 1 jamais en colère : avertissement puis pénalité pour le même joueur, quel que soit le match tiré) */
-  const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
+  const hud = () => e.text(9, 2, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 3, 14).replace(/\0/g, ' ').trim();
   for (let f = 0; f < 60 * 60 * 20 && app(e) === AS.MATCH && penOk < 1; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
     e.poke('ang_err', 8, 0);   /* (3.41 : colères plus rares, une vers la fin du match au mieux ; ici, longue série de fautes maintenue pour en provoquer deux, tirage au sort du jeu compris : le test porte sur la scène, pas sur sa fréquence) */
@@ -4920,7 +4920,7 @@ for (const view of [0, 1]) {
   // interrompt le match ; la bâche couvre le court, puis la pluie cesse et
   // le match reprend au sec
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, SURF: 1, COND: 2, VIEW: view }); allCpu(e); e.cerSkip = false;
-  const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
+  const hud = () => e.text(9, 2, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 3, 14).replace(/\0/g, ' ').trim();
   let poked = false, before = '';
   const glyphs = (vm) => [0x270, 0x2B0, 0x2C0, 0x3E0, 0x3F0].map(a => Array.from(vm.slice(a, a + 16)).join()).join('|');   /* (motifs « ' + , > ? ») */
   const chStart = glyphs(e.nes.ppu.vramMem);   /* (au début du match) */
@@ -5086,7 +5086,7 @@ for (const rep of [0, 1]) {
   for (let mt = 0; mt < (rep ? 2 : 6) && (mt === 0 || (rep ? pts <= 30 : chal < 2 || bad < 1)); mt++) {   /* (3.47 : jusqu'à six matchs sans ralentis : avec certaines graines, trois matchs ne donnaient qu'une contestation) */   /* (3.45 : avec les ralentis, un 2e match si le premier, court, a moins de 31 points) */   /* (3.42 : jusqu'à trois matchs : selon le hasard tiré, un match peut n'avoir qu'un appel faux et une contestation) */
   const e = boot(); startWith(e, { FMT: 3, REPLAY: rep, SURF: [2, 1, 3, 0, 4, 5][mt] }); allCpu(e);
   let pb = 0, ps = 0, pm = 0;
-  const hud = () => e.text(9, 1, 14).replace(/\0/g, ' ').trim() + '/' + e.text(9, 2, 14).replace(/\0/g, ' ').trim();
+  const hud = () => e.text(9, 2, 14).replace(/\0/g, ' ').trim() + '/' + e.text(9, 3, 14).replace(/\0/g, ' ').trim();
   for (let f = 0; f < 60 * 60 * 25 && app(e) === AS.MATCH; f++) {
     e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
     e.run(1);
@@ -5134,7 +5134,7 @@ for (const rep of [0, 1]) {
     if (e.peek('ch_st') === 1 && !e.peek('ch_cpu') && (e.nes.cpu.REG_PC + 1 - e.addr('wait_frame') & 0xFFFF) <= 16) {   /* (3.46 : seulement quand le jeu attend l'image ; au milieu d'une trame en retard, dans hud_update, la mise à jour du panneau qui suivait effaçait hud_dirty et le message n'était jamais affiché) */
       const t = e.peek('ch_team'), c = e.addr('cfg') + CFG.CTRL + t, ob = e.peek('cur_bank');
       e.nes.cpu.mem[c] = 0; e.poke('ch_st', 0); const cpu = e.nes.cpu, rg = ['REG_PC', 'REG_ACC', 'REG_X', 'REG_Y', 'REG_SP', 'REG_STATUS'].map(k => [k, cpu[k]]), fl = ['F_CARRY', 'F_ZERO', 'F_INTERRUPT', 'F_DECIMAL', 'F_OVERFLOW', 'F_SIGN'].map(k => [k, cpu[k]]); fcall(e, 'chal_open_f', { a: t, x: 0, bank: 24 }); fcall(e, 'set_bank', { a: ob }); for (const [k, v] of [...rg, ...fl]) cpu[k] = v;   /* (registres rendus : la boucle du jeu reprend où elle était) */   /* (la même fenêtre, ouverte pour un humain) */
-      len = e.peek('ms_timer'); e.run(150); msg = e.text(9, 2, 14).replace(/\0/g, ' ').trim();
+      len = e.peek('ms_timer'); e.run(150); msg = e.text(9, 3, 14).replace(/\0/g, ' ').trim();
       e.down('SELECT'); e.run(5); e.up('SELECT'); e.run(2); st = e.peek('ch_st'); e.nes.cpu.mem[c] = 2;
     }
   }
@@ -5236,7 +5236,7 @@ for (const rep of [0, 1]) {
       e.down('SELECT'); for (let q = 0; q < 20 && e.peek('ch_st') === 1; q++) e.run(1); e.up('SELECT');
       if (e.peek('ch_st') !== 2) { e.nes.cpu.mem[c] = 2; continue; }
       let z = 0; for (let q = 0; q < 600 && e.peek('ch_st'); q++) { e.run(1); if (e.peek('hl_mode') === 2) z = 1; }
-      e.run(30); const m = e.text(9, 2, 14).replace(/\0/g, ' ').trim();
+      e.run(30); const m = e.text(9, 3, 14).replace(/\0/g, ' ').trim();
       e.nes.cpu.mem[c] = 2;
       runUntil(e, () => e.peek('ms') === 0 || app(e) !== AS.MATCH, 900);
       const sc1 = [0, 1].map(i => e.peek('sc_points', i)).join('-') + '/' + [0, 1].map(i => e.peek('sc_games', i)).join('-');

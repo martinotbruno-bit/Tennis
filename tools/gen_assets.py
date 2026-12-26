@@ -712,7 +712,7 @@ MINI = {
  'R': ["110", "101", "110", "101", "101"], 'G': ["011", "100", "101", "101", "011"],
  'U': ["101", "101", "101", "101", "111"], 'X': ["101", "101", "010", "101", "101"],
 }
-SIGN_X, SIGN_Y = 5, 2          # en tuiles
+SIGN_X, SIGN_Y = 7, 2          # en tuiles (3.94e : colonnes 7 à 10 ; avant 5 à 8, le score descendu d'une rangée occupe les colonnes 1 à 6)
 def margaux_sign():
     c = [[0] * 32 for _ in range(16)]
     def put(x, y, v):
@@ -741,7 +741,7 @@ assert len(SIGN_IDX) == 8
 _nt4 = bytearray(court_nts[4])
 for k in range(8):
     _nt4[(SIGN_Y + k // 4) * 32 + SIGN_X + k % 4] = SIGN_IDX[k]
-for col in (4, 6, 8):                     # blocs 16 x 16 : palette des abords
+for col in (6, 8, 10):                    # blocs 16 x 16 : palette des abords
     set_attr(_nt4, col, SIGN_Y, 2)
 court_nts[4] = bytes(_nt4)
 
@@ -784,7 +784,7 @@ SIGN2_IDX = pick_free(3, _pool)
 _nt3 = bytearray(court_nts[3])
 for k in range(8):
     _nt3[(SIGN_Y + k // 4) * 32 + SIGN_X + k % 4] = SIGN2_IDX[k]
-for col in (4, 6, 8):
+for col in (6, 8, 10):
     set_attr(_nt3, col, SIGN_Y, 3)
 court_nts[3] = bytes(_nt3)
 
@@ -3194,6 +3194,9 @@ open(os.path.join(ROOT, 'src', 'assets_swap.h'), 'w').write(
 for fam in ('B', 'R'):                                    # (3.77 : plus de jeu A, le stade fabrique ses tuiles ; 3.87 : R, rats du Ratodrome)
     src.append(c_array('small_norm%s' % fam, b''.join(encode_tile(t) for sz in SIZES for t in SMALL[fam][sz]['down'])))
     src.append(c_array('small_up%s' % fam, b''.join(encode_tile(t) for sz in SIZES for t in SMALL[fam][sz]['up'])))
+# (3.94e) tuiles des deux panneaux (Margaux, club) dans la banque du bandeau
+# (extras.c, banque 3) : redessinés après la pause
+src.append(c_array('sign_nt3', bytes(SIGN_IDX + SIGN2_IDX)))
 with open(os.path.join(ROOT, 'src', 'assets_court.c'), 'w') as f:
     f.write('\n'.join(src))
 

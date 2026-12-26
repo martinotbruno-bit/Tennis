@@ -31,6 +31,8 @@ u16 __fastcall__ nude_quip_f(u16 u);
 #pragma bss-name(push, "WBSS")
 static char line[7];                    /* (3.90 : noms de 6 lettres ; en RAM de cartouche, l'interne est pleine) */
 #pragma bss-name(pop)
+extern u8 sign_nt;                      /* (3.94e, rato.c) panneau du club : 0 aucun, 1 Margaux, 9 club */
+extern const unsigned char sign_nt3[16]; /* (3.94e, assets_court.c) leurs tuiles */
 #pragma static-locals(push, off)        /* (tampon sur la pile, la RAM interne est pleine) */
 static const char * const rp_lbl[3] = { "  RALENTI NON", "  RALENTI OUI", "  RALENTI SIMPLE" };
 void hud_update(void)
@@ -44,6 +46,10 @@ void hud_update(void)
     if (vram_len) return;
     if (!paused && pause_cur == 4) {                /* (2.98) reprise : lignes de la pause effacées d'abord (tampon du VBlank limité), le HUD normal à la trame suivante */
         vbuf_text(7, 1, "", 18); vbuf_text(7, 2, "", 18); vbuf_text(7, 3, "", 18);
+        if (sign_nt) {                              /* (3.94e) panneau du club redessiné (la pause l'effaçait à moitié) */
+            vbuf_raw(NTADR(7, 2), sign_nt3 + sign_nt - 1, 4);
+            vbuf_raw(NTADR(7, 3), sign_nt3 + sign_nt + 3, 4);
+        }
         pause_cur = 0;
         return;                                     /* (hud_dirty reste à 1) */
     }
@@ -76,43 +82,41 @@ void hud_update(void)
                à droite, même après les changements de côté (avant : l'équipe
                du bas à gauche) */
             x = (u8)(t == 0 ? 1 : 27);          /* colonne 0 : zone de débordement TV */
+            line[3] = line[4] = line[5] = 0;    /* (3.94e : la ligne des points remplit maintenant ces cases ; le calage à droite les veut vides) */
             team_name(t, line);                 /* (2.98 : 5 lettres ; 3.90 : 6 ; à droite, calé sur le bord) */
             if (x == 27) { u8 k; while (!line[5]) { for (k = 5; k; --k) line[k] = line[k - 1]; line[0] = ' '; } }   /* (nom plus court : calé à droite, les cases de gauche effacées) */
-            vbuf_text((u8)(x == 27 ? 25 : 1), 1, line, 6);
-            /* ligne 2 : points du jeu + serveur (*) ; ligne 3 : un rond (@ =
-               balle) par set gagné. (Les jeux, « J 3 » autrefois, sont
-               dans le bandeau du bas, entre les points.) */
+            /* (3.94e) une rangée plus bas : la mini NES rogne le haut de
+               l'image, les noms de la ligne 1 étaient coupés. Ligne 2 : le
+               nom ; ligne 3 : points du jeu, serveur (*), un rond (@ = balle)
+               par set gagné. (Les jeux sont dans le bandeau du bas.) */
+            vbuf_text((u8)(x == 27 ? 25 : 1), 2, line, 6);
             rules_point_label(t, line);
-            line[2] = ' ';
+            line[2] = ' ';                      /* (6 cases : le menu de pause occupe les colonnes 7 à 24) */
             line[3] = (char)(sc_server == t ? '*' : ' ');
-            vbuf_text(x, 2, line, 4);
-            line[0] = (char)(sc_sets[t] >= 1 ? '@' : ' ');
-            line[1] = (char)(sc_sets[t] >= 2 ? '@' : ' ');
-            line[2] = line[3] = ' ';
-            vbuf_text(x, 3, line, 4);
+            line[4] = (char)(sc_sets[t] >= 1 ? '@' : ' ');
+            line[5] = (char)(sc_sets[t] >= 2 ? '@' : ' ');
+            vbuf_text((u8)(x == 27 ? 25 : 1), 3, line, 6);
         }
     } else {
-        vbuf_text(1, 1, ex_short[cfg.ex], 4);
-        num2(line, tr_score); line[2] = 'P'; line[3] = ' ';
-        vbuf_text(1, 2, line, 4);
-        if (cfg.ex == EX_STREAK) { line[0] = 'X'; num2(line + 1, tr_streak); }
-        else { line[0] = '/'; num2(line + 1, tr_total); }
-        line[3] = ' ';
-        vbuf_text(1, 3, line, 4);
+        vbuf_text(1, 2, ex_short[cfg.ex], 4);       /* (3.94e : une rangée plus bas, voir plus haut) */
+        num2(line, tr_score); line[2] = 'P';
+        if (cfg.ex == EX_STREAK) { line[3] = 'X'; num2(line + 4, tr_streak); }
+        else { line[3] = '/'; num2(line + 4, tr_total); }
+        vbuf_text(1, 3, line, 6);
     }
+    x = (u8)(sign_nt ? 11 : 9);                  /* (3.94e) annonces à droite du panneau du club (colonnes 7 à 10), s'il y en a un */
     if (paused) {
     } else if (msg_timer) {
         if (cfg.env == ENV_NUDE) far_call(2, nude_quip_f, 0);   /* (3.29 : en banque 2, place pour les revers en banque 3) */
-        vbuf_text(9, 1, msg1, 14);
-        vbuf_text(9, 2, msg2, 14);
+        vbuf_text(x, 2, msg1, 14);                  /* (3.94e : lignes 2 et 3, la ligne 1 est rognée) */
+        vbuf_text(x, 3, msg2, 14);
     } else {
-        vbuf_text(9, 1, "", 14);
-        vbuf_text(9, 2, sc_tiebreak ? " JEU DÉCISIF" : "", 14);
+        vbuf_text(x, 2, "", 14);
+        vbuf_text(x, 3, sc_tiebreak ? " JEU DÉCISIF" : "", 14);
     }
     /* panneau du club (masqué pendant la pause par la crème solaire) */
     /* (le nom du club est sur le panneau à côté du score) ; ligne 3 libérée
        après la pause */
-    if (!paused && cfg.env == ENV_NUDE) vbuf_text(9, 3, "", 16);
     hud_dirty = 0;
 }
 #pragma static-locals(pop)
