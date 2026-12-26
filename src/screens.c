@@ -54,8 +54,13 @@ u8 scr_state;
 extern u8 menu_bk;
 void menu_bk_pick(void)
 {
-    static const u8 bk[4] = { 0x07, 0x0A, 0x02, 0x05 };
-    menu_bk = bk[*(u8 *)0x7FFF & 3];   /* (3.71) l'instant de START dans l'ouverture (crt0.s, boot) : le hasard, remis à zéro après elle, donnait toujours la même couleur */
+    /* (3.94e) 8 fonds sombres, aucun n'est une couleur de peau, de tenue ou de
+       cheveux (personnages et créateur ; contrôlé par tools/contrast.py) : bleu
+       nuit, bleu, violet, prune, bordeaux, vert foncé, vert, vert sapin. Avant :
+       4 fonds dont le brun $07, la peau d'Omar, Noah, Max et la tenue d'Inès.
+       Tiré à chaque écran titre : la trame du compteur dépend du joueur. */
+    static const u8 bk[8] = { 0x01, 0x02, 0x03, 0x04, 0x05, 0x09, 0x0A, 0x0B };
+    menu_bk = bk[frame_cnt & 7];
 }
 
 
@@ -326,10 +331,10 @@ void title_screen(void)
     SV(sv_check);
     if (seq_from) { seq_from = 0; title_cur = 0; }   /* (3.71) retour des séquences cachées : leur curseur partageait title_cur */
     if (sv.nude) nude_unlocked = 1;
+    menu_bk_pick();              /* fond des menus au hasard (3.94e : à chaque écran titre ; avant : à l'allumage) */
     if (!opts_loaded) {
         /* derniers réglages du menu (cartouche à pile), bornés par sécurité */
         opts_loaded = 1;
-        menu_bk_pick();          /* fond des menus : une surface au hasard, à chaque allumage */
         if (far_call(BANK_X2, (void *)so_load, 0)) {
             for (i = 0; i < NOPT; ++i) if (opt_val[i] >= opt_max[i]) opt_val[i] = 0;
             if (opt_val[O_ENV] == ENV_NUDE && (!nude_unlocked || opt_val[O_P1] == 16 || opt_val[O_P2] == 16)) opt_val[O_ENV] = 0;
@@ -1108,6 +1113,7 @@ void screens_tick(void)
         if ((pad1_new & PAD_B) && comp_saved()) { code_go(); break; }   /* (3.47) reprise rapide de la compétition */
         if (pad1_new & (PAD_START | PAD_A)) {
             sfx_menu_ok();
+            menu_bk_pick();      /* (3.94e) nouveau fond au hasard : l'instant de l'appui dépend du joueur */
             if ((pad1_new & PAD_START) || title_cur == 0) menu_screen();
             else if (title_cur == 1) { screen_begin(); far_call(BANK_CRE, (void *)cre_build, 0); ppu_on(); scr_state = SS_CREATE; }   /* (en-tête dessiné par creator.c) */
             else if (title_cur == 2) scen_screen();

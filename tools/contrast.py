@@ -77,6 +77,20 @@ for ci, (skin, outfit, dark) in enumerate(cp):
         d = dE(outfit, cp[cj][1])
         if (ci == mi or cj == mi) and d < SEUIL:
             worst.append((d, '-', '-', names[ci], 'tenue', '%02X' % outfit, names[cj], '%02X' % cp[cj][1]))
+# (3.94e) fonds des menus (menu_bk_pick, screens.c) : jamais une couleur de
+# peau, de tenue ou de cheveux, ni proche (personnages et créateur, creator.c)
+sc = open(os.path.join(ROOT, 'src', 'screens.c'), encoding='utf-8').read()
+bks = [int(x, 16) for x in re.findall(r'0x(\w\w)', sc[sc.index('bk[8] ='):].split(';')[0])]
+cr = open(os.path.join(ROOT, 'src', 'creator.c'), encoding='utf-8').read()
+pers = {c for t in cp for c in t}
+for tab in ('cu_skin', 'cu_hair', 'cu_out'):
+    pers |= {int(x, 16) for x in re.findall(r'0x(\w\w)', cr[cr.index(tab):].split(';')[0])}
+pers.discard(0x0F)       # (noir : contour et ombre, jamais une couleur de fond)
+for bk in bks:
+    for c in pers:
+        d = dE(bk, c)
+        if d < 30:
+            worst.append((d, 'menus', '-', 'fond', '-', '%02X' % bk, 'perso', '%02X' % c))
 worst.sort()
 for w in worst:
     print('ΔE %5.1f  %-8s %-5s %-4s %-6s $%s sur %-6s $%s' % w)
