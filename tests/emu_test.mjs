@@ -685,7 +685,7 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   let c = 0x3B; for (let i = 0; i < 11; i++) c = (((c << 1) | (c >> 7)) & 255) ^ e.peek('sw_car', i); e.poke('sw_car', c, 11);
   skipIntro(e); runUntil(e, () => scr(e) === SS.TITLE, 600); e.run(60);
   e.tap('UP'); e.run(10); e.tap('A'); runUntil(e, () => scr(e) === SS.PALMARES, 120); e.run(30);
-  e.tap('LEFT'); e.run(40);
+  e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40);   /* (3.95 : pages 11 et 10 avant) */
   const t = (y) => e.text(0, y, 32).replace(/[^ -Z]/g, ' ').trim();
   const top = [...Array(10).keys()].map(i => t(7 + i));
   check(e.peek('pal_page') === 9 && t(5) === 'CLASSEMENT MONDIAL' && /^1ER +[A-Z]+$/.test(top[0]) && /^10E +[A-Z]+$/.test(top[9]) && t(18) === 'JOUEUR 1 : 13E MONDIAL',
@@ -6594,7 +6594,7 @@ console.log('Version 3.94f : logo, astuces, sauvegarde, effacement des données'
   for (let k = 0; k < 6; k++) {
     const e = boot(); toMenu(e); e.run(1 + k * 13); e.tap('START');
     runUntil(e, () => scr(e) === SS.PRESENT && litScr(e), 120); e.run(30);
-    const t = e.text(0, 26, 32).replace(/\0/g, ' ').trim();
+    const t = e.text(0, 25, 32).replace(/\0/g, ' ').trim();
     if (!t.startsWith('ASTUCE : ') && !t.startsWith('EN JEU : ')) ok = false;
     seen.add(t);
   }
@@ -6634,11 +6634,12 @@ console.log('Version 3.95 : JEU SET ET MATCH, défis 17 à 24, joueurs au palmar
 {
   // fin de match : « JEU SET ET MATCH » en grand et en or, le vainqueur, puis les résultats (A abrège) ;
   // joueur 1 vainqueur 6-0 6-0 : défis « set » et « match sans céder un jeu », fanfare ; palmarès : joueurs et défis
-  const e = boot(); e.cardSkip = false; toMenu(e); e.tap('START'); toMatch(e); e.run(60);
+  const e = boot(); toMenu(e); e.tap('START'); toMatch(e); e.run(60);   /* (cer_skip passe l'écran de fin : coupé ci-dessous) */
   e.poke('sc_sets', 0, 2); e.poke('sc_sets', 1, 0); e.poke('sc_hist', 0, 6); e.poke('sc_hist', 1, 0); e.poke('sc_hist', 2, 6); e.poke('sc_hist', 3, 0);
   e.poke('sc_winner', 0); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('ms_timer', 2);
+  e.cerSkip = false;
   const card = () => String.fromCharCode(...Array.from({ length: 16 }, (_, i) => e.peek('deco_str', i))) === 'JEU SET ET MATCH' && e.peek('scroll_y') === 160 && litScr(e);
-  runUntil(e, card, 600); const on = card(), nm = e.text(13, 6, 6).replace(/\0/g, ' ').trim();
+  runUntil(e, card, 3000); const on = card(), nm = e.text(13, 6, 6).replace(/\0/g, ' ').trim();
   let gold = 0; for (let x = 0; x < 32; x++) if (e.nes.ppu.vramMem[0x2000 + 2 * 32 + x] > 0x80) gold++;
   e.run(60); const still = card();
   e.tap('A'); runUntil(e, () => scr(e) === SS.RESULTS && litScr(e), 200); e.run(10);

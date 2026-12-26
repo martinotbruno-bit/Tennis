@@ -20,6 +20,7 @@ void deco_title(void); void deco_frame(void);
 
 static const char t_jsm[] = "JEU SET ET MATCH";
 extern char comp_l1[];
+extern u8 cer_skip;            /* (cer.c) : le banc d'essai passe les séquences, celle-ci aussi */
 #define fc_i (*(u8 *)comp_l1)          /* (compteur : tampon de texte libre ici ; la RAM interne est pleine) */
 #define fc_n (*(const char **)(comp_l1 + 2))
 static void fc_name(u8 y)
@@ -28,8 +29,9 @@ static void fc_name(u8 y)
 }
 u16 __fastcall__ fin_card_f(u16 w)
 {
+    if (cer_skip) return 0;
     for (fc_i = 0; (deco_str[fc_i] = t_jsm[fc_i]) != 0; ++fc_i) ;
-    deco_kind = 0; deco_row = 0;
+    deco_kind = deco_row = 0;
     bank_call(BANK_PODIUM, deco_title);
     bank_call(BANK_PODIUM, deco_frame);           /* (attributs : rangées 0-5 dorées) */
     txt_off = 0x40;
