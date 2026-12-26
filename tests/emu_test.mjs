@@ -6665,6 +6665,50 @@ console.log('Version 3.95 : JEU SET ET MATCH, défis 17 à 24, joueurs au palmar
 }
 }
 secEnd();
+if (sec('Version 3.96 : commentaire de fin, NOUVEAU au palmarès, meilleurs résultats, titre honorifique')) {
+console.log('Version 3.96 : commentaire de fin, NOUVEAU au palmarès, meilleurs résultats, titre honorifique');
+{
+  // commentaire sous le vainqueur : 7-6 6-3, « AU BOUT DU JEU DECISIF ! »
+  const e = boot(); toMenu(e); e.tap('START'); toMatch(e); e.run(60);
+  e.poke('sc_sets', 2, 0); e.poke('sc_sets', 0, 1); e.poke('sc_hist', 7, 0); e.poke('sc_hist', 6, 1); e.poke('sc_hist', 6, 2); e.poke('sc_hist', 3, 3);
+  e.poke('sc_winner', 0); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('ms_timer', 2);
+  e.cerSkip = false;
+  const card = () => String.fromCharCode(...Array.from({ length: 16 }, (_, i) => e.peek('deco_str', i))) === 'JEU SET ET MATCH' && e.peek('scroll_y') === 160 && litScr(e);
+  runUntil(e, card, 3000); const quote = e.text(0, 9, 32).replace(/\0/g, ' ').trim();
+  check(card() && quote === 'AU BOUT DU JEU DECISIF !', `commentaire de fin, 7-6 6-3 : « ${quote} »`);
+}
+{
+  // 6-0 6-0 : défis 17 à 24 (page 10), NOUVEAU au titre et sur la page, effacé une fois la page vue ;
+  // meilleur résultat (page 11) : F pour ALEX finaliste ; titre honorifique en page 10
+  const e = boot(); toMenu(e); e.tap('START'); toMatch(e); e.run(60);
+  e.poke('sc_sets', 2, 0); e.poke('sc_sets', 0, 1); e.poke('sc_hist', 6, 0); e.poke('sc_hist', 0, 1); e.poke('sc_hist', 6, 2); e.poke('sc_hist', 0, 3);
+  e.poke('sc_winner', 0); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('ms_timer', 2);
+  runUntil(e, () => scr(e) === SS.RESULTS && e.text(0, 26, 32).includes('SAUVEGARDE'), 4000);
+  const fl = e.peek('bp', 23);
+  check(e.peek('bp', 0) === 0x42 && e.peek('bp', 1) === 0x52 && (fl & 4) && (fl & 8),
+    `drapeaux NOUVEAU après le match : défis 1-16 et 17-24 (${fl})`);
+  e.poke('bp', 2, 2);   /* (ALEX finaliste en compétition) */
+  const lit = (st) => runUntil(e, () => scr(e) === st && litScr(e), 300);
+  const T = (x, y, n) => e.text(x, y, n).replace(/\0/g, ' ');
+  e.tap('B'); lit(SS.MENU); e.tap('B'); lit(SS.TITLE); e.run(20);
+  const tNew = T(18, 24, 9);
+  e.tap('UP'); e.tap('A'); lit(SS.PALMARES); e.run(5);
+  e.tap('LEFT'); e.run(30);
+  const p11 = e.peek('pal_page'), l11 = T(2, 9, 15), leg = T(2, 21, 29).trim();
+  e.tap('LEFT'); e.run(30);
+  const p10 = e.peek('pal_page'), n10 = T(23, 25, 9), tit = T(3, 17, 26).replace(/ +/g, ' ').trim();
+  e.tap('RIGHT'); e.run(30); e.tap('LEFT'); e.run(30);
+  const n10b = T(23, 25, 9).trim();
+  check(tNew === 'NOUVEAU !' && p10 === 10 && n10 === 'NOUVEAU !' && n10b === '' && !(e.peek('bp', 23) & 4),
+    `NOUVEAU ! au titre (« ${tNew} ») et en page 10 (« ${n10} »), disparu une fois la page vue (« ${n10b} »)`);
+  check(p11 === 11 && /^ALEX +1 100%F$/.test(l11) && leg === 'V VAINQUEUR  F FINALE  D DEMI',
+    `meilleur résultat en page 11 : « ${l11} », légende « ${leg} »`);
+  check(tit === 'TITRE : DEBUTANT 4/24', `titre honorifique en page 10 : « ${tit} »`);
+  e.tap('B'); lit(SS.TITLE); e.run(20);
+  check(T(18, 24, 9) === 'NOUVEAU !', `NOUVEAU ! reste au titre tant que la page 3 (défis 1 à 16) n'est pas vue`);
+}
+}
+secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {
   const bad = [...globalThis.__AUDIT.v].filter(([k]) => !k.startsWith('>8'));

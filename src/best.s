@@ -80,7 +80,7 @@ _best_f:
 
 
 ; page du palmarès dont le drapeau est levé : « NOUVEAU ! » en or au pied
-; (rangée 25, à droite de GAUCHE/DROITE : PAGE), drapeau baissé
+; (rangée 25, colonne 23, après GAUCHE/DROITE : PAGE), drapeau baissé
 _pn_page:
     lda _bp
     cmp #'B'
@@ -99,7 +99,7 @@ _pn_page:
     eor _bp+PN
     sta _bp+PN
     ldy #25
-    lda #22
+    lda #23
     bne gold
 
 ; écran titre : un drapeau levé, « NOUVEAU ! » à droite de PALMARÈS
