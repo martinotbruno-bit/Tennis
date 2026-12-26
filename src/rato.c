@@ -24,7 +24,7 @@ static void tiles_load(const u8 *idx, u8 n, const u8 *src)
 }
 
 #pragma bss-name(push, "WBSS")
-u8 sign_nt;                     /* (3.94e) panneau du club à redessiner après la pause (extras.c) : 0 aucun, 1 Margaux, 9 club */
+u8 sign_nt;                     /* (3.94e) panneau du club à redessiner après la pause (extras.c) : 0 aucun, 1 Margaux, 2 club */
 #pragma bss-name(pop)
 
 void court_tiles(void)
@@ -35,7 +35,7 @@ void court_tiles(void)
        court (public d'un autre lieu) ; ailleurs, leur dessin d'origine */
     if (!(persp_free & 1)) tiles_load(sign_idx, 8, e == ENV_MARGAUX ? sign_chr : sign_orig);
     if (!(persp_free & 2)) tiles_load(sign2_idx, 8, e == ENV_NUDE ? sign2_chr : sign2_orig);
-    sign_nt = (u8)(e == ENV_MARGAUX && !(persp_free & 1) ? 1 : e == ENV_NUDE && !(persp_free & 2) ? 9 : 0);
+    sign_nt = (u8)(e == ENV_MARGAUX && !(persp_free & 1) ? 1 : e == ENV_NUDE && !(persp_free & 2) ? 2 : 0);
     /* arbitre de chaise : têtes et buste en tuiles 11 à 13, et 4 tuiles
        prises à la coupe (inutile pendant le match) */
     u = ump_chr + (e == ENV_MARGAUX ? 112 : e == ENV_RAT ? 224 : 0);

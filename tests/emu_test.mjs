@@ -1118,7 +1118,7 @@ console.log('Présentation et pause');
   check(e.peek('paused') === 1, 'START ouvre le menu de pause');
   const x = e.peek16('plx'); e.run(30);
   check(e.peek16('plx') === x, 'le jeu est figé en pause');
-  e.tap('RIGHT'); e.tap('A'); runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.MENU, 40);   /* (2.98 : QUITTER à droite de CONTINUER) */
+  e.tap('DOWN'); e.tap('A'); runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.MENU, 40);   /* (3.94e : QUITTER sous JOUER ; 2.98 : à droite) */
   check(app(e) === AS.SCREENS && scr(e) === SS.MENU, 'QUITTER ramène au menu');
 }
 {
@@ -1129,11 +1129,11 @@ console.log('Présentation et pause');
   const blk = [e.peek('pad_blk'), e.peek('pad_blk', 1)];
   e.tap('START', 2); const a = e.peek('paused');
   e.tap('START'); const b = e.peek('paused');
-  e.tap('RIGHT'); e.tap('A'); runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.MENU, 40);
+  e.tap('DOWN'); e.tap('A'); runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.MENU, 40);
   const after = [e.peek('pad_blk'), e.peek('pad_blk', 1)];
   const e2 = boot(); startWith(e2, { MODE: MODE.P2, FMT: 3 }); e2.run(30);
   e2.tap('START', 2); const c = e2.peek('paused'); e2.tap('DOWN', 2); const cur = e2.peek('pause_cur'); e2.tap('START', 2); e2.run(5); const d = e2.peek('paused');
-  check(blk[0] === 0 && blk[1] === 255 && a === 0 && b === 1 && after[0] === 0 && after[1] === 0 && c === 1 && cur === 2 && d === 0,
+  check(blk[0] === 0 && blk[1] === 255 && a === 0 && b === 1 && after[0] === 0 && after[1] === 0 && c === 1 && cur === 1 && d === 0,
     `manettes en match : 1 joueur, manette 2 bloquée (${blk}), START manette 2 ${a}, manette 1 ${b} ; après le match ${after} ; 2 joueurs, pause par la manette 2 (${c}, curseur ${cur}, reprise ${d})`);
 }
 {
@@ -1150,14 +1150,14 @@ console.log('Présentation et pause');
 {
   // (2.98) pause : VUE change la vue du court (à plat / perspective), retenue
   const e = boot(); e.bandSkip = false; startWith(e, { FMT: 3, VIEW: 0, REPLAY: 0 }); allCpu(e); e.run(200);
-  e.tap('START'); e.tap('DOWN'); e.tap('DOWN');
-  const lbl = e.text(7, 3, 18).trim();
+  e.tap('START'); e.tap('RIGHT'); e.tap('DOWN');   /* (3.94e : grille, VUE en bas à droite) */
+  const lbl = e.text(14, 3, 17).trim();
   e.tap('A'); e.run(30);   /* (3.77 : 22 trames, le stade fabrique les tuiles de son public) */
-  const p1 = e.peek('persp'), lbl2 = e.text(7, 3, 18).trim(), saved = e.peek('opt_val', 24);
+  const p1 = e.peek('persp'), lbl2 = e.text(14, 3, 17).trim(), saved = e.peek('opt_val', 24);
   e.tap('START'); e.run(10);
   const clear = e.text(7, 3, 18).trim() === '' && e.peek('paused') === 0;
   const rh = e.peek('rally_hits'); runUntil(e, () => e.peek('rally_hits') !== rh || e.peek('ms') === 0, 600);
-  e.tap('START'); e.tap('DOWN'); e.tap('DOWN'); e.tap('RIGHT'); e.run(20); const p2 = e.peek('persp'); e.tap('START'); e.run(5);
+  e.tap('START'); e.tap('RIGHT'); e.tap('DOWN'); e.tap('A'); e.run(20); const p2 = e.peek('persp'); e.tap('START'); e.run(5);
   check(lbl === '> VUE A PLAT' && p1 === 1 && lbl2 === '> VUE PERSPECTIVE' && saved === 1 && clear && p2 === 0 && app(e) === AS.MATCH,
     `pause : VUE passe à la perspective (« ${lbl} » > « ${lbl2} », réglage ${saved}), lignes effacées à la reprise (${clear}), puis retour à plat (${p2})`);
 }
@@ -3531,9 +3531,9 @@ console.log('Version 2.76 : pause');
   // pause : ligne RALENTI (NON / OUI / SIMPLE), retenue pour les matchs suivants
   // (2.98 : 2e ligne, sous CONTINUER / QUITTER)
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 0 }); allCpu(e); e.run(200);
-  e.tap('START'); e.run(6); e.tap('DOWN'); e.tap('RIGHT'); e.tap('RIGHT'); e.run(4);
+  e.tap('START'); e.run(6); e.tap('RIGHT'); e.tap('A'); e.tap('A'); e.run(4);   /* (3.94e : RALENTI en haut à droite, A change la valeur) */
   const r = e.peek('cfg', CFG.REPLAYS), o = e.peek('opt_val', O.REPLAY), still = e.peek('paused');
-  e.tap('UP'); e.tap('A'); e.run(4);
+  e.tap('LEFT'); e.tap('A'); e.run(4);
   check(r === 2 && o === 2 && still && !e.peek('paused'), `pause : RALENTI réglé à SIMPLE (${r}, réglage ${o}), puis CONTINUER`);
 }
 {
@@ -3541,7 +3541,7 @@ console.log('Version 2.76 : pause');
   // frappe : le bandeau se pose quand même, bords compris, sans sprite dessus
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 0, VIEW: 1 }); allCpu(e); e.run(200);
   e.tap('START'); e.run(6); e.tap('START'); e.run(6);
-  const l3 = e.text(7, 1, 18) + e.text(7, 2, 18) + e.text(7, 3, 18);
+  const l3 = e.text(1, 2, 30) + e.text(1, 3, 30);   /* (3.94e : lignes 2 et 3) */
   check(!e.peek('paused') && !l3.includes('RALENTI') && !l3.includes('VUE') && !l3.includes('QUITTER'), `pause : lignes RALENTI, VUE, QUITTER effacées à la reprise (« ${l3.replace(/\0/g, ' ')} »)`);
   runUntil(e, () => e.peek('hit_now') === 1, 60 * 60);
   // (3.14) START tenu 3 images, comme un vrai appui : en simple, la trame de

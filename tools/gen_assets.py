@@ -3195,7 +3195,7 @@ for fam in ('B', 'R'):                                    # (3.77 : plus de jeu 
     src.append(c_array('small_norm%s' % fam, b''.join(encode_tile(t) for sz in SIZES for t in SMALL[fam][sz]['down'])))
     src.append(c_array('small_up%s' % fam, b''.join(encode_tile(t) for sz in SIZES for t in SMALL[fam][sz]['up'])))
 # (3.94e) tuiles des deux panneaux (Margaux, club) dans la banque du bandeau
-# (extras.c, banque 3) : redessinés après la pause
+# (banque 3, extras.c) : redessinés après la pause
 src.append(c_array('sign_nt3', bytes(SIGN_IDX + SIGN2_IDX)))
 with open(os.path.join(ROOT, 'src', 'assets_court.c'), 'w') as f:
     f.write('\n'.join(src))

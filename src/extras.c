@@ -31,10 +31,13 @@ u16 __fastcall__ nude_quip_f(u16 u);
 #pragma bss-name(push, "WBSS")
 static char line[7];                    /* (3.90 : noms de 6 lettres ; en RAM de cartouche, l'interne est pleine) */
 #pragma bss-name(pop)
-extern u8 sign_nt;                      /* (3.94e, rato.c) panneau du club : 0 aucun, 1 Margaux, 9 club */
-extern const unsigned char sign_nt3[16]; /* (3.94e, assets_court.c) leurs tuiles */
+extern u8 sign_nt;                      /* (3.94e, rato.c) panneau du club : 0 aucun, 1 Margaux, 2 club */
+extern const unsigned char sign_nt3[16]; /* (3.94e, assets_court.c) leurs tuiles : Margaux, puis club */
+/* (3.94e) octets de palette des colonnes 4 à 11, lignes 0 à 3 ($23C1, $23C2) :
+   panneau Margaux (palette 2), panneau du club (3), texte (1, pendant la pause) */
+static const u8 sign_at[6] = { 0x95, 0xA5, 0xD5, 0xF5, 0x55, 0x55 };
 #pragma static-locals(push, off)        /* (tampon sur la pile, la RAM interne est pleine) */
-static const char * const rp_lbl[3] = { "  RALENTI NON", "  RALENTI OUI", "  RALENTI SIMPLE" };
+static const char * const rp_lbl[3] = { "RALENTI NON", "RALENTI OUI", "RALENTI SIMPLE" };
 void hud_update(void)
 {
     u8 t, x;
@@ -45,37 +48,41 @@ void hud_update(void)
        trame, attend simplement la suivante (hud_dirty reste à 1). */
     if (vram_len) return;
     if (!paused && pause_cur == 4) {                /* (2.98) reprise : lignes de la pause effacées d'abord (tampon du VBlank limité), le HUD normal à la trame suivante */
-        vbuf_text(7, 1, "", 18); vbuf_text(7, 2, "", 18); vbuf_text(7, 3, "", 18);
-        if (sign_nt) {                              /* (3.94e) panneau du club redessiné (la pause l'effaçait à moitié) */
-            vbuf_raw(NTADR(7, 2), sign_nt3 + sign_nt - 1, 4);
-            vbuf_raw(NTADR(7, 3), sign_nt3 + sign_nt + 3, 4);
+        vbuf_text(1, 2, "", 30); vbuf_text(1, 3, "", 30);
+        if (sign_nt) {                              /* (3.94e) panneau du club redessiné (la pause l'effaçait), avec sa palette */
+            const u8 *g = sign_nt3 + (sign_nt == 2 ? 8 : 0);
+            vbuf_raw(NTADR(7, 2), g, 4);
+            vbuf_raw(NTADR(7, 3), g + 4, 4);
+            vbuf_raw(0x23C1, sign_at + (sign_nt == 2 ? 2 : 0), 2);
         }
         pause_cur = 0;
         return;                                     /* (hud_dirty reste à 1) */
     }
-    if (paused) {   /* réglage des ralentis et de la vue, écrits en premier (tampon du VBlank limité) */
-            /* (2.98) JOUER et QUITTER sur la ligne 1, RALENTI ligne 2,
-               VUE ligne 3 (colonnes 7 à 23 : une case libre de chaque côté
-               des noms de 5 lettres) */
-            char b[22];
-            const char *q = rp_lbl[cfg.replays < 3 ? cfg.replays : 1];
-            u8 i;
-            for (i = 0; i < 16 && q[i]; ++i) b[i] = q[i];
-            b[i] = 0;
-            if (pause_cur == 2) b[0] = '>';
-            vbuf_text(7, 2, b, 18);
-            q = cfg.view ? "  VUE PERSPECTIVE" : "  VUE À PLAT";
-            for (i = 0; q[i]; ++i) b[i] = q[i];
-            b[i] = 0;
-            if (pause_cur == 3) b[0] = '>';
-            vbuf_text(7, 3, b, 18);
-            q = "  JOUER    QUITTER";
-            for (i = 0; q[i]; ++i) b[i] = q[i];
-            b[i] = 0;
-            if (pause_cur == 0) b[0] = '>';
-            if (pause_cur == 1) b[8] = '>';
-            vbuf_text(7, 1, b, 18);
+    if (paused) {
+        /* (3.94e) menu de pause en grille sur les lignes 2 et 3 (la mini NES
+           rogne le haut de l'image ; la ligne 4 est le décor), à la place
+           des noms et du score, rétablis à la reprise :
+               > JOUER       RALENTI OUI
+                 QUITTER     VUE À PLAT
+           curseur : 0 JOUER, 1 QUITTER, 2 RALENTI, 3 VUE (pause_input) */
+        char b[31];
+        u8 r, i;
+        const char *q;
+        for (r = 0; r < 2; ++r) {
+            for (i = 0; i < 30; ++i) b[i] = ' ';
+            b[30] = 0;
+            q = r ? "QUITTER" : "JOUER";
+            for (i = 0; q[i]; ++i) b[3 + i] = q[i];
+            if (r) q = cfg.view ? "VUE PERSPECTIVE" : "VUE À PLAT";
+            else q = rp_lbl[cfg.replays < 3 ? cfg.replays : 1];
+            for (i = 0; q[i]; ++i) b[15 + i] = q[i];
+            if ((pause_cur & 1) == r) b[pause_cur & 2 ? 13 : 1] = '>';
+            vbuf_text(1, (u8)(2 + r), b, 30);
         }
+        if (sign_nt) vbuf_raw(0x23C1, sign_at + 4, 2);   /* (palette du texte sur la place du panneau) */
+        hud_dirty = 0;
+        return;
+    }
     if (cfg.mode == GM_MATCH) {
         for (t = 0; t < 2; ++t) {
             /* (3.75) panneau de l'équipe 1 toujours à gauche, de l'équipe 2
@@ -803,22 +810,23 @@ void ai_tactic(void)
 
 
 /* touches du menu de pause (game.c) : JOUER, QUITTER, RALENTI, VUE (2.98 : rend 2)
-   (NON, OUI, SIMPLE ; GAUCHE/DROITE ou A), retenu pour les matchs suivants
+   (NON, OUI, SIMPLE ; A), retenu pour les matchs suivants
    (opt_val). Rend 1 pour quitter le match. */
 extern u8 opt_val[];                     /* (screens.c ; 10 : RALENTIS) */
 u16 __fastcall__ pause_input(u16 unused)
 {
     u8 pd = (u8)(pad1_new | pad2_new);   /* (3.77b) manettes des joueurs humains (pad_use, padblk.s) */
     (void)unused;
-    /* (2.98) JOUER / QUITTER (ligne 1 : GAUCHE/DROITE aussi), RALENTI, VUE */
-    if (pd & PAD_UP) { pause_cur = (u8)(pause_cur < 2 ? 3 : pause_cur == 2 ? 0 : 2); hud_dirty = 1; sfx_menu_move(); }
-    if (pd & PAD_DOWN) { pause_cur = (u8)(pause_cur < 2 ? 2 : pause_cur == 2 ? 3 : 0); hud_dirty = 1; sfx_menu_move(); }
-    if (pause_cur < 2 && (pd & (PAD_LEFT | PAD_RIGHT))) { pause_cur ^= 1; hud_dirty = 1; sfx_menu_move(); }
-    else if (pause_cur == 2 && (pd & (PAD_LEFT | PAD_RIGHT | PAD_A))) {
-        cfg.replays = (u8)((cfg.replays + ((pd & PAD_LEFT) ? 2 : 1)) % 3);
+    /* (3.94e) grille : JOUER et QUITTER à gauche, RALENTI et VUE à droite ;
+       HAUT/BAS dans la colonne, GAUCHE/DROITE d'une colonne à l'autre,
+       A choisit (RALENTI : NON, OUI, SIMPLE ; VUE : à plat, perspective) */
+    if (pd & (PAD_UP | PAD_DOWN)) { pause_cur ^= 1; hud_dirty = 1; sfx_menu_move(); }
+    if (pd & (PAD_LEFT | PAD_RIGHT)) { pause_cur ^= 2; hud_dirty = 1; sfx_menu_move(); }
+    if (pause_cur == 2 && (pd & PAD_A)) {
+        cfg.replays = (u8)((cfg.replays + 1) % 3);
         opt_val[10] = cfg.replays; hud_dirty = 1; sfx_menu_val(1);
     }
-    else if (pause_cur == 3 && (pd & (PAD_LEFT | PAD_RIGHT | PAD_A))) {
+    else if (pause_cur == 3 && (pd & PAD_A)) {
         cfg.view ^= 1; opt_val[24] = cfg.view; hud_dirty = 1; sfx_menu_val(1);
         return 2;                                   /* court rechargé dans l'autre vue (game.c) */
     }
