@@ -709,6 +709,7 @@ void vs_texts(void); void fiche_tick(void); u16 __fastcall__ car_end_text(u16 y)
 static u16 brk_t;            /* (aussi : temps de l'entrée de l'affiche VS) */
 #define brk_alt (pod_buf[127])    /* (3.82) fin de set : 1 + le joueur humain suivant (match suspendu), 0 : reprise ; (après les emplacements, susp.s) */
 u8 __fastcall__ vs_anim(u8 t);
+u16 __fastcall__ tip_pick(u16 hum);   /* (3.94f) astuce ou rappel des touches (tippick.c) */
 void present_screen(void)
 {
     u8 fin;
@@ -728,8 +729,9 @@ void present_screen(void)
     bank_call(BANK_CAR, vs_texts);   /* noms, manette ou niveau, style, conditions ; fiche des joueurs (career.c) */
     brk_t = 0; far_call(BANK_PODIUM, (void *)vs_anim, 0);   /* (« CONTRE » : écrit par l'entrée animée) */
     txt_at(5, 28, "A : JOUER   B : RETOUR");   /* (3.71 : centré ; une rangée plus bas, détachée du rappel des touches)*/
-    /* (3.16) rappel des touches quand un joueur humain joue */
-    if (cfg.ctrl[0] != CTRL_CPU || cfg.ctrl[1] != CTRL_CPU) txt_at(4, 27, "EN JEU : A LIFTÉ, B COUPÉ");   /* (3.71 : rangée 27, une ligne vide sous les conditions) */
+    /* (3.16) rappel des touches quand un joueur humain joue ; (3.94f) en
+       alternance avec une astuce (tippick.c, banque 14) */
+    far_call(14, (void *)tip_pick, (u16)(cfg.ctrl[0] != CTRL_CPU || cfg.ctrl[1] != CTRL_CPU));
     ppu_on();
     scr_state = SS_PRESENT;
 }
@@ -1009,7 +1011,7 @@ static void results_screen(void)
     txt_off = 0;
     far_call(BANK_TRAIN, (void *)stats_page_f, 1);   /* (3.77b) tableau des sets et statistiques (train.c) */
     far_call(BANK_PICK, (void *)res_alt_f, 2);   /* plus long échange, rangée 25 (palbank.c) */
-    if (!(sp_new & 2)) txt_at(11, 28, "SAUVEGARDÉ");   /* (3.94e) palmarès enregistré (sv_after_match) ; la rangée sert sinon à « NOUVEAU DÉFI RÉUSSI ! » */
+    if (!(sp_new & 2)) txt_at(8, 28, "NE PAS ÉTEINDRE");   /* (3.94f) palmarès enregistré (sv_after_match) : SAUVEGARDÉ une fois le tableau rempli (res_show_f) ; la rangée sert sinon à « NOUVEAU DÉFI RÉUSSI ! » */
     if (last_mode == MODE_COMP) txt_at(4, 27, "A : CONTINUER");
     else txt_at(4, 27, "A : REVANCHE   B : MENU");
     far_call(BANK_TRAIN, (void *)res_hide_f, 0);   /* (3.70) le tableau se remplit ligne par ligne (train.c) */
@@ -1049,7 +1051,8 @@ static void training_results(void)
         if (tr_score >= tr_total) txt_at(24, 16, "100 %"); else { num2(b, (u8)((u16)tr_score * 100 / tr_total)); b[2] = 0; txt_at(24, 16, b); txt_at(27, 16, "%"); }
     }
     txt_at(3, 25, "A : RECOMMENCER   B : MENU");
-    txt_at(11, 27, "SAUVEGARDÉ");                  /* (3.94e) record enregistré (sv_after_train) */
+    txt_at(8, 27, "NE PAS ÉTEINDRE");             /* (3.94f) record enregistré (sv_after_train) : SAUVEGARDÉ après 40 trames (res_show_f) */
+    far_call(BANK_TRAIN, (void *)res_hide_f, 1);
     ppu_on();
     scr_state = SS_TRAIN_RES;
 }
@@ -1329,12 +1332,13 @@ void screens_tick(void)
         }
         if ((pad1_new & PAD_B) && last_mode != MODE_COMP) { sfx_menu_back(); menu_screen(); break; }
         results_sprites();
-        far_call(BANK_TRAIN, (void *)res_show_f, 0);
+        far_call(BANK_TRAIN, (void *)res_show_f, (u16)(~sp_new & 2));   /* (3.94f : 2, SAUVEGARDÉ rangée 28 à la fin) */
         if (st_close && ((u8)frame_cnt & 127) == 0) far_call(BANK_PICK, (void *)res_alt_f, (u16)(((u8)frame_cnt >> 7) & 1));   /* (3.18c) échange le plus long / balle la plus serrée */
         break;
     case SS_TRAIN_RES:
         if (pad1_new & PAD_A) { setup_cfg(MODE_TRAIN); go_match(); }
         if (pad1_new & PAD_B) { sfx_menu_back(); menu_screen(); }
+        far_call(BANK_TRAIN, (void *)res_show_f, 1);
         break;
     case SS_CODE:
         code_tick();

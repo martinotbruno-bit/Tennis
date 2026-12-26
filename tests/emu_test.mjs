@@ -4390,7 +4390,7 @@ console.log('Version 3.16 : niveau CHAMPION, défis, rappel des touches');
   const e = boot(); toMenu(e); setOpts(e, { LEVEL: 3, FMT: 3, REPLAY: 0 }); e.tap('START');
   runUntil(e, () => scr(e) === SS.PRESENT, 200); e.run(60);   // (avant l'alternance avec la fiche des joueurs, toutes les 150 images)
   let t = ''; for (let y = 18; y < 28; y++) t += e.text(0, y, 32) + '|';
-  check(e.peek('cfg', CFG.LEVEL + 1) === 3 && t.includes('CHAMPION') && t.includes('EN JEU : A LIFTE, B COUPE'), `affiche VS : niveau CHAMPION et rappel des touches (« ${t.replace(/\0/g, ' ').replace(/ +/g, ' ').slice(0, 120)} »)`);
+  check(e.peek('cfg', CFG.LEVEL + 1) === 3 && t.includes('CHAMPION') && (t.includes('EN JEU : A LIFTE, B COUPE') || t.includes('ASTUCE : ')), `affiche VS : niveau CHAMPION et rappel des touches ou astuce (3.94f : en alternance) (« ${t.replace(/\0/g, ' ').replace(/ +/g, ' ').slice(0, 120)} »)`);
   e.tap('A'); runUntil(e, () => app(e) === AS.MATCH, 120); allCpu(e);
   if (process.env.DBG) { for (let k = 0; k < 120 && app(e) === AS.MATCH; k++) { e.run(300); console.log('DBG', k, 'ms', e.peek('ms'), 'cer', e.peek('cer'), 'hm', e.peek('hl_mode'), 'g', e.peek('sc_games',0), e.peek('sc_games',1), 's', e.peek('sc_sets',0), e.peek('sc_sets',1), 'p', e.peek('sc_points',0), e.peek('sc_points',1), 'balls', e.peek('sc_balls').toString(16), 'msg', msgText(e)); } }
   check(runUntil(e, () => app(e) === AS.SCREENS, 60 * 60 * 12), 'match complet contre CHAMPION (ordinateur contre ordinateur)');

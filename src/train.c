@@ -693,7 +693,9 @@ u16 __fastcall__ fw_draw(u16 t16)
 /* (dans proj_ram, libre hors du match : les tables de perspective sont   */
 /* recopiées au début de chaque match) et les efface ; res_show_f, à      */
 /* chaque trame : en réécrit une toutes les 4 trames, avec un petit clic   */
-/* pour chaque rangée de texte.                                           */
+/* pour chaque rangée de texte. (3.94f) Puis « NE PAS ÉTEINDRE » devient  */
+/* « SAUVEGARDÉ » (a : 2, rangée 28 ; 1, rangée 27, entraînement, où      */
+/* res_hide_f(1) ne cache rien : 40 trames d'attente).                    */
 /* ---------------------------------------------------------------------- */
 #define RS_R0 5
 #define RS_R1 26   /* (3.77b : tableau des sets, statistiques, ligne d'information 25) */
@@ -703,22 +705,28 @@ static u8 rs_row, rs_t;
 u16 __fastcall__ res_hide_f(u16 a)
 {
     u8 r, c, *p = proj_ram;
-    (void)a;
+    rs_t = 0;
+    if (a) { rs_row = RS_R1; return 0; }   /* (3.94f) entraînement : seulement le message de la sauvegarde */
     for (r = RS_R0; r < RS_R1; ++r) {
         vram_adr(NTADR(0, r));
         c = *(volatile u8 *)0x2007;                 /* (première lecture : tampon du PPU ; « (void) » serait supprimé par cc65) */
         for (c = 0; c < 32; ++c) *p++ = *(volatile u8 *)0x2007;
     }
     for (r = RS_R0; r < RS_R1; ++r) { vram_adr(NTADR(0, r)); for (c = 0; c < 32; ++c) *(volatile u8 *)0x2007 = 0; }
-    rs_row = RS_R0; rs_t = 0;
+    rs_row = RS_R0;
     return 0;
 }
 u16 __fastcall__ res_show_f(u16 a)
 {
     const u8 *p;
     u8 c;
-    (void)a;
-    if (rs_row >= RS_R1 || (++rs_t & 3)) return 0;
+    if (rs_row == RS_R1) {   /* (3.94f) tableau rempli : la sauvegarde est faite */
+        if (++rs_t < 40) return 0;
+        if (a) vbuf_text(8, (u8)(26 + a), "   SAUVEGARDÉ  ", 15);
+        ++rs_row;
+        return 0;
+    }
+    if (rs_row > RS_R1 || (++rs_t & 3)) return 0;
     p = proj_ram + (u16)(rs_row - RS_R0) * 32;
     if (!vbuf_raw(NTADR(0, rs_row), p, 32)) { --rs_t; return 0; }   /* (tampon plein : à la trame suivante) */
     for (c = 0; c < 32; ++c) if (p[c]) { sfx_menu_move(); break; }

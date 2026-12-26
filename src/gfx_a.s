@@ -271,6 +271,83 @@ _txt_at:
 @rt:
     rts
 
+; void tip_show(u8 code, const char *s) : (3.94e) astuce de l'écran de
+; présentation (screens.c), rangées 26 et 27, chaque ligne centrée ; s : les
+; lignes à la suite (« ligne\0ligne\0... », 2 par astuce), rangées dans une
+; banque (tipsa.c, tipsb.c, tipsc.c) ; code : banque (bits 0-4) et numéro de
+; l'astuce (bits 5-7). Banque commutée le temps de l'écriture (rendu coupé)
+.export _tip_show
+.import popa
+_tip_show:
+    sta ptr1
+    stx ptr1+1
+    jsr popa
+    pha
+    and #$1F
+    tay
+    pla
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    asl a                   ; 2 lignes par astuce
+    sta tmp3
+    lda _cur_bank
+    pha
+    tya
+    jsr _set_bank
+@sk:lda tmp3                ; lignes des astuces précédentes
+    beq @go
+    jsr @len
+    jsr @adv
+    dec tmp3
+    bne @sk
+@go:lda #$40                ; $2340 : rangée 26
+    jsr @line
+    lda #$60                ; $2360 : rangée 27
+    jsr @line
+    pla
+    jmp _set_bank
+@len:
+    ldy #0
+:   lda (ptr1),y
+    beq :+
+    iny
+    bne :-
+:   rts
+@adv:                       ; ptr1 += Y + 1 (après le zéro)
+    iny
+    tya
+    clc
+    adc ptr1
+    sta ptr1
+    bcc :+
+    inc ptr1+1
+:   rts
+@line:
+    sta tmp1
+    jsr @len
+    sty tmp2
+    lda #32                 ; colonne (32 - longueur) / 2
+    sec
+    sbc tmp2
+    lsr a
+    clc
+    adc tmp1
+    tax
+    bit PPUSTATUS
+    lda #$23
+    sta PPUADDR
+    stx PPUADDR
+    ldy #0
+@c: lda (ptr1),y
+    beq @adv
+    jsr font_off
+    sta PPUDATA
+    iny
+    bne @c
+
 ; caractère -> tuile : + txt_off entre ' ' (exclu) et $60 (exclu)
 font_off:
     cmp #' ' + 1
