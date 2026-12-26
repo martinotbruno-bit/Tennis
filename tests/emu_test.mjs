@@ -6578,6 +6578,57 @@ console.log('Version 3.85 : réglages par défaut, dernier match, nouveau record
     `fin d'exercice : « ${r19} » (record ${rec}, ${e.peek('tr_score')} points)`);
 }
 }
+if (sec('Version 3.94f : logo, astuces, sauvegarde, effacement des données')) {
+console.log('Version 3.94f : logo, astuces, sauvegarde, effacement des données');
+{
+  // logo de l'éditeur avant l'ouverture (intro/src/story.c)
+  // (police de l'ouverture : ses propres tuiles ; vide = celle de l'espace, lettre = autre tuile)
+  const e = new Emu(rom); e.run(90);
+  const v = e.nes.ppu.vramMem, sp = v[0x2000], row = (y) => { let m = ''; for (let x = 0; x < 32; x++) m += v[0x2000 + y * 32 + x] === sp ? '.' : '#'; return m; };
+  const a = row(13), b = row(16), c = row(10);
+  check(a === '..........########.####.........' && b === '............########............' && c === '.'.repeat(32), `logo au démarrage (MARTINOT SOFT : ${a}, PRÉSENTE : ${b})`);
+}
+{
+  // astuce (ou rappel des touches) sur la présentation du match, tirée au hasard
+  const seen = new Set(); let ok = true;
+  for (let k = 0; k < 6; k++) {
+    const e = boot(); toMenu(e); e.run(1 + k * 13); e.tap('START');
+    runUntil(e, () => scr(e) === SS.PRESENT && litScr(e), 120); e.run(30);
+    const t = e.text(0, 26, 32).replace(/\0/g, ' ').trim();
+    if (!t.startsWith('ASTUCE : ') && !t.startsWith('EN JEU : ')) ok = false;
+    seen.add(t);
+  }
+  check(ok && seen.size >= 3, `présentation : astuces variées (${[...seen].join(' / ')})`);
+}
+{
+  // entraînement : NE PAS ÉTEINDRE, puis SAUVEGARDÉ
+  const e = boot(); startWith(e, { MODE: MODE.TRAIN, EX: 0, COUNT: 0 });
+  runUntil(e, () => app(e) === AS.SCREENS, 60 * 60 * 8, () => botStep(e)); e.releaseAll();
+  runUntil(e, () => scr(e) === SS.TRAIN_RES && litScr(e), 200); e.run(2);
+  const a = e.text(8, 27, 15); e.run(60); const b = e.text(8, 27, 15).trim();
+  check(a === 'NE PAS ETEINDRE' && b === 'SAUVEGARDE', `fin d'exercice : « ${a} » puis « ${b} »`);
+}
+{
+  // options : EFFACER LES DONNÉES, deux confirmations (B renonce), puis tout est remis à zéro et la console redémarre
+  const e = boot(); toMenu(e); e.run(20);
+  const sv = e.addr('sv'); e.nes.cpu.mem[sv + 4] = 7; e.nes.cpu.mem[0x7FF0] = 0x55;
+  openOpts(e); e.run(20);
+  let idx = -1; for (let i = 0; i < e.peek('nvis'); i++) if (e.peek('vis', i) === 34) idx = i;
+  e.poke('cursor', idx); e.run(10);
+  const h = () => (e.text(2, 24, 28) + '|' + e.text(2, 25, 28)).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
+  const r0 = h(); e.tap('A'); const r1 = h(); e.tap('B'); e.run(10); const r2 = h();
+  e.tap('A'); e.tap('A'); const r3 = h();
+  check(idx > 0 && r0.startsWith('PALMARES, RECORDS') && r1.startsWith('EFFACER TOUTES LES DONNEES ?') && r2 === r0 && r3.startsWith('SUR ? TOUT SERA PERDU.'),
+    `options : EFFACER LES DONNÉES (« ${r1} », B, « ${r3} »)`);
+  // (le banc écrit d'office dans la RAM de cartouche hors de l'ouverture : coupé pendant le redémarrage)
+  const sk = [e.pickSkip, e.customSkip, e.cerAddr]; e.pickSkip = e.customSkip = false; e.cerAddr = undefined;
+  e.tap('A'); e.run(40); const intro = (e.nes.cpu.mem[0x100] & 0x80) !== 0;
+  e.tap('START', 1, 1, 0); e.run(45); [e.pickSkip, e.customSkip, e.cerAddr] = sk;
+  check(intro && scr(e) === 0 && e.nes.cpu.mem[sv + 4] === 0 && e.nes.cpu.mem[0x7FF0] === 0, `données effacées, redémarrage par l'ouverture (palmarès ${e.nes.cpu.mem[sv + 4]}, joueur créé ${e.nes.cpu.mem[0x7FF0]})`);
+  toMenu(e); e.run(30);
+  check(scr(e) === SS.MENU && e.text(3, 10, 9) === 'COMMENCER', 'menu de nouveau utilisable après l\'effacement');
+}
+}
 secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {
