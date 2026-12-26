@@ -641,7 +641,7 @@ u16 __fastcall__ stats_page_f(u16 mode)
             sp_gold(t); txt_at((u8)(19 + t * 6), 24, b); txt_off = 0;
         }
     }
-    if (mode && (sp_new & 2)) { txt_off = 0x40; txt_at(5, 28, "NOUVEAU DÉFI RÉUSSI !"); txt_off = 0; }   /* (3.62) palmarès, page DEFIS (stats.c) */
+    if (mode && (sp_new & 2)) { txt_off = 0x40; txt_at(4, 26, " NOUVEAU DÉFI RÉUSSI ! "); txt_off = 0; }   /* (3.95 : au milieu du filet, rangée 26) */   /* (3.62) palmarès, page DEFIS (stats.c) */
     /* filet descendu de la rangée 24 à la 26 : la palette du filet et des
        touches passe aux rangées 26-27, celle du texte aux rangées 24-25
        (moitiés haute et basse des attributs $23F0-$23F7 échangées) */
@@ -722,7 +722,7 @@ u16 __fastcall__ res_show_f(u16 a)
     u8 c;
     if (rs_row == RS_R1) {   /* (3.94f) tableau rempli : la sauvegarde est faite */
         if (++rs_t < 40) return 0;
-        if (a) vbuf_text(8, (u8)(26 + a), "   SAUVEGARDÉ  ", 15);
+        if (a) vbuf_text(7, (u8)(a == 1 ? 27 : 26), "   SAUVEGARDÉ    ", 17);   /* (3.95 : match, au milieu du filet de la rangée 26 ; la 28 est rognée sur mini NES) */
         ++rs_row;
         return 0;
     }

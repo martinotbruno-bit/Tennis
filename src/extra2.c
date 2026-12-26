@@ -736,10 +736,12 @@ void mb_draw_f(void)
     }
     for (mb_r = 0, mb_p = mb_map; mb_r < MB_ROWS; ++mb_r) {          /* (carte lue d'un seul passage) */
         mb_x0 = mb_p[0]; mb_w = mb_p[1];
-        vram_adr(NTADR(0, MB_ROW0 + mb_r));
-        for (mb_i = mb_x0; mb_i; --mb_i) MB_PPU = 0;
-        if (mb_w) { tz_bank = BANK_X2; tz_n = mb_w; tz_copy(mb_p + 2); }
-        for (mb_i = (u8)(32 - mb_x0 - mb_w); mb_i; --mb_i) MB_PPU = 0;
+        if (mb_w) {                                     /* (3.95 : rangées vides laissées telles quelles : le titre, en rangées 2-3, et son filet, en 4) */
+            vram_adr(NTADR(0, MB_ROW0 + mb_r));
+            for (mb_i = mb_x0; mb_i; --mb_i) MB_PPU = 0;
+            tz_bank = BANK_X2; tz_n = mb_w; tz_copy(mb_p + 2);
+            for (mb_i = (u8)(32 - mb_x0 - mb_w); mb_i; --mb_i) MB_PPU = 0;
+        }
         mb_p += 2 + mb_w;
     }
     vram_adr(0x23C0 + 5 * 8);                           /* rangées 20 à 23 : palettes 1 (gauche) et 2 (droite) */

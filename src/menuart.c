@@ -10,7 +10,7 @@
  *
  * Fonctions appelées par screens.c (rendu coupé) :
  *   menu_deco_begin  charge police surlignée et ornements ;
- *   deco_title       titre en lettres doublées (deco_str) aux rangées 1-2,
+ *   deco_title       titre en lettres doublées (deco_str) aux rangées 2-3,
  *                    filet doré rangée 3 ;
  *   deco_frame       attributs de l'écran (deco_kind) et filet du bas
  *                    (deco_row) ;
@@ -73,18 +73,13 @@ static void filet(u8 y, u8 x0, u8 x1)
 }
 
 /* titre : lettres doublées (une lettre = 2 x 2 tuiles, l'espace = 1 colonne),
-   centré aux rangées 1 et 2 ; trop long (plus de 30 colonnes) : texte simple
-   en or, rangée 2. Les lettres doublées viennent toutes faites de la banque
+   centré aux rangées 2 et 3 (3.95 : tous les titres tiennent en 30 colonnes ;
+   la variante en texte simple a été retirée). Les lettres doublées viennent toutes faites de la banque
    12 (menu_big, tools/gen_menu.py) : copie rapide */
 void deco_title(void)
 {
     u8 k, i, n = 0, w = 0, ch, x, v, r;
     for (k = 0; deco_str[k]; ++k) w = (u8)(w + (deco_str[k] == ' ' ? 1 : 2));
-    if (w > 30) {
-        txt_at((u8)((32 - k) >> 1), 2, deco_str);
-        filet(3, 1, 30);
-        return;
-    }
     /* une fois chaque lettre distincte */
     for (k = 0; deco_str[k]; ++k) {
         ch = (u8)deco_str[k];
@@ -100,7 +95,7 @@ void deco_title(void)
     }
     x = (u8)((32 - w) >> 1);
     for (r = 0; r < 2; ++r) {
-        vram_adr(NTADR(x, 1 + r));
+        vram_adr(NTADR(x, 2 + r));   /* (3.95 : rangées 2-3, la mini NES rogne le haut de l'image) */
         for (k = 0; deco_str[k]; ++k) {
             if (deco_str[k] == ' ') { vram_put(0); continue; }
             if (dt_map[k] == 0xFF) { vram_put(0); vram_put(0); continue; }
@@ -108,9 +103,10 @@ void deco_title(void)
             vram_put(v); vram_put((u8)(v + 1));
         }
     }
-    filet(3, 1, 30);
-    vram_adr(NTADR(1, 1)); vram_put(T_STAR);
-    vram_adr(NTADR(30, 1)); vram_put(T_STAR);
+    if (!(deco_row & 0x80)) filet(4, 1, 30);   /* (deco_row bit 7 : pas de filet sous le titre, mode d'emploi) */
+    if (w > 28) return;                        /* (3.95 : « JEU SET ET MATCH », 29 colonnes : sans étoiles) */
+    vram_adr(NTADR(1, 2)); vram_put(T_STAR);
+    vram_adr(NTADR(30, 2)); vram_put(T_STAR);
 }
 
 /* (3.87) port_load (portraits des réglages) : rato.c, banque 26 */
@@ -136,8 +132,9 @@ extern u8 opt_val[], vis[], nvis;   /* (menu_marks : extra2.c, banque 30) */
 void deco_filet(void) { filet(deco_row, 1, 30); }
 void deco_frame(void)
 {
-    if (deco_row) filet(deco_row, 1, 30);
+    if (deco_row & 0x7F) filet(deco_row & 0x7F, 1, 30);
     chr_copy(BANK_SWAP, menu_attr + (deco_kind ? 64 : 0), 0x23C0, 64);
+    if ((deco_row & 0x80) && !deco_kind) { vram_adr(0x23C8); vram_fill(0, 8); }   /* (3.95) sans filet sous le titre : rangées 4-5 dans la palette du texte */
 }
 
 /* ---------------------------------------------------------------------- */

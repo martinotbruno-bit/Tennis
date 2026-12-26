@@ -129,11 +129,11 @@ void news_build(void)
     chr_copy(BANK_NEWS2, n_chr, (u16)N_RULE << 4, sizeof n_chr);      /* (données : gmnews2.c) */
     G->nl = 0;
     /* titre du journal */
-    big_txt(1, "LA GAZETTE MARTINOT");
-    row_fill(3, 1, 30, N_RULE2);
-    txt_at(2, 4, "ÉDITION SPÉCIALE");
-    txt_at(24, 4, "1 EURO");
-    row_fill(5, 1, 30, N_RULE);
+    big_txt(2, "LA GAZETTE MARTINOT");   /* (3.95 : une rangée plus bas, la mini NES rogne le haut de l'image) */
+    row_fill(4, 1, 30, N_RULE2);
+    txt_at(2, 5, "ÉDITION SPÉCIALE");
+    txt_at(24, 5, "1 EURO");
+    row_fill(6, 1, 30, N_RULE);
     /* gros titre */
     big_txt(7, opt_val[25] ? (const char *)far_call(25, (void *)sea_news_f, 0) : c_slam ? (const char *)"GRAND CHELEM !" : c_type == CT_GRAND ? (const char *)"SACRE HISTORIQUE !" : (const char *)"ROI DU MONDE !");   /* (3.94b) saison mondiale : « CHELEM DE MAI ! » (seanews.c) */
     /* photo : cadre, public en trame, sol */

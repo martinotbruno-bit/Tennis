@@ -303,9 +303,9 @@ _tip_show:
     jsr @adv
     dec tmp3
     bne @sk
-@go:lda #$40                ; $2340 : rangée 26
+@go:lda #$20                ; $2320 : rangée 25 (3.95 : une rangée plus haut)
     jsr @line
-    lda #$60                ; $2360 : rangée 27
+    lda #$40                ; $2340 : rangée 26
     jsr @line
     pla
     jmp _set_bank

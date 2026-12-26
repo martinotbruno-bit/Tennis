@@ -22,8 +22,8 @@ extern u8 hl_sbx, hl_sby;
    hawkbg.s, même banque ; rend la balle sur l'autre axe */
 extern u8 hk_ax, hk_s, hk_lw;
 u8 hawk_bg(void);
-#pragma static-locals(push, on)       /* (3.75 : variables en RAM de cartouche, SAVEWK : code plus court) */
-#pragma bss-name(push, "SAVEWK")
+#pragma static-locals(push, on)       /* (3.75 : variables en RAM de cartouche : code plus court ; 3.95 : WBSS, leur place de SAVEWK va aux défis 17-24, succes.s) */
+#pragma bss-name(push, "WBSS")
 u16 __fastcall__ hawk_build_f(u16 a)
 {
     u8 b[16], k = (u8)(hl_sbd >> 14), ax = (u8)((hl_sbd >> 11) & 1), sd = (u8)((hl_sbd >> 12) & 1);

@@ -745,7 +745,7 @@ static void closeup_tick(void)
             }
         }
         /* titre, lettre par lettre */
-        if (hl_c >= 26) label_draw(12, (u8)((hl_c - 26) >> 1));   /* (en haut : libre dans les deux images, sous la marge des téléviseurs) */
+        if (hl_c >= 26) label_draw(20, (u8)((hl_c - 26) >> 1));   /* (en haut : libre dans les deux images ; 3.95 : y 20, la mini NES rogne le haut) */
         if (hl_c == 26) sfx_crowd(7);
         spr_end();
         if (hl_t == 69) flash(0x30);   /* (2.90 : plus de carillon) */
@@ -1110,7 +1110,7 @@ static void final_tick(void)
     hl_cam = (hl_t < 142 && hl_c < 6) ? -(s16)whip_in[hl_c] : 0;
     scroll_x = (u8)hl_cam; scroll_nt = (u8)((hl_cam >> 8) & 1);
     spr_begin();
-    if (hl_t >= 14) label_draw(12, (u8)((hl_t - 14) >> 1));   /* (3.15 : avant les confettis, prioritaire) */
+    if (hl_t >= 14) label_draw(20, (u8)((hl_t - 14) >> 1));   /* (3.15 : avant les confettis, prioritaire) */
     if (!sad) confetti();               /* (pas de confettis pour une défaite) */
     spr_end();
     if (hl_t >= 220) final_end();
@@ -1197,7 +1197,7 @@ u16 __fastcall__ champ_tick(u16 a)
     if (hl_t > 20 && (i == 7 || i == 11 || i == 30 || i == 47 || i == 50)) flash(0x30);
     else if (pal_buf[0] == 0x30 && hl_t > 6) flash(0x01);
     spr_begin();
-    if (hl_t >= 16) label_draw(221, (u8)((hl_t - 16) >> 1));   /* (sur le sol, sous les pieds : la coupe est en haut ; 3.15 : avant les confettis, prioritaire) */
+    if (hl_t >= 16) label_draw(213, (u8)((hl_t - 16) >> 1));   /* (sur le sol, sous les pieds : la coupe est en haut ; 3.15 : avant les confettis, prioritaire) */
     confetti();
     spr_end();
     if (hl_t == 40 || hl_t == 140) sfx_crowd(7);
@@ -1259,7 +1259,7 @@ u16 __fastcall__ cds_tick(u16 a)
     hl_cam = hl_c < 6 ? -(s16)whip_in[hl_c] : 0;
     scroll_x = (u8)hl_cam; scroll_nt = (u8)((hl_cam >> 8) & 1);
     spr_begin();
-    if (hl_t >= 14) label_draw(12, (u8)((hl_t - 14) >> 1));   /* « COUP / DU SET » en haut */
+    if (hl_t >= 14) label_draw(20, (u8)((hl_t - 14) >> 1));   /* « COUP / DU SET » en haut */
     if (hl_t >= 34) cds_draw(196, (u8)((hl_t - 34) >> 1));    /* le coup, en bas */
     confetti();
     spr_end();
@@ -1312,7 +1312,7 @@ static void sun_tick(void)
         pal_dirty = 1;
     }
     spr_begin();
-    if (hl_t >= 16) label_draw(18, (u8)((hl_t - 16) >> 1));
+    if (hl_t >= 16) label_draw(22, (u8)((hl_t - 16) >> 1));
     spr_end();
 }
 

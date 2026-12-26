@@ -48,6 +48,7 @@ class Emu {
     // humain sans servir), sauf pour les tests qui le regardent (tvSkip = false)
     this.tvSkip = true; this.tvAddr = this.labels['_tv_idle'];
     this.tossSkip = true; this._tsPress = false;
+    this.cardSkip = true; this._fcPress = false;   /* (3.95) écran « JEU SET ET MATCH » passé d'office (A), sauf pour les tests qui le regardent */
     this.scrAddr = this.labels['_scr_state']; this.appAddr = this.labels['_app_state'];
     this.bandDis = this.labels['_band_dis']; this.bandHold = this.labels['_band_hold'];
     // dessin de l'image (fonctions d'origine de jsnes, gardées pour setRender)
@@ -148,6 +149,12 @@ class Emu {
         const m = this.nes.cpu.mem;
         if (this._tsPress) { this.nes.buttonUp(1, BTN.A); this.nes.buttonUp(2, BTN.A); this._tsPress = false; }
         else if (m[this.appAddr] === 1 && (m[this.labels['_cer']] === 11 || m[this.labels['_cer']] === 13) && !this.held[0].has('A')) { this.nes.buttonDown(1, BTN.A); this.nes.buttonDown(2, BTN.A); this._tsPress = true; }
+      }
+      // (3.95) écran « JEU SET ET MATCH » (fincard.c) : titre dans deco_str, défilement vertical 160
+      if (this.cardSkip && this.labels['_deco_str'] !== undefined) {
+        const m = this.nes.cpu.mem, d = this.labels['_deco_str'];
+        if (this._fcPress) { this.nes.buttonUp(1, BTN.A); this._fcPress = false; }
+        else if (m[d] === 0x4A && m[d + 1] === 0x45 && m[d + 2] === 0x55 && m[d + 4] === 0x53 && m[this.labels['_scroll_y']] === 160 && !this.held[0].has('A')) { this.nes.buttonDown(1, BTN.A); this._fcPress = true; }
       }
       if (each) each(this);
     }

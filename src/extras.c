@@ -554,7 +554,7 @@ void crowd_tick(void)
 /* Ralentis : tampon circulaire de 160 trames dans la RAM de cartouche.
  * Une trame = balle (x, y, z, visible) + 4 joueurs (x, y, pose). */
 #pragma bss-name(push, "WBSS")
-#define RP_LEN 160
+#define RP_LEN 156   /* (3.95 : 160 -> 156 : place des variables de hawk.c, sorties de SAVEWK pour les défis 17-24, et de succes.s) */
 #define RP_SHOW 140
 u8 rp_buf[RP_LEN][16];
 #pragma bss-name(pop)

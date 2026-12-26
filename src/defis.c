@@ -16,13 +16,17 @@ static const char * const defi_txt[16] = {
     "10 ACES DANS UN MATCH", "GAGNER SANS CÉDER UN SET", "REMONTER UN SET PERDU", "SÉRIE DE 10 POINTS" };
 extern u8 pal_page;
 void lm_build(void);                 /* (3.86) pages 6 à 8 (lastm.c) */
+void suc_page(void);
+void pers_page(void);
 void defis_build(void)
 {
     u8 i, n = 0;
     u16 m = sw_car[0] == 'C' ? (u16)(sw_car[9] | (sw_car[10] << 8)) : 0;
     char b[6];
+    if (pal_page == 10) { bank_call(29, suc_page); return; }   /* (3.95) DÉFIS 2/2 (succes2.s) */
+    if (pal_page == 11) { bank_call(10, pers_page); return; }  /* (3.95) PERSONNAGES (succes.s) */
     if (pal_page >= 6) { lm_build(); return; }
-    txt_at(3, 5, "DÉFIS");
+    txt_at(3, 5, "DÉFIS 1/2");
     for (i = 0; i < 16; ++i) {
         txt_at(3, (u8)(7 + i), defi_txt[i]);
         if ((m >> i) & 1) { txt_at(28, (u8)(7 + i), "OK"); ++n; }

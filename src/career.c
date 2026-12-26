@@ -62,7 +62,7 @@ static u8 fb_ord(u8 at, u16 v)
    mondial (world_txt_f, wrank.c, banque 14 : écrit dans fb ; 0 sinon) */
 u16 __fastcall__ world_txt_f(u16 t_form);
 u16 __fastcall__ sea_f(u16 op);   /* (3.94, season.c) */
-/* ligne r (0 à 2 : rangées 20 à 22) sous le buste t, page 0 (affiche) ou 1 (fiche) */
+/* ligne r (0 à 2 : rangées 19 à 21 ; 3.95 : une rangée plus haut, la mini NES rogne le bas) sous le buste t, page 0 (affiche) ou 1 (fiche) */
 u16 __fastcall__ sea_cal_f(u16 op);
 #define CAL(op) far_call(4, (void *)sea_cal_f, (op))
 static void side_text(u8 t, u8 r, u8 pg)
@@ -92,7 +92,7 @@ static void side_text(u8 t, u8 r, u8 pg)
         else fb_put(0, c == 16 ? (const char *)"NO 1 DU COEUR" : c == 19 ? (const char *)"LÉGENDE" : (const char *)"JUNIOR");
     }
 }
-/* rangée 24 + r (28 caractères, colonnes 2 à 29) */
+/* rangée 23 + r (28 caractères, colonnes 2 à 29) */
 static void foot_text(u8 r, u8 pg)
 {
     u8 v;
@@ -115,11 +115,11 @@ void vs_texts(void)
 {
     u8 t, r;
     for (t = 0; t < 2; ++t) {
-        txt_at((u8)(t ? 18 : 2), 19, chr_nm(cfg.chr[t]));
-        for (r = 0; r < 3; ++r) { side_text(t, r, 0); txt_at((u8)(t ? 18 : 2), (u8)(20 + r), fb); }
+        txt_at((u8)(t ? 18 : 2), 18, chr_nm(cfg.chr[t]));
+        for (r = 0; r < 3; ++r) { side_text(t, r, 0); txt_at((u8)(t ? 18 : 2), (u8)(19 + r), fb); }
     }
     if (cfg.env == ENV_MARGAUX) txt_at(2, 3, "BIENVENUE AU COURT MARGAUX !");
-    for (r = 0; r < 2; ++r) { foot_text(r, 0); txt_at(2, (u8)(24 + r), fb); }
+    for (r = 0; r < 2; ++r) { foot_text(r, 0); txt_at(2, (u8)(23 + r), fb); }
     /* fiche : en simple ; face-à-face : manette 1 contre l'ordinateur */
     fch_on = (u8)(!cfg.doubles);
     fch_h2h = (u8)(fch_on && cfg.ctrl[0] != CTRL_CPU && cfg.ctrl[1] == CTRL_CPU && sw_h2h[0] == 'H');
@@ -135,8 +135,8 @@ void fiche_tick(void)
     if (fch_row >= 8) return;
     r = fch_row;
     if (vram_len + 32 > VBUF_MAX) return;      /* (budget de la trame : la suivante) */
-    if (r < 6) { side_text((u8)(r / 3), (u8)(r % 3), fch_pg); vbuf_text((u8)(r < 3 ? 2 : 18), (u8)(20 + r % 3), fb, 14); }
-    else { foot_text((u8)(r - 6), fch_pg); vbuf_text(2, (u8)(24 + r - 6), fb, 28); }
+    if (r < 6) { side_text((u8)(r / 3), (u8)(r % 3), fch_pg); vbuf_text((u8)(r < 3 ? 2 : 18), (u8)(19 + r % 3), fb, 14); }
+    else { foot_text((u8)(r - 6), fch_pg); vbuf_text(2, (u8)(23 + r - 6), fb, 28); }
     ++fch_row;
 }
 
@@ -484,14 +484,18 @@ void cust_page(void)
 {
     u8 r;
     txt_off = 0x40;
-    if (cu_k && opt_val[2]) txt_at(4, 4, "PARTENAIRE : MANETTE 2");
-    else if (cu_n > 1) {
-        char b[21];
-        const char *q = "JOUEUR 1 : MANETTE 1";
-        for (r = 0; (b[r] = q[r]) != 0; ++r) ;
-        b[7] = (char)('1' + cu_k); b[19] = (char)((cu_k & 1) ? '2' : '1');   /* (joueurs 1 et 3 : manette 1 ; 2 et 4 : manette 2) */
-        txt_at(4, 4, b);
-    } else txt_at(4, 4, "CHOISIS TON JOUEUR");
+    {
+        char *b = fb;   /* (tampon de la fiche, libre ici) */
+        const char *q = "CHOISIS TON JOUEUR";
+        if (cu_k && opt_val[2]) q = "PARTENAIRE : MANETTE 2";
+        else if (cu_n > 1) {
+            q = "JOUEUR 1 : MANETTE 1";
+            for (r = 0; (b[r] = q[r]) != 0; ++r) ;
+            b[7] = (char)('1' + cu_k); b[19] = (char)((cu_k & 1) ? '2' : '1');   /* (joueurs 1 et 3 : manette 1 ; 2 et 4 : manette 2) */
+            q = b;
+        }
+        txt_at(4, 5, q);   /* (3.95 : rangée 5, sous le filet du titre) */
+    }
     txt_off = 0;
     for (r = 0; r < CU_ROWS; ++r) txt_at(3, CU_Y(r), cu_lbl[r]);
     cu_value(0, 0);
@@ -499,7 +503,7 @@ void cust_page(void)
     txt_at(2, 19, "GAUCHE/DROITE : CHOISIR");
     txt_at(2, 20, "(*) : UN JOUEUR CRÉÉ");
     txt_at(2, 22, "CRÉER UN JOUEUR :");
-    txt_at(2, 23, "  À L'ÉCRAN TITRE");
+    txt_at(4, 23, "À L'ÉCRAN TITRE");
     txt_at(2, 25, "START : JOUER   B : RETOUR");
     cu_live();
 }

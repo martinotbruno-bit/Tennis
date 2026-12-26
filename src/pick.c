@@ -166,20 +166,20 @@ static void draw_players(u8 st)
     pal_set_player(1, cfg.chr[1]);
     bank_call(BANK_PODIUM, vs_build);
     bank_call(BANK_CAR, vs_texts);
-    txt_at(3, 1, st == PK_P1 ? "TON JOUEUR" : partner() ? "TON PARTENAIRE" : m != MODE_1P && m != MODE_TRAIN ? "JOUEUR 2" : "TON ADVERSAIRE");
+    txt_at(3, 2, st == PK_P1 ? "TON JOUEUR" : partner() ? "TON PARTENAIRE" : m != MODE_1P && m != MODE_TRAIN ? "JOUEUR 2" : "TON ADVERSAIRE");
     /* compétition à deux joueurs humains : inscrits ensemble, pas
        encore adversaires : « ET » plutôt que « CONTRE » */
     txt_at(13, 11, partner() || (m == MODE_COMP && opt_val[O_CPART]) ? "  ET  " : "CONTRE");
-    /* flèches autour du nom choisi (rangée 19) */
-    txt_at((u8)(st == PK_P1 ? 1 : 17), 19, "<");
+    /* flèches autour du nom choisi (rangée 18 ; 3.95 : textes une rangée plus haut, la mini NES rogne le bas) */
+    txt_at((u8)(st == PK_P1 ? 1 : 17), 18, "<");
     {
         const char *nm = chr_nm(cfg.chr[st == PK_P1 ? 0 : 1]);
         u8 n = 0; while (nm[n] && nm[n] != ' ') ++n;
-        txt_at((u8)((st == PK_P1 ? 2 : 18) + n), 19, ">");
+        txt_at((u8)((st == PK_P1 ? 2 : 18) + n), 18, ">");
     }
-    line_at(24, "GAUCHE/DROITE : CHOISIR");
-    line_at(25, "A : VALIDER   B : RETOUR");
-    line_at(27, "START : TOUT VALIDER");
+    line_at(23, "GAUCHE/DROITE : CHOISIR");
+    line_at(24, "A : VALIDER   B : RETOUR");
+    line_at(26, "START : TOUT VALIDER");
     pk_t = 23;                          /* (affiche déjà en place : recopie du buste droit) */
     if (SOLO()) {                       /* (3.02) entraînement sans adversaire : la moitié droite vide */
         u8 y;
@@ -271,6 +271,8 @@ static void draw_court(void)
     if (cfg.cond == COND_SUNSET && cfg.env == ENV_CASTLE) { pal_buf[9] = 0x37; pal_buf[10] = 0x27; }   /* (pierre dorée, comme en match) */
     pal_players_match(cfg.chr[0], cfg.chr[1]);                                 /* (comme en match) */
     vram_adr(0x2000); vram_fill(0, 128);                 /* (rangées du score : le texte) */
+    vram_adr(0x23A0); vram_fill(0, 32);                  /* (3.95) tout l'aperçu 8 pixels plus bas (scroll_y 232 : la rangée 29, vidée, en haut ; la mini NES rogne le haut de l'image), sprites compris */
+    scroll_y = 232;
     vram_adr(0x23C0); vram_fill(0x55, 8);                /* palette du texte sur les 4 rangées : au court Margaux, la palette rose du décor rendait les lettres baveuses */
     rows_text(1);
     ppu_on();
@@ -400,11 +402,11 @@ u16 __fastcall__ pick_tick(u16 pad)
     } else {
         /* les deux joueurs sur le court, au repos */
         spr_begin();
-        spr_person(120, 202, cfg.chr[0], 0, (u8)(((frame_cnt >> 5) & 1) ? POSE_IDLE : POSE_DRIBBLE), 0, 0);
-        if (!SOLO()) spr_person(136, 62, cfg.chr[1], 1, POSE_IDLE, 0, 1);   /* (sous les 3 lignes du haut ; 3.02 : pas d'adversaire à l'entraînement sans adversaire) */
+        spr_person(120, 210, cfg.chr[0], 0, (u8)(((frame_cnt >> 5) & 1) ? POSE_IDLE : POSE_DRIBBLE), 0, 0);
+        if (!SOLO()) spr_person(136, 70, cfg.chr[1], 1, POSE_IDLE, 0, 1);   /* (sous les 3 lignes du haut ; 3.02 : pas d'adversaire à l'entraînement sans adversaire) */
         if (cfg.cond == COND_RAIN) {
             /* pluie : 10 gouttes qui tombent en biais */
-            for (n = 0; n < 10; ++n) spr1((u8)(n * 25 + 7 + (frame_cnt >> 1)), (u8)(40 + (u8)(n * 53 + (frame_cnt << 2)) % 190), 4, 3);
+            for (n = 0; n < 10; ++n) spr1((u8)(n * 25 + 7 + (frame_cnt >> 1)), (u8)(48 + (u8)(n * 53 + (frame_cnt << 2)) % 190), 4, 3);
         }
         spr_end();
     }

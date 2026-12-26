@@ -379,7 +379,7 @@ void title_screen(void)
 /* Configuration                                                           */
 /* liste des réglages centrée verticalement entre les filets (rangées 4 à
    21) : première rangée selon le nombre de lignes */
-#define MY0 ((u8)(4 + ((u8)(18 - nvis) >> 1)))
+#define MY0 ((u8)(5 + ((u8)(17 - nvis) >> 1)))   /* (3.95 : rangées 5 à 21, sous le titre et son filet ; 13 lignes au plus) */
 /* (2.96) balle de tennis en fond des réglages (extra2.c) : les espaces du
    texte y laissent voir la balle */
 void mb_draw_f(void); u16 __fastcall__ mb_fix_buf_f(u16 xy); u16 __fastcall__ mb_fix_txt_f(u16 xy);
@@ -454,25 +454,19 @@ static void menu_soft(void)
        apparaissent ou disparaissent au-dessus (il sautait d'une ligne) */
     for (i = 0; i < nvis; ++i) if (vis[i] == o) cursor = i;
     if (cursor >= nvis) cursor = 0;
-    rd_n = 18;                  /* (la liste se recentre : toutes les rangées 4 à 21) */
+    rd_n = 17;                  /* (la liste se recentre : toutes les rangées 5 à 21) */
     rd_row = 0;
 }
 static void menu_soft_tick(void)
 {
     u8 i;
     while (rd_row < rd_n && vram_len + 40 <= VBUF_MAX) {
-        i = (u8)(4 + rd_row++ - MY0);       /* rangée : 3 + rd_row */
-        if (i < nvis) {
-            pad_text(row_label(vis[i]), 13);   /* (JOUEURS aussi) */
-            mbt(3, (u8)(3 + rd_row), line, 13);
-            pad_text(opt_text(vis[i]), 15);
-        } else {
-            pad_text("", 13);
-            mbt(3, (u8)(3 + rd_row), line, 13);
-            pad_text("", 15);
-        }
-        mbt(16, (u8)(3 + rd_row), line, 15);
-        line[0] = ' '; mbt(15, (u8)(3 + rd_row), line, 1); mbt(31, (u8)(3 + rd_row), line, 1);
+        i = (u8)(5 + rd_row++ - MY0);       /* rangée : 4 + rd_row */
+        pad_text(i < nvis ? row_label(vis[i]) : (const char *)"", 13);   /* (JOUEURS aussi) */
+        mbt(3, (u8)(4 + rd_row), line, 13);
+        pad_text(i < nvis ? opt_text(vis[i]) : (const char *)"", 15);
+        mbt(16, (u8)(4 + rd_row), line, 15);
+        line[0] = ' '; mbt(15, (u8)(4 + rd_row), line, 1); mbt(31, (u8)(4 + rd_row), line, 1);
     }
 }
 
@@ -516,7 +510,7 @@ static void scen_screen(void)
 {
     scn_on = 0;
     screen_begin();
-    deco("SCÉNARIOS", 0, 24);
+    deco("SCÉNARIOS", 0, 24 | 0x80);   /* (3.95 : pas de filet sous le titre, rangées 2-3 : la liste occupe les rangées 4 à 19) */
     far_call(BANK_GMI, (void *)scen_build, 0);
     ppu_on();
     scr_state = SS_SCEN;
@@ -559,7 +553,7 @@ static void menu_screen(void)
     build_visible();
     rd_row = rd_n = 0;
     screen_begin();
-    deco("RÉGLAGES", 1, 0);                      /* (2.96 : sans filet du bas) */
+    deco("RÉGLAGES", 1, 0x80);                   /* (2.96 : sans filet du bas ; 3.95 : ni sous le titre, la balle de fond y passe) */
     bank_call(BANK_X2, mb_draw_f);               /* balle en fond, filet du haut effacé (extra2.c) */
     bank_call(BANK_CDS, port_load);   /* (3.87 : rato.c) */
     for (i = 0; i < nvis; ++i) menu_draw_row(i, 1);
@@ -724,16 +718,15 @@ void present_screen(void)
     pal_set_player(1, cfg.chr[1]);
     bank_call(BANK_PODIUM, vs_build);   /* (club nudiste : les bustes en silhouettes, menuart.c) */
     if (last_mode == MODE_COMP) {
-        COMP(comp_cname, c_type); txt_at(3, 1, comp_l2);
-        COMP(comp_stage_name, 0);
-        txt_at(3, 2, comp_l1);
-        txt_at(3, 3, comp_l2);
-    } else txt_at(3, 1, scn_on ? "SCÉNARIO" : cfg.doubles ? "MATCH DE DOUBLE" : "MATCH AMICAL");
+        COMP(comp_stage_name, 0);   /* (3.95 : rangées 2 et 3, la mini NES rogne le haut : l'étape et le tour, sinon le nom de la compétition et l'étape) */
+        if (comp_l2[0]) { txt_at(3, 2, comp_l1); txt_at(3, 3, comp_l2); }
+        else { txt_at(3, 3, comp_l1); COMP(comp_cname, c_type); txt_at(3, 2, comp_l2); }
+    } else txt_at(3, 2, scn_on ? "SCÉNARIO" : cfg.doubles ? "MATCH DE DOUBLE" : "MATCH AMICAL");
     fin = (u8)(last_mode == MODE_COMP && is_final());   /* (avant vs_texts : la fiche écrit dans comp_l1) */
     far_call(23, (void *)venue_mus_f, (u16)(fin | ((last_mode == MODE_COMP) << 1)));   /* (3.65) finale en nocturne ; musique : Sarabande en finale, sinon celle des menus (3.67, ptmsg.c) */
     bank_call(BANK_CAR, vs_texts);   /* noms, manette ou niveau, style, conditions ; fiche des joueurs (career.c) */
     brk_t = 0; far_call(BANK_PODIUM, (void *)vs_anim, 0);   /* (« CONTRE » : écrit par l'entrée animée) */
-    txt_at(5, 28, "A : JOUER   B : RETOUR");   /* (3.71 : centré ; une rangée plus bas, détachée du rappel des touches)*/
+    txt_at(5, 27, "A : JOUER   B : RETOUR");   /* (3.71 : centré ; une rangée plus bas, détachée du rappel des touches)*/
     /* (3.16) rappel des touches quand un joueur humain joue ; (3.94f) en
        alternance avec une astuce (tippick.c, banque 14) */
     far_call(14, (void *)tip_pick, (u16)(cfg.ctrl[0] != CTRL_CPU || cfg.ctrl[1] != CTRL_CPU));
@@ -846,7 +839,7 @@ void comp_end_screen(void)
     } else {
         pal_set_player(0, c_pl[0]);
         deco(c_type == CT_GRAND ? (const char *)"GRAND RATINOT" : c_type == CT_WORLD ? (const char *)"MW RAT TOUR" : cname(c_type), 0, 24);   /* (3.83) titre doré et cadre, comme la page du tableau (avant : texte nu en haut) */
-        if (c_dbl) { team_label(c_pl[0], c_pl2[0], b); txt_at(5, 4, b); txt_at(11, 4, "(DOUBLE)"); }
+        if (c_dbl) { team_label(c_pl[0], c_pl2[0], b); txt_at(5, 5, b); txt_at(11, 5, "(DOUBLE)"); }
         if (c_type == CT_LEAGUE || c_type == CT_SEASON || c_type >= CT_GRAND) {
             txt_at(5, 6, "CLASSEMENT FINAL :");
             num2(b, c_rank); b[2] = 'E'; b[3] = 0;
@@ -899,7 +892,7 @@ static void code_screen(void)
     u8 i;
     screen_begin();
     deco("REPRISE", 0, 24);
-    txt_at(8, 4, "CODE DE REPRISE");   /* (3.71 : centré) */
+    txt_at(8, 5, "CODE DE REPRISE");   /* (3.71 : centré) */
     for (i = 0; i < PW_LEN; ++i) code_buf[i] = 'A';
     code_buf[PW_LEN] = 0;
     code_pos = 0;
@@ -974,13 +967,13 @@ static void setbreak_screen(void)
     n = sets_done();
     b[0] = (char)('0' + n); b[1] = 0;
     txt_off = 0x40;                     /* en or : « 1ER SET POUR ALEX » */
-    txt_at(8, 4, b);
-    txt_at(9, 4, n == 1 ? "ER SET" : "E SET");
+    txt_at(8, 5, b);
+    txt_at(9, 5, n == 1 ? "ER SET" : "E SET");
     /* vainqueur du set : celui qui a le plus de jeux dans le dernier set */
     n = (u8)(sc_hist[n - 1][1] > sc_hist[n - 1][0]);
-    txt_at(16, 4, "POUR");
+    txt_at(16, 5, "POUR");
     if (cfg.doubles) team_label(cfg.chr[n], cfg.chr[n + 2], line); else team_label(cfg.chr[n], 255, line);
-    txt_at(21, 4, line);
+    txt_at(21, 5, line);
     txt_off = 0;
     far_call(BANK_TRAIN, (void *)stats_page_f, 0);   /* (3.77b) tableau des sets et statistiques (train.c) */
     txt_at(2, 25, "AU SERVICE :");
@@ -1001,22 +994,24 @@ static void setbreak_screen(void)
 
 u16 __fastcall__ res_hide_f(u16 a);   /* (3.70, train.c) */
 u16 __fastcall__ res_show_f(u16 a);
+u16 __fastcall__ fin_card_f(u16 w);
 static void results_screen(void)
 {
     u8 w = sc_winner;
     screen_begin();
+    far_call(11, (void *)fin_card_f, w);         /* (3.95) « JEU SET ET MATCH » en grand, avant le tableau (fincard.c) */
     people_tiles((u8)(cfg.env == ENV_NUDE));
     pal_set_player(0, cfg.chr[0]);
     pal_set_player(1, cfg.chr[1]);
     deco("RÉSULTAT", 0, 26);
     txt_off = 0x40;                              /* en or */
-    txt_at(8, 4, "VICTOIRE DE");
-    if (cfg.doubles) { team_label(cfg.chr[w], cfg.chr[w + 2], line); txt_at(20, 4, line); }   /* (3.11 : en double, l'équipe) */
-    else txt_at(20, 4, chr_nm(cfg.chr[w]));
+    txt_at(8, 5, "VICTOIRE DE");
+    if (cfg.doubles) { team_label(cfg.chr[w], cfg.chr[w + 2], line); txt_at(20, 5, line); }   /* (3.11 : en double, l'équipe) */
+    else txt_at(20, 5, chr_nm(cfg.chr[w]));
     txt_off = 0;
     far_call(BANK_TRAIN, (void *)stats_page_f, 1);   /* (3.77b) tableau des sets et statistiques (train.c) */
     far_call(BANK_PICK, (void *)res_alt_f, 2);   /* plus long échange, rangée 25 (palbank.c) */
-    if (!(sp_new & 2)) txt_at(8, 28, "NE PAS ÉTEINDRE");   /* (3.94f) palmarès enregistré (sv_after_match) : SAUVEGARDÉ une fois le tableau rempli (res_show_f) ; la rangée sert sinon à « NOUVEAU DÉFI RÉUSSI ! » */
+    if (!(sp_new & 2)) txt_at(7, 26, " NE PAS ÉTEINDRE ");   /* (3.94f) palmarès enregistré (sv_after_match) : SAUVEGARDÉ une fois le tableau rempli (res_show_f) ; la rangée sert sinon à « NOUVEAU DÉFI RÉUSSI ! » */
     if (last_mode == MODE_COMP) txt_at(4, 27, "A : CONTINUER");
     else txt_at(4, 27, "A : REVANCHE   B : MENU");
     far_call(BANK_TRAIN, (void *)res_hide_f, 0);   /* (3.70) le tableau se remplit ligne par ligne (train.c) */
@@ -1043,7 +1038,7 @@ static void training_results(void)
     char b[4];
     screen_begin();
     deco("ENTRAÎNEMENT", 0, 24);
-    txt_at(8, 4, "FIN DE L'EXERCICE");
+    txt_at(8, 5, "FIN DE L'EXERCICE");
     txt_at(6, 7, ex_name[cfg.ex]);
     txt_at(6, 10, cfg.ex == EX_STREAK ? "MEILLEURE SÉRIE :" : "POINTS :");
     num2(b, tr_score); b[2] = 0; txt_at(24, 10, b);
@@ -1367,8 +1362,8 @@ void screens_tick(void)
         if (pad1_new & (PAD_RIGHT | PAD_LEFT)) {
 #define LASTP ((u8)(sw_alb[0] == 'A' && sw_alb[1] > 8 ? 5 : 4))   /* (3.40) vitrine sur deux pages au-delà de 8 titres */
             /* (3.86) ... puis derniers matchs et adversaires (pages 6 à 8) */
-            if (pad1_new & PAD_RIGHT) pal_page = (u8)(pal_page == 9 ? 0 : pal_page == LASTP ? 6 : pal_page + 1);   /* (3.94b : page 9, CLASSEMENT MONDIAL) */
-            else pal_page = (u8)(pal_page == 0 ? 9 : pal_page == 6 ? LASTP : pal_page - 1);
+            if (pad1_new & PAD_RIGHT) pal_page = (u8)(pal_page == 11 ? 0 : pal_page == LASTP ? 6 : pal_page + 1);   /* (3.94b : page 9, CLASSEMENT MONDIAL ; 3.95 : 10 DÉFIS 2/2, 11 PERSONNAGES) */
+            else pal_page = (u8)(pal_page == 0 ? 11 : pal_page == 6 ? LASTP : pal_page - 1);
             fade_skip = 1; palmares_screen(); break;
         }
         if (pad1_new & PAD_SELECT) {

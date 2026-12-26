@@ -38,8 +38,6 @@ REGIONS = [
     ('T20', 20, 0xBFF0 - 592, 0xBFF0),
     ('T25', 25, 0xBFF0 - 592, 0xBFF0),
     ('T22', 22, 0xBFF0 - 528, 0xBFF0),
-    ('T10', 10, 0xBFF0 - 400, 0xBFF0),
-    ('T29', 29, 0xBFF0 - 352, 0xBFF0),
     ('T2', 2, 0xBFF0 - 272, 0xBFF0),
 ]
 
@@ -59,4 +57,4 @@ W2_META = 670           # dessins des sprites gardés en RAM de cartouche (le re
 
 # octets pris par le code et les données fixes de chaque région, avant les
 # graphismes (vérifié par l'éditeur de liens : ajuster si une région déborde)
-RESERVE = {'R17': 15950, 'R7H': 5000, 'R28': MUS_SIZE + W1_SIZE + W2_SIZE}
+RESERVE = {'R17': 16100, 'R7H': 5000, 'R28': MUS_SIZE + W1_SIZE + W2_SIZE}

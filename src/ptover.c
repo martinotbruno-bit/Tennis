@@ -99,7 +99,7 @@ extern u8 proj_x, proj_y;
 #pragma zpsym("proj_y")
 void __fastcall__ proj2(u8 x, u8 y);
 #pragma static-locals(push, off)
-#define RP_LEN 160
+#define RP_LEN 156   /* (3.95 : 160 -> 156 : place des variables de hawk.c, sorties de SAVEWK pour les défis 17-24, et de succes.s) */
 extern u8 rp_buf[RP_LEN][16];
 extern u8 rp_left, hl_bok, hl_sbi, hl_sbx, hl_sby;
 extern u16 rp_seq, hl_sbf;

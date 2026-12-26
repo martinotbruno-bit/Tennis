@@ -2,6 +2,7 @@
 #include "stats.h"
 #include "rules.h"
 #include "comp.h"
+#include "audio.h"
 
 extern u8 inc_off;   /* (3.40, ump.c) */
 extern u8 shk_off;   /* (3.71, shake.c) */
@@ -83,6 +84,8 @@ static void car_commit(void) { sw_car[11] = blk_sum(sw_car, 11); }
    les deux octets libres du bloc de la carrière (sauvegardé, contrôlé ;
    remis à zéro avec tout le palmarès), un bit par défi */
 u16 __fastcall__ defi_bits_f(u16 d);   /* (3.62) defis2.c */
+u16 __fastcall__ suc_match_f(u16 unused);   /* (3.95) succes.s, banque 10 */
+extern u8 sa[];
 /* (3.62) sp_new bit 1 : un défi de plus réussi (écran des résultats, train.c) */
 #pragma static-locals(push, off)
 static void __fastcall__ defi(u16 m)
@@ -204,6 +207,7 @@ u8 __fastcall__ sv_clear(u8 unused)
     sw_h2h[0] = sw_car[0] = 0; hc_check();
     sw_alb[0] = 0; alb_check();
     sw_rec[0] = 0; rc_check();             /* (3.47) (après sv : records à zéro) */
+    sa[0] = 0;                             /* (3.95) défis 17-24, personnages (succes.s : refait au prochain usage) */
     return unused;
 }
 
@@ -256,6 +260,8 @@ u8 __fastcall__ sv_after_match(u8 unused)
        double, en 5 sets) ; 3 aces, échange de 25 frappes, service canon,
        5 coups parfaits dans un match */
     defi(far_call(BANK_CHALJ, (void *)defi_bits_f, d));   /* (3.62) défis réussis par ce match (defis2.c) */
+    if (far_call(10, (void *)suc_match_f, 0)) sp_new |= 2;   /* (3.95) défis 17 à 24, matchs par personnage (succes.s) */
+    if (sp_new & 2) music_play(MUS_GLORY);  /* (3.95) fanfare : un défi de plus réussi */
     rc_update();                           /* (3.47) records détaillés */
     if (st_vmax[0] > sw_spd[1]) {          /* service le plus rapide (joueur humain de l'équipe 1) */
         sw_spd[1] = st_vmax[0]; sw_spd[2] = cfg.chr[st_vmaxp[0]]; sw_spd[3] = sp_sum(); sp_new |= 1;

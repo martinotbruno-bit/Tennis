@@ -108,9 +108,10 @@ def attrs(kind, row):
             for q in range(4):
                 by, bx = ay * 2 + (q >> 1), ax * 2 + (q & 1)
                 p = 0
-                if by < 2: p = 3
+                if by < 3: p = 3   # (3.95 : rangées 0-5, le titre en 2-3 et son filet en 4, dorés)
                 elif row and by == row >> 1: p = 3
-                elif kind == 1 and by < 11: p = 1 if bx < 8 else 2
+                elif kind == 1 and 2 < by < 11:   # (3.95 : à partir de la rangée 6)
+                    p = 1 if bx < 8 else 2
                 v |= p << (q * 2)
             out.append(v)
     return bytes(out)

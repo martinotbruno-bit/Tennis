@@ -42,7 +42,7 @@ void deco_title(void); void deco_frame(void);   /* banque 8 */
 
 #define CR_ROWS 8
 #define CR_VX   14
-#define CR_Y(r) (u8)(4 + (r) * 2)
+#define CR_Y(r) (u8)(6 + (r) * 2)   /* (3.95 : deux rangées plus bas, sous le titre et son filet dorés) */
 
 static const u8 cu_skin[5] = { 0x36, 0x26, 0x27, 0x17, 0x07 };
 static const char * const cu_skin_n[5] = { "CLAIRE", "HÂLÉE", "MATE", "BRUNE", "ÉBÈNE" };
@@ -177,9 +177,8 @@ u16 __fastcall__ cre_build(u16 unused)
     cr_load();
     for (r = 0; r < CR_ROWS; ++r) { txt_at(3, CR_Y(r), cr_lbl[r]); cr_value(r, 0); }
     txt_at(1, CR_Y(0), ">");
-    txt_at(2, 20, "GAUCHE/DROITE : CHANGER");
-    txt_at(2, 21, "NOM : A POUR L'ÉCRIRE");
-    txt_at(2, 22, "SELECT : SUPPRIMER LE JOUEUR");
+    txt_at(2, 22, "<> : CHANGER   A : LE NOM");   /* (3.95 : aide sur 2 lignes, sous la liste descendue d'une rangée) */
+    txt_at(2, 23, "SELECT : SUPPRIMER LE JOUEUR");
     txt_at(2, 25, "B : RETOUR (TOUT EST RANGÉ)");
     cr_live();
     return 0;

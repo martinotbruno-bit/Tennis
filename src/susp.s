@@ -200,7 +200,7 @@ _susp_page:
 @r:     rts
 
 ; ---------------------------------------------------------------------------
-.segment "BANK29"
+.segment "BANK3"                 ; (3.95 : banque 3, la 29 est pleine)
 bit_k29: .byte 1, 2, 4, 8
 ; u16 __fastcall__ mres_f(u16) : début du match (cer_entry, après
 ; match_start) : reprise du match sauvegardé (career.c, mresume 1) ou du
@@ -306,12 +306,14 @@ _man_deco:
         sta _deco_str,x
         dex
         bpl @c
+        lda #24 | $80                   ; (3.95 : sans filet sous le titre, la page commence en rangée 4)
+        bne md_go
 ; void deco_go(void) : (3.85) même habillage, titre déjà dans deco_str
 _deco_go:
+        lda #24
+md_go:  sta _deco_row
         lda #0
         sta _deco_kind
-        lda #24
-        sta _deco_row
         lda #<_menu_deco_begin
         ldx #>_menu_deco_begin
         jsr md_call

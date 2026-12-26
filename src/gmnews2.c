@@ -177,7 +177,7 @@ void news_tick(void)
                 }
             }
         }
-        if (t == T_FREE) { pod_busy = 0; vbuf_text(9, 29, "A : CONTINUER", 13); }
+        if (t == T_FREE) { pod_busy = 0; vbuf_text(18, 22, "A : CONTINUER", 13);   /* (3.95 : à droite de la légende ; la rangée 29 est rognée sur mini NES) */ }
     }
     spr_end();
 }
