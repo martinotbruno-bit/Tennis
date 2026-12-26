@@ -65,6 +65,7 @@ u16 __fastcall__ sea_f(u16 op);   /* (3.94, season.c) */
 /* ligne r (0 à 2 : rangées 19 à 21 ; 3.95 : une rangée plus haut, la mini NES rogne le bas) sous le buste t, page 0 (affiche) ou 1 (fiche) */
 u16 __fastcall__ sea_cal_f(u16 op);
 #define CAL(op) far_call(4, (void *)sea_cal_f, (op))
+u16 __fastcall__ honor_fb(u16 unused);   /* (3.96, honor.s, banque 20) */
 static void side_text(u8 t, u8 r, u8 pg)
 {
     u8 c = cfg.chr[t];
@@ -79,6 +80,7 @@ static void side_text(u8 t, u8 r, u8 pg)
         }
         else if (cfg.doubles && cfg.ctrl[t + 2] == CTRL_PAD2) fb_put(0, "+ MANETTE 2");
         else if (cfg.ctrl[t] == CTRL_CPU) fb_put(0, style_name[char_style[c]]);
+        else if (!cfg.doubles) far_call(20, (void *)honor_fb, 0);   /* (3.96) joueur humain : titre honorifique, copié dans fb (honor.s) */
         return;
     }
     if (r == 0) { fb[0] = (char)('0' + (ch_h[c] + 100) / 100); fb[1] = ','; fb[2] = (char)('0' + ch_h[c] / 10 % 10); fb[3] = (char)('0' + ch_h[c] % 10); fb_put(5, "M"); }

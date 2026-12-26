@@ -2,7 +2,7 @@
 ; 24 (bloc SAVEACH, succes.s ; banque 29, la banque 10 est pleine).
 ; Appelé par defis_build (defis.c), rendu coupé.
 .export _suc_page
-.import _sa, _deco_str, _txt_at, pusha
+.import _sa, _deco_str, _txt_at, pusha, _bank_call, _honor_row
 
 NCH  = 21
 SA_N = 3 + 2 * NCH
@@ -110,7 +110,12 @@ _suc_page:
     ldy #27
     lda #<NB
     ldx #>NB
-    jmp txt_at_y
+    jsr txt_at_y
+    lda #20                     ; (3.96) rangée 17 : le titre honorifique (honor.s, banque 20)
+    jsr pusha
+    lda #<_honor_row
+    ldx #>_honor_row
+    jmp _bank_call
 
 sd_tab: .addr s_d0, s_d1, s_d2, s_d3, s_d4, s_d5, s_d6, s_d7
 s_d0:   .byte "10 VICTOIRES", 0
