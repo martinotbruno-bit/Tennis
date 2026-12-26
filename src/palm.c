@@ -34,6 +34,7 @@ u16 __fastcall__ pct16(u16 a, u16 b);   /* (3.43) banque fixe, en assembleur (fa
 void defis_build(void);
 void rec_rows(void);                     /* (3.47, records.c) */
 void album_build(void);
+void pn_page(void);
 void palmares_build(void)
 {
     u8 i, u;
@@ -101,5 +102,6 @@ void palmares_build(void)
     txt_at(2, 25, "GAUCHE/DROITE : PAGE");
     txt_at(2, 26, "B : RETOUR");
     txt_at(2, 27, "SELECT X2 : TOUT EFFACER");
+    bank_call(16, pn_page);                      /* (3.96) NOUVEAU ! sur une page changée (best.s) */
 }
 

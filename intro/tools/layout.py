@@ -29,17 +29,16 @@ REGIONS = [
     ('R21', 21, 0x90C0, 0xBFF0),        # (le jeu : bande-annonce du Grand Martinot, teaser.c, jusqu'à $90BF)
     ('R28', 28, 0x8000, 0xBFF0),        # musique d'abord (page basse), images du moteur
     # fins de banques du jeu (place libre moins une marge d'environ 64 octets)
-    ('T24', 24, 0xBFF0 - 1056, 0xBFF0),
+    ('T24', 24, 0xBFF0 - 1040, 0xBFF0),
     ('T4', 4, 0xBFF0 - 928, 0xBFF0),
     ('T18', 18, 0xBFF0 - 928, 0xBFF0),
-    ('T14', 14, 0xBFF0 - 976, 0xBFF0),
+    ('T14', 14, 0xBFF0 - 960, 0xBFF0),
     ('T19', 19, 0xBFF0 - 848, 0xBFF0),
     ('T11', 11, 0xBFF0 - 560, 0xBFF0),
-    ('T25', 25, 0xBFF0 - 640, 0xBFF0),
+    ('T25', 25, 0xBFF0 - 608, 0xBFF0),
     ('T20', 20, 0xBFF0 - 144, 0xBFF0),
     ('T22', 22, 0xBFF0 - 528, 0xBFF0),
     ('T2', 2, 0xBFF0 - 272, 0xBFF0),
-    ('T30', 30, 0xBFF0 - 64, 0xBFF0),
 ]
 
 # réglages sauvegardés du jeu (stats.h : SaveOpts so, 'P' 'O', 24 réglages,
@@ -51,11 +50,11 @@ GAME_OPT_SOUND = 22
 
 # bloc de la banque 28 : musique (page basse, lue par la NMI en $8000), puis
 # les images du moteur copiées en RAM de cartouche, puis des graphismes
-MUS_SIZE = 0x0BC0
-W1_SIZE = 0x1800        # moteur : $6000-$77FF
+MUS_SIZE = 0x0BB8
+W1_SIZE = 0x17E0        # moteur : $6000-$77DF (3.96 : au plus juste, $17D3 utilisés)
 W2_SIZE = 0x0480        # $7B00-$7F7F
 W2_META = 670           # dessins des sprites gardés en RAM de cartouche (le reste : page basse du récit)
 
 # octets pris par le code et les données fixes de chaque région, avant les
 # graphismes (vérifié par l'éditeur de liens : ajuster si une région déborde)
-RESERVE = {'R17': 16100, 'R7H': 4864, 'R28': MUS_SIZE + W1_SIZE + W2_SIZE}
+RESERVE = {'R17': 16136, 'R7H': 4864, 'R28': MUS_SIZE + W1_SIZE + W2_SIZE}

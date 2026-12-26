@@ -14,7 +14,7 @@
 ;   rendu coupé. La page 10, DEFIS 2/2 : succes2.s, banque 29.
 .export _suc_match_f, _pers_page, _sa
 .import _cfg, _sc_winner, _sc_sets, _sc_hist, _st_winners, _pal_page, _deco_str
-.import _txt_at, _chr_nm, _pct16, pusha, pusha0
+.import _txt_at, _chr_nm, _pct16, pusha, pusha0, _bank_call, _best_page
 
 CTRL_CPU = 2
 NCH  = 21                       ; NCHARS (gfx.h)
@@ -312,7 +312,11 @@ _pers_page:
     lda v_c
     cmp #NCH
     bne @pl
-    rts
+    lda #16                     ; (3.96) meilleurs résultats en compétition (best.s, banque 16)
+    jsr pusha
+    lda #<_best_page
+    ldx #>_best_page
+    jmp _bank_call
 ; v_x = v_i + A ; X = personnage (v_c)
 col:
     clc

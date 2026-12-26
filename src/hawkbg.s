@@ -21,7 +21,7 @@ CFG_DOUBLES = 1
 NET_Y = 132
 CENTER_X = 128
 
-.segment "SAVEWK"
+.segment "WBSS"                  ; (3.96 : avant, SAVEWK ; place prise par le bloc SAVEBR, best.s)
 _hk_ax: .res 1
 _hk_s:  .res 1
 _hk_lw: .res 1

@@ -1270,7 +1270,7 @@ _far_call:
 ; (16 octets : balle x, y, z, visible, puis x, y, pose de 4 joueurs).
 ; Version assembleur (~450 cycles) : la version C coûtait ~1 700 cycles par
 ; trame et faisait déborder le double.
-RP_LEN = 156         ; (3.95 : 160 -> 156 : place des variables de hawk.c, sorties de SAVEWK pour les défis 17-24, et de succes.s)
+RP_LEN = 154         ; (3.95 : 160 -> 156 : place des variables de hawk.c, sorties de SAVEWK pour les défis 17-24, et de succes.s ; 3.96 : 154, celles de hawkbg.s, pour le meilleur résultat par personnage)
 ; A = (v >> 6) & $FF pour la valeur 16 bits pointée par ptr2 (positions < 16384)
 .macro PX_TO_A addr, off
     lda addr+off+1

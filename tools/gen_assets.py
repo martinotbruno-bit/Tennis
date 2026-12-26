@@ -2500,7 +2500,7 @@ def _persp_check_texts():
     modules du match (seuls les écrans de menu, qui rechargent la police, les
     emploient) : sinon leur tuile, prise par une ligne du court, s'afficherait"""
     import glob, re as _re
-    menus = {'screens.c', 'menuart.c', 'manual.c', 'comp.c', 'intro.c', 'credits.c', 'podium.c', 'teaser.c', 'pick.c', 'album.c', 'creator.c', 'career.c', 'palm.c', 'seatxt.c'}   # (3.94c : seatxt.c, lignes de la saison à l'écran de fin de compétition ; 3.93 : palmarès, palm.c ; 3.40 : album.c, vitrine du palmarès ; 3.90 : créateur de joueur, page TON JOUEUR)
+    menus = {'screens.c', 'menuart.c', 'manual.c', 'comp.c', 'intro.c', 'credits.c', 'podium.c', 'teaser.c', 'pick.c', 'album.c', 'creator.c', 'career.c', 'palm.c', 'seatxt.c', 'tipsa.c', 'tipsb.c', 'tipsc.c'}   # (3.96 : astuces de l'écran de présentation, séparées par \0 ; 3.94c : seatxt.c, lignes de la saison à l'écran de fin de compétition ; 3.93 : palmarès, palm.c ; 3.40 : album.c, vitrine du palmarès ; 3.90 : créateur de joueur, page TON JOUEUR)
     for f in glob.glob(os.path.join(ROOT, 'src', '*.c')):
         b = os.path.basename(f)
         if b in menus or b.startswith('assets') or b == 'music_data.c': continue
@@ -3315,10 +3315,18 @@ src = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
        '/* Vue en perspective : filet qui tremble (banque 16, version 2.68). */', '',
        'extern const unsigned char persp_net7[];   /* (3.87) Ratodrome, banque 24 */']
 _r24 = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */', '/* (3.87) Ratodrome : filet qui tremble en perspective (banque 24). */', '#include "assets.h"', '']
+_pn_same = {6: 1}                    # lieu -> lieu dont il reprend le filet (6 : le parc reprend le club)
+_pn_seen = {}
 for e in PE:
     n = persp_nets[e]
-    (_r24 if e == 7 else src).append(c_array('persp_net%d' % e, bytes([len(n)]) + b''.join(bytes([t]) + encode_tile(a) + encode_tile(b) for t, a, b in n)))
-src.append('const unsigned char * const persp_net[8] = { %s };   /* 6 : le parc reprend le club */' % ', '.join('persp_net%d' % (e if e != 6 else 1) for e in range(8)))
+    blob = bytes([len(n)]) + b''.join(bytes([t]) + encode_tile(a) + encode_tile(b) for t, a, b in n)
+    if e != 7 and blob in _pn_seen:      # (3.96) filet identique à celui d'un autre lieu : un seul exemplaire (496 octets de gagnés)
+        _pn_same[e] = _pn_seen[blob]
+        continue
+    if e != 7:
+        _pn_seen[blob] = e
+    (_r24 if e == 7 else src).append(c_array('persp_net%d' % e, blob))
+src.append('const unsigned char * const persp_net[8] = { %s };   /* (lieux au même filet : un seul exemplaire) */' % ', '.join('persp_net%d' % _pn_same.get(e, e) for e in range(8)))
 with open(os.path.join(ROOT, 'src', 'assets_pnet.c'), 'w') as f:
     f.write('\n'.join(src) + '\n')
 open(os.path.join(ROOT, 'src', 'assets_rat24.c'), 'w').write('\n'.join(_r24) + '\n')

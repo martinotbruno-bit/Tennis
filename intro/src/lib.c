@@ -206,7 +206,8 @@ extern u8 sh6, sh7;
 #pragma zpsym("sh7")
 void __fastcall__ map_pages(u16 p);
 
-/* suite d'un morceau coupé en deux (gen_gfx : scene_cont), dans sa banque */
+/* suites d'un morceau coupé (gen_gfx : scene_cont), chacune dans sa
+   banque, dans l'ordre de la table (3.96 : plusieurs suites possibles) */
 static void more(u8 key, u8 tiles)
 {
     const u8 *t;
@@ -215,7 +216,6 @@ static void more(u8 key, u8 tiles)
             set_bank(t[1]);
             if (tiles) vram_tiles(*(const u8 * const *)(t + 2));
             else vram_unrle(*(const u8 * const *)(t + 2));
-            return;
         }
 }
 

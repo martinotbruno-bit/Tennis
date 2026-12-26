@@ -29,5 +29,3 @@
     .incbin "intro/build/blob_T25.bin"
 .segment "INTRO28"
     .incbin "intro/build/blob_R28.bin"
-.segment "INTRO30"
-    .incbin "intro/build/blob_T30.bin"

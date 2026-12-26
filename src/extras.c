@@ -554,7 +554,7 @@ void crowd_tick(void)
 /* Ralentis : tampon circulaire de 160 trames dans la RAM de cartouche.
  * Une trame = balle (x, y, z, visible) + 4 joueurs (x, y, pose). */
 #pragma bss-name(push, "WBSS")
-#define RP_LEN 156   /* (3.95 : 160 -> 156 : place des variables de hawk.c, sorties de SAVEWK pour les défis 17-24, et de succes.s) */
+#define RP_LEN 154   /* (3.95 : 160 -> 156 : place des variables de hawk.c, sorties de SAVEWK pour les défis 17-24, et de succes.s ; 3.96 : 154, celles de hawkbg.s, pour le meilleur résultat par personnage) */
 #define RP_SHOW 140
 u8 rp_buf[RP_LEN][16];
 #pragma bss-name(pop)
@@ -842,6 +842,7 @@ u16 __fastcall__ pause_input(u16 unused)
 extern const u8 menu_court_chr[], menu_court_map[];
 #include "assets_menu.h"            /* (3.19 : MENU_COURT_LEN, constante : menu_court_len est en banque 8) */
 #pragma static-locals(push, off)   /* (3.87 : la RAM interne est pleine) */
+void pn_title(void);
 void title_court(void)
 {
     u8 i;
@@ -849,5 +850,6 @@ void title_court(void)
     chr_copy(BANK_SWAP, menu_court_map, NTADR(0, 8), 192);
     vram_adr(0x23C0 + 3 * 8);
     for (i = 0; i < 8; ++i) vram_put(0xFA);
+    bank_call(16, pn_title);           /* (3.96) NOUVEAU ! à droite de PALMARÈS (best.s) */
 }
 #pragma static-locals(pop)

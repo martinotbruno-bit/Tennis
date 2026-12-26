@@ -85,13 +85,15 @@ static void car_commit(void) { sw_car[11] = blk_sum(sw_car, 11); }
    remis à zéro avec tout le palmarès), un bit par défi */
 u16 __fastcall__ defi_bits_f(u16 d);   /* (3.62) defis2.c */
 u16 __fastcall__ suc_match_f(u16 unused);   /* (3.95) succes.s, banque 10 */
-extern u8 sa[];
+extern u8 sa[], bp[];
+u16 __fastcall__ bp_or(u16 sp_new);          /* (3.96) best.s, banque 16 */
+u16 __fastcall__ best_f(u16 rank_chr);
 /* (3.62) sp_new bit 1 : un défi de plus réussi (écran des résultats, train.c) */
 #pragma static-locals(push, off)
 static void __fastcall__ defi(u16 m)
 {
     hc_check();
-    if ((u8)(((u8)m & ~sw_car[9]) | ((u8)(m >> 8) & ~sw_car[10]))) sp_new |= 2;   /* (tout le test en octet : cc65 y mêlait l'octet haut d'une promotion en entier) */
+    if ((u8)(((u8)m & ~sw_car[9]) | ((u8)(m >> 8) & ~sw_car[10]))) sp_new |= 10;   /* (3.96 : 8, défis 1 à 16 : NOUVEAU en page 3, best.s) */   /* (tout le test en octet : cc65 y mêlait l'octet haut d'une promotion en entier) */
     sw_car[9] |= (u8)m; sw_car[10] |= (u8)(m >> 8); car_commit();
 }
 #pragma static-locals(pop)
@@ -207,7 +209,7 @@ u8 __fastcall__ sv_clear(u8 unused)
     sw_h2h[0] = sw_car[0] = 0; hc_check();
     sw_alb[0] = 0; alb_check();
     sw_rec[0] = 0; rc_check();             /* (3.47) (après sv : records à zéro) */
-    sa[0] = 0;                             /* (3.95) défis 17-24, personnages (succes.s : refait au prochain usage) */
+    sa[0] = bp[0] = 0;                     /* (3.95) défis 17-24, personnages (succes.s : refait au prochain usage) ; (3.96) meilleurs résultats (best.s) */
     return unused;
 }
 
@@ -260,7 +262,7 @@ u8 __fastcall__ sv_after_match(u8 unused)
        double, en 5 sets) ; 3 aces, échange de 25 frappes, service canon,
        5 coups parfaits dans un match */
     defi(far_call(BANK_CHALJ, (void *)defi_bits_f, d));   /* (3.62) défis réussis par ce match (defis2.c) */
-    if (far_call(10, (void *)suc_match_f, 0)) sp_new |= 2;   /* (3.95) défis 17 à 24, matchs par personnage (succes.s) */
+    if (far_call(10, (void *)suc_match_f, 0)) sp_new |= 6;   /* (3.95) défis 17 à 24, matchs par personnage (succes.s) ; (3.96) 4 : NOUVEAU en page 10 */
     if (sp_new & 2) music_play(MUS_GLORY);  /* (3.95) fanfare : un défi de plus réussi */
     rc_update();                           /* (3.47) records détaillés */
     if (st_vmax[0] > sw_spd[1]) {          /* service le plus rapide (joueur humain de l'équipe 1) */
@@ -272,6 +274,7 @@ u8 __fastcall__ sv_after_match(u8 unused)
     add16(&sx.pok, st_perf[0]);
     add16(&sx.ptry, st_ptry[0]);
     sx.sum = sx_sum();
+    far_call(16, (void *)bp_or, sp_new);   /* (3.96) NOUVEAU au palmarès (best.s) */
     return 0;
 }
 
@@ -296,6 +299,7 @@ u8 __fastcall__ sv_comp_end(u8 unused)
         if (!*b || rank < *b) *b = rank;
         sw_best[3] = sb_sum();
     }
+    far_call(16, (void *)best_f, rank | (chr << 8));   /* (3.96) meilleur résultat du personnage (best.s) */
     /* historique : les 8 dernières compétitions, la plus récente en tête */
     for (i = 7; i > 0; --i) {
         sv.hist[i][0] = sv.hist[i - 1][0]; sv.hist[i][1] = sv.hist[i - 1][1];

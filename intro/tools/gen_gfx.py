@@ -260,8 +260,8 @@ def main():
         by = {n: [] for n, _, _ in regs}
         cont = {}                                    # étiquette -> (banque, étiquette de la suite)
 
-        def best(n_bytes, skip=None):
-            fit = [(cap - load[n] - n_bytes, n, b) for n, b, cap in regs if cap - load[n] >= n_bytes and n != skip]
+        def best(n_bytes, skip=()):
+            fit = [(cap - load[n] - n_bytes, n, b) for n, b, cap in regs if cap - load[n] >= n_bytes and n not in skip]
             return min(fit) if fit else None
 
         def put(label, data, n, b):
@@ -293,36 +293,77 @@ def main():
             if f:
                 where[label] = put(label, data, f[1], f[2])
                 continue
-            # coupe : la région la plus libre prend le plus grand début possible
-            room, n, b = max((cap - load[n], n, b) for n, b, cap in regs)
-            if '_nt' in label:
-                cut = max(c for c in rle_cuts(data) if c + 1 <= room)
-                head, tail = bytes(data[:cut]) + b'\xFF', bytes(data[cut:])
-            else:                                    # tuiles : deux flux complets (chacun repart de zéro)
-                tl = unpack_tiles(data)
-                k = max(k for k in range(1, len(tl)) if len(pack_tiles(tl[:k])) <= room)
-                head, tail = pack_tiles(tl[:k]), pack_tiles(tl[k:])
-            f2 = best(len(tail), n)                  # (3.96 : pas dans la région du début, déjà comptée pleine)
-            if not f2:
+            # coupe : la région la plus libre prend le plus grand début
+            # possible, la suite va où elle tient, sinon se coupe encore
+            # (3.96 : plusieurs suites, lues dans l'ordre par more, lib.c) ;
+            # la police ne se coupe pas (load_scene ne lit pas de suite pour elle)
+            if label == '_font_chr':
                 miss.append((label, len(data)))
                 continue
-            where[label] = put(label, head, n, b)
-            cont[label] = put(label + '_b', tail, f2[1], f2[2])
+            rest, used, parts = bytes(data), set(), []
+            while True:
+                f = best(len(rest), used)
+                if f and parts:
+                    parts.append((rest, f[1], f[2]))
+                    break
+                room, n, b = max((cap - load[n], n, b) for n, b, cap in regs if n not in used)
+                if room < 24 or len(parts) >= 3:     # (4 morceaux au plus)
+                    parts = None
+                    break
+                if '_nt' in label:
+                    cuts = [c for c in rle_cuts(rest) if 0 < c and c + 1 <= room]
+                    if not cuts:
+                        parts = None
+                        break
+                    cut = max(cuts)
+                    head, rest = bytes(rest[:cut]) + b'\xFF', bytes(rest[cut:])
+                else:                                # tuiles : flux complets (chacun repart de zéro)
+                    tl = unpack_tiles(rest)
+                    ks = [k for k in range(1, len(tl)) if len(pack_tiles(tl[:k])) <= room]
+                    if not ks:
+                        parts = None
+                        break
+                    k = max(ks)
+                    head, rest = pack_tiles(tl[:k]), pack_tiles(tl[k:])
+                parts.append((head, n, b))
+                load[n] += len(head)                 # (réservé tout de suite : la suite ne s'y met pas)
+                used.add(n)
+            if not parts:
+                miss.append((label, len(data)))
+                continue
+            for q, (d, n, b) in enumerate(parts):
+                if q < len(parts) - 1 or len(parts) == 1:
+                    load[n] -= len(d)                # (repris par put)
+                lab = label if q == 0 else label + '_' + 'bcdefgh'[q - 1]
+                bb = put(lab, d, n, b)
+                if q == 0:
+                    where[label] = bb
+                else:
+                    cont.setdefault(label, []).append((bb, lab))
         return load, where, miss, by, cont
     # (3.96) ordre de placement : d'abord du plus gros au plus petit ; si un
     # bloc ne tient pas, d'autres ordres (tirés d'une graine fixe : résultat
     # reproductible) jusqu'à ce que tout tienne
+    # (3.96) la police d'abord, entière : load_scene ne lit que son premier
+    # morceau (pas de suite pour elle) ; coupée, ses dernières lettres (S à
+    # Z) manquaient aux textes
     import random
-    base = sorted(pending, key=lambda t: -len(t[1]))
+    font = [t for t in pending if t[0] == '_font_chr']
+    base = font + sorted([t for t in pending if t[0] != '_font_chr'], key=lambda t: -len(t[1]))
+    # (les suites sont en RAM de cartouche, W2, presque pleine : parmi les
+    # ordres qui tiennent, celui qui coupe le moins)
     load, where, miss, by, cont = attempt(base)
+    npc = lambda c: sum(len(v) for v in c.values())
     for k in range(1, 3000):
-        if not miss:
+        if not miss and (npc(cont) <= 6 or k > 600):
             break
-        o = list(base)
+        o = base[1:]
         random.Random(k).shuffle(o)
-        r = attempt(o)
-        if not r[2]:
+        r = attempt(font + o)
+        if not r[2] and (miss or npc(r[4]) < npc(cont)):
             load, where, miss, by, cont = r
+    if '_font_chr' in cont:
+        raise SystemExit('police coupée : load_scene ne lirait pas sa suite')
     if miss:
         raise SystemExit('plus de place pour %s ; libre : %s' % (miss, [(n, cap - load[n]) for n, _, cap in regs]))
     bk = lambda l: where[l] if l in where else 0
@@ -332,8 +373,9 @@ def main():
     wd_s.append(s_bytes('_scene_bank', bytes(tab)))
     slots = ('chr', 'chr2', 'nt0', 'nt1')
     wd_s.append('_scene_cont:\n' + ''.join(
-        '    .byte $%02X, $%02X\n    .word _%s_%s_b\n' % (k * 4 + j, cont['_%s_%s' % (nm, sl)], nm, sl)
-        for k, (nm, _, _) in enumerate(scene_ix) for j, sl in enumerate(slots) if '_%s_%s' % (nm, sl) in cont)
+        '    .byte $%02X, $%02X\n    .word %s\n' % (k * 4 + j, bb, lab)
+        for k, (nm, _, _) in enumerate(scene_ix) for j, sl in enumerate(slots)
+        for bb, lab in cont.get('_%s_%s' % (nm, sl), []))
         + '    .byte $FF\n')
     hdr.append('extern const u8 scene_cont[];   /* suites d\'écrans coupés : (scène x 4 + morceau, banque, adresse), $FF */')
     hdr.append('extern const u8 scene_bank[];   /* par scène : banques des tuiles, tuiles du bas, écrans 0 et 1 */')
