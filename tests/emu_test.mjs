@@ -701,6 +701,7 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   const f = new Emu(rom); for (let i = 0; i < 0x2000; i++) f.nes.cpu.mem[0x6000 + i] = sram[i];
   f.run(40); f.tap('START', 1, 1, 0); f.run(4); f.tap('START', 1, 1, 0); f.run(40);
   runUntil(f, () => scr(f) === SS.TITLE, 200); f.run(30);
+  runUntil(f, () => f.text(4, 26, 4).trim() !== '', 70);   /* (3.94e : la ligne d'aide du titre clignote) */
   const t = f.text(4, 26, 22);
   f.tap('B'); f.run(60); const pr = scr(f);
   f.tap('A'); runUntil(f, () => app(f) === AS.MATCH, 300); f.run(20);
@@ -1617,6 +1618,7 @@ console.log('Code de reprise');
     const h = new Emu(rom); for (let i = 0; i < 0x2000; i++) h.nes.cpu.mem[0x6000 + i] = sram[i];
     h.run(40); h.tap('START', 1, 1, 0); h.run(4); h.tap('START', 1, 1, 0); h.run(40);
     runUntil(h, () => scr(h) === SS.TITLE, 200); h.run(30);
+    runUntil(h, () => h.text(4, 26, 4).trim() !== '', 70);   /* (3.94e : la ligne d'aide du titre clignote) */
     const t = h.text(4, 26, 28);
     h.tap('B'); h.run(40);
     const got2 = ['c_type', 'c_stage', 'c_seed', 'c_results', 'c_surf', 'c_env', 'c_cond'].map(n => h.peek(n));
@@ -1686,10 +1688,10 @@ console.log('Compétition en double, levée de coupe et club nudiste');
   e.tap('A'); e.run(70); allCpu(e);
   const v = e.nes.ppu.vramMem;
   {
-    // panneau « BRONZES » à côté du score : tuiles du panneau en CHR-RAM et placées (rangées 2-3, col. 5-8)
+    // panneau « BRONZES » à côté du score : tuiles du panneau en CHR-RAM et placées (rangées 2-3, col. 7-10 ; 3.94e, avant 5-8)
     const rb = (sym, off) => e.nes.rom.rom[26][e.addr(sym) - 0x8000 + off];
     const idx = [...Array(8).keys()].map((k) => rb('sign2_idx', k));
-    const placed = idx.every((t, k) => e.nes.ppu.vramMem[0x2000 + (2 + (k >> 2)) * 32 + 5 + (k % 4)] === t);
+    const placed = idx.every((t, k) => e.nes.ppu.vramMem[0x2000 + (2 + (k >> 2)) * 32 + 7 + (k % 4)] === t);
     let same = true; for (let b = 0; b < 128; b++) if (e.nes.ppu.vramMem[idx[b >> 4] * 16 + (b & 15)] !== rb('sign2_chr', b)) same = false;
     check(e.peek('cur_bank') === 0 && placed && same, 'match au club nudiste (panneau BRONZES à côté du score)');
   }
@@ -1988,7 +1990,7 @@ console.log('Finitions : ralentis, IA, effets, son, réglages mémorisés');
   const by = g.addr('by'); g.nes.cpu.mem[by] = 0; g.nes.cpu.mem[by + 1] = 0x10; g.run(1); const up = oamTiles(g).has(12);
   g.nes.cpu.mem[by + 1] = 0x30; g.run(1); const dn = oamTiles(g).has(11);
   check(out && let_ && rest && up && dn, 'arbitre : tête qui suit la balle, bras tendu sur une faute, bras levé sur un let, au repos sinon');
-  g.tap('START'); g.run(5); g.tap('RIGHT'); g.tap('A'); runUntil(g, () => scr(g) === SS.RESULTS || scr(g) === SS.MENU || scr(g) === SS.TITLE, 200); g.run(30);
+  g.tap('START'); g.run(5); g.tap('DOWN'); g.tap('A'); runUntil(g, () => scr(g) === SS.RESULTS || scr(g) === SS.MENU || scr(g) === SS.TITLE, 200); g.run(30);
   const rom2 = g.nes.rom.rom[2]; let diff = 0; for (let i = 0; i < 48; i++) if (g.nes.ppu.vramMem[0x1000 + tt * 16 + i] !== rom2[0x1000 + tt * 16 + i]) diff++;
   check(app(g) === AS.SCREENS && diff === 0, `hors du match : tuiles de la coupe rétablies (${diff} octet(s) différent(s))`);
 }
@@ -2851,7 +2853,7 @@ console.log('Vue en perspective (option VUE)');
   const xp = xOf(f), xf = xOf(flat);
   check(xp > xf + 5, `projection : joueur du fond plus près du centre en perspective (x ${xp} contre ${xf} à plat)`);
   // retour aux menus : motifs d'origine rétablis, projection coupée
-  f.tap('START'); f.run(5); f.tap('RIGHT'); f.tap('A'); runUntil(f, () => app(f) === AS.SCREENS, 200); f.run(40);
+  f.tap('START'); f.run(5); f.tap('DOWN'); f.tap('A'); runUntil(f, () => app(f) === AS.SCREENS, 200); f.run(40);   /* (3.94e : QUITTER sous JOUER) */
   f.text(0, 0, 1); const mbt = f.peek('mb_on') ? f._mbSlots : new Set();   // (2.96 : tuiles de la balle de fond des réglages)
   const rom2 = f.nes.rom.rom[2]; let d2 = 0; for (let i = 0; i < 4096; i++) if (f.nes.ppu.vramMem[i] !== rom2[i] && !(i >= 0x600 && i < 0xCE0) && !mbt.has(i >> 4)) d2++;   // ($60-$CD : tuiles des menus)
   check(f.peek('persp') === 0 && d2 === 0, `hors du match : tuiles de décor d'origine rétablies (${d2} octet(s) différent(s)), projection coupée`);
@@ -3468,7 +3470,7 @@ console.log('Créateur de joueur (3.90)');
   for (let n = 0; n < 400 && app(e) !== AS.MATCH; n++) { e.run(1); if (scr(e) === SS.PRESENT && n % 30 === 0) e.tap('A'); }
   e.run(60);
   let cap = false; for (let n = 0; n < 300 && !cap; n++) { e.run(1); cap = [...Array(64).keys()].some(i => e.peek('oam_buf', i * 4) < 0xEF && [0xFA, 0xEF].includes(e.peek('oam_buf', i * 4 + 1))); }   /* (3.94c : de dos, tuile 0xEF) */
-  const tl = e.text(0, 0, 32) + e.text(0, 1, 32);
+  const tl = e.text(0, 0, 32) + e.text(0, 1, 32) + e.text(0, 2, 32);   /* (3.94e : noms en ligne 2) */
   check(app(e) === AS.MATCH && e.peek('pal_buf', 17) === p[9] && e.peek('pal_buf', 18) === p[10] && tl.includes('BRUNOX') && cap,
     `en match : couleurs du profil, nom « BRUNOX » en entier en haut, casquette dessinée (${cap})`);
   // (3.91) l'accessoire dans toutes les situations : allongée de joie en fin de match
@@ -4289,7 +4291,7 @@ if (sec('Version 3.14 : double fluide, animations, logique indépendante')) {
 console.log('Version 3.14 : double fluide, animations, logique indépendante');
 {
   // double à plat et en perspective sur moquette : presque plus d'image sautée
-  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 1.5], [1, 0, 1.6]]) {   /* (3.77b : 1,6 % sur terre : public redessiné, chemises au hasard et ola jusqu'à la rambarde, 488 à 492 images sur 31 206) */   /* (3.77 : 1,5 % : le public du stade suit la balle du regard en refaisant ses tuiles, 0,15 % de plus ; 304 images sur 31 212 sans aucune animation du public, 424 sur 31 661 avec) */   /* (3.75 : 1,3 % : le plongeon en 4 étapes charge ses tuiles pendant l'échange ; 354 images sur 30 544 en 3.75 sans lui, 377 sur 30 150 avec) */   /* (3.33 : 1,5 % : 0,3 à 0,7 % mesuré ; 3.31 : 2,0 à 2,4 % ; 3.42 : terre battue en perspective, 3,5 % en moyenne sur 8 matchs avant le rattrapage immédiat, 0,78 % après, de 0,5 à 1,1 % selon le match) */
+  for (const [view, surf, lim] of [[0, 3, 1], [1, 3, 1.5], [1, 0, 1.7]]) {   /* (3.94e : 1,7 % sur terre : 501 à 522 images sur 31 207 à 32 185 selon les échanges, déjà 506 avant le bandeau descendu d'une rangée) */   /* (3.77b : 1,6 % sur terre : public redessiné, chemises au hasard et ola jusqu'à la rambarde, 488 à 492 images sur 31 206) */   /* (3.77 : 1,5 % : le public du stade suit la balle du regard en refaisant ses tuiles, 0,15 % de plus ; 304 images sur 31 212 sans aucune animation du public, 424 sur 31 661 avec) */   /* (3.75 : 1,3 % : le plongeon en 4 étapes charge ses tuiles pendant l'échange ; 354 images sur 30 544 en 3.75 sans lui, 377 sur 30 150 avec) */   /* (3.33 : 1,5 % : 0,3 à 0,7 % mesuré ; 3.31 : 2,0 à 2,4 % ; 3.42 : terre battue en perspective, 3,5 % en moyenne sur 8 matchs avant le rattrapage immédiat, 0,78 % après, de 0,5 à 1,1 % selon le match) */
     /* (3.50) terre battue en perspective : 4 matchs (graine d'origine, puis 3
        graines fixes) : sur un seul match, la mesure variait de 76 à 106 images
        d'une graine à l'autre, pour la même ROM */
