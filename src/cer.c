@@ -85,6 +85,7 @@ static char nm[6], who[14], who2[14];
 #pragma bss-name(pop)
 
 extern u8 pl_walk[4], pl_moving[4], npl, msg_timer;
+extern u8 hit_stop, hs_col;   /* (3.96, game.c) */
 void set_msg(const char *a, const char *b, u8 t);
 void team_name(u8 t, char *out);
 void __fastcall__ proj2(u8 x, u8 y);
@@ -201,6 +202,7 @@ void cer_end(void)
 {
     u8 p;
     if (cfg.mode != GM_MATCH || cfg.demo) return;
+    if (!cer_skip) { hit_stop = 75; hs_col = pal_buf[29]; ppu_mask |= 1; }   /* (3.96) photo du point gagnant : l'image se fige en noir et blanc (hs_end, game.c) */
     for (p = 0; p < npl; ++p) stage[p] = 0;
     cer = CER_JOY;
     cer_t = 0;

@@ -12,6 +12,7 @@
 
 #define side_of(t) ((u8)(((t) & 1) ^ sc_swap))
 extern u8 sc_swap;
+void msg_blink(void);   /* (3.96, blink.s) */
 void set_msg(const char *a, const char *b, u8 t);   /* banque fixe */
 
 /* ---------------------------------------------------------------------- */
@@ -252,6 +253,7 @@ void decor_tick(void)
     static const u8 flick[16] = { 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0 };
     u8 e = cfg.env, idx = 0, v, up;
     if (hl_mode || paused) { if (dk_snd) { APU(0x4004) = 0x30; dk_snd = 0; } return; }
+    bank_call(26, msg_blink);   /* (3.96) « BALLE DE SET » ou « DE MATCH » : jingle, annonce qui clignote (blink.s) */
     /* (pendant l'échange, decor_tick n'est pas appelée ; dès la mise en
        place du service, la couleur du décor reprend sa valeur et le son
        s'arrête : les animations n'ont lieu qu'à la fin du point, tant que

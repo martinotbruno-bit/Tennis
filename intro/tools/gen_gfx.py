@@ -253,60 +253,76 @@ def main():
     # tient nulle part est coupé en deux à une frontière de bloc : le début
     # (fini par $FF) dans la région la plus libre, la suite ailleurs
     # (scene_cont : load_scene enchaîne les deux)
-    load = {n: 0 for n, _, _ in regs}
-    where = {}
-    miss = []
-    by = {n: [] for n, _, _ in regs}
-    cont = {}                                    # étiquette -> (banque, étiquette de la suite)
+    def attempt(order):
+        load = {n: 0 for n, _, _ in regs}
+        where = {}
+        miss = []
+        by = {n: [] for n, _, _ in regs}
+        cont = {}                                    # étiquette -> (banque, étiquette de la suite)
 
-    def best(n_bytes):
-        fit = [(cap - load[n] - n_bytes, n, b) for n, b, cap in regs if cap - load[n] >= n_bytes]
-        return min(fit) if fit else None
+        def best(n_bytes, skip=None):
+            fit = [(cap - load[n] - n_bytes, n, b) for n, b, cap in regs if cap - load[n] >= n_bytes and n != skip]
+            return min(fit) if fit else None
 
-    def put(label, data, n, b):
-        load[n] += len(data); by[n].append(s_bytes(label, data))
-        return b
+        def put(label, data, n, b):
+            load[n] += len(data); by[n].append(s_bytes(label, data))
+            return b
 
-    def unpack_tiles(data):
-        n, i, last, out = data[0] | (data[1] << 8), 2, 0, []
-        for _ in range(n):
-            m = (data[i] << 8) | data[i + 1]; i += 2
-            t = []
-            for j in range(16):
-                if not m & (1 << (15 - j)):
-                    last = data[i]; i += 1
-                t.append(last)
-            out.append(t)
-        assert pack_tiles(out) == bytes(data)
-        return out
+        def unpack_tiles(data):
+            n, i, last, out = data[0] | (data[1] << 8), 2, 0, []
+            for _ in range(n):
+                m = (data[i] << 8) | data[i + 1]; i += 2
+                t = []
+                for j in range(16):
+                    if not m & (1 << (15 - j)):
+                        last = data[i]; i += 1
+                    t.append(last)
+                out.append(t)
+            assert pack_tiles(out) == bytes(data)
+            return out
 
-    def rle_cuts(data):
-        i, out = 0, []
-        while data[i] != 0xFF:
-            out.append(i)
-            i += data[i] + 2 if data[i] < 0x80 else 2
-        return out
+        def rle_cuts(data):
+            i, out = 0, []
+            while data[i] != 0xFF:
+                out.append(i)
+                i += data[i] + 2 if data[i] < 0x80 else 2
+            return out
 
-    for label, data in sorted(pending, key=lambda t: -len(t[1])):
-        f = best(len(data))
-        if f:
-            where[label] = put(label, data, f[1], f[2])
-            continue
-        # coupe : la région la plus libre prend le plus grand début possible
-        room, n, b = max((cap - load[n], n, b) for n, b, cap in regs)
-        if '_nt' in label:
-            cut = max(c for c in rle_cuts(data) if c + 1 <= room)
-            head, tail = bytes(data[:cut]) + b'\xFF', bytes(data[cut:])
-        else:                                    # tuiles : deux flux complets (chacun repart de zéro)
-            tl = unpack_tiles(data)
-            k = max(k for k in range(1, len(tl)) if len(pack_tiles(tl[:k])) <= room)
-            head, tail = pack_tiles(tl[:k]), pack_tiles(tl[k:])
-        f2 = best(len(tail))
-        if not f2:
-            miss.append((label, len(data)))
-            continue
-        where[label] = put(label, head, n, b)
-        cont[label] = put(label + '_b', tail, f2[1], f2[2])
+        for label, data in order:
+            f = best(len(data))
+            if f:
+                where[label] = put(label, data, f[1], f[2])
+                continue
+            # coupe : la région la plus libre prend le plus grand début possible
+            room, n, b = max((cap - load[n], n, b) for n, b, cap in regs)
+            if '_nt' in label:
+                cut = max(c for c in rle_cuts(data) if c + 1 <= room)
+                head, tail = bytes(data[:cut]) + b'\xFF', bytes(data[cut:])
+            else:                                    # tuiles : deux flux complets (chacun repart de zéro)
+                tl = unpack_tiles(data)
+                k = max(k for k in range(1, len(tl)) if len(pack_tiles(tl[:k])) <= room)
+                head, tail = pack_tiles(tl[:k]), pack_tiles(tl[k:])
+            f2 = best(len(tail), n)                  # (3.96 : pas dans la région du début, déjà comptée pleine)
+            if not f2:
+                miss.append((label, len(data)))
+                continue
+            where[label] = put(label, head, n, b)
+            cont[label] = put(label + '_b', tail, f2[1], f2[2])
+        return load, where, miss, by, cont
+    # (3.96) ordre de placement : d'abord du plus gros au plus petit ; si un
+    # bloc ne tient pas, d'autres ordres (tirés d'une graine fixe : résultat
+    # reproductible) jusqu'à ce que tout tienne
+    import random
+    base = sorted(pending, key=lambda t: -len(t[1]))
+    load, where, miss, by, cont = attempt(base)
+    for k in range(1, 3000):
+        if not miss:
+            break
+        o = list(base)
+        random.Random(k).shuffle(o)
+        r = attempt(o)
+        if not r[2]:
+            load, where, miss, by, cont = r
     if miss:
         raise SystemExit('plus de place pour %s ; libre : %s' % (miss, [(n, cap - load[n]) for n, _, cap in regs]))
     bk = lambda l: where[l] if l in where else 0

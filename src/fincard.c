@@ -47,6 +47,6 @@ u16 __fastcall__ fin_card_f(u16 w)
     }
     ppu_off();
     scroll_y = 0;
-    vram_adr(0x2000); vram_fill(0, 8 * 32);
+    vram_adr(0x2000); vram_fill(0, 10 * 32);   /* (3.96 : rangées 0 à 9, avec le commentaire de fquote.s) */
     return 0;
 }

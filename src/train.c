@@ -426,7 +426,7 @@ void mp_tick(void)
         else {
             hl_flags |= 2;
             if (msg_timer) { for (r = 0; r < 14 && msg1[r] == t_mp[r]; ++r) ; if (r == 14) msg_timer = 1; }   /* (l'annonce du haut s'efface : le bandeau la remplace ; 3.90 : sans memcmp, place en banque fixe) */
-            sfx_crowd(4);
+            sfx_hush(); sfx_fw_launch();   /* (3.96) jingle de tension : le public se tait, une note monte (blink.s pour la balle de set) */
         }
     }
     if (mp_t < 8) {

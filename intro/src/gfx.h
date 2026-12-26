@@ -172,5 +172,5 @@ extern const u8 epilog_pal[];
 extern const u8 scene_cont[];   /* suites d'écrans coupés : (scène x 4 + morceau, banque, adresse), $FF */
 extern const u8 scene_bank[];   /* par scène : banques des tuiles, tuiles du bas, écrans 0 et 1 */
 #define FONT_BANK 2
-#define SPR_BANK 28
+#define SPR_BANK 7
 #endif

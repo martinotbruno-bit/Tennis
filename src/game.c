@@ -94,7 +94,7 @@ s8 ai_err[4];                          /* erreur d'anticipation tirée à chaque
 static s16 ai_gx[4], ai_gy[4];         /* destination courante de l'IA (FP) */
 u8 ai_x2;   /* (3.47 : lu par home_a, aifast.s) */                       /* 1 : pas de déplacement doublé */
 u8 hit_stop;                           /* (3.65) gel de quelques trames après une frappe parfaite */
-static u8 hs_col;
+u8 hs_col;   /* (3.96 : aussi posée par cer_end, photo du point gagnant) */
 #pragma bss-name(push, "WBSS")   /* (RAM interne pleine) */
 u8 dr_p;                         /* (3.70) phase des rebonds avant le service (poses.s) */
 static u8 dr_t, dr_n;
@@ -102,7 +102,7 @@ static u8 dr_t, dr_n;
 /* (3.69) fin de l'effet du gel : écran à sa place, balle de sa couleur */
 /* (3.71) tremblement de tout l'écran, court et sprites : mdraw.c (shk_t) */
 extern u8 shk_t;
-static void hs_end(void) { hit_stop = 0; pal_buf[29] = hs_col; pal_dirty = 1; }
+static void hs_end(void) { hit_stop = 0; pal_buf[29] = hs_col; pal_dirty = 1; ppu_mask &= 0xFE; }   /* (3.96 : fin de la photo du point gagnant, en noir et blanc) */
 u8 hit_now;                            /* une frappe a eu lieu dans cette trame (lu par mdraw.c) */
 u8 pl_jump[4];                         /* smash sauté : trames de saut restantes */
 static u8 win_party(void);
@@ -1190,6 +1190,7 @@ u8 match_tick(void)
         return 0;
     }
 
+    if (hit_stop) { if (!--hit_stop) hs_end(); return 0; }   /* (3.65) arrêt sur image : la frappe parfaite « claque » ; (3.96) avant les séquences : la photo du point gagnant */
     /* séquence animée (entrée, changement de côté, fin du match) */
     if (cer && cer < 0xF0) {
         bank_call(BANK_SWAP, cer_tick);
@@ -1210,7 +1211,6 @@ u8 match_tick(void)
         return 0;
     }
 
-    if (hit_stop) { if (!--hit_stop) hs_end(); return 0; }   /* (3.65) arrêt sur image : la frappe parfaite « claque » */
     /* (3.70) rebonds de la balle avant le service : 1 à 4 selon le point,
        puis la balle reste en main une seconde, et il recommence (poses.s :
        dr_p < 32 rebond, hauteur dr_p & 15, bruit à 8 et 24 ; 40 balle en main) */

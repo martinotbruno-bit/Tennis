@@ -995,10 +995,12 @@ static void setbreak_screen(void)
 u16 __fastcall__ res_hide_f(u16 a);   /* (3.70, train.c) */
 u16 __fastcall__ res_show_f(u16 a);
 u16 __fastcall__ fin_card_f(u16 w);
+u16 __fastcall__ fin_quote_f(u16 w);   /* (3.96, fquote.s, banque 20) */
 static void results_screen(void)
 {
     u8 w = sc_winner;
     screen_begin();
+    far_call(20, (void *)fin_quote_f, w);        /* (3.96) commentaire selon le score, rangée 9 (fquote.s) */
     far_call(11, (void *)fin_card_f, w);         /* (3.95) « JEU SET ET MATCH » en grand, avant le tableau (fincard.c) */
     people_tiles((u8)(cfg.env == ENV_NUDE));
     pal_set_player(0, cfg.chr[0]);

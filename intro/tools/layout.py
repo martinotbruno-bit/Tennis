@@ -29,16 +29,23 @@ REGIONS = [
     ('R21', 21, 0x90C0, 0xBFF0),        # (le jeu : bande-annonce du Grand Martinot, teaser.c, jusqu'à $90BF)
     ('R28', 28, 0x8000, 0xBFF0),        # musique d'abord (page basse), images du moteur
     # fins de banques du jeu (place libre moins une marge d'environ 64 octets)
-    ('T24', 24, 0xBFF0 - 1008, 0xBFF0),
+    ('T24', 24, 0xBFF0 - 1056, 0xBFF0),
     ('T4', 4, 0xBFF0 - 928, 0xBFF0),
     ('T18', 18, 0xBFF0 - 928, 0xBFF0),
-    ('T14', 14, 0xBFF0 - 912, 0xBFF0),
+    ('T14', 14, 0xBFF0 - 976, 0xBFF0),
     ('T19', 19, 0xBFF0 - 912, 0xBFF0),
     ('T11', 11, 0xBFF0 - 560, 0xBFF0),
-    ('T20', 20, 0xBFF0 - 592, 0xBFF0),
-    ('T25', 25, 0xBFF0 - 592, 0xBFF0),
+    ('T20', 20, 0xBFF0 - 336, 0xBFF0),
+    ('T25', 25, 0xBFF0 - 640, 0xBFF0),
     ('T22', 22, 0xBFF0 - 528, 0xBFF0),
     ('T2', 2, 0xBFF0 - 272, 0xBFF0),
+    ('T16', 16, 0xBFF0 - 48, 0xBFF0),
+    ('T30', 30, 0xBFF0 - 64, 0xBFF0),
+    ('T27', 27, 0xBFF0 - 48, 0xBFF0),
+    ('T13', 13, 0xBFF0 - 32, 0xBFF0),
+    ('T3', 3, 0xBFF0 - 32, 0xBFF0),
+    ('T9', 9, 0xBFF0 - 32, 0xBFF0),
+    ('T12', 12, 0xBFF0 - 32, 0xBFF0),
 ]
 
 # réglages sauvegardés du jeu (stats.h : SaveOpts so, 'P' 'O', 24 réglages,
