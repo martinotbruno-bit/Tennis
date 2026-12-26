@@ -725,11 +725,36 @@ static void triumph(void)
     fade_out();
 }
 
+/* (3.94f) logo de l'éditeur : « MARTINOT SOFT PRÉSENTE » sur fond noir, un
+   tintement, 2 secondes, puis le titre. START (frame) passe tout, comme
+   ailleurs dans la séquence. Tuiles : celles du titre (la police y est
+   chargée), écran vidé. */
+static const u8 mso_pal[16] = { 0x0F, 0x0F, 0x16, 0x28, 0x0F, 0x0F, 0x16, 0x30,   /* (police : fond en couleur 1, lettres en couleur 3) */
+                                 0x0F, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F };
+static void logo(void)
+{
+    load_scene(TITLE_BANK, title_chr, title_nt0, 0, title_pal);
+    vram_adr(0x2000);
+    vram_fill(font_map[0], 960);
+    vram_fill(0x00, 32);                /* rangées 0 à 15 : palette 0 (or) */
+    vram_fill(0x55, 32);                /* rangées 16 à 29 : palette 1 (blanc) */
+    set_pal(mso_pal);
+    ppu_on();
+    vb_text(10, 13, "MARTINOT SOFT");
+    vb_text(12, 16, "PRÉSENTE");
+    frame();
+    fade_in();
+    sfx(SFX_DING);
+    wait(100);
+    fade_out();
+}
+
 void story(void)
 {
     skip = 0;
     storm = 0;
-    title_f();
+    logo();
+    if (!skip) title_f();
     if (!skip) street();
     if (!skip) hero();
     if (!skip) hunt();
