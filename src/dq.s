@@ -28,8 +28,8 @@ POSE_SUPINE = 30
 POSE_SMASHW = 32
 POSE_SMASHHW = 33
 DQ_T0     = 230               ; durée de la scène (ms_timer)
-DQ_HIT    = 20                ; trame du coup (raquette armée avant)
-DQ_FALL   = 32                ; trame de la chute
+DQ_HIT    = 16                ; premier coup (raquette armée avant), puis un toutes les 16 trames
+DQ_FALL   = 60                ; trame de la chute (après 3 coups : 16, 32, 48)
 DQ_HX     = <-8               ; tête de la victime allongée (sang, éclat), par rapport à sa place
 DQ_HY     = <-10
 MUS_DEFEAT = 5
@@ -275,20 +275,19 @@ _hl_label:
         .charmap $41 + I, $B6 + I
 .endrep
 .charmap $20, $FB
-dq_txt: .byte $20, $48, "DISQUALIFIE POUR", 0
-        .byte $20, $67, "AGRESSION VIOLENTE", 0, 0
+dq_txt: .byte $48, "DISQUALIFIE POUR", 0     ; (adresse basse en $20xx ; 0 : fin)
+        .byte $67, "AGRESSION VIOLENTE", 0, 0
 .repeat 26, I                   ; (table rétablie pour la suite)
         .charmap $41 + I, $41 + I
 .endrep
 .charmap $20, $20
 _dq_title:
         ldy #0
-@a:     lda dq_txt,y
+@a:     ldx dq_txt,y
         beq @r
+        lda #$20
         sta $2006
-        iny
-        lda dq_txt,y
-        sta $2006
+        stx $2006
         iny
 @c:     lda dq_txt,y
         iny
@@ -362,20 +361,31 @@ _dq_scene:
         clc
         adc #DQ_HY
         sta _perf_y
-        lda _ms_timer           ; (décompté depuis DQ_T0)
-        cmp #DQ_T0 - DQ_HIT
-        bcc @kb                 ; après le coup
-        bne @r                  ; avant : la raquette armée
-        ldx _ang_p              ; le coup
-        lda #POSE_SMASHHW
+        lda #DQ_T0              ; trames écoulées
+        sec
+        sbc _ms_timer
+        cmp #DQ_FALL
+        beq @kb
+        bcs @r
+        cmp #DQ_HIT
+        bcc @r                  ; avant : la raquette armée
+        tay                     ; un coup toutes les 16 trames (raquette
+        adc #8 - 1              ; abattue, SMASHHW), réarmée (SMASHW) 8
+        lsr a                   ; trames après : 32 + bit 3 de (t + 8)
+        lsr a                   ; (C = 1 : + 8)
+        lsr a
+        and #1
+        ora #POSE_SMASHW
+        ldx _ang_p
         sta _pose_force,x
-        lda #10
+        tya
+        and #15
+        bne @r
+        lda #6                  ; le coup
         sta _perf_t
         jmp _sfx_perfect
-@kb:    cmp #DQ_T0 - DQ_FALL
-        beq :+
 @r:     rts
-:       lda _ang_err            ; la chute : projetée 12 pixels en arrière,
+@kb:    lda _ang_err            ; la chute : projetée 12 pixels en arrière,
         tay                     ; loin du filet, allongée sur le dos
         asl a
         tax
@@ -593,6 +603,7 @@ _perf_adj:
 .import _proj, _oam_buf, _prop_tile13
 .importzp _persp, _proj_x, _proj_y
 DQ_RX = 4                       ; raquette, par rapport au visage
+DQ_PX = 6                       ; flaque de sang : à gauche du visage, sous la tête
 DQ_RY = 9
 .segment "BANK13"
 _dq_blood:
@@ -602,6 +613,15 @@ _dq_blood:
         lda _perf_x
         ldx _perf_y
         ldy #14                 ; (goutte ; palette 3)
+        jsr @spr
+        lda _perf_x             ; flaque sous la tête (l'ombre, tuile 5,
+        sec                     ; couleur 2 : rouge en palette 3)
+        sbc #DQ_PX
+        ldx _perf_y
+        inx
+        inx
+        inx
+        ldy #5
         jsr @spr
         lda _perf_x
         clc
