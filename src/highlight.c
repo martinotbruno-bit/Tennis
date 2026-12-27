@@ -45,8 +45,8 @@ extern u8 recap_pend;
    fin de point, la frappe décisive de l'équipe gagnante et le rebond qui a
    conclu sont recopiés dans hl_s* (lus pendant le ralenti) */
 #pragma bss-name(push, "WBSS")
-static u8 hl_hi[2], hl_hp[2], hl_hk[2], hl_hv;
-static u16 hl_hf[2], hl_sf;
+u8 hl_hi[2], hl_hp[2], hl_hk[2], hl_hv;   /* (3.98 : lus par hl_hit, dq.s) */
+u16 hl_hf[2]; static u16 hl_sf;
 u16 hl_bf, hl_sbf;                 /* rp_seq au rebond ; recopié en fin de point */
 u8 hl_bi, hl_bx, hl_by, hl_bin, hl_bok, hl_w;
 const char *hl_ptxt;
@@ -60,20 +60,10 @@ extern u16 rp_seq;
    posé par dive_try (shots.c) ; hl_cdv[t] : la dernière frappe de l'équipe t
    est ce plongeon (gros plan au ralenti s'il gagne le point, hl_select) */
 u8 dive_canon;
-static u8 hl_cdv[2];
+u8 hl_cdv[2];
 extern u8 rp_pending;
 extern u8 rp_count;
-u16 __fastcall__ hl_hit(u16 pk)
-{
-    u8 p = (u8)pk, k = (u8)(pk >> 8), t = (u8)(p & 1);
-    if (k & 0x80) { hl_hv = 0; k &= 0x7F; dive_canon = 0; hl_cdv[0] = hl_cdv[1] = 0; rp_count = 0; }   /* (3.49b) service : le tampon du ralenti repart de cette frappe (l'enregistrement s'arrête entre les points : sur un ace, le ralenti rejouait la fin du point précédent ; il n'était vidé qu'après un ralenti allé à son terme) */
-    hl_cdv[t] = (u8)(k == 4 && dive_canon == (u8)(p + 1));
-    if (hl_cdv[t]) sfx_crowd(5);   /* (3.98 : sans le message « PLONGEON ! SUR LE CANON ») */
-    hl_hi[t] = rp_head; hl_hp[t] = p; hl_hk[t] = k; hl_hf[t] = rp_seq;
-    hl_hv |= (u8)(1 << t);
-    hl_bok = 0;                     /* nouvelle balle : pas encore de rebond */
-    return 0;
-}
+/* hl_hit : en assembleur (dq.s, même banque ; 3.98 : place, et coup le plus rapide du match) */
 /* ace : « ACE ! » et la vitesse du service, comme à la télévision :
    environ 140 km/h coupé, 170 à plat, 210 canon (1,375 x la vitesse de la
    balle + 80, à quelques km/h près) */
@@ -83,12 +73,7 @@ u8 st_vmaxp[2];        /* ... et le joueur qui l'a servi (record du palmarès) *
 extern u8 sp_new;      /* nouveau record de vitesse (stats.c) */
 /* à chaque service (game.c) : vitesse convertie en km/h façon télé, et record du match */
 void sv_note(void);
-void hl_serve(void)
-{
-    hl_spd = (u8)(hl_spd + (hl_spd >> 2) + (hl_spd >> 3) + (rand8() & 7));
-    if (hl_spd > st_vmax[hl_srv & 1]) { st_vmax[hl_srv & 1] = hl_spd; st_vmaxp[hl_srv & 1] = hl_srv; }
-    sv_note();   /* (3.88) IA adaptative : où sert l'humain (svread.s, même banque) */
-}
+/* hl_serve : en assembleur (dq.s, même banque ; 3.98 : place) */
 /* (hl_vmax_row, hl_rec_row : train.c, banque 20) */
 /* Crépuscule (CONDITIONS : CREPUSCULE) : la lumière change au fil des
    jeux, en 4 paliers sur environ un match moyen (sets gagnants x jeux par

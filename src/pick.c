@@ -235,7 +235,6 @@ static void rows_text(u8 now)
         for (n = 0; q[n]; ++n) ;
         while (n && q[n - 1] == ' ') --n;               /* (noms de surface complétés d'espaces) */
         b[11] = '<'; b[27] = '>';                         /* (3.98 : chevrons fixes, valeur centrée entre eux ; 13 caractères : COURT MARGAUX) */
-        if (n > 13) n = 13;
         for (i = (u8)(13 + ((13 - n) >> 1)); n--; ) b[i++] = *q++;
         if (now) txt_at(2, y, b); else vbuf_text(2, y, b, 28);
         ++y;

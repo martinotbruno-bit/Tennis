@@ -362,7 +362,11 @@ u16 __fastcall__ hl_name_f(u16 w)
    alterne, toutes les 2 secondes, l'échange le plus long et la balle dehors
    la plus serrée du match (« PLUS SERREE / DEHORS 4 MM / PAR ALEX »), par
    le tampon du VBlank (3 x 19 octets). ph : 0 échange, 1 balle serrée */
-extern u8 st_longest;
+u16 __fastcall__ fast_txt_f(u16 l);
+extern u8 st_longest, st_fast, st_fastp;   /* (3.98 : coup le plus rapide, mreset.c) */
+#pragma bss-name(push, "WBSS")
+static u8 ra_ph;                          /* (3.98) ligne affichée (res_alt_f) */
+#pragma bss-name(pop)
 #pragma static-locals(push, off)
 static u8 cat(char *d, u8 n, const char *s) { while (*s) d[n++] = *s++; return n; }
 static u8 num(char *d, u8 n, u8 v) { if (v >= 10) d[n++] = (char)('0' + v / 10); d[n++] = (char)('0' + v % 10); return n; }
@@ -373,13 +377,22 @@ u16 __fastcall__ res_alt_f(u16 a)
     char l[31];
     u8 n, i, o, c = (u8)(st_close & 0x7F), t = (u8)(st_close >> 7);
     txt_off = 0x40;
-    if (!(a & 1) || !st_close) {
+    if ((a & 2) || ++ra_ph > 2) ra_ph = 0;   /* (3.98) trois lignes tour à tour (une ligne vide : l'échange) : échange, balle serrée, coup le plus rapide */
+    i = 1;
+    if (ra_ph == 2 && st_fast) {
+        n = (u8)far_call(15, (void *)fast_txt_f, (u16)l);   /* « COUP MAX 198 KM/H PAR » (dq.s, banque 15) */
+        c = cfg.chr[st_fastp]; t = 255;
+    } else if (ra_ph != 1 || !st_close) {
         n = num(l, cat(l, 0, "PLUS LONG ÉCHANGE : "), st_longest);
         n = cat(l, n, st_longest > 1 ? " FRAPPES" : " FRAPPE");
+        i = 0;
     } else {
         n = num(l, cat(l, 0, "BALLE DEHORS DE "), (u8)(c >= 10 ? c - 10 : c));
         n = cat(l, n, c >= 10 ? " CM PAR " : " MM PAR ");
-        team_label(cfg.chr[t], cfg.doubles ? cfg.chr[t + 2] : 255, l + n);
+        c = cfg.chr[t]; t = cfg.doubles ? cfg.chr[t + 2] : 255;
+    }
+    if (i) {                              /* (le joueur, ou l'équipe) */
+        team_label(c, t, l + n);
         while (l[n] && n < 30) ++n;
         while (l[n - 1] == ' ') --n;
     }

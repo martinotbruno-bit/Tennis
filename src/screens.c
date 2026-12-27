@@ -1342,7 +1342,7 @@ void screens_tick(void)
         if ((pad1_new & PAD_B) && last_mode != MODE_COMP) { sfx_menu_back(); menu_screen(); break; }
         results_sprites();
         far_call(BANK_TRAIN, (void *)res_show_f, (u16)(~sp_new & 2));   /* (3.94f : 2, SAUVEGARDÉ rangée 28 à la fin) */
-        if (st_close && ((u8)frame_cnt & 127) == 0) far_call(BANK_PICK, (void *)res_alt_f, (u16)(((u8)frame_cnt >> 7) & 1));   /* (3.18c) échange le plus long / balle la plus serrée */
+        if (((u8)frame_cnt & 127) == 0) far_call(BANK_PICK, (void *)res_alt_f, 0);   /* (3.18c) échange le plus long / balle la plus serrée ; (3.98) coup le plus rapide (palbank.c choisit) */
         break;
     case SS_TRAIN_RES:
         if (pad1_new & PAD_A) { setup_cfg(MODE_TRAIN); go_match(); }

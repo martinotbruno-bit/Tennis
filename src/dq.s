@@ -496,6 +496,176 @@ _label_load:
         clc
         rts
 
+; (3.98) hl_hit (highlight.c ; en C avant) : à chaque frappe, game.c ; A =
+; joueur p, X = genre k (bit 7 : service : le tampon du ralenti repart de
+; cette frappe). Notes du ralenti (hl_hi, hl_hp, hl_hk, hl_hf, hl_hv), plongeon
+; sur un canon (hl_cdv : le public), et coup le plus rapide du match (hors
+; service : st_fast, st_fastp ; mreset.c)
+.export _hl_hit
+.import _hl_hi, _hl_hp, _hl_hk, _hl_hv, _hl_hf, _hl_cdv, _hl_bok, _dive_canon, _rp_count, _rp_head, _rp_seq
+.import _sfx_crowd, _st_fast, _st_fastp
+.segment "BANK15"
+_hl_hit:
+        sta tmp1                ; p
+        txa
+        bpl @ns
+        and #$7F
+        tax
+        lda #0
+        sta _hl_hv
+        sta _dive_canon
+        sta _hl_cdv
+        sta _hl_cdv+1
+        sta _rp_count
+        beq @c
+@ns:    lda _sh_speed           ; coup le plus rapide
+        cmp _st_fast
+        bcc @c
+        sta _st_fast
+        lda tmp1
+        sta _st_fastp
+@c:     lda tmp1
+        and #1
+        tay                     ; t
+        lda _rp_head
+        sta _hl_hi,y
+        lda tmp1
+        sta _hl_hp,y
+        txa
+        sta _hl_hk,y
+        lda #0
+        sta _hl_bok
+        sta tmp2                ; plongeon sur le canon de p ?
+        cpx #4
+        bne @nd
+        ldx tmp1
+        inx
+        cpx _dive_canon
+        bne @nd
+        inc tmp2
+@nd:    lda tmp2
+        sta _hl_cdv,y
+        tya
+        asl a
+        tax
+        lda _rp_seq
+        sta _hl_hf,x
+        lda _rp_seq+1
+        sta _hl_hf+1,x
+        lda #1
+        cpy #0
+        beq :+
+        asl a
+:       ora _hl_hv
+        sta _hl_hv
+        lda tmp2
+        beq :+
+        lda #5
+        jmp _sfx_crowd
+:       rts
+
+; (3.98) hl_serve (highlight.c ; en C avant) : à chaque service (game.c),
+; vitesse en km/h - 80 façon télé (hl_spd x 1,375 + 0 à 7), record du match
+; (st_vmax, st_vmaxp), puis sv_note (svread.s : IA adaptative)
+.export _hl_serve
+.import _hl_spd, _hl_srv, _st_vmax, _st_vmaxp, _rand8, _sv_note
+_hl_serve:
+        jsr _rand8
+        and #7
+        sta tmp1
+        lda _hl_spd
+        lsr a
+        lsr a
+        sta tmp2
+        lsr a
+        clc
+        adc tmp2
+        clc
+        adc tmp1
+        clc
+        adc _hl_spd
+        sta _hl_spd
+        lda _hl_srv
+        and #1
+        tax
+        lda _hl_spd
+        cmp _st_vmax,x
+        beq @n
+        bcc @n
+        sta _st_vmax,x
+        lda _hl_srv
+        sta _st_vmaxp,x
+@n:     jmp _sv_note
+
+; (3.98) fast_txt_f (palbank.c, écran des résultats) : écrit en A/X
+; « COUP MAX 198 KM/H PAR » ; rend la longueur. km/h comme le service
+; (highlight.c) : 1,375 x la vitesse + 80
+.export _fast_txt_f
+_fast_txt_f:
+        sta ptr1
+        stx ptr1+1
+        ldy #0
+@p:     lda ft_s1,y
+        beq :+
+        sta (ptr1),y
+        iny
+        bne @p
+:       lda _st_fast            ; v = f + f/4 + f/8 + 80 (tmp1, tmp2)
+        lsr a
+        lsr a
+        sta tmp1
+        lsr a
+        clc
+        adc tmp1
+        adc #80
+        clc
+        adc _st_fast
+        sta tmp1
+        lda #0
+        adc #0
+        sta tmp2
+        ldx #'0'-1              ; centaines
+@h:     inx
+        lda tmp1
+        sec
+        sbc #100
+        sta tmp1
+        bcs @h
+        dec tmp2
+        bpl @h
+        adc #100                ; (C = 0)
+        sta tmp1
+        txa
+        sta (ptr1),y
+        iny
+        ldx #'0'-1              ; dizaines
+@t:     inx
+        lda tmp1
+        sec
+        sbc #10
+        sta tmp1
+        bcs @t
+        adc #10+'0'             ; (C = 0) unités
+        pha
+        txa
+        sta (ptr1),y
+        iny
+        pla
+        sta (ptr1),y
+        iny
+        ldx #0
+@s:     lda ft_s2,x
+        beq :+
+        sta (ptr1),y
+        iny
+        inx
+        bne @s
+:       tya
+        ldx #0
+        rts
+ft_s1:  .byte "COUP MAX ", 0
+ft_s2:  .byte " KM/H PAR ", 0
+
 ; (3.98) perf_adj (perfadj.c en C, 206 octets ; game.c do_hit, après
 ; shot_select, bank_call 15) : frappe parfaite, plus profonde (près de la
 ; ligne de fond, sans la passer) et, dirigée, plus près de la ligne de côté

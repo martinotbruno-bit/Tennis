@@ -26,6 +26,9 @@ u8 plc_on;                             /* (3.47) option REPERE : marque au sol o
 u8 pm_x, pm_y, pm_t;                   /* (3.47) repère de placement : point, équipe à qui il est montré + 1 */
 u8 wk_err[4];                          /* (3.47) fautes d'échange des humains par aile : [équipe * 2 + revers] (point faible, play2.c) */
 #pragma bss-name(pop)
+#pragma bss-name(push, "WBSS")         /* (SAVEDATA pleine) */
+u8 st_fast, st_fastp;                  /* (3.98) coup le plus rapide du match (vitesse, hors service ; joueur) : hl_hit, dq.s */
+#pragma bss-name(pop)
 void match_reset(void)
 {
     u8 i;
@@ -38,7 +41,7 @@ void match_reset(void)
     }
     for (i = 0; i < 4; ++i) { pl_flip[i] = 0; plx[i] = 128 * FP; ply[i] = 0; pose_cache[i] = 0; }
     st_longest = 0;
-    st_run = st_brun = 0;                  /* (3.47) */
+    st_run = st_brun = st_fast = 0;                  /* (3.47) */
     wk_err[0] = wk_err[1] = wk_err[2] = wk_err[3] = 0;
     st_lim[0] = st_lim[1] = st_close = 0;   /* (3.18c, palbank.c) */
     tr_score = tr_total = tr_best = tr_streak = 0;
