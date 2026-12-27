@@ -6706,6 +6706,14 @@ console.log('Version 3.96 : commentaire de fin, NOUVEAU au palmarès, meilleurs 
   check(tit === 'TITRE : DEBUTANT 4/24', `titre honorifique en page 10 : « ${tit} »`);
   e.tap('B'); lit(SS.TITLE); e.run(20);
   check(T(18, 24, 9) === 'NOUVEAU !', `NOUVEAU ! reste au titre tant que la page 3 (défis 1 à 16) n'est pas vue`);
+  // sauvegarde : gardée d'un allumage à l'autre ; celle d'une version précédente (sans la marque 3.96) effacée au 1er allumage
+  const sram = e.nes.cpu.mem.slice(0x6000, 0x8000), sv = e.addr('sv_v') - 0x6000;
+  const reb = (old) => { const h = new Emu(rom); for (let i = 0; i < 0x2000; i++) h.nes.cpu.mem[0x6000 + i] = sram[i]; if (old) { h.nes.cpu.mem[0x6000 + sv] = 0; h.nes.cpu.mem[0x6001 + sv] = 0; } h.run(40); h.tap('START', 1, 1, 0); h.run(4); h.tap('START', 1, 1, 0); h.run(40); runUntil(h, () => scr(h) === SS.TITLE, 300); return h; };
+  const k = reb(false), w = reb(true);
+  check(sram[sv] === 0x56 && sram[sv + 1] === 96 && k.peek('sa', 0) === 0x53 && k.peek('bp', 0) === 0x42,
+    `sauvegarde gardée au redémarrage (défis ${k.peek('sa', 0)}, palmarès ${k.peek('bp', 0)})`);
+  check(w.peek('sa', 0) === 0 && w.peek('bp', 0) === 0 && w.peek('sv_v', 0) === 0x56 && w.peek('sv_v', 1) === 96,
+    `sauvegarde d'une version précédente effacée au premier allumage, marque 3.96 posée (${w.peek('sa', 0)}, ${w.peek('sv_v', 1)})`);
 }
 }
 secEnd();

@@ -13,7 +13,7 @@
 ; Banque 16 : bp_or (fin de sv_after_match, les bits de sp_new) et best_f
 ; (sv_comp_end), par far_call depuis stats.c ; pn_page (palm.c), pn_title
 ; (title_court, extras.c), best_page (fin de pers_page, succes.s).
-.export _bp, _bp_or, _best_f, _pn_page, _pn_title, _best_page
+.export _sv_ver, sv_v, _bp, _bp_or, _best_f, _pn_page, _pn_title, _best_page
 .import _sa, _pal_page, _txt_off, _txt_at, _deco_str, pusha
 .importzp tmp1, tmp2
 
@@ -25,12 +25,45 @@ NB   = _deco_str + 16           ; (chiffre : fin du tampon du titre, libre au pa
 .segment "SAVEBR"
 _bp:    .res BP_N
 
+.segment "SAVEVER"
+sv_v:   .res 2                  ; 'V', numéro de version de la sauvegarde
+SV_NUM = 96
+
 .segment "WBSS"
 q_x:    .res 1
 q_y:    .res 1
 q_c:    .res 1
 
 .segment "BANK16"
+
+; (3.96) au démarrage (cust_reset, career.c) : une sauvegarde d'une version
+; précédente est entièrement effacée, comme une cartouche neuve ($7800-$7AFF
+; et $7F80-$7FFF, comme EFFACER LES DONNÉES, erase.c) ; chaque bloc,
+; invalide, reprend ses valeurs de départ. Pour repartir à neuf à une
+; prochaine version, changer SV_NUM.
+_sv_ver:
+    lda sv_v
+    cmp #'V'
+    bne @w
+    lda sv_v+1
+    cmp #SV_NUM
+    beq @ok
+@w: lda #0
+    tax
+@l: sta $7800,x
+    sta $7900,x
+    sta $7A00,x
+    inx
+    bne @l
+    ldx #$7F
+@m: sta $7F80,x
+    dex
+    bpl @m
+    lda #'V'
+    sta sv_v
+    lda #SV_NUM
+    sta sv_v+1
+@ok: rts
 
 bp_chk:
     lda _bp

@@ -365,8 +365,10 @@ extern const u8 char_pal_rom[NCHARS][3];        /* (gfx.c) */
 /* (déplacés de la banque fixe) sexe d'origine des personnages ;
    personnages d'origine (au démarrage, aux réglages, hors compétition) */
 const u8 char_female0[NCHARS] = { 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0 };
+void sv_ver(void);   /* (3.96) best.s, banque 16 : sauvegarde d'une version précédente effacée */
 void cust_reset(void)
 {
+    bank_call(16, sv_ver);
     memcpy(char_female, char_female0, NCHARS);
     cu_map[0] = cu_map[1] = cu_map[2] = cu_map[3] = 0;
 }
