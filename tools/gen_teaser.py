@@ -1723,6 +1723,13 @@ def vs_export():
     H = ['/* Fichier généré par tools/gen_teaser.py — ne pas modifier. */', '',
          '#define VS_BANK %d' % VS_BANK, '#define VS_W %d' % VS_W, '#define VS_H %d' % VS_H]
     tot = 0
+    vs_seen, vs_alias = {}, []
+    def vs_arr(name, data):
+        if data in vs_seen:
+            vs_alias.append('#define %s %s' % (name, vs_seen[data]))
+            return []
+        vs_seen[data] = name
+        return arr_c(name, data)
     for (female, mirror), a in arts.items():
         nm = 'vs_%s%s' % ('mfgph'[female], 'r' if mirror else 'l')
         chr_ = pack(b''.join(a['tiles']))
@@ -1736,7 +1743,7 @@ def vs_export():
             H += ['extern const unsigned char %s_chr[], %s_map[], %s_ab[];' % (nm, nm, nm), '#define %s_N %d' % (nm.upper(), len(a['tiles'])), '#define %s_BANK %d' % (nm.upper(), bk)]
             print('buste %s (banque %d) : %d tuiles, %d octets' % (nm, bk, len(a['tiles']), len(chr_) + len(a['nt']) + len(a['ab'])))
             continue
-        L += arr_c(nm + '_chr', chr_) + arr_c(nm + '_map', bytes(a['nt'])) + arr_c(nm + '_ab', bytes(a['ab'])) + ['']
+        L += vs_arr(nm + '_chr', chr_) + vs_arr(nm + '_map', bytes(a['nt'])) + vs_arr(nm + '_ab', bytes(a['ab'])) + ['']
         H += ['extern const unsigned char %s_chr[], %s_map[], %s_ab[];' % (nm, nm, nm), '#define %s_N %d' % (nm.upper(), len(a['tiles']))]
         H += ['#define %s_CENS %d, %d, %d, %d   /* poitrine masquée au club nudiste (x, y, l, h en tuiles du buste) */' % ((nm.upper(),) + tuple(a['cens']))]
         tot += len(chr_) + len(a['nt']) + len(a['ab'])
@@ -1800,6 +1807,7 @@ def vs_export():
     H.append('#define VS_ACC_MAX %d' % VS_ACC_MAX)
     H.append('#define VS_ACC_TAB { %s }   /* [buste : homme, femme, Margaux, Papi, joueuse aux cheveux clairs][droite][accessoire - 1] */' % ', '.join(pt))
     H.append('#define VS_ACC_BK { %s }' % ', '.join(map(str, pbk)))
+    H += vs_alias   # (3.97) tableaux identiques d'un autre buste (même banque) : un seul exemplaire
     open(os.path.join(ROOT, 'src', 'assets_vs.c'), 'w').write('\n'.join(L))
     open(os.path.join(ROOT, 'src', 'assets_vs.h'), 'w').write('\n'.join(H) + '\n')
     print('affiche VS : %d octets' % tot)

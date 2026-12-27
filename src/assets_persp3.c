@@ -32,7 +32,7 @@ const unsigned char st_rows[60] = {
 
 /* 6 : le parc reprend le court du club */
 const unsigned char * const persp_rle[8] = { persp_rle0, persp_rle1, persp_rle2, persp_rle3, persp_rle4, persp_rle5, persp_rle1, persp_rle7 };
-const unsigned char * const persp_chr[8] = { persp_chr0, persp_chr1, persp_chr2, persp_chr3, persp_chr4, persp_chr5, persp_chr1, persp_chr7 };
+const unsigned char * const persp_chr[8] = { persp_chr0, persp_chr1, persp_chr2, persp_chr3, persp_chr3, persp_chr5, persp_chr1, persp_chr7 };
 const unsigned char * const persp_slot[8] = { persp_slot0, persp_slot1, persp_slot2, persp_slot3, persp_slot4, persp_slot5, persp_slot1, persp_slot7 };
 const unsigned char * const persp_ps[8] = { persp_ps0, persp_ps1, persp_ps2, persp_ps3, persp_ps4, persp_ps5, persp_ps1, persp_ps7 };
 extern const unsigned char ump_persp0[], ump_persp1[], ump_persp2[], ump_persp3[], ump_persp4[], ump_persp5[], ump_persp7[];

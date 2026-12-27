@@ -3268,9 +3268,15 @@ src = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
 PE = (0, 1, 2, 3, 4, 5, 7)   # (3.87 : 6, le parc, reprend le club)
 _r22 = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */', '/* (3.87) Ratodrome : vue en perspective (banque 22). */', '#include "assets.h"', '']
 def _ps(e): return _r22 if e == 7 else src
+_pc_same, _pc_seen = {6: 1}, {}
 for e in PE:
     _ps(e).append(c_array('persp_rle%d' % e, rle(persp_rles[e])))
-    _ps(e).append(c_array('persp_chr%d' % e, b''.join(tz_pack(encode_tile(t)) for _, t in persp_tiles[e])))   # (compressées, tz_unpack)
+    _pcb = b''.join(tz_pack(encode_tile(t)) for _, t in persp_tiles[e])   # (compressées, tz_unpack)
+    if e != 7 and _pcb in _pc_seen:      # (3.97) tuiles identiques à celles d'un autre lieu (même banque) : un seul exemplaire
+        _pc_same[e] = _pc_seen[_pcb]
+    else:
+        _pc_seen.setdefault(_pcb, e)
+        _ps(e).append(c_array('persp_chr%d' % e, _pcb))
 for e in PE:
     # (puis nombre de dessins, et pour chacun : place, 16 octets ; chargés avec la chaise à droite)
     (_r25 if e == 7 else src).append(c_array('ump_persp%d' % e, ump_bytes(ump_persp[e][0]) + bytes([len(ump_persp[e][1])]) + b''.join(bytes([k]) + encode_tile(t) for k, t in ump_persp[e][1])))
@@ -3316,7 +3322,7 @@ src.append(c_array('st_grp', ST_GRP_B + bytes(157 - len(ST_GRP_B))))
 src.append(c_array('st_rows', ST_ROWS_B))
 src.append('/* 6 : le parc reprend le court du club */')
 src.append('const unsigned char * const persp_rle[8] = { %s };' % ', '.join('persp_rle%d' % (e if e != 6 else 1) for e in range(8)))
-src.append('const unsigned char * const persp_chr[8] = { %s };' % ', '.join('persp_chr%d' % (e if e != 6 else 1) for e in range(8)))
+src.append('const unsigned char * const persp_chr[8] = { %s };' % ', '.join('persp_chr%d' % _pc_same.get(e, e) for e in range(8)))
 src.append('const unsigned char * const persp_slot[8] = { %s };' % ', '.join('persp_slot%d' % (e if e != 6 else 1) for e in range(8)))
 src.append('const unsigned char * const persp_ps[8] = { %s };' % ', '.join('persp_ps%d' % (e if e != 6 else 1) for e in range(8)))
 src.append('extern const unsigned char %s;' % ', '.join('ump_persp%d[]' % e for e in PE))

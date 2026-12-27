@@ -49,3 +49,10 @@ extern const unsigned char vs_acc_ml_cap[], vs_acc_ml_glasses[], vs_acc_mr_cap[]
 #define VS_ACC_MAX 16
 #define VS_ACC_TAB { vs_acc_ml_cap, vs_acc_ml_glasses, 0, vs_acc_mr_cap, vs_acc_mr_glasses, 0, vs_acc_fl_cap, vs_acc_fl_glasses, vs_acc_fl_band, vs_acc_fr_cap, vs_acc_fr_glasses, vs_acc_fr_band, 0, 0, 0, 0, 0, 0, vs_acc_pl_cap, vs_acc_pl_glasses, 0, vs_acc_pr_cap, vs_acc_pr_glasses, 0, vs_acc_hl_cap, vs_acc_hl_glasses, vs_acc_hl_band, vs_acc_hr_cap, vs_acc_hr_glasses, vs_acc_hr_band }   /* [buste : homme, femme, Margaux, Papi, joueuse aux cheveux clairs][droite][accessoire - 1] */
 #define VS_ACC_BK { 24, 24, 0, 24, 24, 0, 24, 24, 24, 24, 16, 24, 0, 0, 0, 0, 0, 0, 16, 16, 0, 16, 16, 0, 16, 16, 16, 23, 23, 23 }
+#define vs_mr_ab vs_ml_ab
+#define vs_fl_ab vs_ml_ab
+#define vs_fr_ab vs_ml_ab
+#define vs_gr_ab vs_gl_ab
+#define vs_pl_map vs_ml_map
+#define vs_pr_map vs_mr_map
+#define vs_pr_ab vs_pl_ab
