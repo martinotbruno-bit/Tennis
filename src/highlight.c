@@ -1083,7 +1083,7 @@ static void final_tick(void)
         flash(sad ? 0x10 : 0x30);
     }
     ++hl_t;
-    if (sc_over == 2 && hl_t == 82) hl_t = 142;   /* (3.98) disqualification (dq.s) : pas de poignée de main */
+    if (sc_over == 2 && hl_t == 80) hl_t = 143;   /* (3.98) disqualification (dq.s) : une seule image, gardée (ni éclair, ni poignée de main, ni second plan qui redéfile) */
     /* en pied (3-81), poignée de main au filet (82-141), gros plan du visage */
     if (hl_t == 3) cut_build(sad ? TZ_DEFEAT : TZ_VICTORY);
     if (hl_t == 80 || hl_t == 140) flash(sad ? 0x10 : 0x30);   /* (2.90 : plus de carillon) */
