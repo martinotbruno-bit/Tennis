@@ -2069,6 +2069,21 @@ spr_tile(CHAIR_TILE, prop_chair()); next_spr += 1
 SWAP0 = next_spr
 swap_sets = {}
 PROPS = [prop_bottle(), prop_towel(), prop_racket()]   # (la chaise : tuile permanente, CHAIR_TILE)
+def big_racket():
+    """(3.98) grande raquette du coup à l'adversaire (dq.s) : un quart du tamis
+    16 x 16 (dessiné 4 fois, retourné), cadre 2, cordage 3 ; puis le cœur et
+    le manche (couleur 1), sous le tamis"""
+    q = [[0] * 8 for _ in range(8)]
+    for y in range(8):
+        for x in range(8):
+            d = ((x - 7.5) / 7.0) ** 2 + ((y - 7.5) / 7.6) ** 2
+            if d <= 1.0: q[y][x] = 2 if d > 0.62 else (3 if x % 3 == 2 or y % 3 == 2 else 0)
+    h = [[0] * 8 for _ in range(8)]
+    for (x, y) in ((1, 0), (6, 0), (2, 1), (5, 1), (3, 2), (4, 2)): h[y][x] = 2
+    for y in range(3, 7): h[y][3] = h[y][4] = 1
+    h[7][3] = h[7][4] = 2
+    return [q, h]
+BIGR = big_racket()
 # (3.98) rangées propres aux joueuses allongées (cheveux étalés) : tuiles
 # rangées à la fin du jeu F (après les accessoires), pour que le début du jeu
 # (29 tuiles chargées par la parade et le tour d'honneur, gmpar.c, gmtour.c)
@@ -2116,6 +2131,8 @@ for cls in ('C', 'R', 'F'):
                     t = local[k] = idx; idx += 1
                     tiles.append(a); nude.append(a)
                 (poolr if side else pool)[key] = t
+        BIGR_T = idx                                       # (3.98, à la toute fin du jeu F)
+        tiles += BIGR; nude += BIGR; idx += len(BIGR)
     swap_sets[cls] = (tiles, nude)
 NSWAP = max(len(swap_sets['C'][0]), len(swap_sets['R'][0]) + 4 + 12, len(swap_sets['F'][0]))   # (3.29 : + les 4 cases des bustes vus de dos après le jeu R)
 DIVE_T0 = SWAP0 + len(swap_sets['R'][0]) + 4          # (3.75) jeux A puis B du plongeon
@@ -3249,7 +3266,7 @@ open(os.path.join(ROOT, 'src', 'assets_swap.h'), 'w').write(
     '/* Fichier généré par tools/gen_assets.py — ne pas modifier. */\n#define SWAP_BASE 0x%02X   /* = swap_base (banque 3), lisible de toutes les banques */\n' % SWAP0
     + '#define NUDE_CUT_C %d   /* (3.97) tuiles rangées des jeux nus (la suite : jeu habillé) */\n#define NUDE_CUT_R %d\n#define NUDE_CUT_F %d\n' % (NUDE_CUT['C'], NUDE_CUT['R'], NUDE_CUT['F']))
 open(os.path.join(ROOT, 'src', 'assets_swap.inc'), 'w').write(   # (3.97) les mêmes pour l'assembleur (swap13.s)
-    '; Fichier généré par tools/gen_assets.py — ne pas modifier.\nSWAP_BASE = $%02X\nNUDE_CUT_C = %d\nNUDE_CUT_R = %d\nNUDE_CUT_F = %d\n' % (SWAP0, NUDE_CUT['C'], NUDE_CUT['R'], NUDE_CUT['F']))
+    '; Fichier généré par tools/gen_assets.py — ne pas modifier.\nSWAP_BASE = $%02X\nNUDE_CUT_C = %d\nNUDE_CUT_R = %d\nNUDE_CUT_F = %d\nBIGR_T = $%02X\n' % (SWAP0, NUDE_CUT['C'], NUDE_CUT['R'], NUDE_CUT['F'], BIGR_T))
 # petits spectateurs (vue en perspective) : regard vers le bas / vers le haut
 for fam in ('B', 'R'):                                    # (3.77 : plus de jeu A, le stade fabrique ses tuiles ; 3.87 : R, rats du Ratodrome)
     src.append(c_array('small_norm%s' % fam, b''.join(encode_tile(t) for sz in SIZES for t in SMALL[fam][sz]['down'])))

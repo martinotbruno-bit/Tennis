@@ -19,6 +19,7 @@
 .import _dead_hit, _far_call1, pushax
 .importzp _fc_bank, _fc_fn, tmp1, tmp2, tmp3
 
+.include "assets_swap.inc"
 CFG_CHR   = 6
 CFG_DEMO  = 20
 MS_OVER   = 4
@@ -206,7 +207,6 @@ _hl_confetti:
 ; (3.98) titre de l'image (highlight.c ; en C, 182 octets) : A = lettres
 ; montrées, X = y ; une ou deux lignes (coupure à lbl_brk, 10 pixels plus
 ; bas), centrées ; lettres en sprites SWAP_BASE + i, palette 2
-SWAP_BASE = $B6
 .export _hl_label
 _hl_label:
         sta tmp3                ; lettres montrées
@@ -381,9 +381,8 @@ _dq_scene:
         tya
         and #15
         bne @r
-        lda #6                  ; le coup
+        lda #6                  ; le coup (éclair, son : dq_blood)
         sta _perf_t
-        jmp _sfx_perfect
 @r:     rts
 @kb:    lda _ang_err            ; la chute : projetée 12 pixels en arrière,
         tay                     ; loin du filet, allongée sur le dos
@@ -600,8 +599,12 @@ _perf_adj:
 ; raquette lâchée par terre, près de la main (celle des fins de match, jeu F
 ; chargé : prop_tile13 + 2, tamis cordé)
 .export _dq_blood
-.import _proj, _oam_buf, _prop_tile13
-.importzp _persp, _proj_x, _proj_y
+.import _proj, _oam_buf, _prop_tile13, _shk_t, _sfx_canon, _sfx_hit, _swap_on
+.importzp _persp, _proj_x, _proj_y, _ppu_emph, ptr1
+dq_hx = ptr1                    ; coin du tamis de la grande raquette
+dq_hy = ptr1+1                  ; (page zéro du runtime : _proj ne s'en sert pas)
+dq_i  = tmp1
+dq_t  = tmp4
 DQ_RX = 4                       ; raquette, par rapport au visage
 DQ_PX = 6                       ; flaque de sang : à gauche du visage, sous la tête
 DQ_RY = 9
@@ -609,7 +612,9 @@ DQ_RY = 9
 _dq_blood:
         lda _ms_timer
         cmp #DQ_T0 - DQ_FALL
-        bcs @r
+        bcc :+
+        jmp @agg                ; avant la chute : l'agression
+:
         lda _perf_x
         ldx _perf_y
         ldy #14                 ; (goutte ; palette 3)
@@ -663,6 +668,97 @@ _dq_blood:
         adc #4
         sta _oam_i
 @r:     rts
+; (avant la chute) la grande raquette de l'agresseur, 16 x 16 : levée
+; au-dessus de lui, abattue sur la tête de la victime pendant l'éclat ;
+; à la trame du coup (perf_t = 6, posé par dq_scene) : écran qui tremble,
+; éclair rouge (accentuation, 4 trames), « tchak » lourd
+@agg:   eor #$FF                ; (A = ms_timer) trames écoulées
+        sec
+        adc #DQ_T0
+        sta dq_hx
+        cmp #DQ_HIT
+        bcc @e2                 ; (avant le 1er coup)
+        and #15
+        beq @hit                ; un coup toutes les 16 trames (dq_scene)
+        cmp #4
+        bne @e2
+        beq @fl                 ; fin de l'éclair, 4 trames après
+@hit:   lda #4                  ; (4 au plus : shake.c)
+        sta _shk_t
+        jsr _sfx_canon          ; (bruit sourd)
+        lda #3
+        jsr _sfx_hit            ; (impact le plus fort)
+@fl:    lda _ppu_emph           ; (bit inversé deux fois : l'accentuation
+        eor #$20                ; d'avant revient ; NTSC : rouge)
+        sta _ppu_emph
+@e2:    lda _swap_on            ; tuiles de la raquette pas encore chargées
+        cmp #3                  ; (jeu F, extras.c)
+        bne @rt
+        lda _perf_y             ; l'agresseur : vers le filet (debout, la tête
+        cmp #NET_Y - 10         ; de la victime du bas dépasse le filet)
+        ldx #12                 ; victime en haut : levée plus bas,
+        ldy #2                  ; manche sous le tamis
+        lda #16
+        bcc :+
+        ldx #<-20               ; victime en bas : levée plus haut,
+        ldy #$82                ; manche au-dessus (retourné)
+        lda #<-8
+:       sty dq_i
+        sta dq_t
+        lda dq_hx               ; abattue pendant 6 trames à chaque coup
+        ldy #10                 ; (levée : à droite, côté de sa main)
+        cmp #DQ_HIT
+        bcc :+
+        and #15
+        cmp #6
+        bcs :+
+        ldx #<-2                ; le coup : sur la tête
+        ldy #2
+:       tya
+        clc
+        adc _perf_x
+        sta dq_hx
+        txa
+        clc
+        adc _perf_y
+        sec
+        sbc #8
+        sta dq_hy
+        lda dq_hx
+        clc                     ; le manche
+        adc #4
+        pha
+        lda dq_hy
+        clc
+        adc dq_t
+        tax
+        lda #BIGR_T + 1
+        sta tmp2
+        ldy dq_i
+        pla
+        jsr @sp2
+        ldx #9                  ; les 4 quarts du tamis
+@q:     stx dq_i
+        lda dq_hx
+        clc
+        adc bq,x
+        sta dq_t
+        lda dq_hy
+        clc
+        adc bq+1,x
+        ldy bq+2,x
+        tax
+        lda #BIGR_T
+        sta tmp2
+        lda dq_t
+        jsr @sp2
+        ldx dq_i
+        dex
+        dex
+        dex
+        bpl @q
+@rt:    rts
+bq:     .byte 0, 0, 2,  8, 0, $42,  0, 8, $82,  8, 8, $C2
 
 ; (3.98) cer.c, en assembleur (place en banque 13, pour la jupe et les
 ; cheveux de la joueuse allongée, jeu F) :

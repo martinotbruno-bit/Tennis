@@ -15,6 +15,7 @@
  * toutes les séquences.
  * Variables : RAM de cartouche libre (bloc SAVEDATA, non sauvegardé ; la RAM
  * interne est pleine). */
+#include <string.h>
 #include "game_int.h"
 #include "rules.h"
 #include "court.h"
@@ -265,12 +266,9 @@ void cer_post(void)
 static void name_side(u8 t, char *out)
 {
     u8 i;
-    const char *w = (u8)(toss_res ^ t) ? "FACE" : "PILE";
     team_name(t, nm);
     for (i = 0; i < 5 && nm[i]; ++i) out[i] = nm[i];
-    out[i++] = ' '; out[i++] = ':'; out[i++] = ' ';
-    while (*w) out[i++] = *w++;
-    out[i] = 0;
+    memcpy(out + i, (u8)(toss_res ^ t) ? " : FACE" : " : PILE", 8);   /* (3.98 : plus court) */
 }
 
 extern u8 band_hold;
@@ -325,7 +323,7 @@ void cer_tick(void)
         if (cer_t == 104) {
             team_name(sc_server, nm);
             for (p = 0; p < 5 && nm[p]; ++p) who[p] = nm[p];
-            who[p++] = ' '; who[p++] = 'G'; who[p++] = 'A'; who[p++] = 'G'; who[p++] = 'N'; who[p++] = 'E'; who[p] = 0;
+            memcpy(who + p, " GAGNE", 7);   /* (3.98 : plus court que lettre à lettre) */
             set_msg((u8)(toss_res ^ sc_server) ? "FACE !" : "PILE !", who, 70);
             sfx_clap();
         }
