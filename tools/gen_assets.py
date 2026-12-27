@@ -2071,15 +2071,15 @@ swap_sets = {}
 PROPS = [prop_bottle(), prop_towel(), prop_racket()]   # (la chaise : tuile permanente, CHAIR_TILE)
 def big_racket():
     """(3.98) grande raquette du coup à l'adversaire (dq.s) : un quart du tamis
-    16 x 16 (dessiné 4 fois, retourné), cadre 2, cordage 3 ; puis le cœur et
+    12 x 13 (cases 16 x 16) (dessiné 4 fois, retourné), cadre 2, cordage 3 ; puis le cœur et
     le manche (couleur 1), sous le tamis"""
     q = [[0] * 8 for _ in range(8)]
     for y in range(8):
         for x in range(8):
-            d = ((x - 7.5) / 7.0) ** 2 + ((y - 7.5) / 7.6) ** 2
-            if d <= 1.0: q[y][x] = 2 if d > 0.62 else (3 if x % 3 == 2 or y % 3 == 2 else 0)
+            d = ((x - 7.5) / 5.6) ** 2 + ((y - 7.5) / 6.1) ** 2      # (tamis 12 x 13)
+            if d <= 1.0: q[y][x] = 2 if d > 0.55 else (3 if x % 3 == 2 or y % 3 == 2 else 0)
     h = [[0] * 8 for _ in range(8)]
-    for (x, y) in ((1, 0), (6, 0), (2, 1), (5, 1), (3, 2), (4, 2)): h[y][x] = 2
+    for (x, y) in ((2, 0), (5, 0), (2, 1), (5, 1), (3, 2), (4, 2)): h[y][x] = 2
     for y in range(3, 7): h[y][3] = h[y][4] = 1
     h[7][3] = h[7][4] = 2
     return [q, h]

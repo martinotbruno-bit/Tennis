@@ -668,7 +668,7 @@ _dq_blood:
         adc #4
         sta _oam_i
 @r:     rts
-; (avant la chute) la grande raquette de l'agresseur, 16 x 16 : levée
+; (avant la chute) la grande raquette de l'agresseur, 12 x 13 : levée
 ; au-dessus de lui, abattue sur la tête de la victime pendant l'éclat ;
 ; à la trame du coup (perf_t = 6, posé par dq_scene) : écran qui tremble,
 ; éclair rouge (accentuation, 4 trames), « tchak » lourd
@@ -698,11 +698,11 @@ _dq_blood:
         cmp #NET_Y - 10         ; de la victime du bas dépasse le filet)
         ldx #12                 ; victime en haut : levée plus bas,
         ldy #2                  ; manche sous le tamis
-        lda #16
+        lda #14                 ; (sous le tamis de 13 lignes)
         bcc :+
         ldx #<-20               ; victime en bas : levée plus haut,
         ldy #$82                ; manche au-dessus (retourné)
-        lda #<-8
+        lda #<-6
 :       sty dq_i
         sta dq_t
         lda dq_hx               ; abattue pendant 6 trames à chaque coup
