@@ -527,7 +527,8 @@ void rp_play(void);                            /* banque 3 */
 
 #pragma bss-name(push, "WBSS")
 u8 hl_mode;
-static u8 hl_t, hl_c, hl_n, hl_shake;
+u8 hl_t;                                       /* (3.98 : lu par hl_confetti, dq.s) */
+static u8 hl_c, hl_n, hl_shake;
 static s16 hl_cam;
 static u8 hl_rx, hl_ry;                        /* point visé (zoom), à l'écran */
 #pragma bss-name(push, "BSS")
@@ -603,7 +604,7 @@ static void flash(u8 c)
 /* titre : lettres de la police chargées dans la zone des jeux de tuiles
    (rétablie par load_court au retour), dessinées en sprites sur une ou
    deux lignes (8 sprites au plus par ligne) */
-static u8 lbl_n, lbl_brk;
+u8 lbl_n, lbl_brk;   /* (3.98 : lus par hl_label, dq.s) */
 static void label_load(void)
 {
     u8 i, c;
@@ -618,23 +619,17 @@ static void label_load(void)
     for (c = 0, i = 0; i < lbl_n; ++i) if (hl_txt[i] != ' ') ++c;
     if (c <= 8) lbl_brk = 0xFF;
 }
-static void confetti(void);
-static void label_draw(u8 y, u8 shown)
-{
-    u8 i, x, l0 = lbl_brk == 0xFF ? lbl_n : lbl_brk, l1, yy = y;
-    x = (u8)(128 - l0 * 4);
-    for (i = 0; i < lbl_n && i < shown; ++i) {
-        if (i == lbl_brk) { l1 = (u8)(lbl_n - i - 1); x = (u8)(128 - l1 * 4); yy = (u8)(y + 10); continue; }
-        if (hl_txt[i] != ' ') spr1(x, yy, (u8)(SWAP_BASE + i), 2);
-        x += 8;
-    }
-}
+void hl_confetti(void);   /* (3.98 : confettis en assembleur, dq.s, même banque : place) */
+#define confetti hl_confetti
+void __fastcall__ hl_label(u16 a);   /* (3.98 : en assembleur, dq.s, même banque : place) : a = y << 8 | lettres montrées */
+#define label_draw(y, n) hl_label((u16)((y) << 8) | (u8)(n))
 
 /* un plan : image haute définition, fond uni, sol ; palettes du joueur */
 u16 __fastcall__ hd_backdrop_f(u16 z);   /* extra2.c (banque 30) */
 u16 __fastcall__ net_mesh_f(u16 d), net_spr_f(u16 z);   /* (3.98) netmesh.s (banques 11 et 10) */
 u16 __fastcall__ unlzw_f(u16 src);       /* unlzw.s (banque 25) */
 u16 __fastcall__ cens_hd_f(u16 a); u16 __fastcall__ nude_art_f(u16 a);   /* extra2.c : club nudiste */
+void dq_title(void);   /* (3.98) dq.s, même banque */
 static void cut_build(u8 art)
 {
     u8 i, S, O, D, z, c = (art == TZ_BALLKID || art == TZ_CROWD) ? 11 : cfg.chr[hl_sp];   /* (ramasseuse, public : tenues vertes, celles de JADE) */
@@ -649,7 +644,7 @@ static void cut_build(u8 art)
     tz_bank = a->bank;
     far_call(25, (void *)unlzw_f, (u16)a->chr);   /* (3.89) grande fenêtre (unlzw.s) : l'adresse ($0010) est dans le flux */
     vram_adr((u16)T_BACK << 4); for (i = 0; i < 8; ++i) vram_put(z8[i]); for (i = 0; i < 8; ++i) vram_put(z8[i]);
-    vram_adr((u16)T_GND << 4); for (i = 0; i < 8; ++i) vram_put(ff[i]); for (i = 0; i < 8; ++i) vram_put(ff[i]);
+    vram_adr((u16)T_GND << 4); for (i = 0; i < 8; ++i) vram_put(sc_over == 2 ? 0 : ff[i]); for (i = 0; i < 8; ++i) vram_put(ff[i]);   /* (3.98 : disqualification, sol en couleur 2 : la 3 est le blanc du titre) */
     vram_adr(0x2000);
     D = (u8)(a->y0 + a->h); if (D < 27) D = 27;   /* (3.44, D : première rangée du sol, le temps du décor) le sol sous le bas de l'image : la raquette posée de la défaite descend à la rangée 27, ses cases y gardaient le fond sombre (rectangle sur le sol) */
     for (i = 0; i < 30; ++i) vram_fill(z || i < D ? T_BACK : T_GND, 32);
@@ -683,6 +678,11 @@ static void cut_build(u8 art)
     spr_begin(); spr_end();
     if (art == TZ_HANDSHAKE) far_call(11, (void *)net_mesh_f, 0);   /* (3.98) mailles du filet (netmesh.s : après les palettes, la couleur sombre du joueur décide) */
     label_load();                       /* (lettres du titre, rendu coupé) */
+    if (sc_over == 2) {   /* (3.98) disqualification (dq.s) : « DISQUALIFIÉ POUR AGRESSION VIOLENTE », dans le fond (plus que les 8 sprites d'une ligne), rangées 2 et 3, centré ; l'alphabet en tuiles $B6-$CF, libres sous l'image de la défaite (167 tuiles au plus), blanc (couleur 3 de la palette 0, le sol passe en couleur 2) */
+        chr_copy(BANK_CHR, chr_data + ('A' << 4), 0xB6 << 4, 26 * 16);
+        dq_title();
+        pal_buf[3] = 0x30; lbl_n = 0;
+    }
     far_call(BANK_X2, (void *)cens_hd_f, (u8)(z | (art << 1) | (g << 6)));   /* (club nudiste : mosaïque ; perdant : visage triste, extra2.c) */
     ppu_on();
 }
@@ -1065,12 +1065,7 @@ static void zoom_tick(void)
 /* ensuite : pas de retour au court.                                       */
 /* ---------------------------------------------------------------------- */
 /* confettis qui tombent (fin du match, champion) */
-static void confetti(void)
-{
-    u8 i;
-    for (i = 0; i < 12; ++i)
-        spr1((u8)(i * 21 + 6), (u8)(((hl_t * (1 + (i & 1)) + i * 23) & 0xBF) + 8), confetti_tile, (u8)(i & 3));
-}
+
 /* fin : tuiles d'origine (l'image a remplacé la police et les décors),
    écran coupé ; l'écran des résultats se construit ensuite */
 static void final_end(void)
@@ -1086,8 +1081,9 @@ static void final_tick(void)
 {
     u8 i, w = sc_winner;
     /* match perdu par le joueur humain contre l'ordinateur : le
-       perdant abattu, à genoux (au lieu de la joie du vainqueur) */
-    u8 sad = (u8)(cfg.ctrl[w] == CTRL_CPU && cfg.ctrl[w ^ 1] != CTRL_CPU);
+       perdant abattu, à genoux (au lieu de la joie du vainqueur) ;
+       (3.98) disqualification (sc_over 2, dq.s) : l'agresseur */
+    u8 sad = (u8)(sc_over == 2 || (cfg.ctrl[w] == CTRL_CPU && cfg.ctrl[w ^ 1] != CTRL_CPU));
     if (hl_t == 0) {
         const char *nm = chr_nm(cfg.chr[w]);
         if (cfg.doubles) nm = "VICTOIRE";
@@ -1100,6 +1096,7 @@ static void final_tick(void)
         flash(sad ? 0x10 : 0x30);
     }
     ++hl_t;
+    if (sc_over == 2 && hl_t == 82) hl_t = 142;   /* (3.98) disqualification (dq.s) : pas de poignée de main */
     /* en pied (3-81), poignée de main au filet (82-141), gros plan du visage */
     if (hl_t == 3) cut_build(sad ? TZ_DEFEAT : TZ_VICTORY);
     if (hl_t == 80 || hl_t == 140) flash(sad ? 0x10 : 0x30);   /* (2.90 : plus de carillon) */

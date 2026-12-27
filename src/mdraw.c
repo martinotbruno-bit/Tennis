@@ -21,7 +21,7 @@ void match_fx(void); void band_draw(void); void ump_bubble(void); extern u8 ub_s
    pour la musique de victoire (copie de celle de game.c) */
 static u8 win_party(void)
 {
-    return (u8)(ms == MS_OVER && !(cfg.ctrl[sc_winner] == CTRL_CPU && cfg.ctrl[sc_winner ^ 1] != CTRL_CPU));
+    return (u8)(ms == MS_OVER && sc_over != 2 && !(cfg.ctrl[sc_winner] == CTRL_CPU && cfg.ctrl[sc_winner ^ 1] != CTRL_CPU));
 }
 
 void shake_keep(void); void shake_full(void);   /* (3.71) tremblement de l'écran (shake.c, banque 27) */

@@ -851,7 +851,7 @@ void comp_end_screen(void)
             if (c_type == CT_GROUPS && c_rank == 5) txt_at(5, 7, "EN PHASE DE POULES");
         }
         bank_call(4, last_match);       /* (3.85) le dernier match : vainqueur et score (manual.c) */
-        far_call(BANK_HL, (void *)comp_lost, 0);   /* (3.50 : rang, trophées, carrière ; 3.87 : complost.c, banque 15) */
+        far_call(6, (void *)comp_lost, 0);   /* (3.50 : rang, trophées, carrière ; 3.87 : complost.c, banque 15) */
     }
     ppu_on();
     if (scr_state != SS_PODW) music_play(c_rank == 1 ? MUS_VICTORY : MUS_DEFEAT);   /* (3.50 : après le plan large, la fanfare continue) */

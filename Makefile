@@ -14,7 +14,7 @@ BANK5 = comp stats password
 BANK3 = extras assets_court assets_persp3
 BANK2 = assets_tz2 assets_nz2 outmsg seatxt
 BANK4 = manual assets_tz4 album seasend
-BANK6 = assets_nude assets_gm2 assets_tz6 assets_nz6 hawk season
+BANK6 = assets_nude assets_gm2 assets_tz6 assets_nz6 hawk season complost
 BANK7 = boot ump assets_tz7 assets_nz7 seapage
 BANK8 = podium menuart assets_menu8 gmnews tipsa
 BANK9 = assets_tz9 assets_nz9 rain rain3 assets_vs_hr seamenu tipsc
@@ -23,7 +23,7 @@ BANK11 = assets_persp assets_nz11 fincard
 BANK12 = assets_courts12 assets_tz12 assets_menu12 assets_nz12 assets_clap assets_vsacc12 tipsb
 BANK13 = assets_swap shots cer assets_menu
 BANK14 = assets_gm gmintro assets_help assets_tz14 assets_nz14 wrank tippick
-BANK15 = highlight perfadj complost
+BANK15 = highlight perfadj
 BANK16 = assets_pnet assets_tz16 assets_nz16 mreset gmtourt assets_vsacc16
 BANK17 =
 BANK18 = rules assets_tz18 assets_nz18 zbox rain2 records erase
@@ -40,7 +40,7 @@ BANK28 =
 BANK29 = pick assets_port play2 palbank pmark ptover
 BANK30 = extra2 assets_divx
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/hawkbg.o $(BUILD)/stcrowd.o $(BUILD)/strow.o $(BUILD)/stedge.o $(BUILD)/padblk.o $(BUILD)/flaga.o $(BUILD)/angry.o $(BUILD)/susp.o $(BUILD)/scen.o $(BUILD)/svread.o $(BUILD)/unlzw.o $(BUILD)/intro_blobs.o $(BUILD)/seanews.o $(BUILD)/succes.o $(BUILD)/succes2.o $(BUILD)/blink.o $(BUILD)/fquote.o $(BUILD)/honor.o $(BUILD)/best.o $(BUILD)/palm3.o $(BUILD)/swap13.o $(BUILD)/fete.o $(BUILD)/netmesh.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/hawkbg.o $(BUILD)/stcrowd.o $(BUILD)/strow.o $(BUILD)/stedge.o $(BUILD)/padblk.o $(BUILD)/flaga.o $(BUILD)/angry.o $(BUILD)/susp.o $(BUILD)/scen.o $(BUILD)/svread.o $(BUILD)/unlzw.o $(BUILD)/intro_blobs.o $(BUILD)/seanews.o $(BUILD)/succes.o $(BUILD)/succes2.o $(BUILD)/blink.o $(BUILD)/fquote.o $(BUILD)/honor.o $(BUILD)/best.o $(BUILD)/palm3.o $(BUILD)/swap13.o $(BUILD)/fete.o $(BUILD)/netmesh.o $(BUILD)/dq.o
 
 all: $(ROM)
 
@@ -184,6 +184,8 @@ $(BUILD)/strow.o: src/strow.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/strow.s
 $(BUILD)/padblk.o: src/padblk.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/padblk.s
+$(BUILD)/dq.o: src/dq.s | $(BUILD)
+	$(CA65) -t nes -g -o $@ src/dq.s
 $(BUILD)/angry.o: src/angry.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/angry.s
 src/assets_mantext.inc: tools/gen_mantext.py

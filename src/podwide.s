@@ -150,7 +150,7 @@ _podw_build:
         lda tmp4
         ldx #0
         jsr _far_call
-        lda #27                         ; accentuation, palettes (banque 27 : place)
+        lda #1                          ; accentuation, palettes (banque 1 : place ; 3.98)
         jsr pusha
         lda #<pw_emph
         ldx #>pw_emph
@@ -483,7 +483,7 @@ _podw_tick:
         ldx #0
         rts
 
-.segment "RODATA27"
+.segment "RODATA1"               ; (3.98 : de la banque 27, place du coup de raquette dq.s)
 
 pw_emph:
         ; accentuation : crépuscule et château de nuit rouges, nuit bleutée

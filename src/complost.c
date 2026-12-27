@@ -1,6 +1,6 @@
 /* Royal Martinot — (3.87) écran d'une compétition perdue : trophées,
  * consigne et points de la carrière (venu de comp.c, banque 5, pleine ;
- * banque 15). Appelé par far_call depuis screens.c. */
+ * banque 15, puis 6 en 3.98). Appelé par far_call depuis screens.c. */
 #include "app.h"
 #include "gfx.h"
 #include "comp.h"

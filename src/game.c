@@ -102,10 +102,11 @@ static u8 dr_t, dr_n;
 /* (3.69) fin de l'effet du gel : écran à sa place, balle de sa couleur */
 /* (3.71) tremblement de tout l'écran, court et sprites : mdraw.c (shk_t) */
 extern u8 shk_t;
+u8 dq_party(void);   /* (3.98) fête de victoire (dq.s, même banque) ; et la victime d'une disqualification tenue au sol */
+#define win_party dq_party
 static void hs_end(void) { hit_stop = 0; pal_buf[29] = hs_col; pal_dirty = 1; ppu_mask &= 0xFE; }   /* (3.96 : fin de la photo du point gagnant, en noir et blanc) */
 u8 hit_now;                            /* une frappe a eu lieu dans cette trame (lu par mdraw.c) */
 u8 pl_jump[4];                         /* smash sauté : trames de saut restantes */
-static u8 win_party(void);
 static u8 rel_pad(u8 p, u8 pad);
 extern u8 pose_now[4];                 /* poses de la trame (poses_all, banque 3) */
 extern u8 dive_t[4], dive_f[4];        /* plongeon en cours (poses.s) */
@@ -249,6 +250,7 @@ static u8 judge_near(void)
     ch_bad = 0;
     return 0;
 }
+u16 __fastcall__ dead_act(u16 pp);   /* (3.98) coup de raquette à l'adversaire, sinon balle faute renvoyée (dq.s) */
 u16 __fastcall__ ump_dead_f(u16 u);   /* (3.38) coup de colère */
 extern u8 ump_loud, ang_t, ang_p, pen_pend;
 extern u16 tv_idle;
@@ -764,7 +766,7 @@ static void human_update(u8 p, u8 pad, u8 pressed)
         pl_timer[p] = 10;
     }
     /* balle faute renvoyée quand même, hors jeu (train.c) */
-    if (ms == MS_DEAD && (st == ST_CHARGE || (st == ST_SWING && pl_timer[p] > 4)) && !pl_hit[p] && far_call(BANK_X2, (void *)dead_hit, p)) {
+    if (ms == MS_DEAD && (st == ST_CHARGE || (st == ST_SWING && pl_timer[p] > 4)) && !pl_hit[p] && far_call(27, (void *)dead_act, p)) {
         pl_hit[p] = 1; pl_state[p] = st = ST_SWING; pl_timer[p] = 10;
     }
     if (st == ST_SWING) {
@@ -1353,13 +1355,6 @@ nofat:
     /* filet qui tremble (après le score : le tampon VRAM est partagé) */
     if (net_shake) bank_call(BANK_EXTRAS, net_tick);
     return 0;
-}
-
-/* fête de victoire : quand un humain gagne (ou en démonstration), comme
-   pour la musique de victoire */
-static u8 win_party(void)
-{
-    return (u8)(ms == MS_OVER && !(cfg.ctrl[sc_winner] == CTRL_CPU && cfg.ctrl[sc_winner ^ 1] != CTRL_CPU));
 }
 
 /* Commandes des coups : HAUT et BAS par rapport au joueur. « Vers
