@@ -234,9 +234,9 @@ static void rows_text(u8 now)
         q = r == 0 ? env_name[opt_val[O_ENV]] : r == 1 ? surf_name[opt_val[O_SURF]] : (opt_val[O_COND] == COND_NIGHT && opt_val[O_ENV] == ENV_HALL ? (const char *)"SOIRÉE" : cond_nm[opt_val[O_COND]]);   /* (en salle : soirée) */
         for (n = 0; q[n]; ++n) ;
         while (n && q[n - 1] == ' ') --n;               /* (noms de surface complétés d'espaces) */
-        i = 11; b[i++] = '<'; b[i++] = ' ';               /* (13 caractères : COURT MARGAUX) */
-        while (n-- && i < 26) b[i++] = *q++;
-        b[i + 1] = '>';
+        b[11] = '<'; b[27] = '>';                         /* (3.98 : chevrons fixes, valeur centrée entre eux ; 13 caractères : COURT MARGAUX) */
+        if (n > 13) n = 13;
+        for (i = (u8)(13 + ((13 - n) >> 1)); n--; ) b[i++] = *q++;
         if (now) txt_at(2, y, b); else vbuf_text(2, y, b, 28);
         ++y;
     }
