@@ -2257,7 +2257,7 @@ console.log('Service canon');
   const hits = res.filter(([, r]) => r.canon).map(([k]) => k);
   check(hits.length === 2 && hits[1] === hits[0] + 1, `fenêtre du service canon : 2 trames consécutives (${hits.join(', ')})`);
   const c = res.find(([, r]) => r.canon)[1], n = res.find(([k, r]) => !r.canon && k === hits[0] - 3)[1];
-  check(c.vy > n.vy * 1.4 && c.msg === 'SERVICE CANON' && /^\d{3} KM\/H/.test(c.msg2) && c.ok === 1 && c.tried === 1, `service canon plus rapide (${c.vy} contre ${n.vy}), annoncé avec sa vitesse (« ${c.msg2} », 3.22) et compté`);
+  check(c.vy > n.vy * 1.4 && c.msg === '' && /^\d{3} KM\/H/.test(c.msg2) && c.ok === 1 && c.tried === 1, `service canon plus rapide (${c.vy} contre ${n.vy}), annoncé par sa vitesse seule (« ${c.msg2} », 3.22 ; 3.97 : sans « SERVICE CANON ») et compté`);
   // le CPU Normal ne le réussit jamais
   const f = boot(); startWith(f, { FMT: 0, LEVEL: 1 }); allCpu(f);   // (un set : assez de services)
   let cpu = 0, serves = 0, prev = 0;
@@ -2351,7 +2351,7 @@ console.log('Entraînement : retour sur le timing');
     return msgText(e) + ' / ' + msg2(e);
   };
   const s1 = serve(25), s2 = serve(31), s3 = serve(28);
-  check(s1 === 'TROP TOT DE / 3 IMAGES' && s2 === 'TROP TARD DE / 2 IMAGES' && s3.startsWith('SERVICE CANON'), `service : « ${s1} », « ${s2} », « ${s3} »`);
+  check(s1 === 'TROP TOT DE / 3 IMAGES' && s2 === 'TROP TARD DE / 2 IMAGES' && /^\/ \d{3} KM\/H$/.test(s3.trim()), `service : « ${s1} », « ${s2} », « ${s3} »`);
   // coup droit : relâché 5 trames avant l'arrivée, ou bouton gardé enfoncé, ou balle collée
   const stroke = (k, x = 138) => {
     const e = boot(); startWith(e, { MODE: MODE.TRAIN, EX: 6 });

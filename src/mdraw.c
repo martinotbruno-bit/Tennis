@@ -58,8 +58,10 @@ void match_draw(void)
        sprites des joueurs du fond entièrement dans ses rangées passent
        derrière le fond ; les lettres restent lisibles, le joueur se voit
        entre elles (fond des rangées du message : couleur transparente) */
-    if (msg_timer && (ms == MS_DEAD || ms == MS_OVER))
-        for (i = o; i != oam_i; i += 4) if (oam_buf[i] < 16) oam_buf[i + 2] |= 0x20;
+    /* (3.97) systématique, et aux rangées 2-3 du texte (descendu d'une
+       rangée en 3.94e) : morceaux (8 x 8) entièrement au-dessus de la
+       rangée 4 ; plus bas, le court est opaque et ils resteraient devant */
+    for (i = o; i != oam_i; i += 4) if (oam_buf[i] < 24) oam_buf[i + 2] |= 0x20;
     if (cer) bank_call(BANK_SWAP, cer_draw);    /* pièce, chaises, raquette lâchée */
     bank_call(BANK_EXTRAS, match_fx);   /* ombres, poussière, arbitre, repère */
     if (ms == MS_DEAD || ub_st) bank_call(BANK_CHAL, ump_bubble);   /* (3.62) bulle de l'arbitre, sursaut du public (ubub.c ; pas de saut de banque à chaque image : fluidité du double) */

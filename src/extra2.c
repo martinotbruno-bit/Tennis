@@ -58,11 +58,11 @@ void hl_ace_msg(void)
     spd_txt();
     set_msg("ACE !", ace_b, 90);
 }
-/* (3.22) service canon : sa vitesse sous le titre, comme sur un ace */
+/* (3.22) service canon : sa vitesse (3.97 : seule, à la place de l'ace) */
 void hl_canon_msg(void)
 {
     spd_txt();
-    set_msg("SERVICE CANON", ace_b, 50);
+    set_msg("", ace_b, 50);   /* (3.97 : la vitesse seule, sans « SERVICE CANON ») */
 }
 
 /* déplacés de highlight.c (banque 15 pleine) : balle limite, puis
