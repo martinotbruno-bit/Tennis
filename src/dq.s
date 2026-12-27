@@ -600,12 +600,14 @@ _perf_adj:
 ; chargé : prop_tile13 + 2, tamis cordé)
 .export _dq_blood
 .import _proj, _oam_buf, _prop_tile13, _shk_t, _sfx_canon, _sfx_hit, _swap_on
-.importzp _persp, _proj_x, _proj_y, _ppu_emph, ptr1
+.importzp _persp, _proj_x, _proj_y, _ppu_emph, ptr1, ptr2
 dq_hx = ptr1                    ; coin du tamis de la grande raquette
 dq_hy = ptr1+1                  ; (page zéro du runtime : _proj ne s'en sert pas)
 dq_i  = tmp1
 dq_t  = tmp4
 DQ_RX = 4                       ; raquette, par rapport au visage
+DQ_AX = 4                       ; main de l'agresseur, par rapport à ses pieds
+DQ_AY = <-20
 DQ_PX = 6                       ; flaque de sang : à gauche du visage, sous la tête
 DQ_RY = 9
 .segment "BANK13"
@@ -675,7 +677,7 @@ _dq_blood:
 @agg:   eor #$FF                ; (A = ms_timer) trames écoulées
         sec
         adc #DQ_T0
-        sta dq_hx
+        sta ptr2
         cmp #DQ_HIT
         bcc @e2                 ; (avant le 1er coup)
         and #15
@@ -693,50 +695,59 @@ _dq_blood:
         sta _ppu_emph
 @e2:    lda _swap_on            ; tuiles de la raquette pas encore chargées
         cmp #3                  ; (jeu F, extras.c)
-        bne @rt
-        lda _perf_y             ; l'agresseur : vers le filet (debout, la tête
-        cmp #NET_Y - 10         ; de la victime du bas dépasse le filet)
-        ldx #12                 ; victime en haut : levée plus bas,
-        ldy #2                  ; manche sous le tamis
-        lda #14                 ; (sous le tamis de 13 lignes)
-        bcc :+
-        ldx #<-20               ; victime en bas : levée plus haut,
-        ldy #$82                ; manche au-dessus (retourné)
-        lda #<-6
-:       sty dq_i
-        sta dq_t
-        lda dq_hx               ; abattue pendant 6 trames à chaque coup
-        ldy #10                 ; (levée : à droite, côté de sa main)
+        beq :+
+        rts
+:       lda _ang_p              ; la main de l'agresseur (à sa droite, à
+        asl a                   ; hauteur de tête, dans ses deux poses)
+        tax
+        jsr @fp
+        clc
+        adc #DQ_AX
+        sta dq_hx
+        txa                     ; (ply = plx + 8)
+        clc
+        adc #8
+        tax
+        jsr @fp
+        clc
+        adc #DQ_AY
+        sta dq_hy
+        ldy #0                  ; abattue (6 trames à chaque coup) ?
+        lda ptr2
         cmp #DQ_HIT
         bcc :+
         and #15
         cmp #6
         bcs :+
-        ldx #<-2                ; le coup : sur la tête
-        ldy #2
-:       tya
-        clc
-        adc _perf_x
-        sta dq_hx
-        txa
-        clc
-        adc _perf_y
+        iny
+:       lda _perf_y             ; (C = 1 : victime en bas ; debout, sa tête
+        cmp #NET_Y - 10         ; dépasse le filet)
+        tya                     ; vers le haut si abattue sur la victime du
+        adc #0                  ; haut, ou armée contre celle du bas
+        and #1
+        tay                     ; Y = 1 : tamis au-dessus de la main
+        lda dq_hx               ; le manche : son bout dans la main
         sec
-        sbc #8
-        sta dq_hy
-        lda dq_hx
-        clc                     ; le manche
-        adc #4
+        sbc #4
         pha
         lda dq_hy
         clc
-        adc dq_t
+        adc rk_hy,y
         tax
         lda #BIGR_T + 1
         sta tmp2
-        ldy dq_i
+        lda dq_hy               ; le tamis
+        clc
+        adc rk_ty,y
+        sta dq_hy
+        lda rk_at,y
+        tay
         pla
         jsr @sp2
+        lda dq_hx
+        sec
+        sbc #8
+        sta dq_hx
         ldx #9                  ; les 4 quarts du tamis
 @q:     stx dq_i
         lda dq_hx
@@ -758,6 +769,18 @@ _dq_blood:
         dex
         bpl @q
 @rt:    rts
+; A = plx[X / 2] >> 6 (X pair ; plx + 8 : ply) ; garde X
+@fp:    lda _plx,x
+        sta tmp3
+        lda _plx+1,x
+        asl tmp3
+        rol a
+        asl tmp3
+        rol a
+        rts
+rk_hy:  .byte 0, <-7            ; manche : vers le bas (retourné), vers le haut
+rk_ty:  .byte 6, <-20           ; tamis
+rk_at:  .byte $82, 2
 bq:     .byte 0, 0, 2,  8, 0, $42,  0, 8, $82,  8, 8, $C2
 
 ; (3.98) cer.c, en assembleur (place en banque 13, pour la jupe et les
