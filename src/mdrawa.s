@@ -141,7 +141,7 @@ _draw_players:
         pha
         jsr _spr_person_v
         ; (3.97) texte du haut (rangées 2-3) toujours devant le joueur : ses
-        ; morceaux (8 x 8) entièrement au-dessus de la rangée 4 passent
+        ; morceaux (8 x 8) qui commencent au-dessus de la rangée 4 passent
         ; derrière le fond ; seulement pour un joueur proche du haut
         pla
         tax
@@ -161,8 +161,8 @@ _draw_players:
 @pl:    cpx _oam_i              ; (morceaux écrits de haut en bas : arrêt au
         beq @pe                 ; premier qui descend sous la rangée 4)
         lda _oam_buf,x
-        cmp #24
-        bcs @pe
+        cmp #31                 ; (3.98 : aussi ceux à cheval sur les rangées 3 et 4,
+        bcs @pe                 ; tête du joueur qui sautille ; sa partie en rangée 4 est sur le fond uni)
         lda _oam_buf+2,x
         ora #$20
         sta _oam_buf+2,x

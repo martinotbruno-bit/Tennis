@@ -89,6 +89,7 @@ ru8 rules_point(ru8 team)
     ru8 g;
 
     if (sc_over) return EV_MATCH;
+    { extern unsigned char recap_pend; recap_pend = 0; }   /* (3.98) annonce en attente (score des sets, balles neuves) : périmée au point suivant (« BALLES NEUVES » à 15/0) */
     ++sc_points[team];
 
     if (sc_tiebreak) {

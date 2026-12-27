@@ -345,6 +345,7 @@ u16 __fastcall__ pick_tick(u16 pad)
     /* (3.75) 2 joueurs : la page du joueur 2 se règle à la manette 2 ;
        (3.77b) à elle seule */
     if (st == PK_P2 && opt_val[O_MODE] == MODE_2P) p = pad2_new;
+    if (st == PK_CRT) scroll_y = (u8)(232 - (fade_lvl >> 2));   /* (3.98) aperçu 8 pixels plus bas : le fondu des menus (main.c) remettait scroll_y à 0, texte en rangée 1, rogné par la mini NES */
     if (p & PAD_START) { sfx_menu_ok(); return leave(1); }
     if (p & PAD_A) {
         sfx_menu_ok();
