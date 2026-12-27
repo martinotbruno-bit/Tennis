@@ -995,8 +995,9 @@ def _shake_extra(f, j, female, r):
     net = f.m_poly([(-50, yb), (400, yb), (400, y0 + 90), (-50, y0 + 90)])
     yy, xx = np.mgrid[0:f.H, 0:f.W]
     # (3.98) pas de mailles : le joueur est devant le filet (celles du fond : netmesh.s)
-    tape = f.m_poly([(-50, y0 - 6), (400, y0 - 6), (400, yb), (-50, yb)])
-    f.part(tape, 6, None)                                             # bande blanche
+    yt = (lim - 9) / f.k + f.oy           # (3.98) même épaisseur pour tous (8 lignes de l'écran ; celle des joueuses était plus épaisse)
+    tape = f.m_poly([(-50, yt), (400, yt), (400, yb), (-50, yb)])
+    f.paint(tape & (f.pid == 0), 6)                                   # bande blanche, derrière le joueur (3.98)
 POSES['handshake'] = dict(
     s=dict(pelvis=(82, 122), torso=-90, legL=(97, 94, 165), legR=(83, 86, 15),
            armL=(100, 95), armR=(30, -8), tilt=0.0, turn=0.3,

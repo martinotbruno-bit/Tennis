@@ -42,7 +42,6 @@ _net_mesh_f:
 @z: sta _zb_map,x
     inx
     bne @z
-    jsr net_scan                ; tuiles qui laissent voir le fond (zb_map = 1)
     lda #$23
     ldx #$C0
     jsr setadr
@@ -53,6 +52,14 @@ _net_mesh_f:
     inx
     cpx #64
     bne @a
+    lda #9                      ; cheveux clairs : échange des couleurs 2 et 3 (banque 9)
+    sta _fc_bank
+    lda #<net_hair
+    sta _fc_fn
+    lda #>net_hair
+    sta _fc_fn+1
+    jsr _far_call1
+    jsr net_scan                ; tuiles qui laissent voir le fond (zb_map = 1)
     lda #6                      ; la bande : première rangée sans case vide
     sta tmp1
 @f: lda tmp1
@@ -274,23 +281,7 @@ net_chr:
 @ct: lda _zb_map,y
     cmp #$41
     bne @cn
-    sty tmp1
-    jsr tadr
-    lda $2007
-    ldx #0
-@cr: lda $2007
-    sta ROWS,x
-    inx
-    cpx #16
-    bne @cr
-    ldx #7
-@ch: lda ROWS,x                 ; trous : pixels de maille en couleur 0
-    ora ROWS+8,x
-    eor #$FF
-    and mesh,x
-    sta ROWS+16,x
-    dex
-    bpl @ch
+    jsr rdtile
     ldx #15
 @rp: txa
     and #7
@@ -334,7 +325,17 @@ tadr:                           ; adresse de la tuile Y ($0000 + 16 Y)
 ; mailles (le sprite des mailles, derrière le décor, s'y verra)
 net_scan:
     ldy #1
-@t: sty tmp1
+@t: jsr rdtile
+    cmp #1
+    lda #0
+    rol a
+    sta _zb_map,y
+    iny
+    cpy #NM_T
+    bcc @t
+    rts
+rdtile:                         ; tuile Y dans ROWS, ses trous (pixels de maille en couleur 0) dans
+    sty tmp1                    ; ROWS+16 ; A : leur réunion
     jsr tadr
     lda $2007
     ldx #0
@@ -350,18 +351,12 @@ net_scan:
     ora ROWS+8,x
     eor #$FF
     and mesh,x
+    sta ROWS+16,x
     ora tmp2
     sta tmp2
     dex
     bpl @c
     ldy tmp1
-    cmp #1
-    lda #0
-    rol a
-    sta _zb_map,y
-    iny
-    cpy #NM_T
-    bcc @t
     rts
 
 ; (3.98) à chaque trame du plan de la poignée de main (highlight.c) : les
@@ -429,3 +424,127 @@ _net_spr_f:
 @e: stx _oam_i
     rts
 
+
+; (3.98) cheveux clairs (blonds, gris : la couleur sombre D est claire) : la
+; palette 1 (peau S, S', D) n'a pas de couleur foncée pour les mailles. Sur
+; cet écran, elle devient (S, D, sombre foncée) : dans ses tuiles (jamais
+; partagées avec une autre palette), les couleurs 2 et 3 sont échangées
+; (attributs dans AT, zb_map à 0 : net_mesh_f). Les
+; cheveux gardent leur couleur ; l'ombre de la peau prend la sombre foncée,
+; celle des mailles. Palette 2 (habits) : sombre foncée aussi.
+.segment "BANK9"
+net_hair:
+    lda _pal_buf+7
+    tax
+    and #$30
+    bne :+
+    rts                         ; (couleur sombre déjà foncée)
+:   stx _pal_buf+6
+    txa
+    and #$0F
+    cmp #$0D
+    bcc :+
+    lda #$0F
+:   sta _pal_buf+7
+    sta _pal_buf+11
+    ldy #0                      ; rangées 0 à 27 : tuiles en palette 1
+@r: sty tmp1
+    tya
+    lsr a
+    lsr a
+    lsr a
+    ora #$20
+    sta $2006
+    tya
+    asl a
+    asl a
+    asl a
+    asl a
+    asl a
+    sta $2006
+    lda $2007
+    ldx #0
+@rd: lda $2007
+    sta ROWS,x
+    inx
+    cpx #32
+    bne @rd
+    dex
+@c: lda tmp1                    ; octet d'attributs : (rangée / 4) x 8 + colonne / 4
+    and #$1C
+    asl a
+    sta tmp2
+    txa
+    lsr a
+    lsr a
+    ora tmp2
+    tay
+    lda AT,y
+    sta tmp2
+    lda tmp1                    ; décalage : (rangée & 2) x 2 + (colonne & 2)
+    and #2
+    asl a
+    sta tmp3
+    txa
+    and #2
+    ora tmp3
+    tay
+    lda tmp2
+:   dey
+    bmi :+
+    lsr a
+    bpl :-                      ; (toujours)
+:   and #3
+    cmp #1
+    bne @n
+    ldy ROWS,x
+    sta _zb_map,y
+@n: dex
+    bpl @c
+    ldy tmp1
+    iny
+    cpy #28
+    bcc @r
+    ldy #1                      ; échange : plan 0 ^= plan 1
+@t: lda _zb_map,y
+    beq @tn
+    tya
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    sta tmp2
+    tya
+    asl a
+    asl a
+    asl a
+    asl a
+    sta tmp3
+    lda tmp2
+    sta $2006
+    lda tmp3
+    sta $2006
+    lda $2007
+    ldx #0
+@tr: lda $2007
+    sta ROWS,x
+    inx
+    cpx #16
+    bne @tr
+    lda tmp2
+    sta $2006
+    lda tmp3
+    sta $2006
+    ldx #0
+@tw: lda ROWS,x
+    cpx #8
+    bcs :+
+    eor ROWS+8,x
+:   sta $2007
+    inx
+    cpx #16
+    bne @tw
+@tn: iny
+    cpy #NM_T
+    bcc @t
+    rts
