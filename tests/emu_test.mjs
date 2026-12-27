@@ -876,7 +876,7 @@ console.log('Version 2.73 : bandes du ralenti, survol, bandeau, dehors de peu');
   // standing ovation (toutes les tribunes debout) après un très long échange
   const e = boot(); startWith(e, { FMT: 3, REPLAY: 0 }); allCpu(e);
   e.cerSkip = false; e.poke('cer_skip', 0); e.poke('sc_games', 2); e.poke('sc_points', 3); e.poke('sc_points', 0, 1);
-  const ft = e.peek('flag_tile');
+  const ft = 0xFB;   /* (3.98 : flag_tile retirée de la ROM ; tuile fixe, flaga.s) */
   let flags = 0;
   const rpE = rePoke(e);
   for (let f = 0; f < 60 * 60 * 3 && !flags; f++) {
@@ -4208,7 +4208,7 @@ console.log('Version 3.09 : drapeaux des supporters');
     const e = boot(); startWith(e, { FMT: 1, REPLAY: 0, ENV: env, VIEW: view }); allCpu(e);
     runUntil(e, () => e.peek('ms') === 3, 60 * 60);
     e.poke('crowd_big', e.peek('crowd_big') | 1);
-    const ft = e.peek('flag_tile'); let n = 0, bad = 0;
+    const ft = 0xFB;   /* (3.98 : flag_tile retirée de la ROM ; tuile fixe, flaga.s) */ let n = 0, bad = 0;
     /* (3.47 : sprites envoyés au PPU, et non oam_buf, lu parfois en cours d'écriture
        quand l'image est en retard : x encore celui d'un sprite caché, 255) */
     const M = e.nes.ppu.spriteMem;
