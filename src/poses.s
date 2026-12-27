@@ -12,7 +12,7 @@
 ;  - après le point : joie propre au personnage (pirouette de Margaux),
 ;    colère après une faute, mains sur les genoux après un long échange.
 
-.export _poses_all, _pose_now, _slide_t, _dr_on, _dr_x, _dr_y, _dr_h, _dive_t, _dive_f
+.export _poses_all, _pose_now, _slide_t, _dr_on, _dr_x, _dr_y, _dr_h, _dive_t, _dive_f, _dive_x, _dive_y   ; (3.98 : dive_x, dive_y aussi pour la disqualification, dq.s)
 .import _pl_state, _pl_timer, _pl_walk, _pl_moving, _pl_flip, _pl_jump
 .import _flip_cache, _rally_hits, _hitter, _hitter_p, _b_serve, _b_live
 .import _last_shot, _ms, _ms_timer, _bx, _by, _bz, _bvy, _bvz, _plx, _ply

@@ -12,7 +12,8 @@
 ; si le geste a eu lieu. Les sons et l'annonce : dq_fx (banque 18).
 
 .export _dead_act
-.import _cfg, _npl, _plx, _ply, _pose_force, _dive_t
+.import _cfg, _npl, _plx, _ply, _pose_force, _dive_t, _dive_x, _dive_y, _ang_err, _ang_p, _pal_buf, _perf_t, _perf_x, _perf_y
+.importzp _pal_dirty
 .import _sc_over, _sc_winner, _ms, _ms_timer, _ang_t
 .import _sfx_perfect, _sfx_whistle, _sfx_crowd, _music_play, _chr_nm, _set_msg
 .import _dead_hit, _far_call1, pushax
@@ -22,6 +23,15 @@ CFG_CHR   = 6
 CFG_DEMO  = 20
 MS_OVER   = 4
 POSE_DIVE = 21
+POSE_IDLE = 0
+POSE_SUPINE = 30
+POSE_SMASHW = 32
+POSE_SMASHHW = 33
+DQ_T0     = 230               ; durée de la scène (ms_timer)
+DQ_HIT    = 20                ; trame du coup (raquette armée avant)
+DQ_FALL   = 32                ; trame de la chute
+DQ_HX     = <-8               ; tête de la victime allongée (sang, éclat), par rapport à sa place
+DQ_HY     = <-10
 MUS_DEFEAT = 5
 NET_Y     = 132
 BANK_X2   = 30
@@ -49,8 +59,8 @@ near:   txa
         tax
         jsr pxx
         sec
-        sbc #NET_Y-28
-        cmp #57
+        sbc #NET_Y-12
+        cmp #25
         rts
 
 _dead_act:
@@ -79,8 +89,8 @@ _dead_act:
         sec
         sbc tmp3
         clc
-        adc #20
-        cmp #41
+        adc #16
+        cmp #33
         bcc @hit
 @nx:    iny
         cpy _npl
@@ -89,10 +99,7 @@ _dead_act:
         ldx #<_dead_hit
         ldy #>_dead_hit
         bne @far
-@hit:   lda #POSE_DIVE          ; l'adversaire projeté au sol (le plongeon : élan, vol, glissade ; tenu au sol par dq_party)
-        sta _pose_force,y
-        lda #42                 ; (décompté à 41 dans la trame : la position de départ est retenue)
-        sta _dive_t,y
+@hit:   sty _ang_err            ; la victime (ang_err : libre, le match s'arrête)
         tya
         and #1
         sta _sc_winner
@@ -100,7 +107,7 @@ _dead_act:
         sta _sc_over
         lda #MS_OVER
         sta _ms
-        lda #200
+        lda #DQ_T0
         sta _ms_timer
         lda #0
         sta _ang_t
@@ -115,29 +122,39 @@ _dead_act:
         jmp _far_call1
 
 .segment "BANK18"
-s_dq:   .byte "DISQUALIFIE", 0
 
-; sons, musique et annonce ; A = l'agresseur
-dq_fx:  tax
-        lda _cfg+CFG_CHR,x
-        pha
-        jsr _sfx_perfect
-        jsr _sfx_whistle
-        lda #7
-        jsr _sfx_crowd
+; début de la scène (une fois ; musique de défaite, « DISQUALIFIÉ ») ;
+; A = l'agresseur : il arme un smash, les
+; autres en garde ; positions retenues (dive_x, dive_y : personne ne plonge),
+; tenues par dq_scene
+dq_fx:  sta _ang_p
+        ldx #3
+        lda #POSE_IDLE
+:       sta _pose_force,x
+        dex
+        bpl :-
+        ldx _ang_p
+        lda #POSE_SMASHW
+        sta _pose_force,x
+        ldx #15
+:       lda _plx,x
+        sta _dive_x,x
+        dex
+        bpl :-
         lda #MUS_DEFEAT
         jsr _music_play
         lda #<s_dq
         ldx #>s_dq
         jsr pushax
-        pla
-        jsr _chr_nm
+        lda #<(s_dq + 11)
+        ldx #>(s_dq + 11)
         jsr pushax
-        lda #200
+        lda #DQ_T0
         jsr _set_msg
         lda #1
         ldx #0
         rts
+s_dq:   .byte "DISQUALIFIE", 0
 
 ; (3.98) confettis qui tombent (fin du match, champion ; highlight.c, même
 ; banque ; en C, 100 octets) : 12 sprites, x = 21 i + 6, y = ((hl_t (1 +
@@ -260,6 +277,10 @@ _hl_label:
 .charmap $20, $FB
 dq_txt: .byte $20, $48, "DISQUALIFIE POUR", 0
         .byte $20, $67, "AGRESSION VIOLENTE", 0, 0
+.repeat 26, I                   ; (table rétablie pour la suite)
+        .charmap $41 + I, $41 + I
+.endrep
+.charmap $20, $20
 _dq_title:
         ldy #0
 @a:     lda dq_txt,y
@@ -280,8 +301,7 @@ _dq_title:
 ; (3.98) u16 dq_party(u16) (banque 0, celle de game.c) : fête de victoire en fin de match
 ; (game.c win_party, feux d'artifice) : quand un humain gagne contre
 ; l'ordinateur, ou entre humains, ou en démonstration ; jamais après une
-; disqualification : la victime (pose 21 imposée) reste au sol (plongeon
-; tenu à l'étape de la glissade, dive_t 20 ; divet.s charge ses tuiles)
+; disqualification : à la place, chaque trame de la scène (dq_scene)
 .export _dq_party
 .segment "BANK0"
 _dq_party:
@@ -291,16 +311,13 @@ _dq_party:
         lda _sc_over
         cmp #2
         bne @n
-        ldx #3
-@h:     lda _pose_force,x
-        cmp #POSE_DIVE
-        bne :+
-        lda #20
-        cmp _dive_t,x
-        bcc :+
-        sta _dive_t,x
-:       dex
-        bpl @h
+        lda #15                 ; disqualification : la scène (dq_scene)
+        sta _fc_bank
+        lda #<_dq_scene
+        sta _fc_fn
+        lda #>_dq_scene
+        sta _fc_fn+1
+        jsr _far_call1
 @0:     lda #0                  ; (u8 : A seul)
         rts
 @n:     ldx _sc_winner          ; pas de fête si l'ordinateur bat un humain
@@ -314,4 +331,316 @@ _dq_party:
         cmp #2
         bne @0
 @1:     lda #1
+        rts
+
+; (3.98) la scène de la disqualification, chaque trame de MS_OVER (dq_party,
+; banque 0) : tout le monde tenu en place ; l'agresseur arme un smash
+; (DQ_HIT trames), l'abat sur la victime (éclat, « tchak »), elle tombe
+; à DQ_FALL, allongée sur le dos (jeu de tuiles F : extras.c swap_tick), du
+; sang au visage (goutte de la sueur, en rouge : extras.c), coup de sifflet,
+; public. (Musique de défaite et « DISQUALIFIÉ » : dq_fx, au début.)
+.export _dq_scene
+.segment "BANK15"
+_dq_scene:
+        ldx #15                 ; positions tenues
+:       lda _dive_x,x
+        sta _plx,x
+        dex
+        bpl :-
+        lda _ang_err            ; la victime : sa tête (éclat, sang)
+        asl a
+        tax
+        jsr pxx2
+        clc
+        adc #DQ_HX
+        sta _perf_x
+        txa                     ; ply
+        clc
+        adc #8
+        tax
+        jsr pxx2
+        clc
+        adc #DQ_HY
+        sta _perf_y
+        lda _ms_timer           ; (décompté depuis DQ_T0)
+        cmp #DQ_T0 - DQ_HIT
+        bcc @kb                 ; après le coup
+        bne @r                  ; avant : la raquette armée
+        ldx _ang_p              ; le coup
+        lda #POSE_SMASHHW
+        sta _pose_force,x
+        lda #10
+        sta _perf_t
+        jmp _sfx_perfect
+@kb:    cmp #DQ_T0 - DQ_FALL
+        beq :+
+@r:     rts
+:       lda _ang_err            ; la chute : projetée 12 pixels en arrière,
+        tay                     ; loin du filet, allongée sur le dos
+        asl a
+        tax
+        lda _dive_y+1,x
+        cmp #>(NET_Y * 64)
+        lda #<-3                ; (12 pixels : 3 x 256 / 64)
+        bcc :+
+        lda #2
+:       adc _dive_y+1,x         ; (C = 0 du côté haut ; côté bas, C = 1 : 2 + 1)
+        sta _dive_y+1,x
+        lda #POSE_SUPINE
+        sta _pose_force,y       ; (l'agresseur reste sur la fin de son geste)
+        lda #$16                ; sang (palette 3, couleur 2 : la sueur)
+        sta _pal_buf+30
+        sta _pal_dirty
+        jsr _sfx_whistle
+        lda #7
+        jmp _sfx_crowd
+; A = (u8)(plx[X / 2] >> 6) (X pair, plx + 8 : ply) ; garde X
+pxx2:   lda _plx+1,x
+        sta tmp2
+        lda _plx,x
+        asl a
+        rol tmp2
+        asl a
+        rol tmp2
+        lda tmp2
+        rts
+
+; (3.98) label_load (highlight.c ; en C, 200 octets) : lettres du titre
+; (hl_txt) copiées de la police dans les tuiles de sprites SWAP_BASE + i ;
+; coupure de ligne au premier espace après la 3e lettre, sauf si le titre
+; tient en 8 lettres
+.export _label_load
+.import _chr_copy, _chr_data, pusha
+_label_load:
+        lda #$FF
+        sta _lbl_brk
+        lda #0
+        sta _lbl_n
+@l:     ldy _lbl_n
+        lda _hl_txt,y
+        beq @end
+        cmp #' '
+        bne @ch
+        lda _lbl_brk
+        cmp #$FF
+        bne @nx
+        cpy #3
+        bcc @nx
+        sty _lbl_brk
+        bcs @nx
+@ch:    cmp #$60
+        bcs @nx
+        pha
+        lda #2                  ; (BANK_CHR)
+        jsr pusha
+        pla
+        ldx #0                  ; chr_data + 16 c
+        stx tmp2
+        jsr @x16
+        adc #<_chr_data
+        tay
+        lda tmp2
+        adc #>_chr_data
+        tax
+        tya
+        jsr pushax
+        lda _lbl_n              ; $1000 + 16 (SWAP_BASE + i)
+        clc
+        adc #SWAP_BASE
+        ldx #0
+        stx tmp2
+        jsr @x16
+        tay
+        lda tmp2
+        ora #$10
+        tax
+        tya
+        jsr pushax
+        lda #16
+        ldx #0
+        jsr _chr_copy
+@nx:    inc _lbl_n
+        bne @l
+@end:   ldx #0                  ; lettres (sans les espaces)
+        ldy _lbl_n
+@c:     dey
+        bmi @d
+        lda _hl_txt,y
+        cmp #' '
+        beq @c
+        inx
+        bne @c
+@d:     cpx #9
+        bcs :+
+        lda #$FF
+        sta _lbl_brk
+:       rts
+@x16:   asl a
+        rol tmp2
+        asl a
+        rol tmp2
+        asl a
+        rol tmp2
+        asl a
+        rol tmp2
+        clc
+        rts
+
+; (3.98) perf_adj (perfadj.c en C, 206 octets ; game.c do_hit, après
+; shot_select, bank_call 15) : frappe parfaite, plus profonde (près de la
+; ligne de fond, sans la passer) et, dirigée, plus près de la ligne de côté
+; (sauf le lob, déjà profond, et le croisé court, son angle propre) ; (3.75)
+; balle lourde : le coup qui suit un coup parfait est moins précis, moins
+; rapide et plus court, sauf s'il est lui-même parfait ; l'ordinateur la subit
+; moins aux niveaux Expert et Champion. perf_heavy : numéro de la frappe qui
+; reçoit la balle lourde (rally_hits vaut 1 au service ; 0 : aucune)
+.export _perf_adj, _perf_heavy
+.import _hit_perf, _hit_margin, _rally_hits, _last_shot, _sh_p, _sh_pad, _sh_spread, _sh_speed, _sh_depth
+.segment "BSS"
+_perf_heavy: .res 1
+.segment "BANK15"
+_perf_adj:
+        ldx #0                  ; balle lourde pour ce coup ?
+        lda _hit_perf
+        bne :+
+        lda _perf_heavy
+        cmp _rally_hits
+        bne :+
+        inx
+:       lda _hit_perf           ; la suivante, après un coup parfait
+        beq :+
+        ldy _rally_hits
+        iny
+        tya
+:       sta _perf_heavy
+        txa
+        beq @n
+        ldy _sh_p               ; balle lourde : dispersion + 9 (+ 5 :
+        lda #9                  ; l'ordinateur Expert ou Champion)
+        ldx _cfg+2,y
+        cpx #2                  ; (CTRL_CPU)
+        bne :+
+        ldx _cfg+10,y
+        cpx #2
+        bcc :+
+        lda #5
+:       clc
+        adc _sh_spread
+        sta _sh_spread
+        lda _sh_speed           ; vitesse - 1/8
+        lsr a
+        lsr a
+        lsr a
+        sta tmp1
+        lda _sh_speed
+        sec
+        sbc tmp1
+        sta _sh_speed
+        lda _sh_depth+1         ; profondeur - 8 au-delà de 40
+        bmi @r
+        bne :+
+        lda _sh_depth
+        cmp #41
+        bcc @r
+:       lda _sh_depth
+        sec
+        sbc #8
+        sta _sh_depth
+        bcs @r
+        dec _sh_depth+1
+@r:     rts
+@n:     lda _hit_perf           ; coup parfait (sauf lob, croisé court)
+        beq @r
+        lda _last_shot
+        cmp #2                  ; (SH_LOB)
+        beq @r
+        cmp #5                  ; (SH_SHORT)
+        beq @r
+        ldx #80                 ; profondeur + 6, 80 au plus
+        lda _sh_depth+1
+        bmi @lt
+        bne @st
+        lda _sh_depth
+        cmp #74
+        bcc @lt
+@st:    stx _sh_depth
+        lda #0
+        sta _sh_depth+1
+        beq @m
+@lt:    lda _sh_depth
+        clc
+        adc #6
+        sta _sh_depth
+        bcc @m
+        inc _sh_depth+1
+@m:     lda _sh_pad             ; dirigé : angle plus près de la ligne
+        and #$03                ; (PAD_LEFT | PAD_RIGHT)
+        beq @r
+        lda _hit_margin
+        cmp #8
+        bcc @r
+        sbc #4
+        sta _hit_margin
+        rts
+
+; (3.98) le sang au visage de la victime allongée, après la chute (mdraw.c,
+; AVANT les joueurs dans l'OAM : devant eux à l'écran) : la goutte de la
+; sueur (tuile 14, palette 3, couleur 2 passée au rouge par dq_scene) ; à la
+; tête calculée par dq_scene (perf_x, perf_y), projetée en perspective
+.export _dq_blood
+.import _proj, _oam_buf
+.importzp _persp, _proj_x, _proj_y
+.segment "BANK8"
+_dq_blood:
+        lda _ms_timer
+        cmp #DQ_T0 - DQ_FALL
+        bcs @r
+        lda _perf_x
+        ldx _perf_y
+        ldy _persp
+        beq :+
+        jsr _proj
+        lda _proj_x
+        ldx _proj_y
+:       ldy _oam_i
+        sta _oam_buf+3,y
+        dex                     ; (y - 1, comme spr1)
+        txa
+        sta _oam_buf,y
+        lda #14
+        sta _oam_buf+1,y
+        lda #3
+        sta _oam_buf+2,y
+        tya
+        clc
+        adc #4
+        sta _oam_i
+@r:     rts
+
+; (3.98) cer.c, en assembleur (place en banque 13, pour la jupe et les
+; cheveux de la joueuse allongée, jeu F) :
+; cer_pre (avant le placement pour le service, game.c) : les joueurs partent
+; de là où ils sont ; cer_free (all_free) : poses libres, immobiles, vue
+; d'origine
+.export _cer_pre, _cer_free
+.import _cer_sx, _cer_sy, _pl_moving, _view_x
+.segment "BANK13"
+_cer_pre:
+        ldx #7
+:       lda _plx,x
+        sta _cer_sx,x
+        lda _ply,x
+        sta _cer_sy,x
+        dex
+        bpl :-
+        rts
+_cer_free:
+        ldx #3
+:       lda #$FF
+        sta _pose_force,x
+        lda #0
+        sta _pl_moving,x
+        sta _view_x,x
+        dex
+        bpl :-
         rts

@@ -605,20 +605,7 @@ static void flash(u8 c)
    (rétablie par load_court au retour), dessinées en sprites sur une ou
    deux lignes (8 sprites au plus par ligne) */
 u8 lbl_n, lbl_brk;   /* (3.98 : lus par hl_label, dq.s) */
-static void label_load(void)
-{
-    u8 i, c;
-    lbl_n = 0; lbl_brk = 0xFF;
-    for (i = 0; hl_txt[i]; ++i) {
-        c = (u8)hl_txt[i];
-        if (c == ' ' && lbl_brk == 0xFF && i >= 3) lbl_brk = i;
-        if (c > ' ' && c < 0x60) chr_copy(BANK_CHR, chr_data + ((u16)c << 4), 0x1000 + ((u16)(SWAP_BASE + i) << 4), 16);
-    }
-    lbl_n = i;
-    /* une seule ligne si elle tient en 8 lettres */
-    for (c = 0, i = 0; i < lbl_n; ++i) if (hl_txt[i] != ' ') ++c;
-    if (c <= 8) lbl_brk = 0xFF;
-}
+void label_load(void);   /* (3.98 : en assembleur, dq.s, même banque : place) */
 void hl_confetti(void);   /* (3.98 : confettis en assembleur, dq.s, même banque : place) */
 #define confetti hl_confetti
 void __fastcall__ hl_label(u16 a);   /* (3.98 : en assembleur, dq.s, même banque : place) : a = y << 8 | lettres montrées */

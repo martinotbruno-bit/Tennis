@@ -1232,10 +1232,13 @@ def dive_push(female):
 def draw_supine(view, female, nude=False):
     """Allongé sur le dos (victoire) : corps à l'horizontale, tête à
     gauche, visage vers le ciel, bras écartés, sans raquette (lâchée).
-    Même dessin pour toutes et tous (place dans le jeu de tuiles F)."""
+    (3.98) joueuses : cheveux de part et d'autre du visage et jupe (aussi la
+    victime d'une disqualification) ; 4 tuiles de plus, en fin de jeu F."""
     c = new_canvas()
     fill(c, 1, 15, 4, 18, 1)                            # tête
     fill(c, 0, 15, 0, 18, 3)                            # cheveux (sur le sol)
+    if female and not nude:   # (au naturel : dessin commun, place en banque 13)
+        fill(c, 0, 14, 0, 19, 3); fill(c, 1, 14, 3, 14, 3); fill(c, 1, 19, 3, 19, 3)   # cheveux de part et d'autre du visage (comme debout, de face)
     put(c, 3, 16, 3); put(c, 3, 17, 3)                  # yeux
     if nude:
         fill(c, 5, 15, 10, 19, 1)
@@ -1243,7 +1246,10 @@ def draw_supine(view, female, nude=False):
             put(c, 5 + k, 15 + (k % 4), 2)
     else:
         fill(c, 5, 15, 10, 19, 2)                       # buste
-        fill(c, 11, 15, 12, 19, 3)                      # short (même dessin pour tous : 4 tuiles)
+        if female:
+            fill(c, 11, 15, 11, 19, 2); fill(c, 12, 14, 12, 20, 2)   # jupe évasée (couleur de la tenue)
+        else:
+            fill(c, 11, 15, 12, 19, 3)                  # short
     fill(c, 13, 15, 15, 16, 1); fill(c, 13, 18, 15, 19, 1)   # jambes
     put(c, 15, 14, 1 if nude else 3); put(c, 15, 20, 1 if nude else 3)   # pieds
     line(c, 6, 14, 4, 10, 1); line(c, 6, 20, 4, 23, 1)  # bras écartés
@@ -2063,10 +2069,17 @@ spr_tile(CHAIR_TILE, prop_chair()); next_spr += 1
 SWAP0 = next_spr
 swap_sets = {}
 PROPS = [prop_bottle(), prop_towel(), prop_racket()]   # (la chaise : tuile permanente, CHAIR_TILE)
+# (3.98) rangées propres aux joueuses allongées (cheveux étalés) : tuiles
+# rangées à la fin du jeu F (après les accessoires), pour que le début du jeu
+# (29 tuiles chargées par la parade et le tour d'honneur, gmpar.c, gmtour.c)
+# ne bouge pas ; au naturel, la même tuile que la tenue (le jeu nu, coupé à
+# NUDE_CUT_F, ne grandit pas)
+SUP_F = set(row_keys(draw_supine('front', 1), draw_supine('front', 1, True))) - set(row_keys(draw_supine('front', 0), draw_supine('front', 0, True)))
 for cls in ('C', 'R', 'F'):
     tiles, nude, idx = [], [], SWAP0
     local = {}
     for key in dict.fromkeys(person_keys + prof_keys):
+        if key in SUP_F: continue
         if row_class(key) == cls:
             (a0, a1), (n0, n1) = row_data[key]
             for side, (a, n) in enumerate(((a0, n0), (a1, n1))):
@@ -2091,6 +2104,18 @@ for cls in ('C', 'R', 'F'):
         ACC_SUP = [acc_tile_rows(((3, 0, 1, 2), (4, 0, 1, 2), (5, 0, 1, 2), (6, 0, 1, 2), (2, 2, 2, 2), (3, 2, 2, 2), (4, 2, 2, 2), (5, 2, 2, 2), (6, 2, 2, 2), (7, 2, 2, 2))),   # casquette
                    acc_tile_rows(((3, 3, 3, 3), (4, 3, 3, 3), (5, 3, 3, 3), (6, 3, 3, 3)))]   # lunettes
         tiles += ACC_SUP; nude += ACC_SUP; idx += 2
+        for key in dict.fromkeys(person_keys + prof_keys):
+            if key not in SUP_F: continue
+            assert row_class(key) == 'F'
+            (a0, a1), (n0, n1) = row_data[key]
+            for side, (a, n) in enumerate(((a0, n0), (a1, n1))):
+                k = _tk(a, n)
+                if k in tile_pool: t = tile_pool[k]
+                elif k in local: t = local[k]
+                else:
+                    t = local[k] = idx; idx += 1
+                    tiles.append(a); nude.append(a)
+                (poolr if side else pool)[key] = t
     swap_sets[cls] = (tiles, nude)
 NSWAP = max(len(swap_sets['C'][0]), len(swap_sets['R'][0]) + 4 + 12, len(swap_sets['F'][0]))   # (3.29 : + les 4 cases des bustes vus de dos après le jeu R)
 DIVE_T0 = SWAP0 + len(swap_sets['R'][0]) + 4          # (3.75) jeux A puis B du plongeon
@@ -2124,6 +2149,8 @@ for k in dict.fromkeys(person_keys + prof_keys):
     if row_class(k) == 'X': continue
     (a0, a1), (n0, n1) = row_data[k]
     c = row_class(k)
+    if k in SUP_F and (_tk(a0, n0) not in tile_pool and row_l[row_ids[k]] >= SWAP0 + 32): n0 = a0   # (3.98 : joueuse allongée, au naturel comme habillée)
+    if k in SUP_F and (_tk(a1, n1) not in tile_pool and row_r[row_ids[k]] >= SWAP0 + 32): n1 = a1
     _chk_tile(row_l[row_ids[k]], a0, n0, c); _chk_tile(row_r[row_ids[k]], a1, n1, c)
 print('rangées vérifiées : %d (tuiles de gauche et de droite, habillées et au naturel)' % len(row_l))
 marg_map = [marg_pool[k][0] for k in marg_keys]
@@ -3116,7 +3143,7 @@ src.append('#if NPOSE != %d\n#error "NPOSE (assets.h) ne correspond pas a tools/
 src.append('#pragma rodata-name(push, "RODATA29")   /* (3.75) lu seulement par palbank.c (banque 29) : place en banque fixe */\nconst unsigned int people_bytes = %d;\n#pragma rodata-name(pop)\n' % ((POOL_END - POOL0) * 16))
 src.append('const unsigned char marg_prof_l = 0x%02X;\nconst unsigned char marg_prof_r = 0x%02X;\n' % (MARG_PROF_L, MARG_PROF_R))
 src.append('const unsigned char trophy_tile = 0x%02X;\nconst unsigned char confetti_tile = 0x%02X;\nconst unsigned char ball_base = 0x%02X;\n' % (TROPHY_TILE, CONFETTI_TILE, BALL_BASE))
-src.append('const unsigned char flag_tile = 0x%02X;   /* drapeau des supporters (2.74) */\n' % FLAG_TILE)
+# (3.98 : flag_tile retirée, inutilisée : place en banque fixe)
 with open(os.path.join(ROOT, 'src', 'assets_data.c'), 'w') as f:
     f.write('\n'.join(src))
 

@@ -15,7 +15,7 @@ extern u8 band_hold, ola_on;
 #pragma zpsym("band_hold")
 extern u8 pose_cache[4], flip_cache[4];
 void poses_all(void); void slot_tick(void); void cer_front(void); void cer_draw(void);
-void match_fx(void); void band_draw(void); void ump_bubble(void); extern u8 ub_st;
+void match_fx(void); void dq_blood(void); void band_draw(void); void ump_bubble(void); extern u8 ub_st;
 
 /* fête de victoire : quand un humain gagne (ou en démonstration), comme
    pour la musique de victoire (copie de celle de game.c) */
@@ -52,6 +52,7 @@ void match_draw(void)
     bank_call(BANK_EXTRAS, poses_all);     /* poses et miroirs, balle du dribble, glissades */
     bank_call(BANK_SWAP, slot_tick);            /* bustes « bras caché » (joueur vu de dos) */
     if (cer) bank_call(BANK_SWAP, cer_front);   /* serviette, gourde (devant les joueurs) */
+    if (sc_over == 2) bank_call(8, dq_blood);   /* (3.98) disqualification : du sang au visage de la victime allongée, devant elle (dq.s) */
     draw_players(party);   /* joueurs : boucle en assembleur (mdrawa.s) */
     /* (3.11) message en haut de l'écran (fin du point, du match) : les
        sprites des joueurs du fond entièrement dans ses rangées passent

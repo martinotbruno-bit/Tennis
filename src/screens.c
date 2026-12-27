@@ -395,7 +395,7 @@ static void mtx(u8 x, u8 y, const char *t)
     mb_s = t; far_call(BANK_X2, (void *)mb_fix_txt_f, (u16)(x | (y << 8)));
 }
 static u8 rd_row, rd_n;
-static u8 hl_cur = 0xFF;      /* ligne affichée surlignée ($FF : aucune) */
+static u8 hl_cur;             /* ligne affichée surlignée ($FF : aucune ; mis à $FF par le dessin complet, avant tout usage : 3.98, hors de DATA, place en banque fixe) */
 static void menu_draw_row(u8 i, u8 direct)
 {
     txt_off = (u8)(i == cursor ? 0x40 : 0);   /* ligne choisie : police surlignée */

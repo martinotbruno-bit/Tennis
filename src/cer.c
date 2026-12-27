@@ -80,7 +80,9 @@ u16 cer_t;
 s16 cer_sx[4], cer_wx[4];           /* (3.47 : lues par cam_swap, gamefix.c) */
 #define sx cer_sx
 #define wx cer_wx
-static s16 tx[4], ty[4], sy[4];
+static s16 tx[4], ty[4];
+s16 cer_sy[4];   /* (3.98 : lu par cer_pre, dq.s) */
+#define sy cer_sy
 static u8 stage[4], toss_res, qx, qy;
 static char nm[6], who[14], who2[14];
 #pragma bss-name(pop)
@@ -96,11 +98,8 @@ extern u8 proj_x, proj_y;
 
 
 extern u8 view_x[4];              /* extras.c : vue (face / dos) inversée par sprp.s */
-static void all_free(void)
-{
-    u8 p;
-    for (p = 0; p < 4; ++p) { pose_force[p] = 0xFF; pl_moving[p] = 0; view_x[p] = 0; }
-}
+void cer_free(void);   /* (3.98 : en assembleur, dq.s, même banque : place) poses libres, immobiles, vue d'origine */
+#define all_free cer_free
 
 /* un pas vers (gx, gy) : cer_step (gamefix.c, banque fixe ; 3.47, la banque est pleine) */
 u8 __fastcall__ cer_step(u8 p, s16 gx, s16 gy);
@@ -142,7 +141,7 @@ void pad_use(void);   /* (3.77b) padblk.s */
 void cer_entry(void)
 {
     u8 p;
-    pad_use();   /* (3.77b) en match, seules les manettes des joueurs humains (padblk.s) */
+    bank_call(3, pad_use);   /* (3.77b) en match, seules les manettes des joueurs humains (padblk.s, banque 3) */
     cer_skip = 0;
     for (p = 0; p < 5; ++p) tm_set[p] = 0;   /* chronomètre du match */
     tm_last = frame_cnt; tm_sub = 0;
@@ -255,7 +254,7 @@ static u8 toss_pad(u8 t)
 }
 /* avant et après le placement pour le service (game.c) : les joueurs
    partent de là où ils sont (au filet) */
-void cer_pre(void) { u8 p; for (p = 0; p < npl; ++p) { sx[p] = plx[p]; sy[p] = ply[p]; } }
+/* cer_pre : dq.s (3.98, en assembleur : place en banque 13) */
 void cer_post(void)
 {
     u8 p;

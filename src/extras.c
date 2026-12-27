@@ -246,7 +246,7 @@ static void swap_tick(void)
     /* séquences animées (cer.c) : jeu F ; en fin de match, après la fête
        habituelle (jeu C) */
     /* (dès la 2e trame de la séquence : à la 1re, la pose d'avant est encore dessinée) */
-    if (cer && cer < 0xF0 && cer_t && (cer != 7 || cer_t >= 50)) want = 3;
+    if ((cer && cer < 0xF0 && cer_t && (cer != 7 || cer_t >= 50)) || sc_over == 2) want = 3;   /* (3.98 : jeu F aussi pour la disqualification : la victime allongée, dq.s) */
     /* (3.42) une scène télé remet swap_on à zéro (tuiles d'origine) : le
        chargement reprend du début même si le jeu voulu n'a pas changé */
     if (want != swap_want || (!swap_on && swap_pos >= swap_ntile[want - 1])) { swap_want = want; swap_on = 0; swap_pos = 0; }
