@@ -583,21 +583,48 @@ _perf_adj:
         sta _hit_margin
         rts
 
-; (3.98) le sang au visage de la victime allongée, après la chute (mdraw.c,
-; AVANT les joueurs dans l'OAM : devant eux à l'écran) : la goutte de la
+; (3.98) après la chute (mdraw.c, AVANT les joueurs dans l'OAM : devant eux
+; à l'écran) : le sang au visage de la victime allongée, la goutte de la
 ; sueur (tuile 14, palette 3, couleur 2 passée au rouge par dq_scene) ; à la
-; tête calculée par dq_scene (perf_x, perf_y), projetée en perspective
+; tête calculée par dq_scene (perf_x, perf_y), projetée en perspective ; sa
+; raquette lâchée par terre, près de la main (celle des fins de match, jeu F
+; chargé : prop_tile13 + 2, tamis cordé)
 .export _dq_blood
-.import _proj, _oam_buf
+.import _proj, _oam_buf, _prop_tile13
 .importzp _persp, _proj_x, _proj_y
-.segment "BANK8"
+DQ_RX = 4                       ; raquette, par rapport au visage
+DQ_RY = 9
+.segment "BANK13"
 _dq_blood:
         lda _ms_timer
         cmp #DQ_T0 - DQ_FALL
         bcs @r
         lda _perf_x
         ldx _perf_y
-        ldy _persp
+        ldy #14                 ; (goutte ; palette 3)
+        jsr @spr
+        lda _perf_x
+        clc
+        adc #DQ_RX
+        pha
+        lda _perf_y             ; près de la main loin du filet : au-dessous
+        cmp #NET_Y              ; du côté bas, au-dessus du côté haut
+        bcc :+
+        adc #DQ_RY - 1          ; (C = 1 : + DQ_RY)
+        bcc :++                 ; (toujours)
+:       sbc #13 - 1             ; (C = 0 : - 13)
+:       tax
+        pla
+        ldy _prop_tile13
+        iny
+        iny
+        sty tmp2
+        ldy #2                  ; (palette 2, comme aux fins de match)
+        bne @sp2
+@spr:   sty tmp2
+        ldy #3
+@sp2:   sty tmp3
+        ldy _persp              ; A = x, X = y à plat
         beq :+
         jsr _proj
         lda _proj_x
@@ -607,9 +634,9 @@ _dq_blood:
         dex                     ; (y - 1, comme spr1)
         txa
         sta _oam_buf,y
-        lda #14
+        lda tmp2
         sta _oam_buf+1,y
-        lda #3
+        lda tmp3
         sta _oam_buf+2,y
         tya
         clc

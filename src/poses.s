@@ -1591,7 +1591,10 @@ _fx_shadows:
     lda _cfg+21             ; cfg.ex
     cmp #6                  ; EX_STATIC
     bne @nx
-@v: lda _persp
+@v: lda _pose_force,x       ; (3.98) allongé sur le dos (fin de match,
+    cmp #30                 ; (POSE_SUPINE) victime d'une disqualification) : pas d'ombre
+    beq @nx                 ; sous les pieds, à côté du corps
+    lda _persp
     beq @flat
     lda _psh_x,x
     sta tmp1
