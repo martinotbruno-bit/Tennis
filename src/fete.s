@@ -1,10 +1,10 @@
 ; Royal Martinot — (3.97) fin du match : la fête dans les tribunes
 ; (banque 10, far_call depuis highlight.c band_draw, après les drapeaux).
 ;
-; void fete_draw(void) (bank_call depuis band_draw, highlight.c) : les
-; drapeaux (flags_draw, train.c, banque 20), puis pendant la cérémonie de
-; fin (cer 7 à 10) la fête sur leurs sprites (3 chacun : étoffe gauche,
-; droite, hampe). Chaque drapeau devient
+; void fete_draw(void) (bank_call depuis band_draw, highlight.c, pendant
+; la cérémonie de fin, cer 7 à 10, après les drapeaux de flags_draw) : la
+; fête sur leurs sprites (3 chacun : étoffe gauche, droite, hampe ; les
+; derniers de la trame, jusqu'à oam_i). Chaque drapeau devient
 ; une pancarte (« GO ! » ou un cœur, tuiles $F0-$F3, tools/gen_assets.py)
 ; tenue au milieu, qui monte et descend d'un pixel ; les mêmes sprites aux
 ; mêmes hauteurs : pas plus de sprites par ligne qu'avec les drapeaux.
@@ -13,7 +13,7 @@
 ; et retombent.
 .export _fete_draw
 .importzp _oam_i, _frame_cnt, tmp1, tmp2, tmp3
-.import _oam_buf, _cer, _flags_draw, _bank_call, pusha
+.import _oam_buf
 
 .segment "BANK10"
 zt:   .byte 0, 6, 12, 18, 24, 29, 34, 38, 42, 46, 50, 53, 56, 58, 60, 62, 64, 65, 66, 66, 66, 66, 66, 65, 64, 62, 60, 58, 56, 53, 50, 46, 42, 38, 34, 29, 24, 18, 12, 6
@@ -22,24 +22,27 @@ hy:   .byte 150, 112
 hd:   .byte 1, $FF          ; dérive (vers le court)
 
 _fete_draw:
-        lda _oam_i
-        pha
-        lda #20                 ; drapeaux (banque 20)
-        jsr pusha
-        lda #<_flags_draw
-        ldx #>_flags_draw
-        jsr _bank_call
-        pla
-        tax
-        lda _cer                ; cérémonie de fin seulement
-        sec
-        sbc #7
-        cmp #4
-        bcs @r
-        cpx _oam_i              ; (pas de drapeaux ici : rien)
-        bne @go
-@r:     rts
-@go:
+        ldx #0                  ; premier drapeau : la hampe ($FB) est son 3e sprite
+@f:     lda _oam_buf+1,x
+        cmp #$FB
+        bne @fn
+        lda _oam_buf,x          ; (un sprite caché garde son ancienne tuile)
+        cmp #240
+        bcc @fd
+@fn:    inx
+        inx
+        inx
+        inx
+        bne @f
+        rts                     ; (pas de drapeaux ici : rien)
+@fd:    dex
+        dex
+        dex
+        dex
+        dex
+        dex
+        dex
+        dex
         lda #0
         sta tmp1                ; numéro de la pancarte
 @sg:    cpx _oam_i

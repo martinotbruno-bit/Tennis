@@ -15,6 +15,7 @@
 .import _spr_person_v, _pv_x, _pv_y, _pv_c, _pv_front, _pv_pose, _pv_flip
 .importzp _pj_sg, tmp1, tmp2, sp, _frame_cnt, _spr_rot, _oam_i
 .import _ms, _bx, _by, _bz, _b_vis, _spr_ball, decsp4
+.import _msg_timer, _sc_tiebreak
 .export _draw_head
 
 CFG_MODE = 0
@@ -149,6 +150,14 @@ _draw_players:
         lda _pv_y
         cmp #56                 ; (pieds plus bas : tout le joueur sous la rangée 4)
         bcs @pe
+        lda _msg_timer          ; sans annonce ni JEU DÉCISIF, le haut n'a de
+        ora _sc_tiebreak        ; texte que sur les côtés (noms, points) :
+        bne @pl                 ; joueur au milieu, rien à faire
+        lda _pv_x
+        sec
+        sbc #64
+        cmp #128
+        bcc @pe
 @pl:    cpx _oam_i              ; (morceaux écrits de haut en bas : arrêt au
         beq @pe                 ; premier qui descend sous la rangée 4)
         lda _oam_buf,x

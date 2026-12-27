@@ -351,11 +351,12 @@ static void band_cut(void)
     __asm__("bne band_hide");
 }
 
-void fete_draw(void);                    /* (3.97) drapeaux (flags_draw), puis la fête des tribunes en fin de match (fete.s, banque 10) */
+void fete_draw(void);                    /* (3.97) fête des tribunes en fin de match (fete.s, banque 10) */
 void band_draw(void)
 {
     u8 i, v;
-    bank_call(10, fete_draw);
+    bank_call(BANK_TRAIN, flags_draw);
+    if ((u8)(cer - 7) < 4) bank_call(10, fete_draw);   /* (3.97) cérémonie de fin : les drapeaux deviennent des pancartes */
     pause_tick();
     if (hl_flags & 1) return;                /* (pause : son bandeau seulement) */
     /* balle de match : annoncée quand le serveur se met en place, à
