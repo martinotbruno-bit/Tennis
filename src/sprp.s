@@ -828,7 +828,8 @@ spr_person_common:
 
 ; ---------------------------------------------------------------------------
 ; void win_fx(void) : fête de victoire. Pendant « JEU, SET ET MATCH ! »
-; (ms_timer de 160 à 0), 10 sprites tombent à 3 vitesses en se balançant :
+; (ms_timer de 160 à 0), 10 sprites tombent en se balançant (3.98 : à la même
+; vitesse, régulièrement espacés : au plus un par ligne ; avant, à 3 vitesses) :
 ; 5 confettis et 5 étoiles (tuile de la frappe parfaite) blanches ou jaunes.
 ; En assembleur : la version C débordait de la trame en double.
 .segment "WBSS"
@@ -836,8 +837,8 @@ wf_y:   .res 10
 
 .segment "RODATA"
 wf_x:    .byte 24, 56, 88, 120, 152, 184, 216, 40, 136, 200
-wf_v:    .byte 2, 3, 2, 1, 3, 2, 1, 3, 2, 1
-wf_y0:   .byte 32, 55, 78, 101, 124, 147, 170, 193, 32, 55
+wf_v:    .byte 2, 2, 2, 2, 2, 2, 2, 2, 2, 2      ; (3.98) même vitesse, espacés de 18 lignes ou plus :
+wf_y0:   .byte 32, 50, 68, 86, 104, 122, 140, 158, 176, 194   ; jamais deux sur une ligne (plus de 8 sprites par ligne)
 wf_tile: .byte 0, 3, 0, 3, 0, 3, 0, 3, 0, 3      ; 0 = tuile des confettis
 wf_pal:  .byte 0, 2, 2, 3, 0, 2, 2, 3, 0, 2      ; étoiles blanches (2) et jaunes (3)
 wf_sway: .byte 0, 1, 2, 3, 3, 2, 1, 0, 0, 1, 2, 3, 3, 2, 1, 0, 0   ; phase (0..7) + index (0..9)

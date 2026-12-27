@@ -657,7 +657,7 @@ u16 __fastcall__ stats_page_f(u16 mode)
 }
 
 /* (déplacé de la banque fixe, pleine) feux d'artifice : game.c, podium.c */
-static const u8 fw_pop_t2[3] = { 115, 75, 35 };
+static const u8 fw_pop_t2[3] = { 115 + 8, 75 + 8, 35 + 8 };   /* (3.98 : + 8, gerbe déjà ouverte) */
 static const u8 fw_px2[3] = { 72, 176, 124 };
 static const u8 fw_py2[3] = { 64, 80, 52 };
 u8 fw_o2;                                         /* podium : où écrire les étincelles jaunes (0 : à la suite) */
@@ -668,11 +668,15 @@ u16 __fastcall__ fw_draw(u16 t16)
     if (t > 115) return 0;                         /* rien avant le 1er éclatement */
     k = (u8)(t > 75 ? 0 : (t > 35 ? 1 : 2));     /* dernier feu éclaté */
     d = (u8)(fw_pop_t2[k] - t);                   /* trames depuis l'éclatement */
-    if (d >= 14) return 0;
+    if (d >= 14 + 8) return 0;
     x = fw_px2[k]; y = (u8)(fw_py2[k]);
     /* étincelles blanches (palette 2) en croix, jaunes (palette 3,
        couleur 3 passée au jaune pendant la fête) en diagonale */
     if (!fw_red && pal_buf[31] != 0x28) { pal_buf[31] = 0x28; pal_dirty = 1; }
+    /* (3.98) la gerbe s'ouvre déjà large (d de 8 à 21, éclatement daté
+       8 trames plus tôt) : les 8 étincelles ne sont jamais sur la même
+       ligne (au plus 5, au lieu de 8 à l'éclatement : plus de 8 sprites
+       par ligne avec le reste, d'où le clignotement) */
     spr1((u8)(x - d), y, 3, 2);
     spr1((u8)(x + d), y, 3, 2);
     spr1(x, (u8)(y - d), 3, 2);

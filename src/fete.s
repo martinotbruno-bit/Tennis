@@ -18,7 +18,8 @@
 .segment "BANK10"
 zt:   .byte 0, 6, 12, 18, 24, 29, 34, 38, 42, 46, 50, 53, 56, 58, 60, 62, 64, 65, 66, 66, 66, 66, 66, 65, 64, 62, 60, 58, 56, 53, 50, 46, 42, 38, 34, 29, 24, 18, 12, 6
 hx:   .byte 20, 228
-hy:   .byte 150, 112
+hy:   .byte 98, 206          ; (3.98) départs hors de la bande du filet (joueurs à la poignée de main) :
+                            ; le haut du public (de 98 à 32), le bas (de 206 à 140)
 hd:   .byte 1, $FF          ; dérive (vers le court)
 
 _fete_draw:
@@ -46,7 +47,9 @@ _fete_draw:
         lda #0
         sta tmp1                ; numéro de la pancarte
 @sg:    cpx _oam_i
-        beq @hats
+        bne :+
+        jmp @hats
+:
         lda _frame_cnt          ; balancement d'un pixel, décalé d'une pancarte à l'autre
         lsr a
         lsr a
@@ -55,7 +58,33 @@ _fete_draw:
         adc tmp1
         and #1
         sta tmp2
+        lda _oam_buf+3,x        ; (3.98) club, parc, château : les pancartes de gauche
+        bmi @sr                 ; brandies plus haut (hauteurs des drapeaux en 8n + 4,
+        lda _oam_buf,x          ; y = hauteur - 1 ; 8 pixels, 16 au milieu du club et
+        cmp #99                 ; du parc) : plus sur les lignes de celles de droite
+        beq @s83                ; (4 moitiés sur une ligne)
+        clc
+        adc #1
+        and #7
+        cmp #4
+        bne @sy
         lda _oam_buf,x
+        sbc #8                  ; (retenue à 1 : - 8)
+        bcs @ss
+@s83:   lda #83
+        bne @ss
+@sr:    lda _oam_buf,x          ; à droite, hors de la bande du filet (lignes 112 à 139 :
+        cmp #99                 ; les joueurs à la poignée de main) : château 100 et club
+        beq :+                  ; ou parc 108 -> 96 (sur leur balcon, leur banc), stade
+        cmp #107                ; et salle 124 -> 140
+        bne :++
+:       lda #95
+        bne @ss
+:       cmp #123
+        bne @sy
+        lda #139
+@ss:    sta _oam_buf,x
+@sy:    lda _oam_buf,x
         sec
         sbc tmp2
         sta _oam_buf,x

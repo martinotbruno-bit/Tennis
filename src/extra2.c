@@ -498,7 +498,7 @@ void decor_draw(void)
             t = (u8)ph;
             k = (u8)((t >> 4) & 1);                                        /* sens du zigzag */
             x = (u8)(((dk_h & 2) ? 232 : 8) + ((k ? (t & 15) : 15 - (t & 15)) >> 1));
-            if (t >= 96 && t < 128) spr1(x, 132, 4, (u8)(3 | (k ? 0 : 0x40)));   /* (halte, assis) */
+            if (cer || (t >= 96 && t < 128)) spr1(x, (u8)(cer ? 76 : 132), 4, (u8)(3 | (k ? 0 : 0x40)));   /* (halte, assis ; 3.98 : pendant la cérémonie de fin, assis plus haut, hors de la ligne des joueurs au filet) */
             else {
                 y = (u8)(36 + (t < 96 ? t : t - 32) - sq_hop[(t >> 1) & 3]);
                 spr1(x, y, (u8)((t & 4) ? 4 : 8), (u8)(3 | (k ? 0 : 0x40)));
