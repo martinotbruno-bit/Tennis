@@ -400,6 +400,7 @@ net_tiles:                      ; $FD : plan 0 seul (couleur 1) ; $FE : les deux
     bne @ts
     rts
 mesh10: .byte $80, $41, $22, $14, $08, $14, $22, $41
+.segment "BANK8"                ; (3.98 : banque 8, place en banque 10 pour la 3e pancarte)
 _net_spr_f:
     ldy #0
     ldx _oam_i

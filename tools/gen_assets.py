@@ -2226,6 +2226,10 @@ for k, rows in enumerate((['.XX...X...X....', 'X....X.X..X....', 'X.XX.X.X..X...
                           ['....XX.XX......', '...XXXXXXX.....', '....XXXXX......', '.....XXX.......', '......X........'])):   # cœur
     l_, r_ = sign_pair(rows)
     spr_tile(0xF0 + 2 * k, l_); spr_tile(0xF1 + 2 * k, r_)
+# (3.98) 3e pancarte : un visage souriant, symétrique : la moitié gauche en
+# tuile $FF, la droite est la même retournée (fete.s).
+assert spr_tiles[0xFF] is None, "pancarte 3 : tuile $FF déjà prise"
+spr_tile(0xFF, sign_pair(['...............', '....X....X.....', '...............', '..X........X...', '...XXXXXXXX....'])[0])
 def hat_rows(rows):
     t = [[0] * 8 for _ in range(8)]
     for y, x0, x1, v in rows:

@@ -5,7 +5,8 @@
 ; la cérémonie de fin, cer 7 à 10, après les drapeaux de flags_draw) : la
 ; fête sur leurs sprites (3 chacun : étoffe gauche, droite, hampe ; les
 ; derniers de la trame, jusqu'à oam_i). Chaque drapeau devient
-; une pancarte (« GO ! » ou un cœur, tuiles $F0-$F3, tools/gen_assets.py)
+; une pancarte (« GO ! », un cœur ou un visage souriant, tuiles $F0-$F3 et
+; $FF, tools/gen_assets.py)
 ; tenue au milieu, qui monte et descend d'un pixel ; les mêmes sprites aux
 ; mêmes hauteurs : pas plus de sprites par ligne qu'avec les drapeaux.
 ; Puis deux chapeaux ($F4 casquette, $F5 haut de forme), un par tribune, lancés
@@ -21,6 +22,9 @@ hx:   .byte 20, 228
 hy:   .byte 98, 206          ; (3.98) départs hors de la bande du filet (joueurs à la poignée de main) :
                             ; le haut du public (de 98 à 32), le bas (de 206 à 140)
 hd:   .byte 1, $FF          ; dérive (vers le court)
+sgl:  .byte $F0, $F2, $FF    ; (3.98) pancartes : moitié gauche, droite (visage : $FF retournée)
+sgr:  .byte $F1, $F3, $FF
+nxt:  .byte 1, 2, 0
 
 _fete_draw:
         ldx #0                  ; premier drapeau : la hampe ($FB) est son 3e sprite
@@ -92,18 +96,19 @@ _fete_draw:
         clc
         adc #8
         sta _oam_buf+8,x        ; hampe sous la pancarte
-        lda tmp1
-        and #1
-        asl a
-        ora #$F0
+        ldy tmp1
+        lda sgl,y
         sta _oam_buf+1,x        ; moitié gauche, puis droite
-        ora #1
+        lda sgr,y
         sta _oam_buf+5,x
         lda _oam_buf+2,x        ; palette de la tribune, sans retournement
         and #3
         sta _oam_buf+2,x
-        sta _oam_buf+6,x
         sta _oam_buf+10,x
+        cpy #2                  ; (3.98) visage : la moitié droite retournée
+        bne :+
+        ora #$40
+:       sta _oam_buf+6,x
         lda _oam_buf+3,x        ; gauche à x, droite à x + 8 (les deux tribunes)
         sta tmp2
         lda _oam_buf+7,x
@@ -115,6 +120,11 @@ _fete_draw:
         sta _oam_buf+5,x
         tya
         sta _oam_buf+1,x
+        lda _oam_buf+2,x        ; (et le retournement du visage)
+        ldy _oam_buf+6,x
+        sta _oam_buf+6,x
+        tya
+        sta _oam_buf+2,x
 :       lda tmp2
         clc
         adc #7
@@ -123,7 +133,9 @@ _fete_draw:
         clc
         adc #12
         tax
-        inc tmp1
+        ldy tmp1                ; pancartes tour à tour : GO !, cœur, visage
+        lda nxt,y
+        sta tmp1
         jmp @sg
 @hats:  ldy #0
 @h:     ldx _oam_i

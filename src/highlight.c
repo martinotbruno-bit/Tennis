@@ -598,7 +598,7 @@ void __fastcall__ hl_label(u16 a);   /* (3.98 : en assembleur, dq.s, même banqu
 
 /* un plan : image haute définition, fond uni, sol ; palettes du joueur */
 u16 __fastcall__ hd_backdrop_f(u16 z);   /* extra2.c (banque 30) */
-u16 __fastcall__ net_mesh_f(u16 d), net_spr_f(u16 z);   /* (3.98) netmesh.s (banques 11 et 10) */
+u16 __fastcall__ net_mesh_f(u16 d), net_spr_f(u16 z);   /* (3.98) netmesh.s (banques 11 et 8) */
 u16 __fastcall__ unlzw_f(u16 src);       /* unlzw.s (banque 25) */
 u16 __fastcall__ cens_hd_f(u16 a); u16 __fastcall__ nude_art_f(u16 a);   /* extra2.c : club nudiste */
 void dq_title(void);   /* (3.98) dq.s, même banque */
@@ -1084,7 +1084,7 @@ static void final_tick(void)
     scroll_x = (u8)hl_cam; scroll_nt = (u8)((hl_cam >> 8) & 1);
     spr_begin();
     if (hl_t >= 14) label_draw(20, (u8)((hl_t - 14) >> 1));   /* (3.15 : avant les confettis, prioritaire) */
-    if (hl_t >= 82 && hl_t < 142) far_call(10, (void *)net_spr_f, 0);   /* (3.98) mailles sur les cases sans noir (netmesh.s ; avant les confettis : sur une ligne pleine, ce sont eux qui manquent ; ces cases n'ont que le fond, rien n'y est masqué) */
+    if (hl_t >= 82 && hl_t < 142) far_call(8, (void *)net_spr_f, 0);   /* (3.98) mailles sur les cases sans noir (netmesh.s ; avant les confettis : sur une ligne pleine, ce sont eux qui manquent ; ces cases n'ont que le fond, rien n'y est masqué) */
     if (!sad) confetti();               /* (pas de confettis pour une défaite) */
     spr_end();
     if (hl_t >= 220) final_end();
