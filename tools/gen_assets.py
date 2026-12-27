@@ -3206,7 +3206,14 @@ _sw = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
        '/* Jeux de tuiles par phase : célébrations (C), revers (R) et séquences (F), banque 13. */', '#include "assets.h"', '']
 for cls in ('C', 'R', 'F'):
     tiles, nude = swap_sets[cls]
-    _sw.append(c_array('swap_chr%s' % cls, b''.join(encode_tile(t) for t in tiles)))
+    _blob = b''.join(encode_tile(t) for t in tiles)
+    if cls == 'C':
+        # (3.97) jeu C habillé = les tuiles d'origine (tiles.chr, banque 2) :
+        # pas de 2e exemplaire, extras.c (swap_src) les lit en banque 2
+        _o = 0x1000 + SWAP0 * 16
+        assert chr_data[_o:_o + len(_blob)] == _blob, 'jeu C habillé différent des tuiles d\'origine'
+    else:
+        _sw.append(c_array('swap_chr%s' % cls, _blob))
     _sw.append(c_array('swap_nude%s' % cls, b''.join(encode_tile(t) for t in nude)))
 _sw.append('/* accessoires des séquences (cer.c, même banque) : gourde, serviette, raquette ; chaise (permanente) */\nconst unsigned char prop_tile13 = 0x%02X, chair_tile13 = 0x%02X;' % (PROP0, CHAIR_TILE))
 # bustes « bras caché » pour la vue de dos (version 2.52) : les poses dont un

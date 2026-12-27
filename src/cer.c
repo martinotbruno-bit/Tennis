@@ -21,6 +21,7 @@
 #include "gfx.h"
 #include "audio.h"
 #include "assets.h"
+#include "assets_swap.h"
 extern u8 hl_mode;                 /* plan de la ramasseuse (highlight.c) */
 extern u8 sun_pend;
 extern u8 st_t;                     /* bandeau du set : 8 = affiché (train.c) */
@@ -536,6 +537,33 @@ extern u8 pose_now[4], swap_on, swap_nude, row1_ovr[4];
 extern u16 swp_dst;
 
 u8 __fastcall__ swap_put(const u8 *src);
+/* (3.97) jeux de tuiles par phase (extras.c) : source du jeu (le jeu 1
+   habillé est fait des tuiles d'origine, lues en banque 2 : plus de 2e
+   exemplaire ici), chargement complet (rendu coupé) ou d'une tuile */
+extern u8 swap_nude, pn_buf[17];
+extern u16 swp_dst;
+#pragma bss-name(push, "WBSS")
+static u8 sw_bk;
+#pragma bss-name(pop)
+static const u8 *swap_src(u8 set)
+{
+    sw_bk = 0;
+    if (set == 1) { if (swap_nude) return swap_nudeC; sw_bk = 2; return chr_data + 0x1000 + ((u16)SWAP_BASE << 4); }
+    if (set == 3) return swap_nude ? swap_nudeF : swap_chrF;
+    return swap_nude ? swap_nudeR : swap_chrR;
+}
+u16 __fastcall__ swap_sync13(u16 set_n)   /* jeu | nombre de tuiles << 8 (swap_base, swap_ntile : banque 3) */
+{
+    const u8 *p = swap_src((u8)set_n);
+    chr_copy(sw_bk ? 2 : 13, p, 0x1000 + ((u16)SWAP_BASE << 4), (set_n >> 8) << 4);
+    return 0;
+}
+u16 __fastcall__ swap_one13(u16 set_pos)
+{
+    const u8 *p = swap_src((u8)set_pos) + ((set_pos >> 8) << 4);
+    if (sw_bk) { bank_read(2, pn_buf, p, 16); p = pn_buf; }   /* (swap_put lit aussi la RAM) */
+    return swap_put(p);
+}
 void dive_tick(void);
 extern u8 dive_p, dive_t[4];
 #pragma bss-name(push, "SAVEDATA")

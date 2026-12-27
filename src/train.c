@@ -220,7 +220,8 @@ void train_event(void)
 extern const unsigned char * const persp_net[8];
 extern u8 net_shake, net_state;
 #pragma bss-name(push, "WBSS")
-static u8 pn_pos, pn_buf[17];
+static u8 pn_pos;
+u8 pn_buf[17];                  /* (3.97 : aussi tampon de passage du jeu de tuiles 1, extras.c) */
 #pragma bss-name(pop)
 void pnet_tick(void)
 {

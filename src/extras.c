@@ -201,7 +201,6 @@ u8 view_x[4];                       /* 1 : vue de face et de dos inversée (séq
 static u8 swap_want, swap_pos;
 u16 swp_dst;                        /* destination de swap_put (crt0.s) */
 #pragma bss-name(pop)
-u8 __fastcall__ swap_put(const u8 *src);   /* crt0.s, banque 13 (far_call) */
 extern u8 cer;                              /* séquence animée en cours (cer.c) */
 extern u8 sc_crit;
 extern u8 hl_quick;
@@ -210,16 +209,13 @@ extern u16 cer_t;
 extern u8 pose_now[4];
 void slot_tick(void);                       /* banque 13 (cer.c) */
 void cer_watch(void);
-static const u8 *swap_src(u8 set)
-{
-    if (set == 1) return swap_nude ? swap_nudeC : swap_chrC;
-    if (set == 3) return swap_nude ? swap_nudeF : swap_chrF;
-    return swap_nude ? swap_nudeR : swap_chrR;
-}
-/* chargement immédiat (rendu coupé) */
+/* (3.97) choix de la source du jeu et chargement : cer.c, banque 13 (jeu 1
+   habillé lu en banque 2, les tuiles d'origine) */
+u16 __fastcall__ swap_sync13(u16 set);
+u16 __fastcall__ swap_one13(u16 set_pos);
 static void swap_sync(u8 set)
 {
-    chr_copy(BANK_SWAP, swap_src(set), 0x1000 + ((u16)swap_base << 4), (u16)swap_ntile[set - 1] << 4);
+    far_call(BANK_SWAP, (void *)swap_sync13, set | ((u16)swap_ntile[set - 1] << 8));
     swap_on = swap_want = set;
 }
 void swap_restore(void)
@@ -256,7 +252,7 @@ static void swap_tick(void)
     if (want != swap_want || (!swap_on && swap_pos >= swap_ntile[want - 1])) { swap_want = want; swap_on = 0; swap_pos = 0; }
     for (k = 0; k < 3 && !swap_on; ++k) {
         swp_dst = 0x1000 + ((u16)(swap_base + swap_pos) << 4);
-        if (!(u8)far_call(BANK_SWAP, (void *)swap_put, (u16)(swap_src(want) + ((u16)swap_pos << 4)))) break;
+        if (!(u8)far_call(BANK_SWAP, (void *)swap_one13, want | ((u16)swap_pos << 8))) break;
         if (++swap_pos == swap_ntile[want - 1]) swap_on = want;
     }
 }
