@@ -14,11 +14,10 @@
    donne la date : démonstration (aucun set perdu, 2 jeux au plus concédés
    par set), sans perdre un set, au bout du suspense (set décisif), au jeu
    décisif (un set à 7-6), sinon la foule en délire. */
-static const char * const n_art[5] = {
+static const char * const n_art[4] = {   /* (3.98) 4 lignes, rangées 24 à 27 : la 28 est coupée sur mini NES */
     "LA FOULE EN DÉLIRE !",
     "DES MILLIERS DE SUPPORTERS",
-    "ONT ACCLAMÉ LE CHAMPION LORS",
-    "DE LA PARADE EN VILLE, CE",
+    "ONT FÊTÉ LE CHAMPION, CE",
     "LUNDI 8 SEPTEMBRE.",
 };
 static const char * const n_head[4] = {
@@ -46,10 +45,12 @@ static const char *head(void)
 u16 __fastcall__ sea_news_f(u16 i);
 u16 __fastcall__ news_art_f(u16 i)
 {
-    const char *s = n_art[i];
-    if (i && far_call(25, (void *)sea_news_f, i)) return 0;   /* (3.94b) saison mondiale : points, rang, étape (seanews.s) */
+    const char *s;
+    if (i && far_call(25, (void *)sea_news_f, i)) return 0;
+    if (i == 4) return 0;   /* (3.98 : 4 lignes) */
+    s = n_art[i];   /* (3.94b) saison mondiale : points, rang, étape (seanews.s) */
     if (i == 0) s = head();
-    else if (i == 4 && c_type != CT_GRAND) s = "DIMANCHE 23 NOVEMBRE.";
+    else if (i == 3 && c_type != CT_GRAND) s = "DIMANCHE 23 NOVEMBRE.";
     vbuf_text(2, (u8)(24 + i), s, slen(s));
     return 0;
 }

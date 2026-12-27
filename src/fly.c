@@ -118,9 +118,9 @@ void fly_build(void)
         }
     }
     /* bandeau fixe : le tournoi, puis « LA FINALE » */
-    COMP(comp_cname, c_type);
-    txt_mid(1, c_type == CT_GRAND ? "LE GRAND RATINOT" : c_type == CT_WORLD ? "MARTINWORLD RAT TOUR" : "ROYAL MARTINOT");
-    if (c_type < CT_GRAND) txt_mid(2, comp_l2);
+    /* (3.98) rangées 2 et 3 (la 1 est coupée sur mini NES) : le tournoi, puis
+       « - LA FINALE - » (plus le type de compétition : pas la place) */
+    txt_mid(2, c_type == CT_GRAND ? "LE GRAND RATINOT" : c_type == CT_WORLD ? "MARTINWORLD RAT TOUR" : "ROYAL MARTINOT");
     txt_mid(3, "- LA FINALE -");
     /* palettes : bandeau (fond nuit, toit gris, filet doré, texte blanc),
        tribunes (deux couleurs de maillots), court (surface, lignes, filet) */

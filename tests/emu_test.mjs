@@ -955,7 +955,7 @@ console.log('Version 2.73 : bandes du ralenti, survol, bandeau, dehors de peu');
      court aux vraies proportions (224 x 104 px) */
   const sky = e.peek('scroll_x') | e.peek('scroll_nt'), st = e.peek('fly_x', 0), ct = e.peek('fly_x', 1), t = e.peek16('fly_t');
   const v = (a) => e.nes.ppu.vramMem[a];
-  const title = e.text(9, 1, 14) === 'ROYAL MARTINOT' && e.text(9, 3, 13) === '- LA FINALE -';
+  const title = e.text(9, 2, 14) === 'ROYAL MARTINOT' && e.text(9, 3, 13) === '- LA FINALE -';   /* (3.98 : rangées 2 et 3, mini NES) */
   /* (3.71) court descendu de 4 px (coins $CF/$D0 à gauche, $D1/$CE à droite),
      filet rangées 12 à 25 ; caméra qui ralentit jusqu'au court centré (128) */
   const court = v(0x2000 + 12 * 32 + 18) === 0xCF && v(0x2400 + 12 * 32 + 14) === 0xD1 && v(0x2000 + 25 * 32 + 18) === 0xD0
@@ -3281,7 +3281,7 @@ for (const type of [5, 6]) {
     `${name} : sur la marche, bras levés : fanfare, étincelles, confettis, feu d'artifice`);
   e.tap('A'); runUntil(e, () => e.peek('gm_st') === 3 && e.peek16('pod_t') < 100 && e.peek16('pod_t') > 2, 120);
   const ban = e.nes.ppu.vramMem[0x2000 + 4 * 32 + 8], ban2 = e.nes.ppu.vramMem[0x2000 + 5 * 32 + 8];
-  check(scr(e) === SS.COMP_END && e.peek('pod_busy') === 1 && e.peek('gm_st') === 3 && ban >= 0x90 && ban < 0xA8 && ban2 === ban + 1 && e.peek('pal_buf', 14) === 0x28 && e.text(0, 28, 32).includes("A : TOUR D'HONNEUR"),
+  check(scr(e) === SS.COMP_END && e.peek('pod_busy') === 1 && e.peek('gm_st') === 3 && ban >= 0x90 && ban < 0xA8 && ban2 === ban + 1 && e.peek('pal_buf', 14) === 0x28 && e.text(0, 27, 32).includes("A : TOUR D'HONNEUR"),   /* (3.98 : rangée 27, mini NES) */
     `${name} : A passe au gros plan doré (bandeau en grandes lettres, marche d'or), sans quitter la cérémonie`);
   runUntil(e, () => e.peek16('pod_t') > 70, 100);
   e.tap('A'); runUntil(e, () => e.peek('cup_t') > 40, 100);
@@ -5655,7 +5655,7 @@ console.log('Version 3.50 : remise des prix sur le court');
   // dessus, les joueurs à leur taille de match ; puis le gros plan
   for (const [view, dbl] of [[0, 0], [1, 0], [0, 1]]) {
     const { e } = playComp(0, Object.assign({ VIEW: view }, dbl ? { TYPE: 1 } : {}), () => true, true);
-    const ok0 = scr(e) === SS.PODW && e.text(8, 1, 15) === 'REMISE DES PRIX';
+    const ok0 = scr(e) === SS.PODW && e.text(8, 2, 15) === 'REMISE DES PRIX';   /* (3.98 : rangée 2, mini NES) */
     // (3.52) pas de glissement au fondu (les marches sont des sprites) ; le 3e
     // entre en courant, devant le podium, avant de sauter sur sa marche
     let slide = 0; for (let i = 0; i < 8; i++) { e.run(1); slide |= e.peek('scroll_y'); }
@@ -6371,7 +6371,7 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
   // journal : première ligne de l'article selon le score de la finale, date à la fin
   const e = boot(); e.cerSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 200); e.run(10);
   e.tap('START', 2);   /* (3.71 : séquences cachées, START de la manette 2) */ e.run(30); for (let d = 0; d < 8; d++) { e.tap('DOWN'); e.run(4); } e.tap('A'); e.run(400);
-  const l0 = e.text(2, 24, 28).trim(), l4 = e.text(2, 28, 28).trim();
+  const l0 = e.text(2, 24, 28).trim(), l4 = e.text(2, 27, 28).trim();   /* (3.98 : date en rangée 27, mini NES) */
   check(/DEMONSTRATION|SANS PERDRE|SUSPENSE|JEU DECISIF|FOULE EN DELIRE/.test(l0) && /SEPTEMBRE|NOVEMBRE/.test(l4), `journal : « ${l0} » … « ${l4} »`);
 }
 }

@@ -477,7 +477,7 @@ void podium_build(void)
         txt_at(w, 6, p);
         txt_at((u8)(w + sc), 6, b);
     }
-    txt_c(28, gm ? "A : TOUR D'HONNEUR" : "A : RETOUR AU TITRE");
+    txt_c(27, gm ? "A : TOUR D'HONNEUR" : "A : RETOUR AU TITRE");   /* (3.98 : rangée 27, la 28 est coupée sur mini NES) */
 
     vram_adr(0x23C0);
     for (i = 0; i < 64; ++i) vram_put(at[i]);

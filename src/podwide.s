@@ -209,7 +209,7 @@ _podw_build:
         jsr _vram_fill
         lda #8
         jsr pusha
-        lda #1
+        lda #2                          ; (3.98 : rangée 2, la 1 est coupée sur mini NES)
         jsr pusha
         lda #<title
         ldx #>title
