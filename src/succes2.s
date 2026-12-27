@@ -2,7 +2,7 @@
 ; 24 (bloc SAVEACH, succes.s ; banque 29, la banque 10 est pleine).
 ; Appelé par defis_build (defis.c), rendu coupé.
 .export _suc_page
-.import _sa, _deco_str, _txt_at, pusha, _bank_call, _honor_row
+.import _sa, _deco_str, _txt_at, pusha, _bank_call, _honor_row, pg_d3, _d3_page
 
 NCH  = 21
 SA_N = 3 + 2 * NCH
@@ -31,7 +31,14 @@ txt_at_y:
     jmp _txt_at
 
 _suc_page:
-    lda #0
+    lda pg_d3                   ; (3.97) page 12, DÉFIS 3/3 (pal_remap, palm3.s, banque 13)
+    beq @d2
+    lda #13
+    jsr pusha
+    lda #<_d3_page
+    ldx #>_d3_page
+    jmp _bank_call
+@d2:lda #0
     sta p_c
     lda _sa                     ; bloc valide (signature, somme : comme sa_sum, succes.s) ?
     cmp #'S'
@@ -126,7 +133,7 @@ s_d4:   .byte "GAGNER AVEC 6 JOUEURS", 0
 s_d5:   .byte "GAGNER AVEC 21 JOUEURS", 0
 s_d6:   .byte "SET SANS CEDER UN JEU", 0
 s_d7:   .byte "MATCH SANS CEDER UN JEU", 0
-s_def2: .byte "DEFIS 2/2", 0
+s_def2: .byte "DEFIS 2/3", 0
 s_reu:  .byte "REUSSIS :", 0
 s_ok:   .byte "OK", 0
 s_dash: .byte "-", 0

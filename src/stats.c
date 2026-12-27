@@ -88,6 +88,8 @@ u16 __fastcall__ suc_match_f(u16 unused);   /* (3.95) succes.s, banque 10 */
 extern u8 sa[], bp[];
 u16 __fastcall__ bp_or(u16 sp_new);          /* (3.96) best.s, banque 16 */
 u16 __fastcall__ best_f(u16 rank_chr);
+u16 __fastcall__ d3_eval(u16 after);       /* (3.97) best.s, banque 16 */
+extern u8 d3;
 /* (3.62) sp_new bit 1 : un défi de plus réussi (écran des résultats, train.c) */
 #pragma static-locals(push, off)
 static void __fastcall__ defi(u16 m)
@@ -209,7 +211,7 @@ u8 __fastcall__ sv_clear(u8 unused)
     sw_h2h[0] = sw_car[0] = 0; hc_check();
     sw_alb[0] = 0; alb_check();
     sw_rec[0] = 0; rc_check();             /* (3.47) (après sv : records à zéro) */
-    sa[0] = bp[0] = 0;                     /* (3.95) défis 17-24, personnages (succes.s : refait au prochain usage) ; (3.96) meilleurs résultats (best.s) */
+    sa[0] = bp[0] = d3 = 0;                     /* (3.95) défis 17-24, personnages (succes.s : refait au prochain usage) ; (3.96) meilleurs résultats (best.s) */
     return unused;
 }
 
@@ -263,6 +265,7 @@ u8 __fastcall__ sv_after_match(u8 unused)
        5 coups parfaits dans un match */
     defi(far_call(BANK_CHALJ, (void *)defi_bits_f, d));   /* (3.62) défis réussis par ce match (defis2.c) */
     if (far_call(10, (void *)suc_match_f, 0)) sp_new |= 6;   /* (3.95) défis 17 à 24, matchs par personnage (succes.s) ; (3.96) 4 : NOUVEAU en page 10 */
+    far_call(16, (void *)d3_eval, 1);    /* (3.97) défis 25 à 32 (sp_new |= 2 : best.s) */
     if (sp_new & 2) music_play(MUS_GLORY);  /* (3.95) fanfare : un défi de plus réussi */
     rc_update();                           /* (3.47) records détaillés */
     if (st_vmax[0] > sw_spd[1]) {          /* service le plus rapide (joueur humain de l'équipe 1) */

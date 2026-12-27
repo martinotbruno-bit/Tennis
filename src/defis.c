@@ -26,7 +26,7 @@ void defis_build(void)
     if (pal_page == 10) { bank_call(29, suc_page); return; }   /* (3.95) DÉFIS 2/2 (succes2.s) */
     if (pal_page == 11) { bank_call(10, pers_page); return; }  /* (3.95) PERSONNAGES (succes.s) */
     if (pal_page >= 6) { lm_build(); return; }
-    txt_at(3, 5, "DÉFIS 1/2");
+    txt_at(3, 5, "DÉFIS 1/3");
     for (i = 0; i < 16; ++i) {
         txt_at(3, (u8)(7 + i), defi_txt[i]);
         if ((m >> i) & 1) { txt_at(28, (u8)(7 + i), "OK"); ++n; }

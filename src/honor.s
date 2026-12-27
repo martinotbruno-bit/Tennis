@@ -1,12 +1,13 @@
-; Royal Martinot — (3.96) titre honorifique selon les défis réussis (24 :
-; 16 du bloc carrière, sw_car[9..10], et 8 du bloc SAVEACH, sa[2]) :
-; 0 à 5 DÉBUTANT, 6 à 11 CONFIRMÉ, 12 à 19 PRO, 20 à 24 LÉGENDE.
+; Royal Martinot — (3.96) titre honorifique selon les défis réussis (32 :
+; 16 du bloc carrière, sw_car[9..10], 8 du bloc SAVEACH, sa[2], et (3.97)
+; 8 de d3, palm3.s) : 0 à 7 DÉBUTANT, 8 à 15 CONFIRMÉ, 16 à 25 PRO, 26 à
+; 32 LÉGENDE.
 ; honor_f rend le texte (A/X) ; honor_fb le copie au début de comp_l1
 ; (fb de side_text, career.c : écran de présentation, sous un joueur
 ; humain ; la banque 20 n'est plus là quand le texte s'écrit) ; honor_row l'écrit en rangée 17 de la
 ; page 10 du palmarès, avec le nombre (suc_page, succes2.s). Banque 20.
 .export _honor_fb, _honor_row
-.import _sa, _sw_car, _deco_str, _txt_at, pusha, _comp_l1
+.import _sa, _d3, _sw_car, _deco_str, _txt_at, pusha, _comp_l1
 .importzp ptr1
 
 NCH  = 21
@@ -41,7 +42,7 @@ _honor_f:
     bne @car
     lda _sa+2
     sta h_c
-    lda #0
+    lda _d3                     ; (3.97) et 25 à 32 (palm3.s : validés après ce bloc, toujours valide alors)
     sta h_d
     jsr pop16                   ; défis 17 à 24
 @car:
@@ -134,8 +135,8 @@ _honor_row:
     jmp txt17
 
 s_tit:  .byte "TITRE :", 0
-s_24:   .byte "/24", 0
-h_min:  .byte 6, 12, 20
+s_24:   .byte "/32", 0
+h_min:  .byte 8, 16, 26
 h_lo:   .lobytes h_0, h_1, h_2, h_3
 h_hi:   .hibytes h_0, h_1, h_2, h_3
 h_0:    .byte "DEBUTANT", 0     ; (police sans accents : accents.py ne traite que le C)

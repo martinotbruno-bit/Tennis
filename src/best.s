@@ -6,15 +6,16 @@
 ; passées en WBSS) : 'B', 'R', meilleur rang par personnage (1 vainqueur,
 ; 2 finaliste, 3 demi-finale... ; 0 jamais), drapeaux NOUVEAU : 1 records
 ; (page 2), 4 défis 17 à 24 (page 10), 8 défis 1 à 16 (page 3), 16
-; meilleur résultat (page 11). Pas de somme : le bloc ne porte que de
+; meilleur résultat (page 11), 32 (3.97) défis 25 à 32 (page 12). Pas de somme : le bloc ne porte que de
 ; l'affichage ; signature fausse = bloc remis à zéro. sv_clear (stats.c)
 ; efface la signature.
 ;
 ; Banque 16 : bp_or (fin de sv_after_match, les bits de sp_new) et best_f
 ; (sv_comp_end), par far_call depuis stats.c ; pn_page (palm.c), pn_title
 ; (title_court, extras.c), best_page (fin de pers_page, succes.s).
-.export _sv_ver, sv_v, _bp, _bp_or, _best_f, _pn_page, _pn_title, _best_page
+.export _sv_ver, sv_v, _d3, _d3_eval, _bp, _bp_or, _best_f, _pn_page, _pn_title, _best_page
 .import _sa, _pal_page, _txt_off, _txt_at, _deco_str, pusha, _bank_call, _h2h_rows
+.import _cfg, _sc_winner, _sv, _sw_car, _sw_h2h, _sp_new
 .importzp tmp1, tmp2
 
 NCH  = 21
@@ -27,6 +28,7 @@ _bp:    .res BP_N
 
 .segment "SAVEVER"
 sv_v:   .res 2                  ; 'V', numéro de version de la sauvegarde
+_d3:    .res 1                  ; (3.97) défis 25 à 32 réussis (palm3.s)
 SV_NUM = 96
 
 .segment "WBSS"
@@ -126,7 +128,7 @@ _pn_page:
 @h: lda _bp
     cmp #'B'
     bne @x
-    ldx #3
+    ldx #4
 @f: lda _pal_page
     cmp pg_t,x
     beq @hit
@@ -167,8 +169,88 @@ gold:
 pn_x:
     rts
 
-pg_t:   .byte 2, 10, 3, 11
-pg_b:   .byte 1, 4, 8, 16
+SS_PAL   = 6
+CFG_SURF = 14                   ; cfg.surface (game.h)
+SV_TIT   = 28                   ; sv.titles (stats.h)
+; u16 __fastcall__ d3_eval(u16 apres_match) : bits nouvellement réussis
+; (NOUVEAU en page 12 : drapeau 32 de bp)
+_d3_eval:
+    tay
+    lda #0
+    sta tmp1
+    dey                         ; après un match gagné : la surface (0 terre à 3 moquette)
+    bne @h
+    lda _sc_winner
+    bne @h
+    ldx _cfg+CFG_SURF
+    cpx #4
+    bcs @h
+    lda #1
+@sh:dex
+    bmi @so
+    asl a
+    bne @sh
+@so:sta tmp1
+@h: lda _sw_h2h                 ; 10 adversaires battus au moins une fois
+    cmp #'H'
+    bne @t
+    ldy #0
+    ldx #NCH
+@hl:lda _sw_h2h,x
+    cmp #$10
+    bcc :+
+    iny
+:   dex
+    bne @hl
+    cpy #10
+    bcc @t
+    lda #16
+    jsr orm
+@t: lda _sv+SV_TIT              ; 3 et 10 titres
+    cmp #3
+    bcc @r
+    pha
+    lda #32
+    jsr orm
+    pla
+    cmp #10
+    bcc @r
+    lda #64
+    jsr orm
+@r: lda _sw_car                 ; top 10 mondial (meilleur rang de la saison mondiale)
+    cmp #'C'
+    bne @n
+    lda _sw_car+5
+    beq @n
+    cmp #11
+    bcs @n
+    lda #128
+    jsr orm
+@n: lda _d3
+    eor #$FF
+    and tmp1
+    beq @x
+    pha
+    ora _d3
+    sta _d3
+    jsr bp_chk
+    lda _bp+PN
+    ora #32
+    sta _bp+PN
+    lda #2                      ; fanfare, NOUVEAU DÉFI RÉUSSI ! (sv_after_match, stats.c)
+    ora _sp_new
+    sta _sp_new
+    pla
+@x: ldx #0
+    rts
+orm:
+    ora tmp1
+    sta tmp1
+    rts
+
+
+pg_t:   .byte 2, 10, 3, 11, 12
+pg_b:   .byte 1, 4, 8, 16, 32
 s_new:  .byte "NOUVEAU !", 0
 
 
