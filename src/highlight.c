@@ -632,6 +632,7 @@ static void label_draw(u8 y, u8 shown)
 
 /* un plan : image haute définition, fond uni, sol ; palettes du joueur */
 u16 __fastcall__ hd_backdrop_f(u16 z);   /* extra2.c (banque 30) */
+u16 __fastcall__ net_mesh_f(u16 d);      /* (3.98) fincard.c (banque 11) */
 u16 __fastcall__ unlzw_f(u16 src);       /* unlzw.s (banque 25) */
 u16 __fastcall__ cens_hd_f(u16 a); u16 __fastcall__ nude_art_f(u16 a);   /* extra2.c : club nudiste */
 static void cut_build(u8 art)
@@ -657,6 +658,7 @@ static void cut_build(u8 art)
     vram_adr(0x23C0); bank_unlz(a->bank, a->at);
     vram_adr(0x27C0); vram_fill(0, 64);
     far_call(BANK_X2, (void *)hd_backdrop_f, (u16)(z | ((u16)D << 8)));   /* décor sur tout l'écran, sol continu (extra2.c) */
+    if (art == TZ_HANDSHAKE) far_call(11, (void *)net_mesh_f, D);   /* (3.98) mailles du filet sur le fond (fincard.c) */
     /* palettes (comme la bande-annonce) */
     pal_set_player(61, c);
     S = pal_buf[5]; O = pal_buf[6]; D = pal_buf[7];

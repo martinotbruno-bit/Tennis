@@ -6641,13 +6641,13 @@ console.log('Version 3.95 : JEU SET ET MATCH, défis 17 à 24, joueurs au palmar
   e.poke('sc_winner', 0); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('ms_timer', 2);
   e.cerSkip = false;
   const card = () => String.fromCharCode(...Array.from({ length: 16 }, (_, i) => e.peek('deco_str', i))) === 'JEU SET ET MATCH' && e.peek('scroll_y') === 160 && litScr(e);
-  runUntil(e, card, 3000); const on = card(), nm = e.text(13, 6, 6).replace(/\0/g, ' ').trim(), quote = e.text(0, 9, 32).replace(/\0/g, ' ').trim();
+  runUntil(e, card, 3000); const on = card(), nm = e.text(14, 6, 4).replace(/\0/g, ' ').trim(), quote = e.text(0, 9, 32).replace(/\0/g, ' ').trim(), q5 = e.text(5, 9, 1);
   let gold = 0; for (let x = 0; x < 32; x++) if (e.nes.ppu.vramMem[0x2000 + 2 * 32 + x] > 0x80) gold++;
   e.run(60); const still = card();
   e.tap('A'); runUntil(e, () => scr(e) === SS.RESULTS && litScr(e), 200); e.run(10);
   check(on && still && gold >= 20 && nm === 'ALEX' && scr(e) === SS.RESULTS && e.peek('scroll_y') === 0,
     `fin de match : « JEU SET ET MATCH » en or (${gold} cases), vainqueur « ${nm} », puis les résultats après A (écran ${scr(e)})`);
-  check(quote === 'UNE DEMONSTRATION !', `(3.96) commentaire sous le vainqueur, 6-0 6-0 : « ${quote} »`);
+  check(quote === 'QUELLE DEMONSTRATION !' && q5 === 'Q', `(3.96) commentaire sous le vainqueur, 6-0 6-0 (3.98 : centré au pixel près, nom aussi) : « ${quote} »`);
   const sa = (i) => e.peek('sa', i);
   check(sa(0) === 0x53 && sa(1) === 0x55 && sa(2) === 0xC0 && sa(3) === 1 && sa(24) === 1 && e.peek('music_cur') === 20 && (e.peek('sp_new') & 2),
     `défis 17 à 24 : 6-0 6-0, set et match sans céder un jeu (bits ${sa(2)}), ALEX 1 match 1 victoire (${sa(3)}/${sa(24)}), fanfare (${e.peek('music_cur')})`);

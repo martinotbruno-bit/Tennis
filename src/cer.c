@@ -203,7 +203,7 @@ void cer_end(void)
 {
     u8 p;
     if (cfg.mode != GM_MATCH || cfg.demo) return;
-    if (!cer_skip) { hit_stop = 75; hs_col = pal_buf[29]; ppu_mask |= 1; }   /* (3.96) photo du point gagnant : l'image se fige en noir et blanc (hs_end, game.c) */
+    if (!cer_skip) { hit_stop = 40; hs_col = pal_buf[29]; }   /* (3.96) photo du point gagnant : l'image se fige (hs_end, game.c) ; 3.98 : en couleurs (le noir et blanc faisait orage), 40 trames au lieu de 75 */
     for (p = 0; p < npl; ++p) stage[p] = 0;
     cer = CER_JOY;
     cer_t = 0;

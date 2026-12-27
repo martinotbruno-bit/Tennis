@@ -2,8 +2,8 @@
 ; MATCH » (fincard.c) : une phrase selon le score, rangée 9, écrite avant
 ; l'écran doré (results_screen, screens.c) ; fin_card_f efface les rangées
 ; 0 à 9 en partant. Banque 20, en assembleur (la version C : 440 octets).
-;   aucun jeu perdu                    UNE DEMONSTRATION !
-;   le perdant a pris des sets, et     QUEL SUSPENSE !
+;   aucun jeu perdu                    QUELLE DEMONSTRATION !
+;   le perdant a pris des sets, et     SUSPENSE FOU !
 ;   il manquait un set (set décisif)
 ;   un set joué au jeu décisif         AU BOUT DU JEU DECISIF !
 ;   aucun set perdu, au plus 2 jeux    UNE VICTOIRE NETTE !
@@ -97,11 +97,11 @@ _fin_quote_f:
     ldx q_hi,y
     jmp _txt_at
 
-q_x:  .byte 6, 8, 4, 6, 8
+q_x:  .byte 5, 9, 4, 6, 8             ; (3.98 : phrases de longueur paire, centrées au pixel près)
 q_lo: .lobytes s0, s1, s2, s3, s4
 q_hi: .hibytes s0, s1, s2, s3, s4
-s0: .byte "UNE DEMONSTRATION !", 0
-s1: .byte "QUEL SUSPENSE !", 0
+s0: .byte "QUELLE DEMONSTRATION !", 0
+s1: .byte "SUSPENSE FOU !", 0
 s2: .byte "AU BOUT DU JEU DECISIF !", 0
 s3: .byte "UNE VICTOIRE NETTE !", 0
 s4: .byte "BELLE VICTOIRE !", 0

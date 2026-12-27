@@ -25,7 +25,8 @@ extern u8 cer_skip;            /* (cer.c) : le banc d'essai passe les séquences
 #define fc_n (*(const char **)(comp_l1 + 2))
 static void fc_name(u8 y)
 {
-    txt_at(13, y, fc_n);                       /* (noms de 6 lettres au plus : colonnes 13 à 18) */
+    for (fc_i = 0; fc_n[fc_i]; ++fc_i) ;
+    txt_at((u8)((33 - fc_i) >> 1), y, fc_n);   /* (3.98 : centré ; avant, toujours en colonne 13 : 8 px à gauche pour 4 lettres) */
 }
 u16 __fastcall__ fin_card_f(u16 w)
 {
@@ -50,3 +51,4 @@ u16 __fastcall__ fin_card_f(u16 w)
     vram_adr(0x2000); vram_fill(0, 10 * 32);   /* (3.96 : rangées 0 à 9, avec le commentaire de fquote.s) */
     return 0;
 }
+
