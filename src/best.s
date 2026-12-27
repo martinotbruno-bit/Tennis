@@ -14,7 +14,7 @@
 ; (sv_comp_end), par far_call depuis stats.c ; pn_page (palm.c), pn_title
 ; (title_court, extras.c), best_page (fin de pers_page, succes.s).
 .export _sv_ver, sv_v, _bp, _bp_or, _best_f, _pn_page, _pn_title, _best_page
-.import _sa, _pal_page, _txt_off, _txt_at, _deco_str, pusha
+.import _sa, _pal_page, _txt_off, _txt_at, _deco_str, pusha, _bank_call, _h2h_rows
 .importzp tmp1, tmp2
 
 NCH  = 21
@@ -115,7 +115,15 @@ _best_f:
 ; page du palmarès dont le drapeau est levé : « NOUVEAU ! » en or au pied
 ; (rangée 25, colonne 23, après GAUCHE/DROITE : PAGE), drapeau baissé
 _pn_page:
-    lda _bp
+    lda _pal_page               ; (3.97) ADVERSAIRES 2/2 : préféré et bête noire (palm3.s, banque 13)
+    cmp #8
+    bne @h
+    lda #13
+    jsr pusha
+    lda #<_h2h_rows
+    ldx #>_h2h_rows
+    jsr _bank_call
+@h: lda _bp
     cmp #'B'
     bne @x
     ldx #3
