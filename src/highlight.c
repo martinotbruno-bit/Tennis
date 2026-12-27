@@ -632,7 +632,7 @@ static void label_draw(u8 y, u8 shown)
 
 /* un plan : image haute définition, fond uni, sol ; palettes du joueur */
 u16 __fastcall__ hd_backdrop_f(u16 z);   /* extra2.c (banque 30) */
-u16 __fastcall__ net_mesh_f(u16 d);      /* (3.98) fincard.c (banque 11) */
+u16 __fastcall__ net_mesh_f(u16 d), net_spr_f(u16 z);   /* (3.98) netmesh.s (banques 11 et 10) */
 u16 __fastcall__ unlzw_f(u16 src);       /* unlzw.s (banque 25) */
 u16 __fastcall__ cens_hd_f(u16 a); u16 __fastcall__ nude_art_f(u16 a);   /* extra2.c : club nudiste */
 static void cut_build(u8 art)
@@ -1116,6 +1116,7 @@ static void final_tick(void)
     spr_begin();
     if (hl_t >= 14) label_draw(20, (u8)((hl_t - 14) >> 1));   /* (3.15 : avant les confettis, prioritaire) */
     if (!sad) confetti();               /* (pas de confettis pour une défaite) */
+    if (hl_t >= 82 && hl_t < 142) far_call(10, (void *)net_spr_f, 0);   /* (3.98) mailles sur les cases sans noir (netmesh.s ; après les confettis : un sprite derrière le décor masquerait ceux qui suivent) */
     spr_end();
     if (hl_t >= 220) final_end();
 }
