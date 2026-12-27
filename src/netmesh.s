@@ -6,22 +6,22 @@
 ;   sous la bande (tuiles $00, $F8, $FB) prennent des mailles noires : un
 ;   bloc de couleurs qui n'en a que passe en palette 0 (décor, noir en
 ;   couleur 1 : tuile $FD) ; dans un bloc partagé avec le joueur (palettes 1
-;   et 2), la tuile $FE (couleur 3 : sa couleur sombre, celle de ses
-;   cheveux) si elle est foncée ; sinon, et en palette 3 (sans noir), la
-;   case reste vide et reçoit un sprite de mailles noires, derrière le décor
-;   (il ne se voit que sur le fond : ni sur les cordes ni sur la peau) ;
+;   et 2), la tuile $FE (couleur 3, la couleur sombre du joueur) ; en
+;   palette 3 (sans noir), la case reste vide et reçoit un sprite de mailles
+;   noires, derrière le décor (il ne se voit que sur le fond : ni sur les
+;   cordes ni sur la peau) ;
 ; - les tuiles du joueur sous la bande (net_chr) : l'image creusait ses
 ;   mailles dans la couleur du fond, jusque dans le cadre blanc de la
-;   raquette (haut du tamis déchiqueté, rayé par les sprites de mailles) :
-;   en palette 3, il est rebouché. En palettes 1 et 2, les mailles sont
-;   repeintes en couleur sombre si elle est foncée (noire pour la plupart) ;
-;   sinon elles restent bleu nuit (couleur du fond) : la palette, donc les
-;   cheveux, ne change pas.
+;   raquette : en palette 3, il est rebouché ; en palettes 1 et 2, les
+;   mailles sont repeintes en couleur 3 ;
+; - couleur sombre claire (cheveux blonds, gris) : pas de tuiles $FE ; les
+;   cases vides reçoivent des sprites de mailles, les cheveux gardent leur
+;   couleur.
 ; A : première rangée du sol. Écran coupé ; palettes déjà posées (pal_buf).
 ; Tampons : ceux du zoom (inutilisés à la fin du match). Banques 11 et 10.
 .export _net_mesh_f, _net_spr_f
 .importzp _oam_i, _fc_bank, _fc_fn
-.import _oam_buf, _pal_buf, _far_call1
+.import _oam_buf, _pal_buf, _far_call1, _vram_adr
 .import _zb_nt, _zb_at, _zb_map
 .importzp tmp1, tmp2, tmp3, tmp4, ptr1
 ROWS = _zb_nt                   ; deux rangées (64 octets) ; une tuile (16) pour net_chr_f
@@ -30,8 +30,8 @@ NM_T = $FD
 NM_S = $C5                      ; tuile de sprite des mailles (SWAP_BASE + 15 : après les lettres du titre)
 R0   = _zb_nt+78                ; première rangée sous la bande
 NL_N = _zb_nt+79                ; cases à sprite : nombre (x 2), puis x, y de l'OAM
-NL   = _zb_nt+80                ; (40 au plus)
-NL_MAX = 80
+NL   = _zb_nt+80                ; (64 au plus : cheveux clairs, une cinquantaine)
+NL_MAX = 128
 .segment "BANK11"
 _net_mesh_f:
     lda #28                     ; (le sol de l'image : rangée 28)
@@ -144,9 +144,9 @@ _net_mesh_f:
     ldx #0
     lda _pal_buf+7
     and #$30
-    bne @p3                     ; (couleur sombre claire : cases vides en sprites, mailles bleu nuit)
+    bne @p3                     ; (couleur sombre claire : cases vides en sprites, mailles du joueur bleu nuit)
     inx
-    lda #NM_T + 1               ; palettes 1, 2, sombre foncée : $FE
+    lda #NM_T + 1               ; palettes 1, 2, sombre foncée : $FE (couleur 3)
     .byte $2C
 @p3: lda #0                     ; sinon : case vide (et sprite)
     sta tmp3
@@ -171,7 +171,7 @@ _net_mesh_f:
     sta _zb_map,x               ; palette 3 : tuile à reboucher, sprite sur la case
     bmi @sp
 @i1: lda _zb_map,x
-    bmi @od                     ; (déjà vue en palette 3)
+    bmi @sp                     ; (déjà vue en palette 3 : pas repeinte, sprite sur la case)
     lda #1
     sta _zb_map,x
     bne @od
@@ -374,28 +374,28 @@ net_chr:
 ; sprites de mailles (derrière le décor : visibles sur le fond seulement).
 ; Banque 10 (la 11 est pleine).
 .segment "BANK10"
-net_tiles:
-    lda #$0F
-    ldx #NM_T << 4 & $FF
-    jsr setadr10
-    ldy #0                      ; $FD : plan 0 seul (couleur 1) ; $FE : les deux (couleur 3)
+net_tiles:                      ; $FD : plan 0 seul (couleur 1) ; $FE : les deux (couleur 3)
+    ldx #$0F
+    lda #NM_T << 4 & $FF
+    jsr _vram_adr
+    ldy #0
 @t: tya
     and #$18
     cmp #8
-    beq :+
+    beq @z
     tya
     and #7
     tax
     lda mesh10,x
     .byte $2C                   ; (bit : saute le lda #0)
-:   lda #0
+@z: lda #0
     sta $2007
     iny
     cpy #32
     bne @t
-    lda #$1C                    ; tuile de sprite : plan 0 seul (couleur 1, noir de la palette du titre)
-    ldx #NM_S << 4 & $FF
-    jsr setadr10
+    ldx #$1C                    ; tuile de sprite : plan 0 seul (couleur 1, noir de la palette du titre)
+    lda #NM_S << 4 & $FF
+    jsr _vram_adr
     ldy #0
 @ts: tya
     and #8
@@ -409,11 +409,6 @@ net_tiles:
     iny
     cpy #16
     bne @ts
-    rts
-setadr10:
-    bit $2002
-    sta $2006
-    stx $2006
     rts
 mesh10: .byte $80, $41, $22, $14, $08, $14, $22, $41
 _net_spr_f:
@@ -438,6 +433,5 @@ _net_spr_f:
     iny
     bne @l
 @e: stx _oam_i
-    lda #0
-    tax
     rts
+

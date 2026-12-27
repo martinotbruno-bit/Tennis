@@ -3130,7 +3130,7 @@ console.log('Séquences animées du match');
     check(kneel && supine && racket && vrun === 3, `${dbl ? 'double' : 'simple'} : balle de match, vainqueur qui court sur place poings levés (3.21), puis à genoux, puis allongé, raquette lâchée`);
     check(shake && close && salute && app(e) !== AS.MATCH && frames < 1010, `${dbl ? 'double' : 'simple'} : poignée de main au filet, salut à l'arbitre, portrait du vainqueur, puis les résultats (${frames} trames)`);
     runUntil(e, () => scr(e) === SS.RESULTS, 300); e.run(10);   /* (3.95 : après « JEU SET ET MATCH ») */
-    const four = n === 4, want = four ? 'VICTOIRE !' : (e.text(20, 5, 8).match(/^[A-Z]+/) || [''])[0] + ' GAGNE !';
+    const four = n === 4, want = four ? 'VICTOIRE !' : (e.text(20, 5, 8).match(/^[A-Z]+/) || [''])[0] + ' GAGNE!';
     check(portrait && first === w && second === (four ? w + 2 : w) && txt === want && scr(e) === SS.RESULTS && e.peek('ctrl_swap') === 0,
       `${dbl ? 'double' : 'simple'} : portrait du vainqueur (« ${txt} »), en pied puis gros plan${four ? ' du partenaire' : ''}, puis les résultats [${portrait},${first},${second},${w},« ${want} »,${scr(e)},${e.peek('ctrl_swap')}]`);
   }

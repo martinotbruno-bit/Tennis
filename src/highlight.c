@@ -1092,8 +1092,8 @@ static void final_tick(void)
         const char *nm = chr_nm(cfg.chr[w]);
         if (cfg.doubles) nm = "VICTOIRE";
         if (sad) nm = "DÉFAITE";
-        for (i = 0; nm[i] && i < 8; ++i) hl_txt[i] = nm[i];
-        if (!cfg.doubles && !sad) { const char *g = " GAGNE !"; u8 k = 0; while ((hl_txt[i] = g[k]) != 0) { ++i; ++k; } }
+        for (i = 0; nm[i] > ' ' && i < 8; ++i) hl_txt[i] = nm[i];   /* (3.98 : sans l'espace de fin de « TOM  », qui passait en tête de la 2e ligne, décentrée) */
+        if (!cfg.doubles && !sad) { const char *g = " GAGNE!";   /* (3.98 : « ! » collé, la 2e ligne paraissait décalée à droite) */ u8 k = 0; while ((hl_txt[i] = g[k]) != 0) { ++i; ++k; } }
         else if (sad) hl_txt[i] = 0;
         else { hl_txt[i++] = ' '; hl_txt[i++] = '!'; hl_txt[i] = 0; }
         hl_sp = (u8)(sad ? w ^ 1 : w);

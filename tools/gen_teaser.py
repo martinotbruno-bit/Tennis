@@ -31,6 +31,8 @@ PAL = [
  (236,238,236),(168,204,236),(188,188,236),(212,178,236),(236,174,236),(236,174,212),(236,180,176),(228,196,144),
  (204,210,120),(180,222,120),(168,226,144),(152,226,180),(160,214,228),(160,162,160),(0,0,0),(0,0,0)]
 
+OFF = 11                   # (3.98) poignée de main : tamis à 11 px du bout du manche
+THROAT = [True]            # (3.98) gorge de la raquette (deux bras fins) ; poignée de main : sans, le manche va jusqu'au tamis
 NUDE = [False]             # (2.79) club nudiste : corps sans vêtements (le torse en peau, ni jupe ni short)
 GROUND_ROW = 28            # première rangée du sol (y = 224) : bande du bas
 FIRST_TILE = 1             # tuiles du personnage : 1 à MAX_TILES
@@ -263,9 +265,12 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
         throat = (hand[0] + u[0] * 17, hand[1] + u[1] * 17)
         cen = (hand[0] + u[0] * (racket_len - 14), hand[1] + u[1] * (racket_len - 14))
         # manche (sombre), coeur (tenue), tamis (tenue), cordage blanc
+        if not THROAT[0]:               # (3.98) poignée de main : le tamis contre le manche (les bras fins de la gorge, réduits, faisaient des traits blancs cassés)
+            cen = (throat[0] + u[0] * OFF, throat[1] + u[1] * OFF)
         f.part(f.m_caps((hand[0] - u[0] * 7, hand[1] - u[1] * 7), throat, 2.4, 2.0), D, None)
-        f.part(f.m_line([throat, (cen[0] + nrm[0] * 9 - u[0] * 13, cen[1] + nrm[1] * 9 - u[1] * 13)], 2.2)
-               | f.m_line([throat, (cen[0] - nrm[0] * 9 - u[0] * 13, cen[1] - nrm[1] * 9 - u[1] * 13)], 2.2), O, None)
+        if THROAT[0]:
+            f.part(f.m_line([throat, (cen[0] + nrm[0] * 9 - u[0] * 13, cen[1] + nrm[1] * 9 - u[1] * 13)], 2.2)
+                   | f.m_line([throat, (cen[0] - nrm[0] * 9 - u[0] * 13, cen[1] - nrm[1] * 9 - u[1] * 13)], 2.2), O, None)
         outer = f.m_ell(cen, 15, 11.5, a)
         inner = f.m_ell(cen, 12.6, 9.2, a)
         rid = f.part(outer, O, o, sh=(1.5, 1.5))
@@ -279,6 +284,7 @@ def body(f, j, female, face, front=('armR', 'legL'), racket_hand='L', racket_dir
                             (cen[0] + nrm[0] * t + u[0] * 15, cen[1] + nrm[1] * t + u[1] * 15)], 0.6)
         f.paint(st & inner, W, within=[rid])
         ret['racket'] = cen
+        ret['hseg'] = ((hand[0] - u[0] * 7, hand[1] - u[1] * 7), throat)
         ret['racket_tip'] = (cen[0] + u[0] * 15, cen[1] + u[1] * 15)
 
     def torso():
@@ -1073,6 +1079,7 @@ SHOTS = [
 
 
 def render(pose, female, k, center, dark=True):
+    THROAT[0] = not pose.startswith('handshake')
     P = POSES[pose]
     W, H = 256, GROUND_ROW * 8
     cx, cy = center if center else (90, None)
