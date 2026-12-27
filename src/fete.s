@@ -11,9 +11,9 @@
 ; Puis deux chapeaux ($F4 casquette, $F5 haut de forme), un par tribune, lancés
 ; tour à tour (cycle de 64 trames : 40 en l'air), qui tournent en montant
 ; et retombent.
-.export _fete_draw
+.export _fete_draw, _pal_nav
 .importzp _oam_i, _frame_cnt, tmp1, tmp2, tmp3
-.import _oam_buf
+.import _oam_buf, _sw_alb
 
 .segment "BANK10"
 zt:   .byte 0, 6, 12, 18, 24, 29, 34, 38, 42, 46, 50, 53, 56, 58, 60, 62, 64, 65, 66, 66, 66, 66, 66, 65, 64, 62, 60, 58, 56, 53, 50, 46, 42, 38, 34, 29, 24, 18, 12, 6
@@ -181,3 +181,41 @@ _fete_draw:
         cpy #2
         bcc @h
 @done:  rts
+
+; ---------------------------------------------------------------------------
+; (3.98) Palmarès : page suivante (X = 1, DROITE) ou précédente (GAUCHE) de la
+; page A. Les trois pages DÉFIS à la suite : 0 1 2 3 (DÉFIS 1/3) 10 (2/3) 12
+; (3/3) 4 [5] 6 7 8 9 11 ; la vitrine sur deux pages (4, 5) au-delà de 8 titres.
+pg_r:   .byte 1, 2, 3, 10, 5, 6, 7, 8, 9, 11, 12, 0, 4
+pg_l:   .byte 11, 0, 1, 2, 12, 4, 5, 6, 7, 8, 3, 9, 10
+_pal_nav:
+        tay
+        txa
+        beq @l
+        lda pg_r,y
+        cmp #5
+        bne @x
+        jsr one                 ; (vitrine sur une page : 4 -> 6)
+        bne @x
+        lda #6
+        rts
+@l:     lda pg_l,y
+        cmp #5
+        bne @x
+        jsr one                 ; (6 -> 4)
+        bne @x
+        lda #4
+@x:     ldx #0
+        rts
+one:    pha                     ; Z = 1 si la vitrine tient sur une page (4)
+        lda _sw_alb
+        cmp #'A'
+        bne :+
+        lda _sw_alb+1
+        cmp #9
+        bcs @two
+:       pla
+        lda #0                  ; (Z = 1)
+        rts
+@two:   pla                     ; (A = 5, Z = 0)
+        rts

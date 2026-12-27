@@ -1062,6 +1062,7 @@ static void training_results(void)
 /* ---------------------------------------------------------------------- */
 /* Palmarès (CDC 12.1-12.2)                                                */
 u8 pal_page;                 /* (lu par menuart.c) */
+u16 __fastcall__ pal_nav(u16 a);   /* (3.98) fete.s, banque 10 */
 extern u8 sw_alb[33];        /* (3.40) album des trophées (stats.c) */
 static u8 pal_confirm;
 static void palmares_screen(void)
@@ -1364,8 +1365,7 @@ void screens_tick(void)
         if (pad1_new & (PAD_RIGHT | PAD_LEFT)) {
 #define LASTP ((u8)(sw_alb[0] == 'A' && sw_alb[1] > 8 ? 5 : 4))   /* (3.40) vitrine sur deux pages au-delà de 8 titres */
             /* (3.86) ... puis derniers matchs et adversaires (pages 6 à 8) */
-            if (pad1_new & PAD_RIGHT) pal_page = (u8)(pal_page == 11 ? 0 : pal_page == LASTP ? 6 : pal_page + 1);   /* (3.94b : page 9, CLASSEMENT MONDIAL ; 3.95 : 10 DÉFIS 2/2, 11 PERSONNAGES) */
-            else pal_page = (u8)(pal_page == 0 ? 11 : pal_page == 6 ? LASTP : pal_page - 1);
+            pal_page = (u8)far_call(10, (void *)pal_nav, pal_page | ((pad1_new & PAD_RIGHT) ? 0x100 : 0));   /* (3.98) page suivante ou précédente, les trois DÉFIS à la suite (fete.s) */
             fade_skip = 1; palmares_screen(); break;
         }
         if (pad1_new & PAD_SELECT) {

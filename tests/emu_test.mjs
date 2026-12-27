@@ -685,7 +685,7 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   let c = 0x3B; for (let i = 0; i < 11; i++) c = (((c << 1) | (c >> 7)) & 255) ^ e.peek('sw_car', i); e.poke('sw_car', c, 11);
   skipIntro(e); runUntil(e, () => scr(e) === SS.TITLE, 600); e.run(60);
   e.tap('UP'); e.run(10); e.tap('A'); runUntil(e, () => scr(e) === SS.PALMARES, 120); e.run(30);
-  e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40);   /* (3.95 : pages 11 et 10 avant ; 3.97 : et 12) */
+  e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40);   /* (3.95 : page 11 avant ; 3.98 : les DÉFIS 2/3 et 3/3 après la 3) */
   const t = (y) => e.text(0, y, 32).replace(/[^ -Z]/g, ' ').trim();
   const top = [...Array(10).keys()].map(i => t(7 + i));
   check(e.peek('pal_page') === 9 && t(5) === 'CLASSEMENT MONDIAL' && /^1ER +[A-Z]+$/.test(top[0]) && /^10E +[A-Z]+$/.test(top[9]) && t(18) === 'JOUEUR 1 : 13E MONDIAL',
@@ -4982,7 +4982,7 @@ console.log('Version 3.37 : vitrine des trophées');
   const okA = a(0) === 65 && a(1) === 1 && (a(2) & 15) === 0 && a(3) === e.peek('sv', 29) && a(3) > 0 && a(4) === opp;
   for (let k = 0; k < 40 && !(app(e) === AS.SCREENS && scr(e) === SS.TITLE); k++) { e.tap(k & 1 ? 'B' : 'A'); e.run(20); }   /* (retour à l'écran titre) */
   e.run(30); e.tap('UP'); e.run(4); e.tap('A'); e.run(40);   /* (3.90 : PALMARÈS, dernier onglet) */
-  for (let k = 0; k < 4; k++) { e.tap('RIGHT'); e.run(30); }
+  for (let k = 0; k < 6; k++) { e.tap('RIGHT'); e.run(30); }   /* (3.98 : par les DÉFIS 2/3 et 3/3) */
   const tx = (y) => e.text(0, y, 32).replace(/\0/g, ' ');
   let t = ''; for (let y = 5; y < 24; y++) t += tx(y) + '|';
   let cups = 0; for (let i = 0; i < 64; i++) { const y = e.nes.cpu.mem[0x200 + i * 4], x = e.nes.cpu.mem[0x203 + i * 4]; if ((x === 18 || x === 26) && (y === 54 || y === 62)) cups++; }
@@ -5001,7 +5001,7 @@ console.log('Version 3.37 : vitrine des trophées');
   for (let i = 0; i < 10; i++) { e.poke('sw_alb', i % 7, 2 + i * 3); e.poke('sw_alb', 20 - i, 3 + i * 3); e.poke('sw_alb', i, 4 + i * 3); }
   let s = 0x5A; for (let i = 0; i < 32; i++) s = (((s << 1) | (s >> 7)) & 255) ^ e.peek('sw_alb', i); e.poke('sw_alb', s, 32);
   e.run(30); e.tap('UP'); e.run(4); e.tap('A'); e.run(40);   /* (3.90 : PALMARÈS, dernier onglet) */
-  for (let k = 0; k < 5; k++) { e.tap('RIGHT'); e.run(30); }
+  for (let k = 0; k < 7; k++) { e.tap('RIGHT'); e.run(30); }   /* (3.98 : par les DÉFIS 2/3 et 3/3) */
   const tx = (y) => e.text(0, y, 32).replace(/\0/g, ' ');
   const pg = e.peek('pal_page'), head = tx(5).trim().replace(/ +/g, ' '), l7 = tx(7).trim().replace(/ +/g, ' '), l9 = tx(9).trim().replace(/ +/g, ' '), l11 = tx(11).trim();
   let cups = 0; for (let i = 0; i < 64; i++) { const x = e.nes.cpu.mem[0x203 + i * 4], y = e.nes.cpu.mem[0x200 + i * 4]; if ((x === 18 || x === 26) && y < 0xEF) cups++; }
@@ -6657,13 +6657,13 @@ console.log('Version 3.95 : JEU SET ET MATCH, défis 17 à 24, joueurs au palmar
   e.tap('UP'); e.tap('A'); lit(SS.PALMARES); e.run(5);
   e.tap('LEFT'); e.run(30);
   const p11 = e.peek('pal_page'), t11 = e.text(2, 5, 28).replace(/\0/g, ' ').trim(), most = e.text(2, 7, 28).replace(/\0/g, ' ').trim(), l11 = e.text(1, 9, 15).replace(/\0/g, ' ').trim();
-  e.tap('LEFT'); e.run(30); e.tap('LEFT'); e.run(30);   /* (3.97 : DÉFIS 3/3, page 12, entre 10 et 11) */
+  for (let k = 0; k < 10 && e.peek('pal_page') !== 10; k++) { e.tap('LEFT'); e.run(30); }   /* (3.98 : DÉFIS 2/3 après la 3, avant la 3/3) */
   const p10 = e.peek('pal_page'), t10 = e.text(2, 5, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim(), ok7 = e.text(28, 13, 2), ok8 = e.text(28, 14, 2), no1 = e.text(29, 7, 1);
-  e.tap('RIGHT'); e.tap('RIGHT'); e.tap('RIGHT'); e.run(30); const p0 = e.peek('pal_page');   /* (3.97 : 10, 12, 11, puis 0) */
+  for (let k = 0; k < 4; k++) { e.tap('LEFT'); e.run(30); } const p0 = e.peek('pal_page');   /* (3.98 : 3, 2, 1, puis 0) */
   check(p11 === 11 && t11.startsWith('JOUEURS : MATCHS') && most === 'LE PLUS JOUE : ALEX' && /^ALEX +1 100%$/.test(l11),
     `palmarès, page des joueurs (gauche depuis la 1re page) : « ${t11} », « ${most} », « ${l11} »`);
   check(p10 === 10 && t10 === 'DEFIS 2/3 REUSSIS : 2/8' && ok7 === 'OK' && ok8 === 'OK' && no1 === '-' && p0 === 0,
-    `palmarès, défis 17 à 24 : « ${t10} », set ${ok7}, match ${ok8}, 10 victoires « ${no1} » ; la droite revient à la 1re page (${p0})`);
+    `palmarès, défis 17 à 24 : « ${t10} », set ${ok7}, match ${ok8}, 10 victoires « ${no1} » ; la gauche revient à la 1re page par DÉFIS 1/3 (${p0})`);
 }
 }
 secEnd();
@@ -6697,7 +6697,7 @@ console.log('Version 3.96 : commentaire de fin, NOUVEAU au palmarès, meilleurs 
   e.tap('UP'); e.tap('A'); lit(SS.PALMARES); e.run(5);
   e.tap('LEFT'); e.run(30);
   const p11 = e.peek('pal_page'), l11 = T(2, 9, 15), leg = T(2, 21, 29).trim();
-  e.tap('LEFT'); e.run(30); e.tap('LEFT'); e.run(30);   /* (3.97 : par DÉFIS 3/3) */
+  for (let k = 0; k < 10 && e.peek('pal_page') !== 10; k++) { e.tap('LEFT'); e.run(30); }   /* (3.98 : par DÉFIS 3/3, sans voir la page 3) */
   const p10 = e.peek('pal_page'), n10 = T(23, 25, 9), tit = T(3, 17, 26).replace(/ +/g, ' ').trim();
   e.tap('RIGHT'); e.run(30); e.tap('LEFT'); e.run(30);
   const n10b = T(23, 25, 9).trim();
@@ -6735,14 +6735,14 @@ console.log('Version 3.97 : préféré et bête noire, défis 3/3, parcours, jeu
   e.tap('B'); lit(SS.MENU); e.tap('B'); lit(SS.TITLE); e.run(20);
   e.tap('UP'); e.tap('A'); lit(SS.PALMARES); e.run(5);
   const pg = (k) => { const r = []; for (let i = 0; i < 4; i++) { e.tap(k); e.run(25); r.push(e.peek('pal_page')); } return r.join(','); };
-  for (let i = 0; i < 9; i++) { e.tap('RIGHT'); e.run(25); }
+  for (let i = 0; i < 4; i++) { e.tap('RIGHT'); e.run(25); }
   const right = pg('RIGHT'), left = pg('LEFT');
-  check(right === '12,11,0,1' && left === '0,11,12,10', `page 12 (DÉFIS 3/3) entre DÉFIS 2/3 et JOUEURS : droite ${right}, gauche ${left}`);
+  check(right === '12,4,6,7' && left === '6,4,12,10', `(3.98) les trois DÉFIS à la suite (3, 10, 12), puis la vitrine : droite ${right}, gauche ${left}`);
   e.tap('RIGHT'); e.run(25);
   const t12 = T(3, 5, 28).replace(/ +/g, ' ').trim(), r7 = T(3, 7, 28).replace(/ +/g, ' ').trim(), r14 = T(3, 14, 28).replace(/ +/g, ' ').trim(), tit = T(3, 17, 26).replace(/ +/g, ' ').trim();
   check(e.peek('pal_page') === 12 && t12 === 'DEFIS 3/3 REUSSIS : 1/8' && r7 === 'GAGNER SUR TERRE BATTUE OK' && r14 === 'TOP 10 MONDIAL -' && tit === 'TITRE : DEBUTANT 5/32' && !(e.peek('bp', 23) & 32),
     `page DÉFIS 3/3 : « ${t12} », « ${r7} », « ${r14} », « ${tit} », NOUVEAU baissé (${e.peek('bp', 23)})`);
-  for (let i = 0; i < 3; i++) { e.tap('LEFT'); e.run(25); }
+  for (let i = 0; i < 4; i++) { e.tap('RIGHT'); e.run(25); }   /* (3.98 : 4, 6, 7, 8) */
   const p8 = e.peek('pal_page'), pref = T(2, 18, 28).replace(/ +/g, ' ').trim(), bete = T(2, 19, 28).replace(/ +/g, ' ').trim();
   check(p8 === 8 && /^PREFERE : [A-Z]+ \(1-0\)$/.test(pref) && bete === 'BETE NOIRE : -' && opp < 21,
     `ADVERSAIRES 2/2 : « ${pref} », « ${bete} »`);

@@ -68,7 +68,7 @@ u16 __fastcall__ hl_hit(u16 pk)
     u8 p = (u8)pk, k = (u8)(pk >> 8), t = (u8)(p & 1);
     if (k & 0x80) { hl_hv = 0; k &= 0x7F; dive_canon = 0; hl_cdv[0] = hl_cdv[1] = 0; rp_count = 0; }   /* (3.49b) service : le tampon du ralenti repart de cette frappe (l'enregistrement s'arrête entre les points : sur un ace, le ralenti rejouait la fin du point précédent ; il n'était vidé qu'après un ralenti allé à son terme) */
     hl_cdv[t] = (u8)(k == 4 && dive_canon == (u8)(p + 1));
-    if (hl_cdv[t]) { set_msg("PLONGEON !", "SUR LE CANON", 50); sfx_crowd(5); }
+    if (hl_cdv[t]) sfx_crowd(5);   /* (3.98 : sans le message « PLONGEON ! SUR LE CANON ») */
     hl_hi[t] = rp_head; hl_hp[t] = p; hl_hk[t] = k; hl_hf[t] = rp_seq;
     hl_hv |= (u8)(1 << t);
     hl_bok = 0;                     /* nouvelle balle : pas encore de rebond */
