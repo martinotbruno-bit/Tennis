@@ -23,6 +23,7 @@
    Fin (ou A après 30 trames) : la une du journal (gmnews.c, banque 22). */
 #include "app.h"
 #include "gfx.h"
+u16 __fastcall__ swap_sync13(u16 set_n);   /* swap13.s */
 #include "audio.h"
 #include "assets.h"
 #include "game.h"
@@ -157,7 +158,7 @@ void par_build(void)
     vram_adr(0x2000); bank_unlz(26, sky_nt0);
     vram_adr(0x2400); bank_unlz(23, sky_nt1);
     /* poses du jeu F (poings levés), comme au tour d'honneur */
-    chr_copy(BANK_SWAP, swap_nude ? swap_nudeF : swap_chrF, 0x1000 + ((u16)SWAP_BASE << 4), 29 << 4);
+    far_call(BANK_SWAP, (void *)swap_sync13, 3 | (29 << 8));   /* (3.97) jeu F, 29 tuiles (nu : jeu raccourci, swap13.s) */
     /* les deux écrans : immeubles et rue ; l'écran 0 porte aussi le bus */
     for (r = 0; r < 30; ++r) {
         if (r >= 17 && r < 23) {

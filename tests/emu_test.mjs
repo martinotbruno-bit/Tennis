@@ -6655,12 +6655,12 @@ console.log('Version 3.95 : JEU SET ET MATCH, défis 17 à 24, joueurs au palmar
   e.tap('UP'); e.tap('A'); lit(SS.PALMARES); e.run(5);
   e.tap('LEFT'); e.run(30);
   const p11 = e.peek('pal_page'), t11 = e.text(2, 5, 28).replace(/\0/g, ' ').trim(), most = e.text(2, 7, 28).replace(/\0/g, ' ').trim(), l11 = e.text(1, 9, 15).replace(/\0/g, ' ').trim();
-  e.tap('LEFT'); e.run(30);
+  e.tap('LEFT'); e.run(30); e.tap('LEFT'); e.run(30);   /* (3.97 : DÉFIS 3/3, page 12, entre 10 et 11) */
   const p10 = e.peek('pal_page'), t10 = e.text(2, 5, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim(), ok7 = e.text(28, 13, 2), ok8 = e.text(28, 14, 2), no1 = e.text(29, 7, 1);
   e.tap('RIGHT'); e.tap('RIGHT'); e.run(30); const p0 = e.peek('pal_page');
   check(p11 === 11 && t11.startsWith('JOUEURS : MATCHS') && most === 'LE PLUS JOUE : ALEX' && /^ALEX +1 100%$/.test(l11),
     `palmarès, page des joueurs (gauche depuis la 1re page) : « ${t11} », « ${most} », « ${l11} »`);
-  check(p10 === 10 && t10 === 'DEFIS 2/2 REUSSIS : 2/8' && ok7 === 'OK' && ok8 === 'OK' && no1 === '-' && p0 === 0,
+  check(p10 === 10 && t10 === 'DEFIS 2/3 REUSSIS : 2/8' && ok7 === 'OK' && ok8 === 'OK' && no1 === '-' && p0 === 0,
     `palmarès, défis 17 à 24 : « ${t10} », set ${ok7}, match ${ok8}, 10 victoires « ${no1} » ; la droite revient à la 1re page (${p0})`);
 }
 }
@@ -6695,7 +6695,7 @@ console.log('Version 3.96 : commentaire de fin, NOUVEAU au palmarès, meilleurs 
   e.tap('UP'); e.tap('A'); lit(SS.PALMARES); e.run(5);
   e.tap('LEFT'); e.run(30);
   const p11 = e.peek('pal_page'), l11 = T(2, 9, 15), leg = T(2, 21, 29).trim();
-  e.tap('LEFT'); e.run(30);
+  e.tap('LEFT'); e.run(30); e.tap('LEFT'); e.run(30);   /* (3.97 : par DÉFIS 3/3) */
   const p10 = e.peek('pal_page'), n10 = T(23, 25, 9), tit = T(3, 17, 26).replace(/ +/g, ' ').trim();
   e.tap('RIGHT'); e.run(30); e.tap('LEFT'); e.run(30);
   const n10b = T(23, 25, 9).trim();
@@ -6703,7 +6703,7 @@ console.log('Version 3.96 : commentaire de fin, NOUVEAU au palmarès, meilleurs 
     `NOUVEAU ! au titre (« ${tNew} ») et en page 10 (« ${n10} »), disparu une fois la page vue (« ${n10b} »)`);
   check(p11 === 11 && /^ALEX +1 100%F$/.test(l11) && leg === 'V VAINQUEUR  F FINALE  D DEMI',
     `meilleur résultat en page 11 : « ${l11} », légende « ${leg} »`);
-  check(tit === 'TITRE : DEBUTANT 4/24', `titre honorifique en page 10 : « ${tit} »`);
+  check(tit === 'TITRE : DEBUTANT 5/32', `titre honorifique en page 10 (3.97 : sur 32, avec GAGNER SUR TERRE BATTUE) : « ${tit} »`);
   e.tap('B'); lit(SS.TITLE); e.run(20);
   check(T(18, 24, 9) === 'NOUVEAU !', `NOUVEAU ! reste au titre tant que la page 3 (défis 1 à 16) n'est pas vue`);
   // sauvegarde : gardée d'un allumage à l'autre ; celle d'une version précédente (sans la marque 3.96) effacée au 1er allumage
@@ -6714,6 +6714,90 @@ console.log('Version 3.96 : commentaire de fin, NOUVEAU au palmarès, meilleurs 
     `sauvegarde gardée au redémarrage (défis ${k.peek('sa', 0)}, palmarès ${k.peek('bp', 0)})`);
   check(w.peek('sa', 0) === 0 && w.peek('bp', 0) === 0 && w.peek('sv_v', 0) === 0x56 && w.peek('sv_v', 1) === 96,
     `sauvegarde d'une version précédente effacée au premier allumage, marque 3.96 posée (${w.peek('sa', 0)}, ${w.peek('sv_v', 1)})`);
+}
+}
+secEnd();
+if (sec('Version 3.97 : préféré et bête noire, défis 3/3, parcours, jeux de tuiles nus')) {
+console.log('Version 3.97 : préféré et bête noire, défis 3/3, parcours, jeux de tuiles nus');
+{
+  // un match gagné 6-0 6-0 sur terre battue : face-à-face, défi GAGNER SUR TERRE BATTUE
+  const e = boot(); toMenu(e); e.tap('START'); toMatch(e); e.run(60);
+  const surf = e.peek('cfg', 14), opp = e.peek('cfg', 7);
+  e.poke('sc_sets', 2, 0); e.poke('sc_sets', 0, 1); e.poke('sc_hist', 6, 0); e.poke('sc_hist', 0, 1); e.poke('sc_hist', 6, 2); e.poke('sc_hist', 0, 3);
+  e.poke('sc_winner', 0); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('ms_timer', 2);
+  runUntil(e, () => scr(e) === SS.RESULTS && e.text(0, 26, 32).includes('SAUVEGARDE'), 4000);
+  check(surf === 0 && e.peek('d3') === 1 && (e.peek('bp', 23) & 32) && (e.peek('sp_new') & 2),
+    `défi GAGNER SUR TERRE BATTUE réussi (d3 ${e.peek('d3')}), NOUVEAU pour la page 12 (${e.peek('bp', 23)}), fanfare (${e.peek('sp_new')})`);
+  const lit = (st) => runUntil(e, () => scr(e) === st && litScr(e), 300);
+  const T = (x, y, n) => e.text(x, y, n).replace(/\0/g, ' ');
+  e.tap('B'); lit(SS.MENU); e.tap('B'); lit(SS.TITLE); e.run(20);
+  e.tap('UP'); e.tap('A'); lit(SS.PALMARES); e.run(5);
+  const pg = (k) => { const r = []; for (let i = 0; i < 4; i++) { e.tap(k); e.run(25); r.push(e.peek('pal_page')); } return r.join(','); };
+  for (let i = 0; i < 9; i++) { e.tap('RIGHT'); e.run(25); }
+  const right = pg('RIGHT'), left = pg('LEFT');
+  check(right === '12,11,0,1' && left === '0,11,12,10', `page 12 (DÉFIS 3/3) entre DÉFIS 2/3 et JOUEURS : droite ${right}, gauche ${left}`);
+  e.tap('RIGHT'); e.run(25);
+  const t12 = T(3, 5, 28).replace(/ +/g, ' ').trim(), r7 = T(3, 7, 28).replace(/ +/g, ' ').trim(), r14 = T(3, 14, 28).replace(/ +/g, ' ').trim(), tit = T(3, 17, 26).replace(/ +/g, ' ').trim();
+  check(e.peek('pal_page') === 12 && t12 === 'DEFIS 3/3 REUSSIS : 1/8' && r7 === 'GAGNER SUR TERRE BATTUE OK' && r14 === 'TOP 10 MONDIAL -' && tit === 'TITRE : DEBUTANT 5/32' && !(e.peek('bp', 23) & 32),
+    `page DÉFIS 3/3 : « ${t12} », « ${r7} », « ${r14} », « ${tit} », NOUVEAU baissé (${e.peek('bp', 23)})`);
+  for (let i = 0; i < 3; i++) { e.tap('LEFT'); e.run(25); }
+  const p8 = e.peek('pal_page'), pref = T(2, 18, 28).replace(/ +/g, ' ').trim(), bete = T(2, 19, 28).replace(/ +/g, ' ').trim();
+  check(p8 === 8 && /^PREFERE : [A-Z]+ \(1-0\)$/.test(pref) && bete === 'BETE NOIRE : -' && opp < 21,
+    `ADVERSAIRES 2/2 : « ${pref} », « ${bete} »`);
+}
+{
+  // parcours d'un tournoi perdu en finale, avec les scores des 3 matchs
+  const e = boot(); startWith(e, { MODE: MODE.COMP, COMP: 0, FMT: 3 }); skipIntro(e);
+  const H = [[6, 3, 4, 6, 7, 5], [6, 2, 7, 6, 0, 0], [3, 6, 6, 4, 5, 7]];
+  let k = 0;
+  while (scr(e) === SS.COMP && k < 3) {
+    toMatch(e); if (app(e) !== AS.MATCH) break;
+    const h = H[k], w = k < 2;
+    e.poke('sc_sets', w ? 2 : 1, 0); e.poke('sc_sets', w ? (k === 0 ? 1 : 0) : 2, 1);
+    for (let i = 0; i < 6; i++) e.poke('sc_hist', h[i], i);
+    e.poke('sc_winner', w ? 0 : 1); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
+    runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20); runUntil(e, () => e.peek('ppu_mask') !== 0, 30);
+    k++; e.tap('A'); e.run(40); skipIntro(e);
+  }
+  for (let j = 0; j < 8 && scr(e) !== SS.COMP_END; j++) { e.tap('A'); e.run(60); }
+  runUntil(e, () => litScr(e), 100); e.run(30);
+  const R = (y) => e.text(5, y, 26).replace(/\0/g, ' ').replace(/ +$/, '');
+  const rows = [11, 12, 13, 14, 15].map(R);
+  check(scr(e) === SS.COMP_END && rows[0] === 'PARCOURS :' && /^1\. +[A-Z]+ +V 6-3 4-6 7-5$/.test(rows[1]) && /^2\. +[A-Z]+ +V 6-2 7-6$/.test(rows[2]) && /^3\. +[A-Z]+ +D 3-6 6-4 5-7$/.test(rows[3]) && rows[4] === '',
+    `parcours du tournoi perdu en finale : ${rows.slice(0, 4).map(r => '« ' + r.replace(/ +/g, ' ') + ' »').join(' ')}`);
+  check(e.text(6, 26, 19) === 'A : RETOUR AU TITRE', `consigne en bas de l'écran de défaite`);
+}
+{
+  // tournoi gagné : écran PARCOURS après le champion, A ramène au titre
+  const r = playComp(0, {}, () => true), e = r.e;
+  for (let j = 0; j < 12 && scr(e) !== SS.COMP_END; j++) { e.tap('A'); e.run(60); }
+  runUntil(e, () => litScr(e), 100); e.run(30);
+  e.tap('A'); runUntil(e, () => scr(e) === SS.CHAMP, 200); e.run(90); e.tap('A'); e.run(40);
+  const R = (y) => e.text(5, y, 26).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
+  const win = R(6), rows = [9, 10, 11, 12].map(R);
+  check(scr(e) === SS.CHAMP && e.peek('pc_on') === 1 && win === 'VAINQUEUR !' && /^1\. [A-Z]+ V$/.test(rows[0]) && /^3\. [A-Z]+ V$/.test(rows[2]) && rows[3] === '',
+    `écran PARCOURS du vainqueur : « ${win} », ${rows.slice(0, 3).map(x => '« ' + x + ' »').join(' ')}`);
+  e.tap('A'); runUntil(e, () => scr(e) === SS.TITLE, 200);
+  check(scr(e) === SS.TITLE && e.peek('pc_on') === 0, `A : retour au titre (écran ${scr(e)})`);
+}
+{
+  // jeux de tuiles nus : les NUDE_CUT premières tuiles du jeu nu, la suite celle du jeu habillé
+  const inc = fs.readFileSync(new URL('../src/assets_swap.inc', import.meta.url), 'utf8');
+  const cut = (c) => +inc.match(new RegExp('NUDE_CUT_' + c + ' = (\\d+)'))[1];
+  const e = boot(); toMenu(e); e.tap('START'); toMatch(e); allCpu(e);
+  const R = fs.readFileSync(rom).subarray(16 + 13 * 0x4000);
+  const g = (sym, n) => R.subarray(e.addr(sym) - 0x8000, e.addr(sym) - 0x8000 + n);
+  const nt = 41, want = Buffer.concat([g('swap_nudeR', cut('R') * 16), g('swap_chrR', nt * 16).subarray(cut('R') * 16)]);
+  const o = 0x1000 + 0xB6 * 16; let ok = 0, bad = 0;
+  for (let k = 0; k < 3000 && ok < 50; k++) {
+    e.poke('swap_nude', 1); e.run(2);
+    if (e.peek('swap_on') !== 2 || e.peek('swap_want') !== 2) continue;
+    const v = e.nes.ppu.vramMem; let same = true;
+    for (let i = 0; i < nt * 16; i++) { const t = (o + i) >> 4; if (t !== 0x1ec && t !== 0x1ed && v[o + i] !== want[i]) { same = false; break; } }
+    same ? ok++ : bad++;
+  }
+  check(cut('C') > 0 && cut('R') < nt && cut('F') < 32 && ok >= 20 && bad < ok,
+    `jeux nus raccourcis (C ${cut('C')}, R ${cut('R')}, F ${cut('F')} tuiles) : jeu R nu reconstitué en mémoire vidéo (${ok} images conformes, ${bad} en cours de chargement)`);
 }
 }
 secEnd();

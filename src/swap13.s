@@ -7,7 +7,7 @@
 .import _swap_nude, _pn_buf, _swap_put, _chr_copy, _bank_read, _chr_data
 .import _swap_nudeC, _swap_nudeR, _swap_nudeF, _swap_chrR, _swap_chrF
 .import pusha, pushax
-.importzp ptr1
+.importzp ptr1, tmp1
 .include "assets_swap.inc"
 
 DST = $1000 + SWAP_BASE * 16
@@ -115,6 +115,12 @@ _swap_one13:
     jsr s_src
     sta ptr1
     stx ptr1+1
+    lda sw_n                    ; + tuile x 16 (octet haut d'abord : lsr touche la retenue)
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    sta tmp1
     lda sw_n
     asl a
     asl a
@@ -123,12 +129,8 @@ _swap_one13:
     clc
     adc ptr1
     sta ptr1
-    lda sw_n
-    lsr a
-    lsr a
-    lsr a
-    lsr a
-    adc ptr1+1
+    lda ptr1+1
+    adc tmp1
     sta ptr1+1
     lda sw_bk
     cmp #2

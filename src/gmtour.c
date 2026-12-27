@@ -13,6 +13,7 @@
    Fin (ou A après 30 trames) : la parade en ville (gmpar.c, banque 27). */
 #include "app.h"
 #include "gfx.h"
+u16 __fastcall__ swap_sync13(u16 set_n);   /* swap13.s */
 #include "audio.h"
 #include "assets.h"
 #include "game.h"
@@ -108,7 +109,7 @@ void tour_build(void)
     chr_copy(TOUR_BANK, t_tiles + 96, 0x1000 + ((u16)S_FLASH << 4), 16);
     /* poses du jeu F (course de victoire poings levés, victoire à genoux) à
        la place du jeu C : rechargé par la scène suivante (chr_reload) */
-    chr_copy(BANK_SWAP, swap_nude ? swap_nudeF : swap_chrF, 0x1000 + ((u16)SWAP_BASE << 4), 29 << 4);
+    far_call(BANK_SWAP, (void *)swap_sync13, 3 | (29 << 8));   /* (3.97) jeu F, 29 tuiles (nu : jeu raccourci, swap13.s) */
     vram_adr(NTADR(0, 3)); vram_fill(0, 32);
     txt_mid(3, "- TOUR D'HONNEUR -");
     /* sprites : champion, partenaire, coupe (or), éclats (blanc) */
