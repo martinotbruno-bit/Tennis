@@ -2168,7 +2168,28 @@ def flag_pole():
 assert next_spr <= 0xF6, "drapeau : tuiles $F6-$F9 attendues (train.c), %#x" % next_spr
 for k, (r, sg) in enumerate(((0, 1), (0, -1), (1, 1), (1, -1))):
     spr_tile(0xF6 + k, flag_half(r, sg))
-SPR_FREE = list(range(next_spr, 0xF6))   # (3.75) tuiles libres avant les tuiles en dur (drapeau $F6-$F9 et 0xFB, trace 0xFC)
+# (3.97) fin du match : pancartes des supporters (16 x 8, 2 sprites, à la
+# place de l'étoffe des drapeaux ; couleur 2 la tenue, 3 le texte) et
+# chapeaux lancés en l'air (fete.s). Tuiles $F0-$F5 (libres en match).
+assert next_spr <= 0xF0, "fête : tuiles $F0-$F5 attendues (fete.s), %#x" % next_spr
+def sign_pair(rows):
+    g = [[2] * 16 for _ in range(7)] + [[3] * 16]
+    for j, r in enumerate(rows):
+        for i, c in enumerate(r):
+            if c == 'X': g[1 + j][1 + i] = 3
+    return [[row[:8] for row in g], [row[8:] for row in g]]
+for k, rows in enumerate((['.XX...X...X....', 'X....X.X..X....', 'X.XX.X.X..X....', 'X..X.X.X.......', '.XX...X...X....'],     # GO !
+                          ['....XX.XX......', '...XXXXXXX.....', '....XXXXX......', '.....XXX.......', '......X........'])):   # cœur
+    l_, r_ = sign_pair(rows)
+    spr_tile(0xF0 + 2 * k, l_); spr_tile(0xF1 + 2 * k, r_)
+def hat_rows(rows):
+    t = [[0] * 8 for _ in range(8)]
+    for y, x0, x1, v in rows:
+        for x in range(x0, x1 + 1): t[y][x] = v
+    return t
+spr_tile(0xF4, hat_rows(((1, 2, 5, 3), (2, 1, 6, 2), (3, 0, 6, 2), (4, 0, 6, 2), (5, 0, 7, 3), (6, 4, 7, 3))))   # casquette (visière à droite)
+spr_tile(0xF5, hat_rows(((0, 1, 6, 3), (1, 1, 6, 3), (2, 1, 6, 3), (3, 1, 6, 3), (4, 1, 6, 2), (5, 0, 7, 3), (6, 0, 7, 3))))   # chapeau haut de forme (ruban)
+SPR_FREE = list(range(max(next_spr, 0xF6), 0xF6))   # (3.75) tuiles libres avant les tuiles en dur (drapeau $F6-$F9 et 0xFB, trace 0xFC)
 print("tuiles de sprites libres : %d (%s)" % (len(SPR_FREE), ",".join("%02X" % t for t in SPR_FREE)))
 next_spr = max(next_spr, 0xFB)
 # (3.90) accessoires des joueurs créés (sprp.s, acc_tile) : un sprite de plus

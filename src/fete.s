@@ -1,0 +1,151 @@
+; Royal Martinot — (3.97) fin du match : la fête dans les tribunes
+; (banque 10, far_call depuis highlight.c band_draw, après les drapeaux).
+;
+; void fete_draw(void) (bank_call depuis band_draw, highlight.c) : les
+; drapeaux (flags_draw, train.c, banque 20), puis pendant la cérémonie de
+; fin (cer 7 à 10) la fête sur leurs sprites (3 chacun : étoffe gauche,
+; droite, hampe). Chaque drapeau devient
+; une pancarte (« GO ! » ou un cœur, tuiles $F0-$F3, tools/gen_assets.py)
+; tenue au milieu, qui monte et descend d'un pixel ; les mêmes sprites aux
+; mêmes hauteurs : pas plus de sprites par ligne qu'avec les drapeaux.
+; Puis deux chapeaux ($F4 casquette, $F5 haut de forme), un par tribune, lancés
+; tour à tour (cycle de 64 trames : 40 en l'air), qui tournent en montant
+; et retombent.
+.export _fete_draw
+.importzp _oam_i, _frame_cnt, tmp1, tmp2, tmp3
+.import _oam_buf, _cer, _flags_draw, _bank_call, pusha
+
+.segment "BANK10"
+zt:   .byte 0, 6, 12, 18, 24, 29, 34, 38, 42, 46, 50, 53, 56, 58, 60, 62, 64, 65, 66, 66, 66, 66, 66, 65, 64, 62, 60, 58, 56, 53, 50, 46, 42, 38, 34, 29, 24, 18, 12, 6
+hx:   .byte 20, 228
+hy:   .byte 150, 112
+hd:   .byte 1, $FF          ; dérive (vers le court)
+
+_fete_draw:
+        lda _oam_i
+        pha
+        lda #20                 ; drapeaux (banque 20)
+        jsr pusha
+        lda #<_flags_draw
+        ldx #>_flags_draw
+        jsr _bank_call
+        pla
+        tax
+        lda _cer                ; cérémonie de fin seulement
+        sec
+        sbc #7
+        cmp #4
+        bcs @r
+        cpx _oam_i              ; (pas de drapeaux ici : rien)
+        bne @go
+@r:     rts
+@go:
+        lda #0
+        sta tmp1                ; numéro de la pancarte
+@sg:    cpx _oam_i
+        beq @hats
+        lda _frame_cnt          ; balancement d'un pixel, décalé d'une pancarte à l'autre
+        lsr a
+        lsr a
+        lsr a
+        clc
+        adc tmp1
+        and #1
+        sta tmp2
+        lda _oam_buf,x
+        sec
+        sbc tmp2
+        sta _oam_buf,x
+        sta _oam_buf+4,x
+        clc
+        adc #8
+        sta _oam_buf+8,x        ; hampe sous la pancarte
+        lda tmp1
+        and #1
+        asl a
+        ora #$F0
+        sta _oam_buf+1,x        ; moitié gauche, puis droite
+        ora #1
+        sta _oam_buf+5,x
+        lda _oam_buf+2,x        ; palette de la tribune, sans retournement
+        and #3
+        sta _oam_buf+2,x
+        sta _oam_buf+6,x
+        sta _oam_buf+10,x
+        lda _oam_buf+3,x        ; gauche à x, droite à x + 8 (les deux tribunes)
+        sta tmp2
+        lda _oam_buf+7,x
+        cmp tmp2
+        bcs :+
+        sta tmp2                ; (tribune de droite : sprite 2 à gauche)
+        lda _oam_buf+1,x
+        ldy _oam_buf+5,x
+        sta _oam_buf+5,x
+        tya
+        sta _oam_buf+1,x
+:       lda tmp2
+        clc
+        adc #7
+        sta _oam_buf+11,x       ; hampe au milieu (bâton en colonne 1 de la tuile)
+        txa
+        clc
+        adc #12
+        tax
+        inc tmp1
+        jmp @sg
+@hats:  ldy #0
+@h:     ldx _oam_i
+        cpx #252
+        bcs @done
+        tya                     ; t = (trame + 32 x chapeau) & 63
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        adc _frame_cnt
+        and #63
+        cmp #40
+        bcs @n                  ; (au repos)
+        sta tmp3
+        tax
+        lda hy,y
+        sec
+        sbc zt,x
+        ldx _oam_i
+        sta _oam_buf,x
+        lda tmp3                ; dérive : 1 px toutes les 4 trames
+        lsr a
+        lsr a
+        sta tmp2
+        lda hd,y
+        bmi :+
+        lda hx,y
+        clc
+        adc tmp2
+        jmp :++
+:       lda hx,y
+        sec
+        sbc tmp2
+:       sta _oam_buf+3,x
+        tya
+        ora #$F4
+        sta _oam_buf+1,x
+        lda tmp3                ; tourne : retourné toutes les 4 trames, palette du chapeau
+        and #4
+        asl a
+        asl a
+        asl a
+        asl a
+        sta tmp2
+        tya
+        ora tmp2
+        sta _oam_buf+2,x
+        txa
+        clc
+        adc #4
+        sta _oam_i
+@n:     iny
+        cpy #2
+        bcc @h
+@done:  rts
