@@ -500,7 +500,7 @@ void crowd_tick(void)
         }
         /* le public suit la balle du regard */
         if (st_on) {
-            if ((frame_cnt & 1) || ola_on)   /* (regard : une image sur deux) */
+            if (((u8)frame_cnt & (u8)(npl - 1)) == 1 || ola_on)   /* (regard : une image sur deux ; 3.98 : sur quatre en double, temps de calcul) */
                 far_call(BANK_ST, (void *)st_tick_f, (u16)((b_vis ? 1 + (by < NET_Y * FP) : 0) | (ola_on && ms != MS_RALLY ? 4 : 0)));   /* (ola : 3 tuiles par trame, une seule pendant l'échange) */
         } else if (b_vis) {
             /* jeu A au stade, jeu B au club et en salle (3.77 : au stade en

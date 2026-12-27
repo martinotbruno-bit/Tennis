@@ -9,7 +9,7 @@
 
 CFG_CTRL = 2                    ; (cfg.ctrl : CTRL_PAD1 0, CTRL_PAD2 1, CTRL_CPU 2)
 
-.segment "BANK3"                 ; (3.98 : banque 3, place en banque 13 ; bank_call depuis cer_entry)
+.segment "BANK13"                ; (même banque que cer_entry, cer.c)
 
 _pad_use:
         lda #$FF

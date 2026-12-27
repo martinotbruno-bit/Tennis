@@ -142,7 +142,7 @@ void pad_use(void);   /* (3.77b) padblk.s */
 void cer_entry(void)
 {
     u8 p;
-    bank_call(3, pad_use);   /* (3.77b) en match, seules les manettes des joueurs humains (padblk.s, banque 3) */
+    pad_use();   /* (3.77b) en match, seules les manettes des joueurs humains (padblk.s, même banque) */
     cer_skip = 0;
     for (p = 0; p < 5; ++p) tm_set[p] = 0;   /* chronomètre du match */
     tm_last = frame_cnt; tm_sub = 0;
