@@ -1,22 +1,15 @@
 ; Royal Martinot — (3.98) poignée de main au filet (cut_build, highlight.c,
 ; image TZ_HANDSHAKE) : un filet sombre partout, les cheveux de la couleur
 ; du personnage.
-; - sous la bande, le fond de l'image était uni (tuile 0, sans noir dans sa
-;   palette) : les mailles ne se voyaient que sur le joueur. Les cases vides
-;   sous la bande (tuiles $00, $F8, $FB) prennent des mailles noires : un
-;   bloc de couleurs qui n'en a que passe en palette 0 (décor, noir en
-;   couleur 1 : tuile $FD) ; dans un bloc partagé avec le joueur (palettes 1
-;   et 2), la tuile $FE (couleur 3, la couleur sombre du joueur) ; en
-;   palette 3 (sans noir), la case reste vide et reçoit un sprite de mailles
-;   noires, derrière le décor (il ne se voit que sur le fond : ni sur les
-;   cordes ni sur la peau) ;
-; - les tuiles du joueur sous la bande (net_chr) : l'image creusait ses
-;   mailles dans la couleur du fond, jusque dans le cadre blanc de la
-;   raquette : en palette 3, il est rebouché ; en palettes 1 et 2, les
-;   mailles sont repeintes en couleur 3 ;
-; - couleur sombre claire (cheveux blonds, gris) : pas de tuiles $FE ; les
-;   cases vides reçoivent des sprites de mailles, les cheveux gardent leur
-;   couleur.
+; - le joueur est devant le filet (l'image n'a pas de mailles) ;
+; - cases vides sous la bande (tuiles $00, $F8, $FB) : mailles noires. Bloc
+;   de couleurs sans joueur : palette 0 (noir en couleur 1 : tuile $FD) ;
+;   bloc partagé avec le joueur, palettes 1 et 2, couleur sombre foncée : la
+;   tuile $FE (couleur 3) ; sinon (palette 3, cheveux clairs) : case vide et
+;   sprite de mailles noires ;
+; - tuiles du joueur qui laissent voir le fond (net_scan) : sprite de
+;   mailles derrière le décor (il ne se voit que sur le fond, jamais sur le
+;   joueur).
 ; A : première rangée du sol. Écran coupé ; palettes déjà posées (pal_buf).
 ; Tampons : ceux du zoom (inutilisés à la fin du match). Banques 11 et 10.
 .export _net_mesh_f, _net_spr_f
@@ -49,6 +42,7 @@ _net_mesh_f:
 @z: sta _zb_map,x
     inx
     bne @z
+    jsr net_scan                ; tuiles qui laissent voir le fond (zb_map = 1)
     lda #$23
     ldx #$C0
     jsr setadr
@@ -138,17 +132,13 @@ _net_mesh_f:
     and m3,y
     bne :+
     jmp @nj                     ; palette 0 : $FD (noir)
-:   ldx #$80                    ; ptr1 : tuiles du joueur à traiter ($80 : reboucher, 1 : repeindre)
+:   ldx #$80                    ; ptr1 : $80 palette 3 (sans couleur sombre : sprites), $40 palettes 1, 2
     cmp m3,y
     beq @p3
-    ldx #0
-    lda _pal_buf+7
-    and #$30
-    bne @p3                     ; (couleur sombre claire : cases vides en sprites, mailles du joueur bleu nuit)
-    inx
-    lda #NM_T + 1               ; palettes 1, 2, sombre foncée : $FE (couleur 3)
+    ldx #$40
+    lda #NM_T + 1               ; palettes 1, 2 : $FE (couleur 3, la sombre)
     .byte $2C
-@p3: lda #0                     ; sinon : case vide (et sprite)
+@p3: lda #0                     ; palette 3 : case vide (et sprite)
     sta tmp3
     stx ptr1
     ldy #3
@@ -163,18 +153,21 @@ _net_mesh_f:
     sta ROWS,x
     bne @od
     beq @sp
-@img:
-    tax
-    lda ptr1
-    beq @od
-    bpl @i1
-    sta _zb_map,x               ; palette 3 : tuile à reboucher, sprite sur la case
-    bmi @sp
-@i1: lda _zb_map,x
-    bmi @sp                     ; (déjà vue en palette 3 : pas repeinte, sprite sur la case)
-    lda #1
+@img:                           ; tuile du joueur (devant le filet) qui laisse voir le fond :
+    tax                         ; palettes 1, 2 : mailles en couleur 3 sur le fond (net_chr) ;
+    lda _zb_map,x               ; palette 3 : sprite
+    lsr a
+    bcc @od
+    lda _zb_map,x
+    bit ptr1
+    bmi @i3
+    asl a
+    bcs @sp                     ; (déjà vue en palette 3 : sprite)
+    lda #$41
     sta _zb_map,x
     bne @od
+@i3: ora #$80
+    sta _zb_map,x
 @sp:                            ; sprite de mailles sur la case
     ldx NL_N
     cpx #NL_MAX
@@ -274,33 +267,15 @@ mesh: .byte $80, $41, $22, $14, $08, $14, $22, $41
 m3:   .byte $03, $0C, $30, $C0
 ofs:  .byte 0, 1, 32, 33
 
-; tuiles du joueur sous la bande : $80 (palette 3, raquette et peau) :
-; rebouchage des mailles creusées, chaque pixel de maille de couleur 0 pris
-; entre deux pixels de même couleur (gauche et droite, ou haut et bas) la
-; reprend : cadre et manche entiers ; 1 (palettes 1-2, sombre foncée) :
-; mailles en couleur 3 sur le fond
+; tuiles du joueur vues seulement en palettes 1, 2 ($41) : mailles en
+; couleur 3 (la sombre) sur leurs pixels du fond
 net_chr:
     ldy #1
 @ct: lda _zb_map,y
-    bne :+
-    jmp @cn
-:   sta ptr1
+    cmp #$41
+    bne @cn
     sty tmp1
-    tya
-    lsr a
-    lsr a
-    lsr a
-    lsr a
-    sta tmp2                    ; adresse de la tuile ($0000 + 16 t)
-    tya
-    asl a
-    asl a
-    asl a
-    asl a
-    sta tmp3
-    tax
-    lda tmp2
-    jsr setadr
+    jsr tadr
     lda $2007
     ldx #0
 @cr: lda $2007
@@ -317,34 +292,7 @@ net_chr:
     dex
     bpl @ch
     ldx #15
-    bit ptr1
-    bpl @rp
-@k: txa                         ; rebouchage, plan par plan, ligne par ligne
-    and #7
-    tay
-    lda ROWS,x
-    asl a
-    sta ptr1+1
-    lda ROWS,x
-    lsr a
-    and ptr1+1
-    sta ptr1+1
-    tya
-    beq @h
-    cpy #7
-    beq @h
-    lda ROWS-1,x
-    and ROWS+1,x
-    ora ptr1+1
-    sta ptr1+1
-@h: lda ptr1+1
-    and ROWS+16,y
-    ora ROWS,x
-    sta ROWS,x
-    dex
-    bpl @k
-    bmi @wr
-@rp: txa                        ; repeint : couleur 3 sur les trous
+@rp: txa
     and #7
     tay
     lda ROWS+16,y
@@ -352,9 +300,8 @@ net_chr:
     sta ROWS,x
     dex
     bpl @rp
-@wr: lda tmp2
-    ldx tmp3
-    jsr setadr
+    ldy tmp1
+    jsr tadr
     ldx #0
 @cw: lda ROWS,x
     sta $2007
@@ -364,10 +311,57 @@ net_chr:
     ldy tmp1
 @cn: iny
     cpy #NM_T
-    bcs :+
-    jmp @ct
-:   lda #0
+    bcc @ct
+    lda #0
     tax
+    rts
+tadr:                           ; adresse de la tuile Y ($0000 + 16 Y)
+    tya
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    pha
+    tya
+    asl a
+    asl a
+    asl a
+    asl a
+    tax
+    pla
+    jmp setadr
+; zb_map[t] = 1 : la tuile t a des pixels du fond (couleur 0) sur les
+; mailles (le sprite des mailles, derrière le décor, s'y verra)
+net_scan:
+    ldy #1
+@t: sty tmp1
+    jsr tadr
+    lda $2007
+    ldx #0
+@r: lda $2007
+    sta ROWS,x
+    inx
+    cpx #16
+    bne @r
+    ldx #7
+    lda #0
+    sta tmp2
+@c: lda ROWS,x
+    ora ROWS+8,x
+    eor #$FF
+    and mesh,x
+    ora tmp2
+    sta tmp2
+    dex
+    bpl @c
+    ldy tmp1
+    cmp #1
+    lda #0
+    rol a
+    sta _zb_map,y
+    iny
+    cpy #NM_T
+    bcc @t
     rts
 
 ; (3.98) à chaque trame du plan de la poignée de main (highlight.c) : les

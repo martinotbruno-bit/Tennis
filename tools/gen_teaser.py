@@ -33,6 +33,7 @@ PAL = [
 
 OFF = 11                   # (3.98) poignée de main : tamis à 11 px du bout du manche
 THROAT = [True]            # (3.98) gorge de la raquette (deux bras fins) ; poignée de main : sans, le manche va jusqu'au tamis
+SPLIT = [None]        # (3.98) poignée de main : première rangée sous la bande du filet (build)
 NUDE = [False]             # (2.79) club nudiste : corps sans vêtements (le torse en peau, ni jupe ni short)
 GROUND_ROW = 28            # première rangée du sol (y = 224) : bande du bas
 FIRST_TILE = 1             # tuiles du personnage : 1 à MAX_TILES
@@ -989,10 +990,11 @@ def _shake_extra(f, j, female, r):
     lim = (int(ts) // 16 + 1) * 16
     if tb > lim:
         y0 -= (tb - lim + 0.5) / f.k
+    SPLIT[0] = lim // 8                   # (3.98) tuiles sous la bande à part (netmesh.s les retouche : jamais partagées avec le haut)
     yb = lim / f.k + f.oy - 0.01          # bas de la bande : la limite du bloc (pas de mailles blanches isolées juste dessous)
     net = f.m_poly([(-50, yb), (400, yb), (400, y0 + 90), (-50, y0 + 90)])
     yy, xx = np.mgrid[0:f.H, 0:f.W]
-    f.part(net & (((xx + yy) % 8 == 0) | ((xx - yy) % 8 == 0)), 6, None)   # mailles blanches (seules : le joueur se voit derrière ; en couleur sombre, celle des cheveux de Margaux les délavait)
+    # (3.98) pas de mailles : le joueur est devant le filet (celles du fond : netmesh.s)
     tape = f.m_poly([(-50, y0 - 6), (400, y0 - 6), (400, yb), (-50, yb)])
     f.part(tape, 6, None)                                             # bande blanche
 POSES['handshake'] = dict(
@@ -1080,6 +1082,7 @@ SHOTS = [
 
 def render(pose, female, k, center, dark=True):
     THROAT[0] = not pose.startswith('handshake')
+    SPLIT[0] = None
     P = POSES[pose]
     W, H = 256, GROUND_ROW * 8
     cx, cy = center if center else (90, None)
@@ -1239,14 +1242,16 @@ def build(f, zoom):
         for tx in range(32):
             a = attr[ty // 2, tx // 2]
             t = tile_bytes(idx, tx, ty)
+            if SPLIT[0] is not None and ty >= SPLIT[0]:
+                t = (t, 1)
             if a == 255:
                 nt[ty][tx] = 0 if zoom else T_STREAK
-            elif not any(t):
+            elif not any(t[0] if isinstance(t, tuple) else t):
                 nt[ty][tx] = 0
             else:
                 if t not in tmap:
                     tmap[t] = FIRST_TILE + len(tiles)
-                    tiles.append(t)
+                    tiles.append(t[0] if isinstance(t, tuple) else t)
                 nt[ty][tx] = tmap[t]
     # rectangle utile (rangées / colonnes qui ne sont pas que du fond)
     used = [(x, y) for y in range(rows) for x in range(32) if attr[y // 2, x // 2] != 255]
