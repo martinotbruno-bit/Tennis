@@ -1709,6 +1709,7 @@ console.log('Compétition en double, levée de coupe et club nudiste');
   const { e } = playComp(4, { CSIZE: 0 }, () => true);
   // retour au titre après le podium (CHR-RAM rechargée : ~47 trames)
   e.tap('A'); runUntil(e, () => scr(e) === SS.CHAMP, 60); e.run(70); e.tap('A');   /* (2.76 : le champion brandit la coupe) */
+  for (let n = 0; n < 900 && scr(e) !== SS.TITLE; n++) { e.run(1); if (n % 40 === 39) e.tap('A'); }   /* (3.97 : puis l'écran PARCOURS) */
   runUntil(e, () => scr(e) === SS.TITLE && e.peek('ppu_mask') !== 0, 200); e.run(10); toMenu(e); setOpts(e, { MODE: MODE.COMP, COMP: 0 }); e.tap('START'); passCustom(e); e.run(40);
   e.tap('LEFT'); e.run(20);   // (2.77 : ouverture sur le tableau ; le code est sur la page du match)
   const code = e.text(10, 22, 15).replace(/ /g, '');

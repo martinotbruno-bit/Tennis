@@ -147,17 +147,17 @@ _draw_players:
         lda _pv_y+1
         bne @pe
         lda _pv_y
-        cmp #72
+        cmp #56                 ; (pieds plus bas : tout le joueur sous la rangée 4)
         bcs @pe
-@pl:    cpx _oam_i
-        beq @pe
+@pl:    cpx _oam_i              ; (morceaux écrits de haut en bas : arrêt au
+        beq @pe                 ; premier qui descend sous la rangée 4)
         lda _oam_buf,x
         cmp #24
-        bcs :+
+        bcs @pe
         lda _oam_buf+2,x
         ora #$20
         sta _oam_buf+2,x
-:       inx
+        inx
         inx
         inx
         inx
