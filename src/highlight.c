@@ -1176,19 +1176,21 @@ static void kid_tick(void)
 /* fin de compétition (screens.c) : a = $100 pour commencer, puis la        */
 /* manette 1 à chaque trame ; 1 à la fin (A ou START après 1 s, ou 4 s).    */
 /* ---------------------------------------------------------------------- */
+extern u8 pc_on;
+u16 __fastcall__ parc_tick(u16 a);
 u16 __fastcall__ champ_tick(u16 a)
 {
     u8 i;
     if (a & 0x100) {
         far_call(BANK_PICK, (void *)hl_name_f, 2);   /* « CHAMPION » */
-        hl_t = 0; hl_sp = 0;
+        hl_t = 0; hl_sp = 0; pc_on = 0;   /* (3.97 : écran PARCOURS pas encore affiché) */
         flash(0x30);
         return 0;
     }
     ++hl_t;
     if (hl_t == 3) { cut_build(TZ_TROPHY); sfx_crowd(7); }   /* (2.90 : plus de carillon) */
     if (hl_t < 4) return 0;
-    if ((hl_t > 60 && ((u8)a & PAD_A)) || ((u8)a & PAD_START) || hl_t >= 250) return 1;
+    if ((hl_t > 60 && ((u8)a & PAD_A)) || ((u8)a & PAD_START) || hl_t >= 250 || pc_on) { hl_t = 10; return far_call(13, (void *)parc_tick, a); }   /* (3.97) puis l'écran PARCOURS (palm3.s) */
     hl_c = (u8)(hl_t - 3);
     hl_cam = hl_c < 6 ? -(s16)whip_in[hl_c] : 0;
     scroll_x = (u8)hl_cam; scroll_nt = (u8)((hl_cam >> 8) & 1);

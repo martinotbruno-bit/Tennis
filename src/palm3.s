@@ -15,10 +15,11 @@
 ; début de palmares_build) glisse la page 12 entre 10 et 11 d'après la page
 ; d'avant (13 : de 12 vers la droite ; 11 depuis 10 : 12 ; 11 depuis 12 :
 ; 10 ; 10 depuis 11 : 12).
-.export _h2h_rows, _d3_page, _pal_remap, pg_d3
+.export _h2h_rows, _d3_page, _pal_remap, pg_d3, _parc_lost, _parc_tick, _pc_on
 .import _sw_h2h, _txt_at, _team_label, _comp_l1, pusha, _bank_call, _honor_row
 .import _surf_name, _d3, _pal_page, _scr_state, _deco_str, _d3_eval, _far_call1
-.importzp _fc_bank, _fc_fn
+.importzp _fc_bank, _fc_fn, _c_nh, _scroll_x, _scroll_nt
+.import _sw_lm, _c_type, _c_stage, _c_rank, _ppu_off, _ppu_on, _chr_reload, _screen_begin, _deco_go
 .importzp tmp1, tmp2, tmp3, tmp4, ptr1, ptr2
 
 NCH = 21
@@ -195,6 +196,248 @@ NB       = _deco_str + 16
 .segment "WBSS"
 pg_prev: .res 1
 pg_d3:   .res 1                 ; page 12 construite sous le numéro 10 (suc_page, pn_page)
+_pc_on:  .res 1                 ; écran PARCOURS affiché (parc_tick)
+
+.segment "BANK13"
+
+; (3.97) parcours en fin de compétition (KO, poules, personnalisée ; un
+; seul joueur humain) : les matchs joués (5 au plus), d'après
+; les derniers matchs (sw_lm, lastm.c : 6 octets, le plus récent en tête),
+; du premier au dernier : « n. NOM   V 6-3 6-4 » (3 sets ; « + » au-delà)
+CT_LEAGUE = 2
+CT_SEASON = 3
+CT_GRAND  = 5
+P_N = LB + 24                   ; matchs restants (variables dans comp_l1, après le texte)
+P_Y = LB + 25
+P_K = LB + 26
+P_R = LB + 27                   ; numéro du match
+
+; parcours possible ? (C = 0 : oui ; P_N, nombre de matchs)
+parc_ok:
+    lda _c_nh
+    cmp #2
+    bcs @no
+    lda _c_type
+    cmp #CT_GRAND
+    bcs @no
+    cmp #CT_LEAGUE
+    beq @no
+    cmp #CT_SEASON
+    beq @no
+    lda _sw_lm
+    cmp #'L'
+    bne @no
+    ldx _c_stage                ; matchs : c_stage, + 1 si perdue (étape avancée par une victoire) ;
+    lda _c_rank                 ; poules : + 1 sauf éliminé en poules (5e)
+    ldy _c_type
+    cpy #1
+    bne @k
+    cmp #5
+    beq :+
+    inx
+    bne :+
+@k: cmp #2
+    bcc :+
+    inx
+:   cpx #6
+    bcc :+
+    ldx #5
+:   stx P_N
+    clc
+    rts
+@no:sec
+    rts
+
+; rangées P_Y et suivantes
+parc_rows:
+    lda #0
+    sta P_R
+@l: dec P_N
+    bpl :+
+    rts
+:   lda P_N                     ; entrée P_N x 6 + 1
+    asl a
+    adc P_N
+    asl a
+    tax
+    inx
+    stx P_K
+    lda _sw_lm,x
+    cmp #$FF
+    bne :+
+    jmp @l
+:   inc P_R
+    and #$7F
+    jsr pusha
+    lda #255
+    jsr pusha
+    lda #<LB
+    ldx #>LB
+    jsr _team_label
+    lda #<LB
+    sta ptr1
+    lda #>LB
+    sta ptr1+1
+    ldy #8
+    lda P_Y
+    jsr txtp
+    ldx P_K                     ; « V 6-3 6-4 » en colonne 15 (LB+1...)
+    lda _sw_lm,x
+    ldy #'V'
+    asl a
+    bcs :+
+    ldy #'D'
+:   sty LB+1
+    lda _sw_lm+2,x
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    sta tmp3                    ; sets joués
+    ldy #2
+@s: lda #' '
+    sta LB,y
+    iny
+    cpy #(2 + 4 * 3)
+    bcs @e
+    lda tmp3
+    beq @e
+    dec tmp3
+    lda _sw_lm+3,x
+    inx
+    pha
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    ora #'0'
+    sta LB,y
+    iny
+    lda #'-'
+    sta LB,y
+    iny
+    pla
+    and #15
+    ora #'0'
+    sta LB,y
+    iny
+    bne @s
+@e: lda tmp3                    ; plus de 3 sets
+    beq :+
+    lda #'+'
+    sta LB,y
+    iny
+:   lda #0
+    sta LB,y
+    lda #<(LB+1)
+    sta ptr1
+    lda #>(LB+1)
+    sta ptr1+1
+    ldy #15
+    lda P_Y
+    jsr txtp
+    lda P_R                     ; numéro en colonne 5
+    ora #'0'
+    sta LB
+    lda #'.'
+    sta LB+1
+    lda #0
+    sta LB+2
+    lda #<LB
+    sta ptr1
+    lda #>LB
+    sta ptr1+1
+    ldy #5
+    lda P_Y
+    jsr txtp
+    inc P_Y
+    jmp @l
+
+; compétition perdue (comp_lost, complost.c) : rangées 11 à 16
+_parc_lost:
+    jsr back                    ; (consigne, rangée 26, colonne 6 : centrée)
+    jsr parc_ok
+    bcs @x
+    lda #<s_parc
+    sta ptr1
+    lda #>s_parc
+    sta ptr1+1
+    ldy #5
+    lda #11
+    jsr txtp
+    lda #12
+    sta P_Y
+    jmp parc_rows
+@x: rts
+
+; u16 __fastcall__ parc_tick(u16 pad) : compétition gagnée, à la sortie de
+; l'image du champion (champ_tick, highlight.c) : l'écran PARCOURS, puis A
+; ou START (1 : fini)
+_parc_tick:
+    ldy _pc_on
+    bne @w
+    jsr parc_ok
+    bcs @end
+    inc _pc_on
+    jsr _ppu_off
+    jsr _chr_reload
+    lda #0
+    sta _scroll_x
+    sta _scroll_nt
+    lda #1
+    jsr pusha
+    lda #<_screen_begin
+    ldx #>_screen_begin
+    jsr _bank_call
+    ldx #8
+:   lda s_parc,x
+    sta _deco_str,x
+    dex
+    bpl :-
+    lda #0
+    sta _deco_str+8             ; (sans « : »)
+    lda #9
+    jsr pusha
+    lda #<_deco_go
+    ldx #>_deco_go
+    jsr _bank_call
+    lda #<s_win
+    sta ptr1
+    lda #>s_win
+    sta ptr1+1
+    ldy #5
+    lda #6
+    jsr txtp
+    lda #9
+    sta P_Y
+    jsr parc_rows
+    jsr back
+    jsr _ppu_on
+    jmp @z
+@w: and #$90                    ; A ou START : fini
+    bne @end
+@z: lda #0
+    tax
+    rts
+@end:
+    lda #0
+    sta _pc_on
+    lda #1
+    ldx #0
+    rts
+
+back:
+    lda #<s_back
+    sta ptr1
+    lda #>s_back
+    sta ptr1+1
+    ldy #6
+    lda #26
+    jmp txtp
+
+s_parc: .byte "PARCOURS :", 0
+s_win:  .byte "VAINQUEUR !", 0
+s_back: .byte "A : RETOUR AU TITRE", 0
 
 .segment "BANK3"
 

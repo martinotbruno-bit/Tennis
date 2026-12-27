@@ -3188,8 +3188,20 @@ src.append('const unsigned char swap_base = 0x%02X, swap_ntile[3] = { %d, %d, %d
 # (2.79) la même valeur en constante de compilation : swap_base est rangée en
 # banque 3, et une lecture depuis une autre banque (highlight.c, banque 15)
 # lisait l'octet de cette banque-là à la même adresse
+# (3.97) jeux nus C, R et F : leurs dernières tuiles sont celles du jeu habillé
+# (mêmes places) ; seules les NUDE_CUT premières sont rangées, cer.c prend
+# la suite dans le jeu habillé
+def _nude_cut(cls):
+    tiles, nude = swap_sets[cls]
+    k = len(nude)
+    while k > 0 and encode_tile(nude[k - 1]) == encode_tile(tiles[k - 1]): k -= 1
+    return k
+NUDE_CUT = {c: _nude_cut(c) for c in ('C', 'R', 'F')}
 open(os.path.join(ROOT, 'src', 'assets_swap.h'), 'w').write(
-    '/* Fichier généré par tools/gen_assets.py — ne pas modifier. */\n#define SWAP_BASE 0x%02X   /* = swap_base (banque 3), lisible de toutes les banques */\n' % SWAP0)
+    '/* Fichier généré par tools/gen_assets.py — ne pas modifier. */\n#define SWAP_BASE 0x%02X   /* = swap_base (banque 3), lisible de toutes les banques */\n' % SWAP0
+    + '#define NUDE_CUT_C %d   /* (3.97) tuiles rangées des jeux nus (la suite : jeu habillé) */\n#define NUDE_CUT_R %d\n#define NUDE_CUT_F %d\n' % (NUDE_CUT['C'], NUDE_CUT['R'], NUDE_CUT['F']))
+open(os.path.join(ROOT, 'src', 'assets_swap.inc'), 'w').write(   # (3.97) les mêmes pour l'assembleur (swap13.s)
+    '; Fichier généré par tools/gen_assets.py — ne pas modifier.\nSWAP_BASE = $%02X\nNUDE_CUT_C = %d\nNUDE_CUT_R = %d\nNUDE_CUT_F = %d\n' % (SWAP0, NUDE_CUT['C'], NUDE_CUT['R'], NUDE_CUT['F']))
 # petits spectateurs (vue en perspective) : regard vers le bas / vers le haut
 for fam in ('B', 'R'):                                    # (3.77 : plus de jeu A, le stade fabrique ses tuiles ; 3.87 : R, rats du Ratodrome)
     src.append(c_array('small_norm%s' % fam, b''.join(encode_tile(t) for sz in SIZES for t in SMALL[fam][sz]['down'])))
@@ -3214,7 +3226,7 @@ for cls in ('C', 'R', 'F'):
         assert chr_data[_o:_o + len(_blob)] == _blob, 'jeu C habillé différent des tuiles d\'origine'
     else:
         _sw.append(c_array('swap_chr%s' % cls, _blob))
-    _sw.append(c_array('swap_nude%s' % cls, b''.join(encode_tile(t) for t in nude)))
+    _sw.append(c_array('swap_nude%s' % cls, b''.join(encode_tile(t) for t in nude[:NUDE_CUT[cls]])))
 _sw.append('/* accessoires des séquences (cer.c, même banque) : gourde, serviette, raquette ; chaise (permanente) */\nconst unsigned char prop_tile13 = 0x%02X, chair_tile13 = 0x%02X;' % (PROP0, CHAIR_TILE))
 # bustes « bras caché » pour la vue de dos (version 2.52) : les poses dont un
 # bras passe devant le buste ; 2 tuiles (rangée du buste) par pose et par
