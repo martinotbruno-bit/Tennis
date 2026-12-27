@@ -685,7 +685,7 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   let c = 0x3B; for (let i = 0; i < 11; i++) c = (((c << 1) | (c >> 7)) & 255) ^ e.peek('sw_car', i); e.poke('sw_car', c, 11);
   skipIntro(e); runUntil(e, () => scr(e) === SS.TITLE, 600); e.run(60);
   e.tap('UP'); e.run(10); e.tap('A'); runUntil(e, () => scr(e) === SS.PALMARES, 120); e.run(30);
-  e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40);   /* (3.95 : pages 11 et 10 avant) */
+  e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40);   /* (3.95 : pages 11 et 10 avant ; 3.97 : et 12) */
   const t = (y) => e.text(0, y, 32).replace(/[^ -Z]/g, ' ').trim();
   const top = [...Array(10).keys()].map(i => t(7 + i));
   check(e.peek('pal_page') === 9 && t(5) === 'CLASSEMENT MONDIAL' && /^1ER +[A-Z]+$/.test(top[0]) && /^10E +[A-Z]+$/.test(top[9]) && t(18) === 'JOUEUR 1 : 13E MONDIAL',
@@ -1674,6 +1674,7 @@ console.log('Compétition en double, levée de coupe et club nudiste');
   // le lieu « club nudiste » est maintenant proposé
   // retour au titre après le podium (CHR-RAM rechargée : ~47 trames)
   e.tap('A'); runUntil(e, () => scr(e) === SS.CHAMP, 60); e.run(70); e.tap('A');   /* (2.76 : le champion brandit la coupe) */
+  runUntil(e, () => e.peek('pc_on') === 1 || scr(e) === SS.TITLE, 200); if (e.peek('pc_on')) { e.run(20); e.tap('A'); }   /* (3.97 : écran PARCOURS) */
   runUntil(e, () => scr(e) === SS.TITLE && e.peek('ppu_mask') !== 0, 200); e.run(10); toMenu(e);
   setOpts(e, { MODE: MODE.P1, TYPE: 0, ENV: 2 }); e.tap('B'); e.run(5); toMenu(e); toPick(e, 'LIEU');
   let seen = false; for (let i = 0; i < 4; i++) { e.tap('RIGHT'); e.run(30); if (e.peek('opt_val', O.ENV) === 3) { seen = true; break; } }
@@ -6657,7 +6658,7 @@ console.log('Version 3.95 : JEU SET ET MATCH, défis 17 à 24, joueurs au palmar
   const p11 = e.peek('pal_page'), t11 = e.text(2, 5, 28).replace(/\0/g, ' ').trim(), most = e.text(2, 7, 28).replace(/\0/g, ' ').trim(), l11 = e.text(1, 9, 15).replace(/\0/g, ' ').trim();
   e.tap('LEFT'); e.run(30); e.tap('LEFT'); e.run(30);   /* (3.97 : DÉFIS 3/3, page 12, entre 10 et 11) */
   const p10 = e.peek('pal_page'), t10 = e.text(2, 5, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim(), ok7 = e.text(28, 13, 2), ok8 = e.text(28, 14, 2), no1 = e.text(29, 7, 1);
-  e.tap('RIGHT'); e.tap('RIGHT'); e.run(30); const p0 = e.peek('pal_page');
+  e.tap('RIGHT'); e.tap('RIGHT'); e.tap('RIGHT'); e.run(30); const p0 = e.peek('pal_page');   /* (3.97 : 10, 12, 11, puis 0) */
   check(p11 === 11 && t11.startsWith('JOUEURS : MATCHS') && most === 'LE PLUS JOUE : ALEX' && /^ALEX +1 100%$/.test(l11),
     `palmarès, page des joueurs (gauche depuis la 1re page) : « ${t11} », « ${most} », « ${l11} »`);
   check(p10 === 10 && t10 === 'DEFIS 2/3 REUSSIS : 2/8' && ok7 === 'OK' && ok8 === 'OK' && no1 === '-' && p0 === 0,

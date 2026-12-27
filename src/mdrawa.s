@@ -136,7 +136,33 @@ _draw_players:
         lda _flip_cache,x
         sta _pv_flip
         stx _pj_sg
+        lda _oam_i
+        pha
         jsr _spr_person_v
+        ; (3.97) texte du haut (rangées 2-3) toujours devant le joueur : ses
+        ; morceaux (8 x 8) entièrement au-dessus de la rangée 4 passent
+        ; derrière le fond ; seulement pour un joueur proche du haut
+        pla
+        tax
+        lda _pv_y+1
+        bne @pe
+        lda _pv_y
+        cmp #72
+        bcs @pe
+@pl:    cpx _oam_i
+        beq @pe
+        lda _oam_buf,x
+        cmp #24
+        bcs :+
+        lda _oam_buf+2,x
+        ora #$20
+        sta _oam_buf+2,x
+:       inx
+        inx
+        inx
+        inx
+        jmp @pl
+@pe:
         ; (3.14) élan de la tête (anim_tick, poses.s) : la rangée du haut
         ; (2 premiers sprites du joueur) garde 1 px d'avance sur l'arrêt
         ldy _pj_sg

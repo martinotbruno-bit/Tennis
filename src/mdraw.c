@@ -33,7 +33,7 @@ void __fastcall__ draw_players(u8 party);
 void draw_head(void);   /* mdrawa.s (banque 22) */
 void match_draw(void)
 {
-    u8 i, party, o;
+    u8 party;
 #define ord dr_ord
 #define ys dr_ys
 #define xs dr_xs
@@ -52,16 +52,12 @@ void match_draw(void)
     bank_call(BANK_EXTRAS, poses_all);     /* poses et miroirs, balle du dribble, glissades */
     bank_call(BANK_SWAP, slot_tick);            /* bustes « bras caché » (joueur vu de dos) */
     if (cer) bank_call(BANK_SWAP, cer_front);   /* serviette, gourde (devant les joueurs) */
-    o = oam_i;                                  /* (3.11 : premier sprite des joueurs) */
     draw_players(party);   /* joueurs : boucle en assembleur (mdrawa.s) */
     /* (3.11) message en haut de l'écran (fin du point, du match) : les
        sprites des joueurs du fond entièrement dans ses rangées passent
        derrière le fond ; les lettres restent lisibles, le joueur se voit
        entre elles (fond des rangées du message : couleur transparente) */
-    /* (3.97) systématique, et aux rangées 2-3 du texte (descendu d'une
-       rangée en 3.94e) : morceaux (8 x 8) entièrement au-dessus de la
-       rangée 4 ; plus bas, le court est opaque et ils resteraient devant */
-    for (i = o; i != oam_i; i += 4) if (oam_buf[i] < 24) oam_buf[i + 2] |= 0x20;
+    /* (3.97) systématique : dans draw_players (mdrawa.s, rapide) */
     if (cer) bank_call(BANK_SWAP, cer_draw);    /* pièce, chaises, raquette lâchée */
     bank_call(BANK_EXTRAS, match_fx);   /* ombres, poussière, arbitre, repère */
     if (ms == MS_DEAD || ub_st) bank_call(BANK_CHAL, ump_bubble);   /* (3.62) bulle de l'arbitre, sursaut du public (ubub.c ; pas de saut de banque à chaque image : fluidité du double) */
