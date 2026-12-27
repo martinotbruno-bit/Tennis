@@ -658,7 +658,6 @@ static void cut_build(u8 art)
     vram_adr(0x23C0); bank_unlz(a->bank, a->at);
     vram_adr(0x27C0); vram_fill(0, 64);
     far_call(BANK_X2, (void *)hd_backdrop_f, (u16)(z | ((u16)D << 8)));   /* décor sur tout l'écran, sol continu (extra2.c) */
-    if (art == TZ_HANDSHAKE) far_call(11, (void *)net_mesh_f, D);   /* (3.98) mailles du filet sur le fond (fincard.c) */
     /* palettes (comme la bande-annonce) */
     pal_set_player(61, c);
     S = pal_buf[5]; O = pal_buf[6]; D = pal_buf[7];
@@ -682,6 +681,7 @@ static void cut_build(u8 art)
     hl_cam = z ? 0 : -(s16)whip_in[0];
     scroll_x = (u8)hl_cam; scroll_nt = (u8)((hl_cam >> 8) & 1); scroll_y = 0;
     spr_begin(); spr_end();
+    if (art == TZ_HANDSHAKE) far_call(11, (void *)net_mesh_f, 0);   /* (3.98) mailles du filet (netmesh.s : après les palettes, la couleur sombre du joueur décide) */
     label_load();                       /* (lettres du titre, rendu coupé) */
     far_call(BANK_X2, (void *)cens_hd_f, (u8)(z | (art << 1) | (g << 6)));   /* (club nudiste : mosaïque ; perdant : visage triste, extra2.c) */
     ppu_on();
@@ -1115,8 +1115,8 @@ static void final_tick(void)
     scroll_x = (u8)hl_cam; scroll_nt = (u8)((hl_cam >> 8) & 1);
     spr_begin();
     if (hl_t >= 14) label_draw(20, (u8)((hl_t - 14) >> 1));   /* (3.15 : avant les confettis, prioritaire) */
+    if (hl_t >= 82 && hl_t < 142) far_call(10, (void *)net_spr_f, 0);   /* (3.98) mailles sur les cases sans noir (netmesh.s ; avant les confettis : sur une ligne pleine, ce sont eux qui manquent ; ces cases n'ont que le fond, rien n'y est masqué) */
     if (!sad) confetti();               /* (pas de confettis pour une défaite) */
-    if (hl_t >= 82 && hl_t < 142) far_call(10, (void *)net_spr_f, 0);   /* (3.98) mailles sur les cases sans noir (netmesh.s ; après les confettis : un sprite derrière le décor masquerait ceux qui suivent) */
     spr_end();
     if (hl_t >= 220) final_end();
 }
