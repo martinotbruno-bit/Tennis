@@ -2054,7 +2054,7 @@ def prop_towel():
 def prop_racket():
     """raquette posée au sol (lâchée), tamis en biais"""
     t = [[0] * 8 for _ in range(8)]
-    for (x, y) in ((1, 7), (2, 6), (3, 5)): t[y][x] = 1          # manche
+    for (x, y) in ((1, 7), (2, 6), (3, 5)): t[y][x] = 2          # manche (3.98 : noir, comme le cadre)
     for y in range(0, 5):
         for x in range(3, 8):
             if (x - 5) ** 2 + (y - 2) ** 2 <= 5:

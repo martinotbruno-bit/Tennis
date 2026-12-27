@@ -26,8 +26,9 @@ MS_OVER   = 4
 POSE_DIVE = 21
 POSE_IDLE = 0
 POSE_SUPINE = 30
-POSE_SMASHW = 32
-POSE_SMASHHW = 33
+POSE_SMASHW = 34              ; (3.98 : poings levés, VRUN1/2 du jeu F : pas de petite raquette
+                              ; dans la main ; la grande, dq_blood, prolonge le poing)
+POSE_SMASHHW = 35
 DQ_T0     = 230               ; durée de la scène (ms_timer)
 DQ_HIT    = 16                ; premier coup (raquette armée avant), puis un toutes les 16 trames
 DQ_FALL   = 60                ; trame de la chute (après 3 coups : 16, 32, 48)
@@ -616,7 +617,9 @@ _dq_blood:
         cmp #DQ_T0 - DQ_FALL
         bcc :+
         jmp @agg                ; avant la chute : l'agression
-:
+:       ldx _ang_p              ; après : l'agresseur baisse les poings
+        lda #POSE_IDLE          ; (debout, sa raquette en main)
+        sta _pose_force,x
         lda _perf_x
         ldx _perf_y
         ldy #14                 ; (goutte ; palette 3)
