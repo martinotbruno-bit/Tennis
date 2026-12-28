@@ -33,6 +33,7 @@
 
 PPUDATA  = $2007
 CFG_VIEW = 28
+RP_LEN   = 154      ; (3.99) trames du tampon des ralentis (crt0.s, extras.c : 154 depuis la 3.96 ; la caméra comptait encore 160)
 
 T_K   = _zb_nt+0        ; trame montrée (indice dans rp_buf)
 T_S   = _zb_nt+1        ; compteur du ralenti
@@ -93,11 +94,11 @@ rpad22:
         sta ptr1+1
         rts
 
-; A : trame -> A : trame précédente (tampon circulaire de 160)
+; A : trame -> A : trame précédente (tampon circulaire de RP_LEN, 154 depuis la 3.96)
 prev:   sec
         sbc #1
         bcs :+
-        lda #159
+        lda #RP_LEN-1
 :       rts
 
 ; couleur de fond A dans les 5 palettes
@@ -118,7 +119,7 @@ _trk_build_f:
         sec
         sbc _hl_sbi
         bcs :+
-        adc #160
+        adc #RP_LEN
 :       sta tmp1
         lda _rp_count
         sec
@@ -362,11 +363,15 @@ trk_rows:
         jsr _vram_adr
         lda PPUDATA
         ldx #0
-:       lda PPUDATA
-        sta ROW,x
+@rd:    lda PPUDATA
+        ldy bR                  ; (3.99) rangées 0 à 3 (bandeau du score) : noires
+        cpy #4
+        bcs @rk
+        lda #0
+@rk:    sta ROW,x
         inx
         cpx #16
-        bne :-
+        bne @rd
         lda #0
         sta bC
 @tile:  ldx bC
@@ -816,7 +821,7 @@ rpi:    sta bI
         ldx bI
         inx
         txa
-        cmp #160
+        cmp #RP_LEN
         bcc :+
         lda #0
 :       jsr rpad19              ; ptr1 : la trame suivante
@@ -877,7 +882,7 @@ _trk_tick_f:
         sec
         sbc T_K
         bcs :+
-        adc #160
+        adc #RP_LEN
 :       cmp #7
         lda T_S
         bcc :+
@@ -963,7 +968,7 @@ _trk_tick_f:
         sec
         sbc bK
         bcs :+
-        adc #160
+        adc #RP_LEN
 :       jsr rpi
         jsr ballv
         lda bJ
@@ -1004,7 +1009,7 @@ _trk_tick_f:
         sec
         sbc T_K
         bcs :+
-        adc #160
+        adc #RP_LEN
 :       ldx #2
         cmp #7
         bcs :+
@@ -1019,7 +1024,7 @@ _trk_tick_f:
         inc T_N
         inc T_K
         lda T_K
-        cmp #160
+        cmp #RP_LEN
         bne @ret
         lda #0
         sta T_K
@@ -1195,7 +1200,7 @@ trkp_build:
         beq @fe
         clc
         adc #1
-        cmp #160
+        cmp #RP_LEN
         bcc :+
         lda #0
 :       sta pK
@@ -1565,3 +1570,4 @@ row:    lda tmp2
 :       sta qY,y
         sta qY+1,y
         rts
+

@@ -5390,11 +5390,11 @@ console.log('Version 3.48 : caméra x 2 des balles limites');
           const dx = 0, dy = 0;
           /* (3.80) entre deux trames du ralenti, la balle est interpolée (q quarts
              vers la suivante) : elle doit être sur l'une de ces positions */
-          const at = (k) => { const A = e.addr('rp_buf') + k * 16, B = e.addr('rp_buf') + ((k + 1) % 160) * 16;
+          const at = (k) => { const A = e.addr('rp_buf') + k * 16, B = e.addr('rp_buf') + ((k + 1) % 154) * 16;
             const lerp = (i, q) => { let d = (mem[B + i] - mem[A + i] + 256) & 255; if (d > 127) d -= 256; return (mem[A + i] + ((d * q) >> 2) + 256) & 255; };
             for (let q = 0; q < 4; q++) if (e.peek('oam_buf', 3) === ((((lerp(0, q) - x0) * 2 - 3) + dx) & 255) && y === (lerp(1, q) - lerp(2, q)) * 2 - 4 - cam + dy) return true;
             return false; };
-          if (at(mem[zb]) || at((mem[zb] + 159) % 160)) near++;
+          if (at(mem[zb]) || at((mem[zb] + 153) % 154)) near++;
         }
         if (mem[zb] === sbi) hit = 1;
       } else if (wasTrk) {
@@ -5438,8 +5438,8 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
       if (ry < 0 || ry > 231) return null;
       /* (3.80) entre deux trames, la balle est interpolée (q quarts vers la
          suivante, trk.s rpi) : une position interpolée exacte compte pour 0,0 */
-      for (const k0 of [mem[zb], (mem[zb] + 159) % 160]) {
-        const A = rb + k0 * 16, B = rb + ((k0 + 1) % 160) * 16;
+      for (const k0 of [mem[zb], (mem[zb] + 153) % 154]) {
+        const A = rb + k0 * 16, B = rb + ((k0 + 1) % 154) * 16;
         const lerp = (i, q) => { let d = (mem[B + i] - mem[A + i] + 256) & 255; if (d > 127) d -= 256; return (mem[A + i] + ((d * q) >> 2) + 256) & 255; };
         for (let q = 1; q < 4; q++) if (e.peek('oam_buf', 3) === (((((lerp(0, q) - mem[zb + 3]) & 255) << 1) - 3) & 255) && oy === (lerp(1, q) - lerp(2, q)) * 2 - mem[zb + 4] - 4) return '0,0';
       }
@@ -5555,7 +5555,7 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
       if (!marked) {
         /* première image avec la trace : la trame du rebond gagnant (rebond
            dans le ralenti), ou le début du ralenti (rebond avant) */
-        if (ahead && (pos - sbi + 160) % 160 > 1) early++;   /* (rp_pos avance après la 2e présentation de la trame) */
+        if (ahead && (pos - sbi + 154) % 154 > 1) early++;   /* (rp_pos avance après la 2e présentation de la trame) */
         if (!ahead && frames0 !== frames) early++;            /* (rebond avant le ralenti : trace dès la 1re image) */
       }
       if (mx !== e.peek('hl_sbx') || my !== e.peek('hl_sby')) wrong++;
@@ -6747,6 +6747,7 @@ console.log('Version 3.97 : préféré et bête noire, défis 3/3, parcours, jeu
   check(p8 === 8 && /^PREFERE : [A-Z]+ \(1-0\)$/.test(pref) && bete === 'BETE NOIRE : -' && opp < 21,
     `ADVERSAIRES 2/2 : « ${pref} », « ${bete} »`);
 }
+
 {
   // parcours d'un tournoi perdu en finale, avec les scores des 3 matchs
   const e = boot(); startWith(e, { MODE: MODE.COMP, COMP: 0, FMT: 3 }); skipIntro(e);
@@ -6800,6 +6801,39 @@ console.log('Version 3.97 : préféré et bête noire, défis 3/3, parcours, jeu
   }
   check(cut('C') > 0 && cut('R') < nt && cut('F') < 32 && ok >= 20 && bad < ok,
     `jeux nus raccourcis (C ${cut('C')}, R ${cut('R')}, F ${cut('F')} tuiles) : jeu R nu reconstitué en mémoire vidéo (${ok} images conformes, ${bad} en cours de chargement)`);
+}
+}
+if (sec('Version 3.99 : vue x 2 figée exacte')) {
+console.log('Version 3.99 : vue x 2 figée exacte');
+{
+  // (3.99) vue x 2 figée (zoom_build, ralenti complet ou caméra impossible) :
+  // chaque quart affiché est la tuile source du court agrandie deux fois,
+  // pixel pour pixel (la lecture à vide du PPU avait disparu à la
+  // compilation depuis la 3.90 : tout était décalé d'un octet, rayures,
+  // jambes et lignes faussées). Zoom forcé en vue figée (hl_quick à 0).
+  const e = boot(); startWith(e, { FMT: 3, REPLAY: 1, VIEW: 0 }); allCpu(e);
+  const mem = e.nes.cpu.mem, vr = e.nes.ppu.vramMem, zb = e.addr('zb_nt');
+  let snap = null, tot = 0, bad = 0, seen = 0;
+  for (let f = 0; f < 60 * 60 * 20 && seen < 2; f++) {
+    if (e.peek('hl_mode') === 2 && e.peek('hl_t') < 14) e.poke('hl_quick', 0);
+    if (!(e.peek('hl_mode') === 2 && e.peek('hl_t') >= 15)) snap = Uint8Array.from(vr.slice(0, 0x1000));
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
+    e.run(1);
+    if (!(e.peek('hl_mode') === 2 && e.peek('hl_t') >= 15 && e.peek('hl_c') === 3 && !e.peek('hl_trk'))) continue;
+    seen++;
+    const pix = (m, b, t, x, y) => ((m[b + t * 16 + y] >> (7 - x)) & 1) | (((m[b + t * 16 + 8 + y] >> (7 - x)) & 1) << 1);
+    for (let r = 0; r < 15; r++) for (let c = 0; c < 16; c++) {
+      const s = mem[zb + r * 16 + c];
+      for (let q = 0; q < 4; q++) {
+        const t = vr[0x2000 + (2 * r + (q >> 1)) * 32 + 2 * c + (q & 1)];
+        let ok = true;
+        for (let y = 0; y < 8 && ok; y++) for (let x = 0; x < 8; x++)
+          if (pix(snap, 0, s, (q & 1) * 4 + (x >> 1), (q >> 1) * 4 + (y >> 1)) !== pix(vr, 0x1000, t, x, y)) { ok = false; break; }
+        tot++; if (!ok) bad++;
+      }
+    }
+  }
+  check(seen === 2 && tot === 1920 && bad === 0, `vue x 2 figée : ${tot} quarts sur ${seen} zooms, ${bad} différents de leur tuile source agrandie`);
 }
 }
 secEnd();

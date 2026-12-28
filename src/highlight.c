@@ -473,7 +473,7 @@ void hl_check(void)
     /* frappe décisive plus ancienne que le ralenti (lob, long échange
        conclu par une faute adverse) : le gros plan ouvre le ralenti (son
        image ne dépend pas de la trame) */
-    if (!hl_fresh(hl_sf)) hl_si = (u8)(rp_head >= rp_left ? rp_head - rp_left : rp_head + 160 - rp_left);
+    if (!hl_fresh(hl_sf)) hl_si = (u8)(rp_head >= rp_left ? rp_head - rp_left : rp_head + 154 - rp_left);   /* (3.99 : RP_LEN, 154 depuis la 3.96, au lieu de 160) */
     if (!hl_fresh(hl_sbf)) hl_sbok = 0;
 }
 extern u8 hit_jump;
@@ -546,7 +546,9 @@ static const u8 dbl[16] = { 0x00, 0x03, 0x0C, 0x0F, 0x30, 0x33, 0x3C, 0x3F,
 static void vread(u16 a, u8 *d, u8 n)
 {
     vram_adr(a);
-    __asm__("lda $2007");          /* lecture différée du PPU : la première rend l'ancien tampon (3.90 : sans variable, RAM pleine) */
+    __asm__("bit $2007");          /* lecture différée du PPU : la première rend l'ancien tampon (3.90 : sans variable, RAM pleine ;
+                                      3.99 : « bit », un « lda » dont A ne sert pas est supprimé par l'optimiseur de cc65,
+                                      toute la vue x 2 figée était décalée d'un octet) */
     while (n--) *d++ = PPU_DATA;
 }
 static void vwrite(u16 a, const u8 *d, u8 n)
