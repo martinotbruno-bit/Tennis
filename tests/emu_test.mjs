@@ -6914,6 +6914,40 @@ console.log('Version 4.00 : manette du joueur 2 dans les menus');
   check(found && v1 === v0 && v2 !== v1, `à deux en équipe : la page du partenaire se règle à la manette 2 seule (${found ? 'page trouvée' : 'PAGE ABSENTE'}, manette 1 ${v1 === v0 ? 'ignorée' : 'ACTIVE'}, manette 2 ${v2 !== v1 ? 'ok' : 'SANS EFFET'})`);
 }
 }
+if (sec('Version 4.00 : martèlement, délai d’agression, pause par manette')) {
+console.log('Version 4.00 : martèlement, délai d’agression, pause par manette');
+{
+  // après le point (l'ordinateur joue l'échange, puis la manette 1 reprend
+  // le joueur 1) : face à face au filet, un coup de raquette dans le premier
+  // tiers de seconde ne compte pas (ms_timer > 60), ensuite il disqualifie
+  const toDead = (e) => { allCpu(e); runUntil(e, () => e.peek('ms') === 3, 20000); e.nes.cpu.mem[e.addr('cfg') + CFG.CTRL] = 0; };
+  const place = (e) => { const s = (n, i, v) => { e.poke(n, v & 255, 2 * i); e.poke(n, v >> 8, 2 * i + 1); }; s('plx', 0, 128 << 6); s('plx', 1, 130 << 6); s('ply', 0, 142 << 6); s('ply', 1, 122 << 6); };
+  const hit = (tm) => {
+    const e = boot(); startWith(e, { MODE: MODE.P1, FMT: 3 }); toDead(e);
+    place(e); e.poke('ms_timer', tm); e.run(1); place(e);
+    e.down('A'); e.run(1); place(e); e.run(2); e.up('A'); e.run(5);
+    return e.peek('sc_over');
+  };
+  const early = hit(75), late = hit(50);
+  check(early === 0 && late === 2, `coup de raquette au filet : ignoré juste après le point (sc_over ${early}), disqualification ensuite (${late})`);
+  // martèlement : 8 appuis à 6 trames d'écart déclenchent la scène d'abus de
+  // raquette ; 8 appuis à 32 trames d'écart, rien
+  const mash = (gap) => {
+    const e = boot(); startWith(e, { MODE: MODE.P1, FMT: 3 }); toDead(e);
+    let ang = 0; for (let k = 0; k < 8 && !ang; k++) { e.poke('ms_timer', 79); e.tap('A', 1, 2, gap); if (e.peek('ang_t')) ang = 1; }
+    return ang ? e.peek('ang_p') + 1 : 0;
+  };
+  const fast = mash(4), slow = mash(30);
+  check(fast === 1 && slow === 0, `martèlement des boutons après le point : abus de raquette du joueur 1 (${fast ? 'scène' : 'RIEN'}) ; appuis espacés : rien (${slow ? 'SCÈNE' : 'rien'})`);
+  // pause à 2 joueurs : seule la manette qui l'a mise la règle et la lève
+  const f = boot(); startWith(f, { MODE: MODE.P2, FMT: 3 }); f.run(30);
+  f.tap('START', 1); const p1 = f.peek('paused'), c0 = f.peek('pause_cur');
+  f.tap('DOWN', 2); const c1 = f.peek('pause_cur'); f.tap('START', 2); f.run(5); const still = f.peek('paused');
+  f.tap('START', 1); f.run(5); const off = f.peek('paused');
+  f.tap('START', 2); const p2 = f.peek('paused'); f.tap('START', 1); f.run(5); const still2 = f.peek('paused');
+  check(p1 && c1 === c0 && still && !off && p2 && still2, `pause : mise par la manette 1, la manette 2 n'y fait rien (curseur ${c0}→${c1}, ${still ? 'toujours en pause' : 'LEVÉE'}), la 1 la lève (${off}) ; mise par la 2, la 1 ne la lève pas (${still2 ? 'ok' : 'LEVÉE'})`);
+}
+}
 if (sec('Version 4.00 : enchaînement rapide')) {
 console.log('Version 4.00 : enchaînement rapide');
 {
