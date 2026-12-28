@@ -52,11 +52,18 @@ const SEED = Number(process.env.SEED) || 0x5A3C;   /* (3.42 : 0 bloquerait le g�
 function seedHook(e) {
   const down = e.down.bind(e), run = e.run.bind(e);
   let pending = false;
+  // (4.00) compétition à plusieurs humains : l'étape, le survol, la
+  // présentation et les résultats n'écoutent que la manette du joueur dont
+  // c'est le tour (joueurs 2 et 4 : manette 2) ; le banc appuie avec elle
+  const up = e.up.bind(e), redir = {};
+  const turnPad = (pad) => pad === 1 && e.peek('app_state') === 0 && [2, 3, 4, 12].includes(e.peek('scr_state')) && e.peek('opt_val', 1) === 3 && e.peek('c_nh') > 1 && (e.peek('c_me') & 1) && !e.rawPads ? 2 : pad;
   e.down = (btn, pad = 1) => {
     const st = e.peek('scr_state');
     if (pad === 1 && e.peek('app_state') === 0 && ((btn === 'A' && (st === 3 || st === 10)) || (btn === 'START' && st === 1))) pending = true;
-    down(btn, pad);
+    redir[btn] = turnPad(pad);
+    down(btn, redir[btn]);
   };
+  e.up = (btn, pad = 1) => { up(btn, pad === 1 && redir[btn] ? redir[btn] : pad); delete redir[btn]; };
   // (après la trame où l'appui est lu : il y mêle l'instant de l'appui)
   e.run = (n = 1, each) => {
     if (!pending) return run(n, each);
@@ -6871,6 +6878,40 @@ console.log('Version 3.99 : saison mondiale, parcours imposé');
     if (!(scr(e) === SS.COMP && ev === 0 && pages === 0 && e.peek('c_type') === T[st] && e.peek('c_surf') === S[st] && e.peek('c_env') === (st === 1 ? 2 : 0) && e.peek('c_cond') === 0)) { check(false, `saison mondiale, étape ${st + 1} : ${got[st]}`); break; }
   }
   check(got.length === 8 && got.every(g => g.split(':')[1].startsWith('0/0/')), `saison mondiale : 8 étapes, tournoi, surface, lieu et météo imposés, aucune page de choix : ${got.join(' ')}`);
+}
+}
+if (sec('Version 4.00 : manette du joueur 2 dans les menus')) {
+console.log('Version 4.00 : manette du joueur 2 dans les menus');
+{
+  // compétition à deux humains : au tour du joueur 2, l'étape n'écoute que
+  // la manette 2 (la 1 ne fait rien) ; au tour du joueur 1, que la manette 1
+  const e = boot(); startWith(e, { MODE: MODE.COMP, COMP: 0, TYPE: 0, CPART: 1, P1: 0, P2: 5, FMT: 1 });
+  skipIntro(e);
+  const at = scr(e), nh = e.peek('c_nh');
+  e.rawPads = true;
+  e.poke('c_me', 1); e.run(2);
+  e.tap('A', 1); e.run(30);
+  const p1ign = scr(e) === SS.COMP;
+  e.tap('A', 2); e.run(30);
+  const p2ok = scr(e) !== SS.COMP;
+  e.rawPads = false;
+  const e2 = boot(); startWith(e2, { MODE: MODE.COMP, COMP: 0, TYPE: 0, CPART: 1, P1: 0, P2: 5, FMT: 1 });
+  skipIntro(e2); e2.rawPads = true;
+  e2.tap('A', 2); e2.run(30);
+  const q2ign = scr(e2) === SS.COMP;
+  e2.tap('A', 1); e2.run(30);
+  const q1ok = scr(e2) !== SS.COMP;
+  check(at === SS.COMP && nh === 2 && p1ign && p2ok && q2ign && q1ok, `compétition à deux : l'étape n'écoute que la manette du joueur dont c'est le tour (tour du 2 : manette 1 ${p1ign ? 'ignorée' : 'ACTIVE'}, manette 2 ${p2ok ? 'ok' : 'SANS EFFET'} ; tour du 1 : manette 2 ${q2ign ? 'ignorée' : 'ACTIVE'}, manette 1 ${q1ok ? 'ok' : 'SANS EFFET'})`);
+  // à deux en équipe (partenaire humain) : sa page se règle à la manette 2
+  const f = boot(); toMenu(f); setOpts(f, { MODE: MODE.TEAM, CPART: 1 });
+  const found = toPick(f, 'PARTENAIRE');
+  f.rawPads = true;
+  const v0 = f.peek('opt_val', O.P2);
+  f.tap('RIGHT', 1); f.run(20);
+  const v1 = f.peek('opt_val', O.P2);
+  f.tap('RIGHT', 2); f.run(20);
+  const v2 = f.peek('opt_val', O.P2);
+  check(found && v1 === v0 && v2 !== v1, `à deux en équipe : la page du partenaire se règle à la manette 2 seule (${found ? 'page trouvée' : 'PAGE ABSENTE'}, manette 1 ${v1 === v0 ? 'ignorée' : 'ACTIVE'}, manette 2 ${v2 !== v1 ? 'ok' : 'SANS EFFET'})`);
 }
 }
 if (sec('Version 4.00 : saison mondiale, tournois des étapes')) {

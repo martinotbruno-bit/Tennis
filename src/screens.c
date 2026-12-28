@@ -1108,6 +1108,13 @@ void screens_enter(u8 scr)
 static void go_match(void) { far_call(BANK_CAR, (void *)msave_mode, last_mode); go_req = GO_MATCH; }   /* (mode du menu : rangé avec la sauvegarde du match) */
 
 void sar_dyn(void);   /* (3.67) banque 23, sardyn.c */
+/* (4.00) compétition à plusieurs humains : seule la manette du joueur dont
+   c'est le tour (joueurs 1 et 3 : manette 1 ; 2 et 4 : manette 2, comp_who)
+   commande l'étape, le survol, la présentation et les résultats */
+static u8 me_pad(void)
+{
+    return (u8)(opt_val[O_MODE] == MODE_COMP && c_nh > 1 && (c_me & 1) ? pad2_new : pad1_new);
+}
 void screens_tick(void)
 {
     u8 o, v, i;
@@ -1247,10 +1254,10 @@ void screens_tick(void)
         if (pad1_new & (PAD_A | PAD_START)) { sfx_menu_ok(); gm_ev = 0xFF; ppu_off(); chr_reload(); comp_screen(); }   /* (3.74) puis le tableau */
         break;
     case SS_PRESENT:
-        if (pad1_new & (PAD_A | PAD_START)) {
+        if (me_pad() & (PAD_A | PAD_START)) {
             go_match(); break;
         }
-        if (pad1_new & PAD_B) { sfx_menu_back(); if (last_mode == MODE_COMP) comp_screen(); else menu_screen(); break; }
+        if (me_pad() & PAD_B) { sfx_menu_back(); if (last_mode == MODE_COMP) comp_screen(); else menu_screen(); break; }
         if (brk_t < 48 && !fade_lvl) far_call(BANK_PODIUM, (void *)vs_anim, (u8)++brk_t);   /* (après le fondu) */
         bank_call(BANK_CAR, fiche_tick);       /* fiche des joueurs, en alternance */
         break;
@@ -1260,21 +1267,21 @@ void screens_tick(void)
             for (i = 0; i < 3; ++i) spr1(c_type == CT_LEAGUE ? 12 : 8, (u8)((11 + i) * 8 - 1), (u8)(ball_base + 8), i);
             spr_end();
         }
-        if (pad1_new & (PAD_LEFT | PAD_RIGHT)) {   /* deux pages ; trois */
+        if (me_pad() & (PAD_LEFT | PAD_RIGHT)) {   /* deux pages ; trois */
             i = c_pg;
-            if (pad1_new & PAD_RIGHT) { if (c_pg < pg_max()) ++c_pg; } else if (c_pg) --c_pg;
+            if (me_pad() & PAD_RIGHT) { if (c_pg < pg_max()) ++c_pg; } else if (c_pg) --c_pg;
             if (c_pg != i) { sfx_menu_move(); fade_skip = 1; comp_screen(); }
             break;
         }
-        if (pad1_new & (PAD_A | PAD_START)) {
+        if (me_pad() & (PAD_A | PAD_START)) {
             comp_cfg();
             if (is_final()) { bank_call(BANK_FLY, fly_build); scr_state = SS_FLY; break; }   /* survol du stade */
             present_screen(); break;
         }
-        if (pad1_new & PAD_B) { sfx_menu_back(); menu_screen(); }
+        if (me_pad() & PAD_B) { sfx_menu_back(); menu_screen(); }
         break;
     case SS_FLY:
-        if (far_call(BANK_FLY, (void *)fly_tick, pad1_new)) present_screen();
+        if (far_call(BANK_FLY, (void *)fly_tick, me_pad())) present_screen();
         break;
     case SS_CDS:
         if (far_call(BANK_HL, (void *)cds_tick, (u16)(pad1_new | pad2_new))) setbreak_screen();
@@ -1333,7 +1340,7 @@ void screens_tick(void)
             if (pad1_new & PAD_A) scen_go(0); else { sfx_menu_back(); scen_screen(); }
             break;
         }
-        if (pad1_new & PAD_A) {
+        if ((last_mode == MODE_COMP ? me_pad() : pad1_new) & PAD_A) {
             if (last_mode == MODE_COMP) { if (c_over) comp_end_screen(); else comp_next(); }
             else { setup_cfg(last_mode); go_match(); }
             break;
