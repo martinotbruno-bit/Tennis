@@ -1079,7 +1079,9 @@ for (x, y) in ((1, 4), (2, 5), (5, 3), (6, 5), (3, 6), (4, 6), (0, 6), (7, 6), (
 # (placée plus loin : ICE_TILE)
 
 # Personnages 16x24 : 0 transparent, 1 peau, 2 tenue, 3 sombre
+RACKET_PTS = set()   # (4.00) pixels de la raquette du dessin en cours (épargnés par shoes)
 def new_canvas():
+    RACKET_PTS.clear()
     return [[0]*16 for _ in range(24)]
 
 def put(c, x, y, v):
@@ -1116,11 +1118,16 @@ def racket(c, hx, hy, cx, cy, h=7):
     # manche : de la main vers le bord du tamis le plus proche
     ey = cy + (ry + 0.5 if hy > cy else -(ry + 0.5)) if abs(hy - cy) > ry else cy
     line(c, hx, hy, round(cx + (hx - cx) * 0.3), round(ey), 3)
+    _bx0, _by0, _bx1, _by1 = hx, hy, round(cx + (hx - cx) * 0.3), round(ey)
+    for _k in range(max(abs(_bx1 - _bx0), abs(_by1 - _by0)) + 1):
+        _n = max(abs(_bx1 - _bx0), abs(_by1 - _by0)) or 1
+        RACKET_PTS.add((round(_bx0 + (_bx1 - _bx0) * _k / _n), round(_by0 + (_by1 - _by0) * _k / _n)))
     pts = set()
     for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
         for x in range(cx - 3, cx + 4):
             if ((x - cx) / 2.6) ** 2 + ((y - cy) / (ry + 0.6)) ** 2 <= 1.0:
                 pts.add((x, y))
+    RACKET_PTS.update(pts)
     for (x, y) in pts:
         edge = any((x + dx, y + dy) not in pts for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
         if edge:
@@ -1260,11 +1267,11 @@ def shoes(c):
     la tenue) au-dessus de la chaussure"""
     for y in range(23, 19, -1):
         for x in range(16):
-            if c[y][x] == 3 and c[y - 1][x] == 3 and (y == 23 or c[y + 1][x] == 0):
+            if c[y][x] == 3 and c[y - 1][x] == 3 and (y == 23 or c[y + 1][x] == 0) and (x, y) not in RACKET_PTS:   # (4.00 : pas le cadre de la raquette)
                 c[y][x] = 2
     for y in range(18, 23):
         for x in range(16):
-            if c[y][x] == 1 and c[y + 1][x] == 3:
+            if c[y][x] == 1 and c[y + 1][x] == 3 and (x, y + 1) not in RACKET_PTS:   # (4.00 : peau au-dessus du cadre : pas une chaussette)
                 c[y][x] = 2
 
 HIDE_ARM = False
