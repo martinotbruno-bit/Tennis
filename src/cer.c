@@ -548,7 +548,7 @@ void slot_tick(void)
     /* (3.75) étapes du plongeon (divet.s, banque 30 : BANK_X2) ; pendant
        l'échange, seulement si quelqu'un plonge (temps de calcul du double) */
     if (ms != MS_RALLY || swap_on != 2 || dive_p < 4 || (dive_t[0] | dive_t[1] | dive_t[2] | dive_t[3]))
-        bank_call(30, dive_tick);
+        bank_call(2, dive_tick);   /* (4.00 : divet.s en banque 2) */
     /* (4.00) cases libres dès que le jeu C (célébrations, 56 tuiles, sur
        les cases) n'est ni chargé ni en cours de chargement : aussi au début
        du ralenti et après le point, pendant le rechargement du jeu R ; avant,

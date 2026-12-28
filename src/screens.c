@@ -102,6 +102,7 @@ void menu_bk_pick(void)
 #define O_CAM    31   /* (3.47) côté fixe : le joueur reste en bas, la caméra change de coin (cer.c) */
 #define O_PLACE  32   /* (3.47) repère de placement (extras.c) */
 #define O_SHAKE  33   /* (3.71) tremblement de l'écran au coup parfait : oui, non (shk_off, shake.c) */
+#define O_FAST   35   /* (4.00) enchaînement rapide entre les matchs (pick.c, blink.s) */
 #define O_ERASE  34   /* (3.94f) page des options : effacer toutes les données (double confirmation) */
 
 #define MODE_1P      0
@@ -201,6 +202,7 @@ static const char *row_label(u8 o)
     if (o == O_PLACE) return "REPÈRE";
     if (o == O_SHAKE) return "TREMBLEMENT";
     if (o == O_ERASE) return "EFFACER";
+    if (o == O_FAST) return "ENCHAÎNEMENT";
     if (o == O_CPART) return "HUMAINS";
     return opt_label[o];
 }
@@ -215,6 +217,7 @@ static const char *opt_text(u8 o)
     case O_OPTS:   return "A : OUVRIR";
     case O_BACK:   return "A : RÉGLAGES";
     case O_ERASE:  return "LES DONNÉES";
+    case O_FAST:   return v ? "RAPIDE" : "NORMAL";
     case O_SHAKE:
     case O_INCID:  return v ? "NON" : "OUI";
     case O_CAM:
@@ -731,8 +734,8 @@ void present_screen(void)
     brk_t = 0; far_call(BANK_PODIUM, (void *)vs_anim, 0);   /* (« CONTRE » : écrit par l'entrée animée) */
     txt_at(5, 27, "A : JOUER   B : RETOUR");   /* (3.71 : centré ; une rangée plus bas, détachée du rappel des touches)*/
     /* (3.16) rappel des touches quand un joueur humain joue ; (3.94f) en
-       alternance avec une astuce (tippick.c, banque 14) */
-    far_call(14, (void *)tip_pick, (u16)(cfg.ctrl[0] != CTRL_CPU || cfg.ctrl[1] != CTRL_CPU));
+       alternance avec une astuce (tippick.c, banque 29 depuis la 4.00) */
+    far_call(29, (void *)tip_pick, (u16)(cfg.ctrl[0] != CTRL_CPU || cfg.ctrl[1] != CTRL_CPU));
     ppu_on();
     scr_state = SS_PRESENT;
 }

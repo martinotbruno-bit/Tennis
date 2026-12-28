@@ -3508,7 +3508,7 @@ with open(os.path.join(ROOT, 'src', 'assets_dive.c'), 'w') as f:
     f.write(c_array('dive_idx', bytes(_didx)))
 with open(os.path.join(ROOT, 'src', 'assets_divx.c'), 'w') as f:
     f.write('/* Fichier généré par tools/gen_assets.py — ne pas modifier. */\n'
-            '/* (3.75) plongeon (banque 30) : numéros des tuiles des jeux A et B */\n')
+            '/* (3.75) plongeon (banque 2 depuis la 4.00) : numéros des tuiles des jeux A et B */\n')
     f.write(c_array('dive_tl', bytes(range(DIVE_T0, DIVE_T0 + 12))))
 print('plongeon : %d tuiles distinctes, jeux A/B en $%02X' % (len(_dchr), DIVE_T0))
 with open(os.path.join(ROOT, 'src', 'assets_clap.c'), 'w') as f:

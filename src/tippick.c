@@ -11,6 +11,7 @@
 extern const char tips_a[], tips_b[], tips_c[];
 void __fastcall__ tip_show(u8 code, const char *s);   /* (code : banque, numéro << 5) */
 
+#pragma static-locals(push, off)   /* (4.00 : banque 29, WRAM pleine : variable sur la pile) */
 u16 __fastcall__ tip_pick(u16 hum)
 {
     u8 r = (u8)(rand8() + frame_cnt);
@@ -26,4 +27,4 @@ u16 __fastcall__ tip_pick(u16 hum)
     else tip_show((u8)(9 | ((r - 10) << 5)), tips_c);
     return 0;
 }
-
+#pragma static-locals(pop)

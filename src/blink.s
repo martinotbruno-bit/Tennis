@@ -7,10 +7,27 @@
 .export _msg_blink
 .import _msg_timer, _msg1, _sign_nt, _sfx_hush, _sfx_fw_launch, _vbuf_text
 .import pusha, pushax
+.import _sw_view, _cer, _cer_skip
 
 .segment "BANK26"
 
+; (4.00) option ENCHAÎNEMENT RAPIDE (bit 6 de sw_view[1], stats.c) : les
+; séquences d'avant et d'après le match sont passées (cer_skip, cer.c) ;
+; pas le choix du gagnant du tirage, ni les changements de côté
+fast_cer: .byte 0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 0   ; (cer 0 à 13)
 _msg_blink:
+    lda _sw_view
+    cmp #'V'
+    bne @nf
+    lda _sw_view+1
+    and #$40
+    beq @nf
+    ldx _cer
+    cpx #14
+    bcs @nf
+    lda fast_cer,x
+    sta _cer_skip
+@nf:
     lda _msg_timer
     beq @r
     lda _msg1+10            ; « BALLE DE SET » (une case à gauche)

@@ -1,4 +1,4 @@
-/* pmark.c (3.47, banque 25 ; 29 depuis la 3.62) : repère de placement (option REPERE) */
+/* pmark.c (3.47, banque 25 ; 29 depuis la 3.62, 30 depuis la 4.00) : repère de placement (option REPERE) */
 #include "app.h"
 #include "gfx.h"
 #include "game.h"

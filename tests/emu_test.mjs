@@ -2979,7 +2979,7 @@ console.log('Plongeon');
     e.run(1);
     ok = e.peek('ms') === 2 && e.peek('b_live') === 1 && e.peek('rally_hits') >= 1;
   }
-  const base = fs.readFileSync(rom)[16 + 30 * 0x4000 + e.addr('dive_tl') - 0x8000];
+  const base = fs.readFileSync(rom)[16 + 2 * 0x4000 + e.addr('dive_tl') - 0x8000];
   e.poke('dive_t', 42, 0);
   const seen = {}; let bad = 0, kneel = false;
   for (let f = 0; f < 45; f++) {
@@ -6912,6 +6912,31 @@ console.log('Version 4.00 : manette du joueur 2 dans les menus');
   f.tap('RIGHT', 2); f.run(20);
   const v2 = f.peek('opt_val', O.P2);
   check(found && v1 === v0 && v2 !== v1, `à deux en équipe : la page du partenaire se règle à la manette 2 seule (${found ? 'page trouvée' : 'PAGE ABSENTE'}, manette 1 ${v1 === v0 ? 'ignorée' : 'ACTIVE'}, manette 2 ${v2 !== v1 ? 'ok' : 'SANS EFFET'})`);
+}
+}
+if (sec('Version 4.00 : enchaînement rapide')) {
+console.log('Version 4.00 : enchaînement rapide');
+{
+  // option ENCHAÎNEMENT (page des options) : RAPIDE passe l'entrée des
+  // joueurs, le tirage et la fin du match (bit 6 de sw_view[1], gardé par la
+  // sauvegarde sans changer sa place) ; les changements de côté restent
+  const e = boot(); toMenu(e); openOpts(e);
+  const r = rowOf(e, 35);
+  let txt = ''; for (let y = 2; y < 28; y++) txt += e.text(0, y, 32) + '|';
+  e.poke('cursor', r); e.run(2); e.tap('RIGHT'); e.run(10);
+  let txt2 = ''; for (let y = 2; y < 28; y++) txt2 += e.text(0, y, 32) + '|';
+  const v = e.peek('sw_view', 1);
+  check(r >= 0 && /ENCHA.NEMENT/.test(txt) && /NORMAL/.test(txt) && /RAPIDE/.test(txt2) && (v & 64) && e.peek('sw_view', 2) === (0x5A ^ v), `ligne ENCHAÎNEMENT aux options, NORMAL puis RAPIDE à droite (ligne ${r}, valeur ${v})`);
+  // effet : le match commence directement au service, l'option survit à la sauvegarde
+  const run = (fast) => {
+    const f = boot(); f.cerSkip = false; f.cerAddr = undefined; toMenu(f);
+    if (fast) { f.poke('sw_view', 0x56, 0); f.poke('sw_view', 0x40, 1); f.poke('sw_view', 0x5A ^ 0x40, 2); }
+    startWith(f, { MODE: MODE.P1, FMT: 3 });
+    let seen = 0; for (let i = 0; i < 120; i++) { if (f.peek('cer') >= 1 && f.peek('cer') <= 3) seen++; f.run(1); }
+    return { seen, v: f.peek('sw_view', 1), c: f.peek('sw_view', 2) };
+  };
+  const a = run(0), b = run(1);
+  check(a.seen > 0 && b.seen === 0 && (b.v & 64) && b.c === (0x5A ^ b.v), `RAPIDE : entrée et tirage passés (normal : ${a.seen} trames de séquence, rapide : ${b.seen}), option gardée après la sauvegarde du lancement`);
 }
 }
 if (sec('Version 4.00 : saison mondiale, tournois des étapes')) {

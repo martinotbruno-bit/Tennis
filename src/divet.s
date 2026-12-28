@@ -1,4 +1,4 @@
-; Royal Martinot — (3.75) plongeon en 4 étapes (banque 30)
+; Royal Martinot — (3.75) plongeon en 4 étapes (banque 2 depuis la 4.00)
 ; envol (_dive_t 39-37), vol (36-34), réception et glissade au sol (33-18),
 ; appui sur la main (17-13). La pose 21 a deux jeux de 6 tuiles (A vu de
 ; dos, B vu de face ; fin de la zone partagée, libre pendant l'échange :
@@ -32,11 +32,11 @@ srcl:   .res 1
 srch:   .res 1
 idxc:   .res 12                 ; index des tuiles de l'étape en cours, jeux A et B
 
-.segment "RODATA30"
+.segment "RODATA2"                ; (4.00 : banque 2, place libérée en banque 30)
 ; phases depuis l'envol : seuil de _dive_t (envol, vol, réception, appui)
 ph_t:   .byte 37, 34, 18, 13
 
-.segment "BANK30"
+.segment "BANK2"
 _dive_tick:
     lda _swap_on
     cmp #2

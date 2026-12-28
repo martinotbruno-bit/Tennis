@@ -672,7 +672,7 @@ static void pj(u8 x, u8 y)
 
 extern u8 mk_on, mk_x, mk_y;              /* (3.05) marque au sol (mkset.c) */
 extern u8 plc_on, pm_x, pm_y, pm_t;       /* (3.47) repère de placement, point d'écran (mreset.c) */
-u16 __fastcall__ pm_calc(u16 a);          /* (3.47) pmark.c, banque 29 (3.62) */
+u16 __fastcall__ pm_calc(u16 a);          /* (3.47) pmark.c, banque 30 (4.00) */
 extern u8 band_vis;                       /* (highlight.c) */
 void fx_shadows(void);
 void match_fx(void)
@@ -724,7 +724,7 @@ void match_fx(void)
            de l'ordinateur (predict : point de chute + 12 trames ; 16 sur le
            lift, 9 sur le coupé, comme spin_adj) */
         pm_t = 0;
-        if (plc_on && cfg.mode == GM_MATCH && rally_hits) far_call(29, (void *)pm_calc, j);   /* (pmark.c) */
+        if (plc_on && cfg.mode == GM_MATCH && rally_hits) far_call(30, (void *)pm_calc, j);   /* (pmark.c, banque 30 depuis la 4.00) */
     }
     /* repère : balle en jeu, pas encore frappée par le joueur (pm_calc) */
     if (pm_t && b_live && rally_hits == fx_hits && ms == MS_RALLY && !hl_mode) {

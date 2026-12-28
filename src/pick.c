@@ -475,6 +475,8 @@ u16 __fastcall__ comp_opts_f(u16 unused)
 #define O_PLACE  32                  /* (3.47) repère de placement : non, oui (plc_on, extras.c) */
 #define O_SHAKE  33                  /* (3.71) tremblement au coup parfait : oui, non (shk_off, shake.c) */
 #define O_ERASE  34                  /* (3.94f) effacer les données (screens.c) */
+#define O_FAST   35                  /* (4.00) enchaînement rapide entre les matchs : séquences passées (blink.s) ; bit 6 de sw_view[1] (stats.c) */
+extern u8 sw_view[3];
 extern u8 shk_off;
 extern u8 inc_off, cam_on, plc_on;
 /* (3.71) lignes oui / non hors opt_val, de O_INCID à O_SHAKE */
@@ -523,6 +525,7 @@ static void build_visible(void)
         if (m != MODE_TRAIN) add_opt(O_MARK);
         if (m != MODE_TRAIN) add_opt(O_INCID);
         add_opt(O_SHAKE);
+        if (m != MODE_TRAIN) add_opt(O_FAST);
         add_opt(O_SOUND);
         add_opt(O_ERASE);
         add_opt(O_BACK);
@@ -558,6 +561,7 @@ static u8 __fastcall__ help_val(u8 o)
 {
     if (o == O_MODE) return dmode();
     if (o == O_VERSUS || (o == O_TYPE && dmode() == D_1P)) return (u8)(opt_val[O_MODE] == MODE_2P_TEAM);
+    if (o == O_FAST) return (u8)((sw_view[1] >> 6) & 1);
     if (o >= O_ERASE) return 0;
     if (o >= O_INCID) return *tog_v[o - O_INCID];   /* INCIDENTS, COTE FIXE, REPERE, TREMBLEMENT */
     if (o >= NOPT) return 0;
@@ -576,6 +580,7 @@ static u8 __fastcall__ menu_keys(u8 p)
         return (u8)(menu_pg ? 1 : 2);
     }
     if (o == O_COMP && d == D_CAR && (p & (PAD_LEFT | PAD_RIGHT))) return 1;   /* (3.94) saison mondiale : l'étape est imposée */
+    if (o == O_FAST && (p & (PAD_LEFT | PAD_RIGHT))) { sw_view[0] = 'V'; sw_view[1] ^= 64; sw_view[2] = (u8)(0x5A ^ sw_view[1]); sfx_menu_val((u8)(p & PAD_RIGHT)); return 1; }
     if (o >= O_INCID && o < O_ERASE && (p & (PAD_LEFT | PAD_RIGHT))) { *tog_v[o - O_INCID] ^= 1; sfx_menu_val((u8)(p & PAD_RIGHT)); return 1; }   /* (3.40, 3.47, 3.71) oui / non */
     /* lignes dont la valeur est le mode interne */
     if ((o == O_MODE || o == O_VERSUS || (o == O_TYPE && d == D_1P)) && (p & (PAD_LEFT | PAD_RIGHT))) {
