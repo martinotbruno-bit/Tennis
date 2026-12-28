@@ -530,7 +530,7 @@ void cer_draw(void)
  * tampon VRAM (swap_put) : tuiles et sprites changent dans la même image.
  * Appelé après le calcul des poses (match_draw) et pendant les ralentis. */
 extern const unsigned char xrow1[], xpose_idx[], slot_tile13;
-extern u8 pose_now[4], swap_on, swap_nude, row1_ovr[4];
+extern u8 pose_now[4], swap_on, swap_want, swap_nude, row1_ovr[4];
 extern u16 swp_dst;
 
 u8 __fastcall__ swap_put(const u8 *src);
@@ -539,7 +539,7 @@ u8 __fastcall__ swap_put(const u8 *src);
 void dive_tick(void);
 extern u8 dive_p, dive_t[4];
 #pragma bss-name(push, "SAVEDATA")
-static u8 slot_have[2];
+u8 slot_have[2];   /* (4.00 : remis à $FF par chr_reload, gfx_a.s : tuiles d'origine rechargées, cases écrasées) */
 #pragma bss-name(pop)
 void slot_tick(void)
 {
@@ -549,7 +549,11 @@ void slot_tick(void)
        l'échange, seulement si quelqu'un plonge (temps de calcul du double) */
     if (ms != MS_RALLY || swap_on != 2 || dive_p < 4 || (dive_t[0] | dive_t[1] | dive_t[2] | dive_t[3]))
         bank_call(30, dive_tick);
-    if (swap_on != 2 || swap_nude) {
+    /* (4.00) cases libres dès que le jeu C (célébrations, 56 tuiles, sur
+       les cases) n'est ni chargé ni en cours de chargement : aussi au début
+       du ralenti et après le point, pendant le rechargement du jeu R ; avant,
+       le bras restait visible à travers le dos pendant ces trames */
+    if (swap_on == 1 || swap_want == 1 || swap_nude) {
         slot_have[0] = slot_have[1] = 0xFF;
         row1_ovr[0] = row1_ovr[1] = row1_ovr[2] = row1_ovr[3] = 0;
         return;

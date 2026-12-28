@@ -511,6 +511,7 @@ void rp_play(void);                            /* banque 3 */
 #include "assets_swap.h"   /* SWAP_BASE : swap_base est en banque 3, illisible d'ici */
 
 #pragma bss-name(push, "WBSS")
+extern u8 slot_have[2];
 u8 hl_mode;
 u8 hl_t;                                       /* (3.98 : lu par hl_confetti, dq.s) */
 static u8 hl_c, hl_n, hl_shake;
@@ -671,7 +672,7 @@ static void back_to_court(void)
     ctrl_swap = 0;
     scroll_x = 0; scroll_y = 0; scroll_nt = 0;
     mirror_h(0); hl_trk = 0;            /* (3.48 : après la caméra x 2) */
-    chr_reload();
+    chr_reload(); slot_have[0] = slot_have[1] = 0xFF;   /* (4.00) cases des bustes vus de dos écrasées (cer.c) */
     bg_dirty = 0;
     swap_on = 0;
     bank_call(BANK_GAME, court_reload);  /* (rend aussi les palettes du court) */
@@ -1049,7 +1050,7 @@ static void final_end(void)
     fade_skip = 0;
     ppu_off();                          /* (fondu au noir) */
     scroll_x = 0; scroll_y = 0; scroll_nt = 0;
-    chr_reload();
+    chr_reload(); slot_have[0] = slot_have[1] = 0xFF;   /* (4.00) cases des bustes vus de dos écrasées (cer.c) */
     bg_dirty = 0; swap_on = 0;
     hl_mode = 0; hl_t = 0;
 }
@@ -1108,7 +1109,7 @@ static void kid_end(void)
     ctrl_swap = 0;
     scroll_x = 0; scroll_y = 0; scroll_nt = 0;
     mirror_h(0); hl_trk = 0;            /* (3.48 : après la caméra x 2) */
-    chr_reload();
+    chr_reload(); slot_have[0] = slot_have[1] = 0xFF;   /* (4.00) cases des bustes vus de dos écrasées (cer.c) */
     bg_dirty = 0;
     swap_on = 0;
     bank_call(BANK_GAME, court_reload);

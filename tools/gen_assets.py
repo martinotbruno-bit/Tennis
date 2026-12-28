@@ -1440,7 +1440,7 @@ def draw_person(view, legs, arms, female, nude=False):
         # jointes sur le manche devant la hanche, tamis au contact
         line(c, 4, 9, 11, 12, 1)
         line(c, 11, 9, 12, 12, 1)
-        racket(c, 12, 12, 14, 13, 5)
+        racket(c, 12, 12, 13, 13, 5)   # (4.00 : en 14, le bout du tamis sortait du cadre)
     elif arms == 'bfollow':
         # fin du revers à deux mains : raquette au-dessus de l'épaule opposée,
         # les deux mains ensemble
@@ -1473,12 +1473,12 @@ def draw_person(view, legs, arms, female, nude=False):
         # en arrière et basse, côté coup droit
         line(c, 4, 9, 7, 12, 1)
         line(c, 11, 9, 13, 12, 1)
-        racket(c, 13, 13, 14, 18, 5)
+        racket(c, 13, 13, 13, 18, 5)   # (4.00 : idem)
     elif arms == 'impact':
         # impact : bras tendu, tamis au contact à hauteur de hanche
         line(c, 4, 9, 2, 12, 1)
         line(c, 11, 9, 13, 11, 1)
-        racket(c, 13, 11, 14, 13, 5)
+        racket(c, 13, 11, 13, 13, 5)   # (4.00 : idem)
     elif arms == 'volley':
         # volée : raquette devant le corps, tamis haut, petit geste sec
         line(c, 4, 9, 6, 11, 1)
@@ -1510,7 +1510,7 @@ def draw_person(view, legs, arms, female, nude=False):
         # (hors de la rangée des jambes : la jambe tendue reste nette)
         line(c, 4, 9, 2, 11, 1); line(c, 2, 11, 0, 12, 1)
         line(c, 11, 9, 12, 13, 1)
-        racket(c, 12, 13, 14, 10, 5)
+        racket(c, 12, 13, 13, 10, 5)   # (4.00 : idem)
     elif arms == 'pump':
         # (3.25) « Allez ! » : poing droit tiré vers la hanche (coude
         # écarté), raquette dans la main gauche ; en alternance avec 'fist'
