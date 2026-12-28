@@ -203,14 +203,13 @@ tw_tick:
     beq :+
     lda #1
 :   sta gg
-    txa                         ; jeu : 1 (B, de face) pour le joueur du bas
-    eor _sc_swap
-    and #1
+    txa                         ; dessin de face (12) pour le joueur du bas,
+    eor _sc_swap                ; de dos (10) pour l'autre ; jeu montré par
+    and #1                      ; la vue inversée : B pour le joueur du bas
     eor #1
     sta bb
-    asl a
-    ora #10
-    clc
+    asl a                       ; (retenue nulle)
+    adc #10
     adc gg
     sta ff
     lda _swap_nude
@@ -442,6 +441,7 @@ _tw_try_f:
     bcs @no
     ldx tmp3
     stx twp
+    stx dvp                     ; (slot_tick n'appelle dive_tick pendant l'échange que pour un plongeur suivi)
     lda #2                      ; ST_SWING : le geste dure pl_timer trames
     sta _pl_state,x
     lda #18
