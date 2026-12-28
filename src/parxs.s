@@ -228,13 +228,13 @@ _par_spr:
     rts
 
 ; ---------------------------------------------------------------------------
-; (3.71) u16 __fastcall__ par_cab_f(u16 d) — banque 23 : sprites du bus,
+; (3.71) u16 __fastcall__ par_cab_f(u16 d) — banque 26 (23 avant la 4.00) : sprites du bus,
 ; d = son rebond (0 à 3). Avant couvert de l'impériale ($B2-$B7, 3 x 2),
 ; rehaussement arrière ($B8-$B9), pneus noirs (carré $FF derrière le décor,
 ; visible par l'anneau de couleur 0 de chaque roue) et, en simple, morceau
 ; de rambarde ($BA) devant le champion (appelé avant lui : l'OAM d'abord).
 ; En C (spr1), la parade ne tenait plus dans une trame.
-.segment "RODATA23"
+.segment "RODATA26"
 ; x, y - 1 (OAM), tuile, attribut ; la rambarde en dernier (pas en double)
 cab_t:
     .byte 182, 129, $B2, 3,  190, 129, $B3, 3,  198, 129, $B4, 3
@@ -245,7 +245,7 @@ cab_t:
     .byte  92, 136, $BA, 3,  100, 136, $BA, 3
 CAB_N = 16 * 4                  ; sans la rambarde
 
-.segment "BANK23"
+.segment "BANK26"
 _par_cab_f:
     sta tmp1
     ldy #CAB_N

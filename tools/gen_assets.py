@@ -1489,6 +1489,13 @@ def draw_person(view, legs, arms, female, nude=False):
         line(c, 4, 8, 3, 2, 1)
         line(c, 11, 8, 13, 6, 1)
         racket(c, 13, 6, 13, 11, 5)
+    elif arms == 'tween':
+        # (4.00) coup entre les jambes (dos au filet) : bras gauche écarté,
+        # bras droit vers le bas, tamis passé entre les jambes (jeux A/B du
+        # plongeon, étapes 10 à 13 : divet.s)
+        line(c, 4, 9, 1, 11, 1)
+        fill(c, 12, 9, 12, 13, 1); put(c, 11, 14, 1); put(c, 10, 15, 1)
+        racket(c, 9, 16, 8, 20, 5)
     elif arms == 'drop':
         # amortie : geste retenu, tamis bas et ouvert devant soi
         line(c, 4, 9, 2, 11, 1)
@@ -3495,6 +3502,11 @@ for st in (dive_up, dive_fly, dive_land, dive_push):
         _dfr.append(canvas_tiles(st(fem)))
 for fem in (0, 1):
     _dfr.append(canvas_tiles(draw_dive('back', fem, nude=True)))
+# (4.00) coup entre les jambes : étapes 10 + vue * 2 + joueuse (vue 0 : de
+# dos, jeu A ; 1 : de face, jeu B)
+for _v in ('back', 'front'):
+    for fem in (0, 1):
+        _dfr.append(canvas_tiles(draw_person(_v, 'wide', 'tween', fem)))
 _dt = {tuple(map(tuple, [[0] * 8] * 8)): 0}; _dchr = [[[0] * 8] * 8]; _didx = []
 for fr in _dfr:
     for t in fr:

@@ -76,7 +76,7 @@ extern const u8 par_pal[32];
 extern u8 fw_o2;
 u16 __fastcall__ eye_draw(u16 t);
 u16 __fastcall__ par_x_f(u16 a);
-u16 __fastcall__ par_cab_f(u16 d);   /* (3.71) parx.c */   /* (3.65) tuiles du ballon et du drapeau (parx.c, banque 23) */
+u16 __fastcall__ par_cab_f(u16 d);   /* (3.71) parx.c */   /* (3.65) tuiles du ballon et du drapeau (parx.c, banque 23 ; par_cab_f : parxs.s, banque 26) */
 u16 __fastcall__ par_sway(u16 t);   /* (3.65) balancement du bus ; confettis, drapeaux, ballons (parxs.s, banque 9) */
 u16 __fastcall__ par_spr(u16 t);
 
@@ -302,7 +302,7 @@ void par_tick(void)
     /* (3.71) avant couvert, rehaussement arrière, pneus noirs et, en
        simple, morceau de rambarde devant le champion (parx.c) : avant lui
        dans l'OAM, pour passer devant son buste (descendu de 3 pixels) */
-    far_call(23, (void *)par_cab_f, i);
+    far_call(26, (void *)par_cab_f, i);   /* (4.00 : banque 26) */
     x = oam_i; y = 3;
     if (c_dbl) { spr_person(124, FEET - a, c_pl2[0], 1, k, 1, 1); y = 0; }
     spr_person(100, FEET + y - a, c_pl[0], 1, k, 0, 0);
