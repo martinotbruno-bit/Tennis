@@ -511,7 +511,7 @@ console.log('Version 2.71 : bandeau du score, crépuscule, voix, record');
       if (/^[A-Z][A-Z ]{3}$/.test(row)) okText++;
       /* (3.08 : pendant la montée, seuls les sprites sous le bord du bandeau
          sont cachés : celui de la trame d'avant, 199 + 4 x reste - 7) */
-      const cut = e.peek('band_t') >= 60 ? 192 : Math.min(200 + (60 - e.peek('band_t')) * 4, pvis === 2 ? 232 : 236);   /* (3.28 : coupe au bord du bandeau tel qu'il est à l'écran, celle de la trame d'avant : 200 + 4 x (59 - (band_t - 1)) ; 3.45 : au plus 236, ou 232 si le bandeau venait d'être écrit) */
+      const cut = e.peek('band_t') >= 60 ? 196 : Math.min(200 + (60 - e.peek('band_t')) * 4, pvis === 2 ? 232 : 236);   /* (3.28 : coupe au bord du bandeau tel qu'il est à l'écran, celle de la trame d'avant : 200 + 4 x (59 - (band_t - 1)) ; 3.45 : au plus 236, ou 232 si le bandeau venait d'être écrit) */
       let low = 0; for (let i = 0; i < 64; i++) { const y = e.nes.ppu.spriteMem[i * 4]; if (y >= cut && y < 240) low++; }   /* (OAM envoyée au PPU)*/
       if (!low) okSpr++; else if (process.env.DBG) { const l = []; for (let i = 0; i < 64; i++) { const y = e.nes.ppu.spriteMem[i * 4]; if (y >= 192 && y < 240) l.push(y + ':' + e.nes.ppu.spriteMem[i * 4 + 1].toString(16)); } console.log('spr', f, e.peek('cer'), e.peek('ms'), e.peek('ms_timer'), 'band_t', e.peek('band_t'), 'vis', e.peek('band_vis'), 'fl', e.peek('hl_flags'), 'cut', cut, l.join(' ')); }
       /* (3.69) deux trames de suite : place_for_serve écrit ms puis ms_timer (30 au moins) ; une trame
@@ -1141,7 +1141,7 @@ console.log('Présentation et pause');
   const after = [e.peek('pad_blk'), e.peek('pad_blk', 1)];
   const e2 = boot(); startWith(e2, { MODE: MODE.P2, FMT: 3 }); e2.run(30);
   e2.tap('START', 2); const c = e2.peek('paused'); e2.tap('DOWN', 2); const cur = e2.peek('pause_cur'); e2.tap('START', 2); e2.run(5); const d = e2.peek('paused');
-  check(blk[0] === 0 && blk[1] === 255 && a === 0 && b === 1 && after[0] === 0 && after[1] === 0 && c === 1 && cur === 1 && d === 0,
+  check(blk[0] === 0 && blk[1] === 255 && a === 0 && b === 1 && after[0] === 0 && after[1] === 0 && c === 2 && cur === 1 && d === 0,   /* (4.00 : paused = 2, la manette qui l'a mise) */
     `manettes en match : 1 joueur, manette 2 bloquée (${blk}), START manette 2 ${a}, manette 1 ${b} ; après le match ${after} ; 2 joueurs, pause par la manette 2 (${c}, curseur ${cur}, reprise ${d})`);
 }
 {
@@ -2644,7 +2644,7 @@ console.log('Animation des joueurs');
   // (version 2.43 : rangées des célébrations et du revers dans la zone partagée, swap_base)
   const rb3 = (sym, off = 0) => e.nes.rom.rom[3][e.addr(sym) - 0x8000 + off];
   const sb = rb3('swap_base'), nz = Math.max(rb3('swap_ntile', 0), rb3('swap_ntile', 1), rb3('swap_ntile', 2));
-  const dt = e.nes.rom.rom[30][e.addr('dive_tl') - 0x8000];   /* (3.75) jeux A et B du plongeon, chargés pendant l'échange (divet.s) */
+  const dt = e.nes.rom.rom[2][e.addr('dive_tl') - 0x8000];   /* (3.75) jeux A et B du plongeon, chargés pendant l'échange (divet.s ; 4.00 : banque 2) */
   const in1 = (t) => (t >= 0x10 && t < 0x10 + nb / 16) || (t >= sb && t < sb + nz) || (t >= dt && t < dt + 12);
   // (3.22) person_map / prof_map donnent des rangées ; row_l / row_r, leurs tuiles (une par une)
   const inPool = (r) => in1(e.peek('row_l', r)) && in1(e.peek('row_r', r));
@@ -5513,6 +5513,7 @@ console.log('Version 3.49b : balle au même endroit en x 2 et en x 4');
           if (c !== lineC && c !== surfC && Math.abs(a - (ax ? zy : zx)) < 40) { if (b0 < 0) b0 = a; b1 = a; }   /* (la balle seule, pas les textes) */
         }
         const S = (l1 - l0 + 1) / 5, g = gapOf(b0, b1, [l0, l1]);
+        if (S > 12) { n--; kinds[k]--; out.push(`x4 ${cm} cm : au croisement en T, non mesurée`); continue; }   /* (4.00 : balle au pied du T, la bande trouvée est la ligne perpendiculaire, toute la largeur de l'écran : mesure impossible, pas une erreur du jeu) */
         const ok = S >= 1 && (k === 2 ? g <= 0 : g >= 0 && Math.abs(g / S - cm) <= 1 / S + 0.6);
         if (!ok) { bad++; if (process.env.SHOT) e.screenshot(`${process.env.SHOT}_x4_${n}.png`); }
         out.push(`x4 ${cm} cm : ${g} px à ${S} px/cm${ok ? '' : ' (FAUX)'}`);
@@ -6807,7 +6808,8 @@ console.log('Version 3.97 : préféré et bête noire, défis 3/3, parcours, jeu
   const R = fs.readFileSync(rom).subarray(16 + 13 * 0x4000);
   const g = (sym, n) => R.subarray(e.addr(sym) - 0x8000, e.addr(sym) - 0x8000 + n);
   const nt = 41, want = Buffer.concat([g('swap_nudeR', cut('R') * 16), g('swap_chrR', nt * 16).subarray(cut('R') * 16)]);
-  const o = 0x1000 + 0xB6 * 16; let ok = 0, bad = 0;
+  const sbase = e.nes.rom.rom[3][e.addr('swap_base') - 0x8000];   /* (4.00 : $B5, une tuile permanente de moins avec la raquette corrigée ; avant $B6) */
+  const o = 0x1000 + sbase * 16; let ok = 0, bad = 0;
   for (let k = 0; k < 3000 && ok < 50; k++) {
     e.poke('swap_nude', 1); e.run(2);
     if (e.peek('swap_on') !== 2 || e.peek('swap_want') !== 2) continue;

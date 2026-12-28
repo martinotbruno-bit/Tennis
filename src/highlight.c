@@ -315,7 +315,7 @@ static void band_cut(void)
        trame, moins 4 lignes (une trame en retard montre l'OAM d'avant),
        et non plus 192 dès l'écriture du texte : le bas du corps du joueur
        du bas disparaissait avant que le bandeau monte le recouvrir */
-    bc_v = 192;
+    bc_v = 196;   /* (4.00 : bandeau arrivé, bord à la ligne 202 : sprite caché à 6 lignes du bord, comme pendant la montée ; avant 192 : un sprite encore entièrement au-dessus du bandeau disparaissait d'un coup à son arrivée) */
     if (band_vis == 2) bc_v = 232;
     else if (cer != CER_SEAT && band_t < BAND_WAIT + 10) bc_v = (u8)(200 + (BAND_WAIT + 10 - band_t) * 4);   /* (3.28 : une rangée de sprites n'est cachée que surtout recouverte par le bandeau, mesuré à l'écran ; avant, 12 lignes plus tôt : le corps du joueur du bas disparaissait avant d'être couvert) */
     /* sprites : rien ne descend dans le bandeau */

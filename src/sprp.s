@@ -808,6 +808,9 @@ spr_person_common:
     ; torse passait alors derrière le court et le short en prenait la couleur.
     pla
     tax
+    lda _meta_y             ; (haut du joueur loin sous le bandeau : aucun sprite
+    cmp #48                 ; ne peut y entrer, accessoire compris ; temps de calcul du double)
+    bcs @end
 @hb:
     cpx _oam_i
     bcs @end
@@ -842,7 +845,7 @@ wf_y:   .res 10
 
 .segment "RODATA"
 wf_x:    .byte 24, 56, 88, 120, 152, 184, 216, 40, 136, 200
-wf_v:    .byte 2, 2, 2, 2, 2, 2, 2, 2, 2, 2      ; (3.98) même vitesse, espacés de 18 lignes ou plus :
+                                                 ; (3.98) même vitesse (2 lignes par image), espacés de 18 lignes ou plus :
 wf_y0:   .byte 32, 50, 68, 86, 104, 122, 140, 158, 176, 194   ; jamais deux sur une ligne (plus de 8 sprites par ligne)
 wf_tile: .byte 0, 3, 0, 3, 0, 3, 0, 3, 0, 3      ; 0 = tuile des confettis
 wf_pal:  .byte 0, 2, 2, 3, 0, 2, 2, 3, 0, 2      ; étoiles blanches (2) et jaunes (3)
@@ -873,7 +876,7 @@ _win_fx:
 @loop:
     lda wf_y,y              ; chute, puis retour en haut sous le bandeau
     clc
-    adc wf_v,y
+    adc #2                  ; (vitesse commune ; 4.00 : plus de table)
     cmp #216
     bcc @yok
     sbc #184
