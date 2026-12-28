@@ -223,10 +223,14 @@ _trk_build_f:
         sta T_N
         lda bK
         jsr rpad22
-        ldy #1
-        lda (ptr1),y            ; caméra : y * 2 - 120, de 0 à 240
+        ldy #2                  ; caméra : (y - z / 2) * 2 - 120, de 0 à 240 (4.00 : milieu de la balle et de l'ombre)
+        lda (ptr1),y
+        lsr a
+        adc #60
+        eor #$FF
         sec
-        sbc #60
+        dey
+        adc (ptr1),y
         bcs :+
         lda #0
 :       cmp #120
@@ -893,10 +897,16 @@ _trk_tick_f:
         ; caméra : l'ombre au milieu de l'écran ; (3.80) elle se rapproche
         ; d'un quart de l'écart à chaque image (1 à 6 px) : départ et arrêt
         ; en douceur, au lieu de pas de 4 px qui suivaient les sauts de la balle
-        ldy #1
+        ; (4.00) cible : le milieu entre l'ombre et la balle (y - z / 2) : une
+        ; balle haute ne sort plus par le haut de l'image
+        ldy #2
         lda (ptr1),y
+        lsr a
+        adc #60
+        eor #$FF
         sec
-        sbc #60
+        dey
+        adc (ptr1),y            ; y - z / 2 - 60
         bcs :+
         lda #0
 :       cmp #120

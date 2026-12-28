@@ -14,6 +14,7 @@
 ; seconde, 4 croisement des deux bords.
 
 .export _hawk_bg, _hk_ax, _hk_s, _hk_lw
+.export _hk_k2 := k2, _hk_tx := xx, _hk_ty := yy   ; (4.00) seconde ligne ($F0 : aucune) ; puis place du titre de la vue (hktitle.c), lue par highlight.c
 .import _hl_sfr, _hl_sbx, _hl_sby, _cfg
 .importzp tmp1, tmp2, tmp3, tmp4
 

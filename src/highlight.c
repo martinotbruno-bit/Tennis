@@ -915,6 +915,8 @@ static void zoom_build(void)
    zooms, quand la distance est connue et tient à l'écran (hk_ok). */
 #define Z4 26                           /* trames du premier temps (x 2)  */
 u16 __fastcall__ hawk_build_f(u16 a);   /* hawk.c (banque 6) */
+u16 __fastcall__ hk_title_f(u16 cen);   /* (4.00, hktitle.c, banque 24) */
+extern u8 hk_tx, hk_ty;                 /* (4.00) place du titre de la vue à l'échelle (hktitle.c) */
 #pragma static-locals(push, off)        /* (pile : la RAM de travail est pleine) */
 static u8 hk_ok(void)                   /* vue à l'échelle possible : distance connue, 95 cm au plus */
 {
@@ -933,6 +935,7 @@ static void zoom4_build(void)
     if (sy > 29) sy = 29;
     c = far_call(6, (void *)hawk_build_f, (u16)((zb_at[(sy >> 2) * 8 + (sx >> 2)] >> (((sy & 2) << 1) | (sx & 2))) & 3));
     zx = (u8)c; zy = (u8)(c >> 8);      /* (centre de la balle, à l'écran) */
+    far_call(24, (void *)hk_title_f, c);   /* (4.00) place du titre et de la distance, à l'écart de la balle et des lignes (hktitle.c) */
     /* sprites (table $1000) : titre (4...), distance (20...), balle (40 à 48) */
     spr_begin(); spr_end();
     hl_n = 0;
@@ -1009,12 +1012,11 @@ static void zoom_tick(void)
         /* titre loin de la balle (3.18 : zoom rapide, seulement sur la
            seconde image ; 3.22 : vue à l'échelle, du côté de l'écran sans
            la balle) */
-        u8 x, ly = (u8)(hk ? (zy > 100 ? 40 : 176) : (zy > 120 ? 79 : 159));
+        u8 x, ly = (u8)(hk ? hk_ty : (zy > 120 ? 79 : 159));   /* (4.00 : vue à l'échelle, place calculée par hktitle.c) */
         /* (3.22) vue à l'échelle, ligne verticale : textes dans la moitié de
            l'écran sans la balle, à l'écart de la ligne (blancs, sans
            contour : ils ne passent que sur la surface) */
-        zr_cx = 128;
-        if (hk && hl_c >= Z4 && !(hl_sbd & 0x800)) zr_cx = (u8)(zx < 128 ? 192 : 64);
+        zr_cx = (u8)(hk ? hk_tx : 128);
         x = (u8)(zr_cx - lbl_n * 4);
         for (i = 0, k = 4; zl[i] && k < 12; ++i, x += 8) {
             if (zl[i] == ' ') continue;

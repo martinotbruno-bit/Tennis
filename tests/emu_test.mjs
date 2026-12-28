@@ -5407,7 +5407,7 @@ console.log('Version 3.48 : caméra x 2 des balles limites');
     }
     const good = seen > 0 && mirr && cs && frames > 30 && ballOn > frames * 0.9 && near === ballOn && hit && x4 && back === 1;
     if (good) ok++;
-    info.push(`${VIEW ? 'perspective' : 'à plat'} : ${frames} trames, balle ${near}/${ballOn} à sa place, rebond ${hit ? 'atteint' : 'non'}, x 4 ${x4 ? 'oui' : 'non'}, retour ${back === 1 ? 'oui' : 'non'}`);
+    info.push(`${VIEW ? "perspective" : "à plat"} : ${frames} trames (vue ${seen}, miroir ${mirr}, tables ${cs}), balle ${near}/${ballOn} à sa place, rebond ${hit ? 'atteint' : 'non'}, x 4 ${x4 ? 'oui' : 'non'}, retour ${back === 1 ? 'oui' : 'non'}`);
   }
   check(ok === 2, `balle limite : caméra x 2 qui suit la balle jusqu'au rebond, puis vue x 4 (${info.join(' ; ')})`);
 }
