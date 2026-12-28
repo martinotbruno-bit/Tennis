@@ -184,7 +184,7 @@ $(BUILD)/strow.o: src/strow.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/strow.s
 $(BUILD)/padblk.o: src/padblk.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/padblk.s
-$(BUILD)/dq.o: src/dq.s | $(BUILD)
+$(BUILD)/dq.o: src/dq.s src/assets_swap.inc | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/dq.s
 $(BUILD)/angry.o: src/angry.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/angry.s
