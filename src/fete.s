@@ -197,9 +197,11 @@ _fete_draw:
 ; ---------------------------------------------------------------------------
 ; (3.98) Palmarès : page suivante (X = 1, DROITE) ou précédente (GAUCHE) de la
 ; page A. Les trois pages DÉFIS à la suite : 0 1 2 3 (DÉFIS 1/3) 10 (2/3) 12
-; (3/3) 4 [5] 6 7 8 9 11 ; la vitrine sur deux pages (4, 5) au-delà de 8 titres.
-pg_r:   .byte 1, 2, 3, 10, 5, 6, 7, 8, 9, 11, 12, 0, 4
-pg_l:   .byte 11, 0, 1, 2, 12, 4, 5, 6, 7, 8, 3, 9, 10
+; (3/3) 4 [5] 6 7 8 9 14 11 ; la vitrine sur deux pages (4, 5) au-delà de 8 titres ;
+; (4.00) 14 : le CALENDRIER de la saison mondiale, après le classement (13 : inutilisée,
+; pal_remap la change en 11).
+pg_r:   .byte 1, 2, 3, 10, 5, 6, 7, 8, 9, 14, 12, 0, 4, 0, 11
+pg_l:   .byte 11, 0, 1, 2, 12, 4, 5, 6, 7, 8, 3, 14, 10, 0, 9
 _pal_nav:
         tay
         txa

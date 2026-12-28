@@ -77,7 +77,7 @@ void palmares_build(void)
         }
         txt_at(3, 14, "HISTORIQUE");
         for (i = 0; i < sv.hist_n && i < 8; ++i) {
-            COMP(comp_cname, sv.hist[i][0]); txt_at(3, (u8)(15 + i), comp_l2);
+            COMP(comp_cname, sv.hist[i][0] & 7); txt_at(3, (u8)(15 + i), comp_l2);   /* (4.00 : bits 3-7, l'étape de la saison) */
             team_label(sv.hist[i][2], 255, ln); txt_at(18, (u8)(15 + i), ln);   /* (2.98 : noms de 5 lettres, après GRAND MARTINOT) */
             ln[0] = (char)('0' + sv.hist[i][1]); ln[1] = 'E'; ln[2] = 0;
             txt_at(25, (u8)(15 + i), sv.hist[i][1] == 1 ? "1ER" : ln);   /* (3.90 : après un nom de 6 lettres) */

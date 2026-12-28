@@ -685,7 +685,7 @@ console.log('Version 2.72 : carrière, fiche, reprise, cérémonie');
   let c = 0x3B; for (let i = 0; i < 11; i++) c = (((c << 1) | (c >> 7)) & 255) ^ e.peek('sw_car', i); e.poke('sw_car', c, 11);
   skipIntro(e); runUntil(e, () => scr(e) === SS.TITLE, 600); e.run(60);
   e.tap('UP'); e.run(10); e.tap('A'); runUntil(e, () => scr(e) === SS.PALMARES, 120); e.run(30);
-  e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40);   /* (3.95 : page 11 avant ; 3.98 : les DÉFIS 2/3 et 3/3 après la 3) */
+  e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40);   /* (3.95 : page 11 avant ; 3.98 : les DÉFIS 2/3 et 3/3 après la 3 ; 4.00 : le CALENDRIER, 14, entre 11 et 9) */
   const t = (y) => e.text(0, y, 32).replace(/[^ -Z]/g, ' ').trim();
   const top = [...Array(10).keys()].map(i => t(7 + i));
   check(e.peek('pal_page') === 9 && t(5) === 'CLASSEMENT MONDIAL' && /^1ER +[A-Z]+$/.test(top[0]) && /^10E +[A-Z]+$/.test(top[9]) && t(18) === 'JOUEUR 1 : 13E MONDIAL',
@@ -6920,9 +6920,32 @@ console.log('Version 4.00 : saison mondiale, tournois des étapes');
     check(scr(e) === SS.COMP && /^\d+E(R)? MONDIAL$/.test(o), `tournoi : « ADVERSAIRE : ${o} » (avant : le nom du tour)`);
   }
   {
+    // palmarès, page 14 : le CALENDRIER (saison 9, avril ; janvier 1er, février 2e, mars 4e)
+    const e = boot();
+    [0x43, 0xF8, 0x11, 2, 1, 13, 0x40, 0x86, 0x86, 0x23, 2].forEach((v, i) => e.poke('sw_car', v, i));
+    let c = 0x3B; for (let i = 0; i < 11; i++) c = (((c << 1) | (c >> 7)) & 255) ^ e.peek('sw_car', i); e.poke('sw_car', c, 11);
+    skipIntro(e); runUntil(e, () => scr(e) === SS.TITLE, 600); e.run(60);
+    const H = [[2 | 0x08 | (2 << 4), 4], [0x08 | (1 << 4), 2], [0x08, 1], [0x08 | 0x80, 3]];   /* (la dernière : janvier d'une autre année) */
+    e.poke('sv', H.length, 41);
+    H.forEach((h, i) => { e.poke('sv', h[0], 42 + i * 4); e.poke('sv', h[1], 43 + i * 4); e.poke('sv', 1, 44 + i * 4); e.poke('sv', 2, 45 + i * 4); });
+    let s = 0x6B; for (let i = 0; i < 80; i++) s = (((s << 1) | (s >> 7)) & 255) ^ e.peek('sv', i); e.poke('sv', s, 80);
+    e.tap('UP'); e.run(10); e.tap('A'); runUntil(e, () => scr(e) === SS.PALMARES, 120); e.run(30);
+    e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40);
+    const t = (y) => e.text(0, y, 32).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
+    const L = [5, 7, 8, 10, 12, 13, 14, 15, 22].map(t);
+    check(e.peek('pal_page') === 14 && L[0] === 'CALENDRIER : SAISON 9' && L[1] === 'JANV CHELEM DUR' && L[2] === "OPEN D'AUGUSTRALIE 1ER" && L[3] === 'OPEN DE DEBORCY 2E'
+      && L[4] === 'MIAMARTIN MASTERS 4E' && L[5] === '> AVRIL OPEN TERRE' && L[6] === 'OPEN DE MONTE-RATLO' && L[7] === 'MAI CHELEM TERRE' && L[8] === 'US OPAUL',
+      `palmarès, CALENDRIER (page ${e.peek('pal_page')}) : ${L.map(x => '« ' + x + ' »').join(', ')}`);
+    e.tap('LEFT'); e.run(40); const l = e.peek('pal_page'); e.tap('RIGHT'); e.run(40); e.tap('RIGHT'); e.run(40);
+    check(l === 9 && e.peek('pal_page') === 11, `calendrier entre le CLASSEMENT MONDIAL (${l}) et les PERSONNAGES (${e.peek('pal_page')})`);
+  }
+  {
     const { e } = playComp(0, { CAREER: 1 }, () => true);
     const t = [...Array(30).keys()].map(y => row(e, y)).join('|');
     check(t.includes("OPEN D'AUGUSTRALIE") && !t.includes('ROYAL MARTINOT TOURNOI'), `podium de la 1re étape : le nom du tournoi (« ${row(e, 4)} »)`);
+    let s = 0x6B; for (let i = 0; i < 80; i++) s = (((s << 1) | (s >> 7)) & 255) ^ e.peek('sv', i);
+    check(e.peek('sv', 42) === 0x08 && e.peek('sv', 41) >= 1 && e.peek('sv', 80) === s && e.peek('sv', 0) === 0x50,
+      `historique : 1re étape marquée (${e.peek('sv', 42).toString(16)}), somme du palmarès valide (${e.peek('sv', 80)} / ${s})`);
   }
 }
 }

@@ -18,6 +18,7 @@ extern u8 pal_page;
 void lm_build(void);                 /* (3.86) pages 6 à 8 (lastm.c) */
 void suc_page(void);
 void pers_page(void);
+void cal_page(void);   /* (4.00, seastage.c, banque 24) */
 void defis_build(void)
 {
     u8 i, n = 0;
@@ -25,6 +26,7 @@ void defis_build(void)
     char b[6];
     if (pal_page == 10) { bank_call(29, suc_page); return; }   /* (3.95) DÉFIS 2/2 (succes2.s) */
     if (pal_page == 11) { bank_call(10, pers_page); return; }  /* (3.95) PERSONNAGES (succes.s) */
+    if (pal_page == 14) { bank_call(24, cal_page); return; }   /* (4.00) CALENDRIER de la saison mondiale (seastage.c) */
     if (pal_page >= 6) { lm_build(); return; }
     txt_at(3, 5, "DÉFIS 1/3");
     for (i = 0; i < 16; ++i) {

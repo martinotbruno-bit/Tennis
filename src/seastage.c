@@ -11,6 +11,7 @@
 #include "gfx.h"
 #include "game.h"
 #include "comp.h"
+#include "stats.h"
 
 #pragma bss-name(push, "WBSS")   /* (variables et locales en RAM de cartouche : la RAM interne est pleine) */
 
@@ -105,3 +106,46 @@ u16 __fastcall__ sea_stage_f(u16 op)
     }
     return 0;
 }
+
+/* (4.00) palmarès, page CALENDRIER (14) : les 8 étapes de l'année, deux
+   rangées chacune (mois, catégorie, surface, puis le tournoi) ; l'étape en
+   cours en or (« > »), le rang obtenu aux étapes jouées (historique : sv.hist,
+   bits 3-7 marqués par sea_comp_end ; « JOUÉ » si l'historique, 8
+   compétitions, ne l'a plus) */
+static const char * const cal_m3[8] = { "JANV", "FÉVR", "MARS", "AVRIL", "MAI", "JUIN", "AOÛT", "SEPT" };
+#pragma static-locals(push, off)   /* (locales sur la pile C : la RAM cartouche est pleine) */
+void cal_page(void)
+{
+    u8 cur = (u8)((sw_car[8] >> 1) & 7), y = (u8)(sw_car[8] >> 4), j, h, r, row = 7;
+    if (sw_car[0] != 'C') cur = y = 0;
+    d_ = comp_l1; put("CALENDRIER : SAISON ");
+    if (y >= 9) *d_++ = (char)('0' + (y + 1) / 10);
+    *d_++ = (char)('0' + (y + 1) % 10); *d_ = 0;
+    txt_at(3, 5, comp_l1);
+    for (j = 0; j < 8; ++j, row += 2) {
+        for (h = 0; h < 32; ++h) comp_l1[h] = ' ';
+        d_ = comp_l1; put(j == cur ? "> " : "  "); put(cal_m3[j]); *d_ = ' ';
+        d_ = comp_l1 + 8; put(cat_n[cal_c[j]]); *d_ = ' ';
+        d_ = comp_l1 + 16; if (cal_s[j]) put(srf_n[cal_s[j]]); else put("TERRE");   /* (TERRE BATTUE : jusqu'au bord de l'écran) */
+        txt_off = (u8)(j == cur ? 0x40 : 0);
+        txt_at(3, row, comp_l1);
+        d_ = comp_l1; put("    "); put(cal_nm[j]); *d_++ = ' '; *d_ = 0;
+        r = 0;
+        if (j < cur) {
+            r = 0xFF;
+            for (h = 0; h < sv.hist_n && h < 8; ++h)
+                if ((sv.hist[h][0] & 0xF8) == (u8)(0x08 | (j << 4) | (y << 7))) { r = sv.hist[h][1]; break; }
+        }
+        for (h = (u8)(d_ - comp_l1); h < 28; ++h) comp_l1[h] = ' ';
+        comp_l1[28] = 0;
+        if (r == 0xFF) { comp_l1[23] = 'J'; comp_l1[24] = 'O'; comp_l1[25] = 'U'; comp_l1[26] = 'É'; }
+        else if (r) {
+            comp_l1[24] = (char)('0' + r);
+            comp_l1[25] = 'E';
+            if (r == 1) comp_l1[26] = 'R';
+        }
+        txt_at(3, (u8)(row + 1), comp_l1);
+        txt_off = 0;
+    }
+}
+#pragma static-locals(pop)

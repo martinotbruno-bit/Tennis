@@ -55,6 +55,7 @@ void sea_comp_end(void)
     sw_car[6] = sw_car[7] = 0;
     if (!opt_val[O_CAREER] || c_dbl || c_type == CT_CUSTOM || sw_car[0] != 'C') { SEA(9); return; }
     SEA(9);   /* (contrôle du dossier du joueur 2) */
+    sv.hist[0][0] |= (u8)(0x08 | (s << 4) | (y << 7));   /* (4.00) historique : étape de la saison (bit 3), son numéro (bits 4-6), parité de l'année (bit 7) ; calendrier, seastage.c ; sv_comp_end calcule la somme ensuite */
     if (++s == 8) { s = 0; if (y < 15) ++y; }
     n = (u8)(c_nh > 1 ? 2 : 1);
     for (k = 0; k < n; ++k) {

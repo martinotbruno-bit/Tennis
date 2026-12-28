@@ -310,9 +310,9 @@ u8 __fastcall__ sv_comp_end(u8 unused)
     }
     sv.hist[0][0] = type; sv.hist[0][1] = rank; sv.hist[0][2] = chr; sv.hist[0][3] = surf;
     if (sv.hist_n < 8) ++sv.hist_n;
+    bank_call(BANK_CAR, car_comp_end);   /* carrière : points et classement (career.c) ; (4.00) avant commit : l'étape de la saison marquée dans l'historique (seasend.c) */
     commit();
     if (rank == 1) alb_add(type, surf);   /* (3.38) album des trophées */
     if (rank == 1) defi((u16)(2 | (type == CT_GRAND ? 4 : 0)) << 8);   /* (3.16) défis : un titre ; le Grand Martinot */
-    bank_call(BANK_CAR, car_comp_end);   /* carrière : points et classement (career.c) */
     return 0;
 }
