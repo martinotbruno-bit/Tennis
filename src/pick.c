@@ -87,13 +87,15 @@ static u8 pk_rows(void)
     if (m != MODE_COMP) return R_ENV | R_SURF | R_COND;
     if (ct == CT_KO) return R_COND;
     if (ct >= CT_GRAND) return 0;
-    return (u8)(ct == CT_SEASON || opt_val[25] ? R_ENV | R_COND : R_ENV | R_SURF | R_COND);   /* (3.94 : saison mondiale, surface de l'étape) */
+    /* (3.99) saison mondiale : lieu et surface de l'étape, seule la météo
+       se choisit (le type SAISON n'est plus au menu depuis la 3.94) */
+    return (u8)(opt_val[25] ? R_COND : R_ENV | R_SURF | R_COND);
 }
 static u8 pk_list(u8 *l)
 {
     u8 n = 0, m = opt_val[O_MODE], ct = opt_val[O_COMP];
     if (m == MODE_DEMO) return 0;
-    if (m == MODE_COMP && ct == CT_KO) l[n++] = PK_EV;           /* d'abord le tournoi */
+    if (m == MODE_COMP && ct == CT_KO && !opt_val[25]) l[n++] = PK_EV;   /* d'abord le tournoi (3.99 : imposé en saison mondiale) */
     /* en compétition, les joueurs sont choisis sur TON JOUEUR : pas
        de page de choix du joueur (on pouvait en rechoisir un avec A) */
     if (m != MODE_COMP) {
@@ -418,11 +420,11 @@ u16 __fastcall__ pick_tick(u16 pad)
 #define O_CSIZE  12
 #define O_CPROG  13
 #define O_CVAR   14
-u16 __fastcall__ sea_cal_f(u16 op);   /* (3.94, seasend.c, banque 4) */
+u16 __fastcall__ sea_stage_f(u16 unused);   /* (3.99, seastage.c, banque 24) */
 u16 __fastcall__ comp_opts_f(u16 unused)
 {
     (void)unused;
-    if (opt_val[25]) far_call(4, (void *)sea_cal_f, 0);   /* (3.94) saison mondiale : compétition et surface de l'étape */
+    if (opt_val[25]) far_call(24, (void *)sea_stage_f, 0);   /* (3.94) saison mondiale : compétition, surface (3.99 : et lieu) de l'étape */
     c_type = opt_val[O_COMP];
     c_opts = (u8)((opt_val[O_CSIZE] ? CO_SIZE8 : 0) | (opt_val[O_CPROG] ? CO_PROG : 0) | (opt_val[O_CVAR] ? CO_VARIED : 0));
     c_lvl = opt_val[O_LEVEL];
@@ -502,7 +504,7 @@ static void __fastcall__ set_dmode(u8 d)
     static const u8 im[NMODES] = { MODE_1P, MODE_2P, MODE_COMP, MODE_COMP, MODE_TRAIN, MODE_DEMO };
     opt_val[O_MODE] = im[d];
     opt_val[O_CAREER] = (u8)(d == D_CAR);
-    if (d == D_CAR) { opt_val[O_TYPE] = 0; opt_val[O_CPART] &= 1; far_call(4, (void *)sea_cal_f, 0); }   /* (3.94) saison mondiale : l'étape impose compétition et surface ; 1 ou 2 joueurs */
+    if (d == D_CAR) { opt_val[O_TYPE] = 0; opt_val[O_CPART] &= 1; far_call(24, (void *)sea_stage_f, 0); }   /* (3.94) saison mondiale : l'étape impose compétition et surface (3.99 : et lieu) ; 1 ou 2 joueurs */
 }
 static void build_visible(void)
 {

@@ -23,17 +23,15 @@ u16 __fastcall__ sea_f(u16 op);
 #define SEA(op) far_call(6, (void *)sea_f, (op))
 #define O_COMP   11
 #define O_SURF   6
-/* calendrier : compétition, surface, catégorie (1 OPEN, 2 MASTERS, 4 CHELEM) */
-static const u8 cal_t[8] = { CT_KO, CT_KO, CT_GROUPS, CT_KO, CT_KO, CT_KO, CT_LEAGUE, CT_KO };
-static const u8 cal_s[8] = { 2, 3, 2, 0, 0, 1, 2, 2 };
+/* calendrier : catégorie (1 OPEN, 2 MASTERS, 4 CHELEM) ; compétition,
+   surface et lieu : sea_stage_f (seastage.c, banque 24, 3.99) */
 static const u8 cal_c[8] = { 4, 1, 2, 1, 4, 4, 2, 4 };
-/* op 0 : l'étape impose compétition et surface ; 5 : numéro de la saison ;
+/* 5 : numéro de la saison ;
    6 : étape ; 8 : sa catégorie ; 10 : catégorie de l'étape qui vient de finir */
 u16 __fastcall__ sea_cal_f(u16 op)
 {
     u8 s = (u8)((sw_car[8] >> 1) & 7);
     switch ((u8)op) {
-    case 0: opt_val[O_COMP] = cal_t[s]; opt_val[O_SURF] = cal_s[s]; return 0;
     case 5: return (u16)((sw_car[8] >> 4) + 1);
     case 6: return s;
     case 8: return cal_c[s];
