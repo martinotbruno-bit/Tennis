@@ -116,7 +116,7 @@ static const char * const cal_m3[8] = { "JANV", "FÉVR", "MARS", "AVRIL", "MAI",
 #pragma static-locals(push, off)   /* (locales sur la pile C : la RAM cartouche est pleine) */
 void cal_page(void)
 {
-    u8 cur = (u8)((sw_car[8] >> 1) & 7), y = (u8)(sw_car[8] >> 4), j, h, r, row = 7;
+    u8 cur = (u8)((sw_car[8] >> 1) & 7), y = (u8)(sw_car[8] >> 4), j, h, r, row = 7, np = 0, nt = 0, nf = 0;
     if (sw_car[0] != 'C') cur = y = 0;
     d_ = comp_l1; put("CALENDRIER : SAISON ");
     if (y >= 9) *d_++ = (char)('0' + (y + 1) / 10);
@@ -138,6 +138,7 @@ void cal_page(void)
         }
         for (h = (u8)(d_ - comp_l1); h < 28; ++h) comp_l1[h] = ' ';
         comp_l1[28] = 0;
+        if (r) { ++np; if (r == 1) ++nt; else if (r == 2) ++nf; }
         if (r == 0xFF) { comp_l1[23] = 'J'; comp_l1[24] = 'O'; comp_l1[25] = 'U'; comp_l1[26] = 'É'; }
         else if (r) {
             comp_l1[24] = (char)('0' + r);
@@ -146,6 +147,13 @@ void cal_page(void)
         }
         txt_at(3, (u8)(row + 1), comp_l1);
         txt_off = 0;
+    }
+    /* bilan de l'année : étapes jouées, titres, finales */
+    if (np) {
+        d_ = comp_l1; *d_++ = (char)('0' + np); put(np > 1 ? " ÉTAPES, " : " ÉTAPE, ");
+        *d_++ = (char)('0' + nt); put(nt > 1 ? " TITRES, " : " TITRE, ");
+        *d_++ = (char)('0' + nf); put(nf > 1 ? " FINALES" : " FINALE");
+        txt_off = 0x40; txt_at(3, 23, comp_l1); txt_off = 0;
     }
 }
 #pragma static-locals(pop)

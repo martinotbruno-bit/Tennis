@@ -6932,9 +6932,9 @@ console.log('Version 4.00 : saison mondiale, tournois des étapes');
     e.tap('UP'); e.run(10); e.tap('A'); runUntil(e, () => scr(e) === SS.PALMARES, 120); e.run(30);
     e.tap('LEFT'); e.run(40); e.tap('LEFT'); e.run(40);
     const t = (y) => e.text(0, y, 32).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
-    const L = [5, 7, 8, 10, 12, 13, 14, 15, 22].map(t);
+    const L = [5, 7, 8, 10, 12, 13, 14, 15, 22, 23].map(t);
     check(e.peek('pal_page') === 14 && L[0] === 'CALENDRIER : SAISON 9' && L[1] === 'JANV CHELEM DUR' && L[2] === "OPEN D'AUGUSTRALIE 1ER" && L[3] === 'OPEN DE DEBORCY 2E'
-      && L[4] === 'MIAMARTIN MASTERS 4E' && L[5] === '> AVRIL OPEN TERRE' && L[6] === 'OPEN DE MONTE-RATLO' && L[7] === 'MAI CHELEM TERRE' && L[8] === 'US OPAUL',
+      && L[4] === 'MIAMARTIN MASTERS 4E' && L[5] === '> AVRIL OPEN TERRE' && L[6] === 'OPEN DE MONTE-RATLO' && L[7] === 'MAI CHELEM TERRE' && L[8] === 'US OPAUL' && L[9] === '3 ETAPES, 1 TITRE, 1 FINALE',
       `palmarès, CALENDRIER (page ${e.peek('pal_page')}) : ${L.map(x => '« ' + x + ' »').join(', ')}`);
     e.tap('LEFT'); e.run(40); const l = e.peek('pal_page'); e.tap('RIGHT'); e.run(40); e.tap('RIGHT'); e.run(40);
     check(l === 9 && e.peek('pal_page') === 11, `calendrier entre le CLASSEMENT MONDIAL (${l}) et les PERSONNAGES (${e.peek('pal_page')})`);
