@@ -187,7 +187,7 @@ void sea_comp_end(void);
 void car_comp_end(void) { bank_call(4, sea_comp_end); }   /* (seasend.c, banque 4) */
 #define SEA(op) far_call(6, (void *)sea_f, (op))
 u16 __fastcall__ sea_end_f(u16 y);
-u16 __fastcall__ car_end_text(u16 y) { return far_call(2, (void *)sea_end_f, y); }   /* (seatxt.c, banque 2) */
+u16 __fastcall__ car_end_text(u16 y) { return far_call(24, (void *)sea_end_f, y); }   /* (seatxt.c, banque 24 depuis la 4.00) */
 /* palmarès, page des records (rangées 19 à 24) */
 static const char * const sk_name[3] = { "SERVICE", "VITESSE", "PRÉCISION" };
 void car_pal_text(void)

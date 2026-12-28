@@ -6943,6 +6943,8 @@ console.log('Version 4.00 : saison mondiale, tournois des étapes');
     const { e } = playComp(0, { CAREER: 1 }, () => true);
     const t = [...Array(30).keys()].map(y => row(e, y)).join('|');
     check(t.includes("OPEN D'AUGUSTRALIE") && !t.includes('ROYAL MARTINOT TOURNOI'), `podium de la 1re étape : le nom du tournoi (« ${row(e, 4)} »)`);
+    { const m = [4, 5, 6, 7, 8].map(y => e.text(0, y, 32).replace(/\0/g, ' ')).find(x => x.includes('MONDIAL')) || '', l = m.length - m.trimStart().length, r = m.length - m.trimEnd().length;
+      check(/MONDIAL : \+\d+ PTS, \d+E/.test(m) && Math.abs(l - r) <= 1, `podium : « ${m.trim()} » centrée (${l} / ${r})`); }
     let s = 0x6B; for (let i = 0; i < 80; i++) s = (((s << 1) | (s >> 7)) & 255) ^ e.peek('sv', i);
     check(e.peek('sv', 42) === 0x08 && e.peek('sv', 41) >= 1 && e.peek('sv', 80) === s && e.peek('sv', 0) === 0x50,
       `historique : 1re étape marquée (${e.peek('sv', 42).toString(16)}), somme du palmarès valide (${e.peek('sv', 80)} / ${s})`);

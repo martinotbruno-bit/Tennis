@@ -1,5 +1,5 @@
 /* Royal Martinot — (3.94) saison mondiale, texte de l'écran de fin de
- * compétition (banque 2 ; appelé par career.c, car_end_text). Un format pour
+ * compétition (banque 24 depuis la 4.00 ; appelé par career.c, car_end_text). Un format pour
  * un ou deux joueurs (3.94b) :
  *   « MONDIAL : +1600 PTS, 28E » (à deux, le nom à la place de MONDIAL) ;
  *   « MONDIAL : +1600, RECORD 17E » quand le meilleur classement est battu ;
@@ -60,8 +60,9 @@ u16 __fastcall__ sea_end_f(u16 y)
         ord(v);
         r = (u8)y;
         if (n > 1) r = (u8)((y >> 8) ? 5 + k + k : r - 1 + k + k);
+        if (y >> 8) { fb[x_] = 0; txt_at((u8)((32 - x_) >> 1), r, fb); continue; }   /* (4.00) podium : centrée, comme les autres lignes */
         txt_at(2, r, fb);
-        if ((y >> 8) || e) continue;
+        if (e) continue;
         clr();   /* le rival */
         rv = (u8)SEA(3 | (k << 8));
         if (rv == 0xFE) { put(chr_nm(c_hc[k ^ 1])); v = SEA(2 | ((k ^ 1) << 8)); }

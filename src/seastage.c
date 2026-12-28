@@ -69,6 +69,8 @@ u16 __fastcall__ sea_stage_f(u16 op)
         break;
     case 8:   /* (podium : l'étape est déjà passée à la suivante, sea_comp_end) */
         s = (u8)((s + 7) & 7);
+        /* (suite : le nom) */
+    case 10:  /* le nom du tournoi de l'étape (survol avant la finale, fly.c) */
         d_ = comp_l1; put(cal_nm[s]);
         break;
     case 9:   /* rang vivant du personnage op >> 8 (« 14E MONDIAL », comme l'affiche ; rien s'il n'est pas classé) */

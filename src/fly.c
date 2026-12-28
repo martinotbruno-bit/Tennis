@@ -18,6 +18,8 @@
 #include "game.h"
 #include "comp.h"
 
+extern u8 opt_val[];
+u16 __fastcall__ sea_stage_f(u16 op);   /* (4.00, seastage.c, banque 24) */
 #pragma static-locals(off)          /* (variables locales sur la pile : la RAM de travail est pleine) */
 
 
@@ -120,7 +122,8 @@ void fly_build(void)
     /* bandeau fixe : le tournoi, puis « LA FINALE » */
     /* (3.98) rangées 2 et 3 (la 1 est coupée sur mini NES) : le tournoi, puis
        « - LA FINALE - » (plus le type de compétition : pas la place) */
-    txt_mid(2, c_type == CT_GRAND ? "LE GRAND RATINOT" : c_type == CT_WORLD ? "MARTINWORLD RAT TOUR" : "ROYAL MARTINOT");
+    if (opt_val[25]) { far_call(24, (void *)sea_stage_f, 10); txt_mid(2, comp_l1); }   /* (4.00) saison mondiale : le tournoi de l'étape (seastage.c) */
+    else txt_mid(2, c_type == CT_GRAND ? "LE GRAND RATINOT" : c_type == CT_WORLD ? "MARTINWORLD RAT TOUR" : "ROYAL MARTINOT");
     txt_mid(3, "- LA FINALE -");
     /* palettes : bandeau (fond nuit, toit gris, filet doré, texte blanc),
        tribunes (deux couleurs de maillots), court (surface, lignes, filet) */
