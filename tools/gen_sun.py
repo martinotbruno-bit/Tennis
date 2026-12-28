@@ -239,7 +239,11 @@ def ground_court(img, sf):
     def tr(zz, X0, X1):
         y = int(round(py(zz)))
         if HZ < y < H:
-            for x in range(max(0, int(px(X0, zz))), min(W, int(px(X1, zz)) + 1)):
+            # (3.99) bouts arrêtés sur les lignes de côté telles qu'elles sont
+            # dessinées dans cette rangée (lng : même profondeur, arrondie) :
+            # la ligne de service ne dépasse plus d'un ou deux pixels
+            zr = F * CH / (y - HZ)
+            for x in range(max(0, int(round(px(X0, zr)))), min(W, int(round(px(X1, zr))) + 1)):
                 img[y][x] = 3
     tr(zb1, -5.485, 5.485)
     tr(zb1 - 6.40, -4.115, 4.115)
