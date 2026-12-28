@@ -2402,7 +2402,8 @@ console.log('Récapitulatif du score');
   }, 60 * 60 * 4);
   e.run(30);
   const tx = (x, y, n) => e.text(x, y, n).replace(/\0/g, ' ');
-  check(scr(e) === SS.SETBREAK && tx(8, 5, 12) === '1ER SET POUR' && tx(4, 6, 3) === 'SET' && tx(25, 6, 5) === 'MATCH' && tx(4, 9, 3) === 'MIN', 'fin du 1er set : écran récapitulatif (titre, tableau des sets, statistiques)');
+  const t5 = tx(0, 5, 32), t5t = t5.trim(), t5x = t5.indexOf(t5t[0]);   // (4.00) titre centré
+  check(scr(e) === SS.SETBREAK && t5t.startsWith('1ER SET POUR') && t5x === (32 - t5t.length) >> 1 && tx(4, 6, 3) === 'SET' && tx(25, 6, 5) === 'MATCH' && tx(4, 9, 3) === 'MIN', 'fin du 1er set : écran récapitulatif (titre, tableau des sets, statistiques)');
   const l0 = tx(4, 7, 24), l1 = tx(4, 8, 24);   /* (3.78 : nom, jeux du set, sets gagnés) */
   check(/^[A-Z]{4}\s+\d\s+[01]$/.test(l0.trim()) && /^[A-Z]{4}\s+\d\s+[01]$/.test(l1.trim()), `tableau des sets : « ${l0.trim()} » / « ${l1.trim()} »`);
   check(tx(2, 23, 14) === 'BALLES LIMITES' && /\d/.test(tx(19, 23, 9)), `(3.18c) fin de set : ligne des balles limites (« ${tx(2, 23, 28).trim()} »)`);
@@ -4828,7 +4829,7 @@ console.log('Version 3.34 : le coup du set');
       if (!card) { sc = e.peek('cds_sc'); sp = e.peek('cds_p'); for (let i = 0; i < 16 && e.peek('cds_txt', i); i++) txt += String.fromCharCode(e.peek('cds_txt', i)); }
       if (++card === 60) { for (let i = 0; i < 11; i++) title += String.fromCharCode(e.peek('hl_txt', i)); }
     }
-    if (app(e) !== AS.MATCH && scr(e) === SS.SETBREAK) { e.run(40); after = e.text(8, 5, 12).replace(/\0/g, ' '); break; }
+    if (app(e) !== AS.MATCH && scr(e) === SS.SETBREAK) { e.run(40); after = e.text(0, 5, 32).replace(/\0/g, ' ').trim().slice(0, 12); break; }
   }
   check(card > 30 && sc > 0 && sp >= 0 && sp < 2 && title === 'COUP DU SET' && txt.length > 3 && after === '1ER SET POUR' && e.peek('cds_sc') === 0,
     `coup du set : carte ${card} images (note ${sc}, joueur ${sp}, « ${title} », « ${txt} »), puis l'écran du set (« ${after} ») ; note remise à zéro (${e.peek('cds_sc')})`);

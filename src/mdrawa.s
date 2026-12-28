@@ -158,11 +158,18 @@ _draw_players:
         sbc #64
         cmp #128
         bcc @pe
-@pl:    cpx _oam_i              ; (morceaux écrits de haut en bas : arrêt au
+@pl:    ldy #0                  ; (4.00) rang du morceau : 0 et 1 = la tête
+@pl2:   cpx _oam_i              ; (morceaux écrits de haut en bas : arrêt au
         beq @pe                 ; premier qui descend sous la rangée 4)
         lda _oam_buf,x
-        cmp #31                 ; (3.98 : aussi ceux à cheval sur les rangées 3 et 4,
-        bcs @pe                 ; tête du joueur qui sautille ; sa partie en rangée 4 est sur le fond uni)
+        cpy #2
+        bcs @pbd
+        cmp #31                 ; (3.98 : tête à cheval sur les rangées 3 et 4,
+        bcs @pe                 ; joueur qui sautille ; sa partie en rangée 4 est sur le fond uni)
+        bcc @pst
+@pbd:   cmp #24                 ; (4.00) torse : seulement tout entier au-dessus de
+        bcs @pe                 ; la rangée 4, sinon le bas du short passait derrière le court
+@pst:   iny
         lda _oam_buf+2,x
         ora #$20
         sta _oam_buf+2,x
@@ -170,7 +177,7 @@ _draw_players:
         inx
         inx
         inx
-        jmp @pl
+        jmp @pl2
 @pe:
         ; (3.14) élan de la tête (anim_tick, poses.s) : la rangée du haut
         ; (2 premiers sprites du joueur) garde 1 px d'avance sur l'arrêt

@@ -753,6 +753,8 @@ spr_person_common:
     ldx pc
     lda ppose
     sta _run_pose,x
+    lda _oam_i              ; (4.00) premier sprite du joueur (accessoire compris), pour le bandeau du haut
+    pha
     ; (3.90) accessoire d'un joueur créé (casquette, lunettes, bandeau) :
     ; acc_put (banque 19, place de la banque fixe), seulement pour un profil
     lda _cu_map             ; (aucun joueur créé : rien à chercher, cas courant)
@@ -797,27 +799,30 @@ spr_person_common:
     ldx #>marg_put
     jsr _bank_call
 @done:
-    ; tête entièrement dans le bandeau du haut (lignes 0 à 31 : score et
-    ; annonces) : ses 2 sprites passent derrière le texte du bandeau, qui
-    ; reste lisible ; la tête reste visible entre les lettres (fond du
-    ; bandeau transparent). Cas du joueur du haut au service.
-    lda _meta_y
-    cmp #25
-    bcs @end
-    lda _oam_i
-    sec
-    sbc #24
+    ; tête dans le bandeau du haut (lignes 0 à 31 : score et annonces) : ses
+    ; sprites passent derrière le texte du bandeau, qui reste lisible ; la
+    ; tête reste visible entre les lettres (fond du bandeau transparent). Cas
+    ; du joueur du haut au service. (4.00) Chaque sprite du joueur tout entier
+    ; dans le bandeau (haut à la ligne 23 au plus), et lui seul : avant, les 2
+    ; sprites 24 octets avant la fin, qui n'étaient pas toujours la tête ; le
+    ; torse passait alors derrière le court et le short en prenait la couleur.
+    pla
     tax
+@hb:
+    cpx _oam_i
+    bcs @end
+    lda _oam_buf,x
+    cmp #24
+    bcs @hn
     lda _oam_buf+2,x
     ora #$20
     sta _oam_buf+2,x
+@hn:
     inx
     inx
     inx
     inx
-    lda _oam_buf+2,x
-    ora #$20
-    sta _oam_buf+2,x
+    bne @hb
 @end:
     lda pv_mode
     beq :+

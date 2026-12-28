@@ -961,6 +961,7 @@ static u8 sets_done(void)
     return n;
 }
 /* Fin d'un set : récapitulatif, puis reprise du match (A, ou après 10 s) */
+u16 __fastcall__ setb_title_f(u16 nm);   /* (4.00, setbt.c, banque 24) */
 static void setbreak_screen(void)
 {
     u8 n;
@@ -969,16 +970,10 @@ static void setbreak_screen(void)
     screen_begin();
     deco("FIN DE SET", 0, 26);          /* (titre et cadre comme les autres écrans ; 3.77b : filet rangée 26) */
     n = sets_done();
-    b[0] = (char)('0' + n); b[1] = 0;
-    txt_off = 0x40;                     /* en or : « 1ER SET POUR ALEX » */
-    txt_at(8, 5, b);
-    txt_at(9, 5, n == 1 ? "ER SET" : "E SET");
     /* vainqueur du set : celui qui a le plus de jeux dans le dernier set */
     n = (u8)(sc_hist[n - 1][1] > sc_hist[n - 1][0]);
-    txt_at(16, 5, "POUR");
     if (cfg.doubles) team_label(cfg.chr[n], cfg.chr[n + 2], line); else team_label(cfg.chr[n], 255, line);
-    txt_at(21, 5, line);
-    txt_off = 0;
+    far_call(24, (void *)setb_title_f, (u16)line);   /* (4.00) « 1ER SET POUR ALEX », en or, centré (setbt.c ; avant : places fixes) */
     far_call(BANK_TRAIN, (void *)stats_page_f, 0);   /* (3.77b) tableau des sets et statistiques (train.c) */
     txt_at(2, 25, "AU SERVICE :");
     if (cfg.doubles) team_label(cfg.chr[sc_server], cfg.chr[sc_server + 2], line); else team_label(cfg.chr[sc_server], 255, line);
