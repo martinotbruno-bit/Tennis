@@ -268,35 +268,7 @@ _hl_label:
         sta tmp1
         rts
 
-; (3.98) titre de la disqualification (cut_build, rendu coupé) : deux lignes
-; dans le fond, rangées 2 et 3, centrées ; lettres : l'alphabet chargé en
-; tuiles $B6 à $CF (cut_build) ; espace : la trame du décor ($FB)
-.export _dq_title
-.repeat 26, I
-        .charmap $41 + I, $B6 + I
-.endrep
-.charmap $20, $FB
-dq_txt: .byte $48, "DISQUALIFIE POUR", 0     ; (adresse basse en $20xx ; 0 : fin)
-        .byte $67, "AGRESSION VIOLENTE", 0, 0
-.repeat 26, I                   ; (table rétablie pour la suite)
-        .charmap $41 + I, $41 + I
-.endrep
-.charmap $20, $20
-_dq_title:
-        ldy #0
-@a:     ldx dq_txt,y
-        beq @r
-        lda #$20
-        sta $2006
-        stx $2006
-        iny
-@c:     lda dq_txt,y
-        iny
-        tax
-        beq @a
-        sta $2007
-        bne @c
-@r:     rts
+; (3.98) titre de la disqualification : dqtitle.s (banque 20 depuis la 4.00)
 
 ; (3.98) u16 dq_party(u16) (banque 0, celle de game.c) : fête de victoire en fin de match
 ; (game.c win_party, feux d'artifice) : quand un humain gagne contre
@@ -310,7 +282,8 @@ _dq_party:
         bne @0
         lda _sc_over
         cmp #2
-        bne @n
+        bcc @n
+        bne @0                  ; (4.00) 3 : disqualifié pour abus répétés, ni fête ni scène
         lda #15                 ; disqualification : la scène (dq_scene)
         sta _fc_bank
         lda #<_dq_scene

@@ -284,14 +284,8 @@ void point_over(u8 winner, u8 reason)   /* (3.43 : aussi appelé par ball_update
     far_call(29, (void *)point_tail_f, (u16)(winner | ((u16)reason << 8)));
 }
 
-/* (3.38) point de pénalité (abus de raquette répété), joué avant le service */
-static void point_pen(u8 w)
-{
-    ms = MS_DEAD; ms_timer = 60; b_live = 0; b_vis = 0;
-    end_reason = END_POINT; ump_arm = 0;
-    pending_winner = w;
-    ++st_points[w];
-}
+/* (3.38) point de pénalité : pen.c (banque 22 depuis la 4.00 : jeu de pénalité, disqualification) */
+u16 __fastcall__ pen_apply_f(u16 f);
 
 void serve_fault(const char *why)
 {
@@ -1298,7 +1292,7 @@ nofat:
         p = server_p();
         p = (u8)far_call(BANK_UMP, (void *)ump_serve_f, (u16)(p | (cfg.ctrl[p] != CTRL_CPU ? 0x80 : 0)));
         if (p == 1) serve_fault("TEMPS");
-        else if (p == 2) { point_pen((u8)(pen_pend - 1)); pen_pend = 0; }
+        else if (p == 2) { far_call(22, (void *)pen_apply_f, pen_pend); pen_pend = 0; }
     }
     if (ang_t | ang_w) far_call(BANK_ANGRY, (void *)ump_dead_f, 0);   /* (3.38) scène de colère ; (3.77b) ou colère retenue pendant la vidéo */
     bank_call(BANK_EXTRAS, slip_tick);   /* dérapages : glace, terre battue, sable (src/slip.s) */

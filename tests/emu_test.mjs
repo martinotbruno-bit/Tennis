@@ -6968,6 +6968,25 @@ console.log('Version 4.00 : martèlement, délai d’agression, pause par manett
     }
     return sc;
   })();
+  // (4.00) escalade : avertissement, point, point, jeu, disqualification (pen.c)
+  {
+    const e = boot(); startWith(e, { MODE: MODE.P1, FMT: 3, REPLAY: 0 }); e.run(60);
+    const c = e.addr('cfg'), save = [...e.nes.cpu.mem.slice(c, c + 40)], msgs = [];
+    let games = -1;
+    for (let n = 0; n < 6 && !e.peek('sc_over'); n++) {
+      if (e.peek('ms') !== 3) { allCpu(e); runUntil(e, () => e.peek('ms') === 3, 40000); }
+      for (let i = 0; i < 40; i++) e.nes.cpu.mem[c + i] = save[i];
+      let ang = 0; for (let k = 0; k < 10 && !ang && e.peek('ms') === 3; k++) { e.tap('A', 1, 3, 5); if (e.peek('ang_t')) ang = 1; }
+      let m = '';
+      for (let q = 0; q < 400 && e.peek('ms') === 3; q++) { e.run(1); const t = e.text(9, 2, 14).replace(/\0/g, ' ').trim() + '/' + e.text(9, 3, 14).replace(/\0/g, ' ').trim(); if (/PEN|AVERT|DISQ/.test(t)) m = t; }
+      msgs.push(m);
+      if (n === 3) { const g0 = e.peek('sc_games', 1); for (let q = 0; q < 3000 && e.peek('pen_pend'); q++) { allCpu(e); e.run(1); } for (let q = 0; q < 200 && e.peek('ms') === 3; q++) e.run(1); games = e.peek('sc_games', 1) - g0; continue; }
+      for (let q = 0; q < 3000 && e.peek('ms') !== 3 && e.peek('ms') !== 4 && !(e.peek('ms') === 0 && !e.peek('pen_pend')); q++) { allCpu(e); e.run(1); }
+    }
+    const want = ['AVERTISSEMENT/ABUS RAQUETTE', 'PENALITE/UN POINT', 'PENALITE/UN POINT', 'PENALITE/UN JEU', 'DISQUALIFIE/ABUS RAQUETTE'];
+    check(msgs.join('|') === want.join('|') && games === 1 && e.peek('sc_over') === 3 && e.peek('sc_winner') === 1,
+      `abus de raquette répétés : ${msgs.join(', ')} ; jeu de pénalité (${games} jeu), disqualification (sc_over ${e.peek('sc_over')}, vainqueur ${e.peek('sc_winner')})`);
+  }
   check(noRp >= 3, `martèlement sans les ralentis : scène d'abus de raquette avant la montée du bandeau (${noRp} points sur 4)`);
   check(fast === 1 && slow === 0, `martèlement des boutons après le point : abus de raquette du joueur 1 (${fast ? 'scène' : 'RIEN'}) ; appuis espacés : rien (${slow ? 'SCÈNE' : 'rien'})`);
   // pause à 2 joueurs : seule la manette qui l'a mise la règle et la lève

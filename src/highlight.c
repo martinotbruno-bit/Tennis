@@ -604,7 +604,7 @@ u16 __fastcall__ hd_backdrop_f(u16 z);   /* extra2.c (banque 30) */
 u16 __fastcall__ net_mesh_f(u16 d), net_spr_f(u16 z);   /* (3.98) netmesh.s (banques 11 et 8) */
 u16 __fastcall__ unlzw_f(u16 src);       /* unlzw.s (banque 25) */
 u16 __fastcall__ cens_hd_f(u16 a); u16 __fastcall__ nude_art_f(u16 a);   /* extra2.c : club nudiste */
-void dq_title(void);   /* (3.98) dq.s, même banque */
+void dq_title(void);   /* (3.98) dqtitle.s, banque 20 depuis la 4.00 */
 static void cut_build(u8 art)
 {
     u8 i, S, O, D, z, c = (art == TZ_BALLKID || art == TZ_CROWD) ? 11 : cfg.chr[hl_sp];   /* (ramasseuse, public : tenues vertes, celles de JADE) */
@@ -619,7 +619,7 @@ static void cut_build(u8 art)
     tz_bank = a->bank;
     far_call(25, (void *)unlzw_f, (u16)a->chr);   /* (3.89) grande fenêtre (unlzw.s) : l'adresse ($0010) est dans le flux */
     vram_adr((u16)T_BACK << 4); for (i = 0; i < 8; ++i) vram_put(z8[i]); for (i = 0; i < 8; ++i) vram_put(z8[i]);
-    vram_adr((u16)T_GND << 4); for (i = 0; i < 8; ++i) vram_put(sc_over == 2 ? 0 : ff[i]); for (i = 0; i < 8; ++i) vram_put(ff[i]);   /* (3.98 : disqualification, sol en couleur 2 : la 3 est le blanc du titre) */
+    vram_adr((u16)T_GND << 4); for (i = 0; i < 8; ++i) vram_put(sc_over >= 2 ? 0 : ff[i]); for (i = 0; i < 8; ++i) vram_put(ff[i]);   /* (3.98 : disqualification, sol en couleur 2 : la 3 est le blanc du titre) */
     vram_adr(0x2000);
     D = (u8)(a->y0 + a->h); if (D < 27) D = 27;   /* (3.44, D : première rangée du sol, le temps du décor) le sol sous le bas de l'image : la raquette posée de la défaite descend à la rangée 27, ses cases y gardaient le fond sombre (rectangle sur le sol) */
     for (i = 0; i < 30; ++i) vram_fill(z || i < D ? T_BACK : T_GND, 32);
@@ -653,9 +653,9 @@ static void cut_build(u8 art)
     spr_begin(); spr_end();
     if (art == TZ_HANDSHAKE) far_call(11, (void *)net_mesh_f, 0);   /* (3.98) mailles du filet (netmesh.s : après les palettes, la couleur sombre du joueur décide) */
     label_load();                       /* (lettres du titre, rendu coupé) */
-    if (sc_over == 2) {   /* (3.98) disqualification (dq.s) : « DISQUALIFIÉ POUR AGRESSION VIOLENTE », dans le fond (plus que les 8 sprites d'une ligne), rangées 2 et 3, centré ; l'alphabet en tuiles $B6-$CF, libres sous l'image de la défaite (167 tuiles au plus), blanc (couleur 3 de la palette 0, le sol passe en couleur 2) */
+    if (sc_over >= 2) {   /* (4.00 : 3, abus de raquette répétés) (3.98) disqualification (dq.s) : « DISQUALIFIÉ POUR AGRESSION VIOLENTE », dans le fond (plus que les 8 sprites d'une ligne), rangées 2 et 3, centré ; l'alphabet en tuiles $B6-$CF, libres sous l'image de la défaite (167 tuiles au plus), blanc (couleur 3 de la palette 0, le sol passe en couleur 2) */
         chr_copy(BANK_CHR, chr_data + ('A' << 4), 0xB6 << 4, 26 * 16);
-        dq_title();
+        bank_call(20, dq_title);
         pal_buf[3] = 0x30; lbl_n = 0;
     }
     far_call(BANK_X2, (void *)cens_hd_f, (u8)(z | (art << 1) | (g << 6)));   /* (club nudiste : mosaïque ; perdant : visage triste, extra2.c) */
@@ -1060,7 +1060,7 @@ static void final_tick(void)
     /* match perdu par le joueur humain contre l'ordinateur : le
        perdant abattu, à genoux (au lieu de la joie du vainqueur) ;
        (3.98) disqualification (sc_over 2, dq.s) : l'agresseur */
-    u8 sad = (u8)(sc_over == 2 || (cfg.ctrl[w] == CTRL_CPU && cfg.ctrl[w ^ 1] != CTRL_CPU));
+    u8 sad = (u8)(sc_over >= 2 || (cfg.ctrl[w] == CTRL_CPU && cfg.ctrl[w ^ 1] != CTRL_CPU));
     if (hl_t == 0) {
         const char *nm = chr_nm(cfg.chr[w]);
         if (cfg.doubles) nm = "VICTOIRE";
@@ -1073,7 +1073,7 @@ static void final_tick(void)
         flash(sad ? 0x10 : 0x30);
     }
     ++hl_t;
-    if (sc_over == 2 && hl_t == 80) hl_t = 143;   /* (3.98) disqualification (dq.s) : une seule image, gardée (ni éclair, ni poignée de main, ni second plan qui redéfile) */
+    if (sc_over >= 2 && hl_t == 80) hl_t = 143;   /* (3.98) disqualification (dq.s) : une seule image, gardée (ni éclair, ni poignée de main, ni second plan qui redéfile) */
     /* en pied (3-81), poignée de main au filet (82-141), gros plan du visage */
     if (hl_t == 3) cut_build(sad ? TZ_DEFEAT : TZ_VICTORY);
     if (hl_t == 80 || hl_t == 140) flash(sad ? 0x10 : 0x30);   /* (2.90 : plus de carillon) */

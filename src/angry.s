@@ -13,7 +13,8 @@
 .export _ump_dead_f
 .import _ang_p, _ang_t, _ang_v, _pen_pend, _ms, _st_warn, _st_sanc, _ang_w, _ch_st, _ms_timer
 .import _pose_force, _perf_t, _perf_x, _perf_y, _plx, _ply
-.import _set_msg, _sfx_perfect, _sfx_fault, pushax
+.import _set_msg, _sfx_perfect, _sfx_fault, pushax, _pen_set_f, _far_call1
+.importzp _fc_bank, _fc_fn
 .importzp tmp1, tmp2, tmp3
 
 MS_DEAD     = 3
@@ -23,8 +24,6 @@ POSE_ANGRY  = 17
 .segment "BANK19"
 s_avert: .byte "AVERTISSEMENT", 0
 s_abus:  .byte "ABUS RAQUETTE", 0
-s_pen:   .byte "PENALITE", 0
-s_pt:    .byte "UN POINT", 0
 
 _ump_dead_f:
         lda _ang_w
@@ -117,17 +116,19 @@ _ump_dead_f:
         lda #<s_abus
         ldx #>s_abus
         jmp @msg
+; (4.00) ensuite, l'escalade : point, point, jeu, disqualification (pen.c,
+; banque 22 : sanction et message de l'arbitre) ; X : l'équipe
 @pen:   inc _st_sanc,x
+        lda #22
+        sta _fc_bank
+        lda #<_pen_set_f
+        sta _fc_fn
+        lda #>_pen_set_f
+        sta _fc_fn+1
         txa
-        eor #1
-        clc
-        adc #1
-        sta _pen_pend
-        lda #<s_pen
-        ldx #>s_pen
-        jsr pushax
-        lda #<s_pt
-        ldx #>s_pt
+        ldx #0
+        jsr _far_call1
+        jmp @inc
 @msg:   jsr pushax
         lda #90
         jsr _set_msg
