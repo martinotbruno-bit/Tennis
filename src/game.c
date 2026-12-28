@@ -143,8 +143,10 @@ char msg1[16], msg2[16];
 
 
 /* surfaces : restitution et adhérence au rebond (sur 256) */
-static const u8 surf_rest[6] = { 196, 150, 176, 160, 214, 116 };
-static const u8 surf_fric[6] = { 200, 244, 226, 236, 170, 253 };
+/* (4.00) écarts accentués : terre plus haute et plus lente, gazon plus bas et
+   plus rapide, moquette entre le dur et le gazon (avant : presque un gazon) */
+static const u8 surf_rest[6] = { 204, 142, 176, 166, 214, 116 };
+static const u8 surf_fric[6] = { 192, 248, 226, 238, 170, 253 };
 /* IA : vitesse (FP/trame), délai de réaction, dispersion, marge visée */
 /* vitesses (FP/trame) ; ≤ 127 car doublées en double (ai_x2) */
 /* réglages v2.3 : Normal rendu plus abordable (retour de test joueur) */
