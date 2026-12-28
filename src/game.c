@@ -1171,7 +1171,7 @@ u8 match_tick(void)
     /* menu de pause (START) : JOUER / QUITTER ; SELECT = quitter directement */
     if (((pad1_new | pad2_new) & PAD_START) && ms != MS_OVER && ms != MS_REPLAY && !paused && cer != 5 && ch_st != 1) {   /* (3.75 : pendant « SELECT : VIDÉO », START refuse la vidéo, chal.c) */
       /* (assis au changement de côté, START passe les statistiques) */
-        paused = 1; pause_cur = 0; hud_dirty = 1; pad1_new = pad2_new = 0;   /* (3.77b : START d'une manette de joueur humain, pad_use) */
+        paused = (u8)(((pad1_new & PAD_START) == 0) + 1); pause_cur = 0; hud_dirty = 1; pad1_new = pad2_new = 0;   /* (3.77b : START d'une manette de joueur humain, pad_use ; 4.00 : paused 1 ou 2, la manette qui a mis la pause, seule à la commander) */
         if (hit_stop) hs_end();               /* (3.69) pause pendant le gel : effet terminé */
         hit_now = 0;                          /* pause sur une trame de frappe : le dessin (et le bandeau) reprend */
     }

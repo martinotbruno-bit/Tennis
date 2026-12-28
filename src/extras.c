@@ -811,7 +811,7 @@ void ai_tactic(void)
 extern u8 opt_val[];                     /* (screens.c ; 10 : RALENTIS) */
 u16 __fastcall__ pause_input(u16 unused)
 {
-    u8 pd = (u8)(pad1_new | pad2_new);   /* (3.77b) manettes des joueurs humains (pad_use, padblk.s) */
+    u8 pd = paused == 2 ? pad2_new : pad1_new;   /* (4.00) seule la manette qui a mis la pause (paused 1 ou 2, game.c) */
     (void)unused;
     /* (3.94e) grille : JOUER et QUITTER à gauche, RALENTI et VUE à droite ;
        HAUT/BAS dans la colonne, GAUCHE/DROITE d'une colonne à l'autre,
