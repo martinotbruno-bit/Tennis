@@ -6948,6 +6948,56 @@ console.log('Version 4.00 : martèlement, délai d’agression, pause par manett
   check(p1 && c1 === c0 && still && !off && p2 && still2, `pause : mise par la manette 1, la manette 2 n'y fait rien (curseur ${c0}→${c1}, ${still ? 'toujours en pause' : 'LEVÉE'}), la 1 la lève (${off}) ; mise par la 2, la 1 ne la lève pas (${still2 ? 'ok' : 'LEVÉE'})`);
 }
 }
+if (sec('Version 4.00 : endurance, compétitions et saison enchaînées')) {
+console.log('Version 4.00 : endurance, compétitions et saison enchaînées');
+{
+  // une seule console : tournoi gagné, poules perdues, championnat gagné,
+  // Grand Ratinot gagné, MW Rat Tour arrêté au 4e match, puis 9 étapes de
+  // la saison mondiale (une année entière et la 1re de la suivante) ;
+  // chaque fois retour au titre, palmarès cohérent ; puis rallumage : les
+  // blocs sauvegardés ($7800-$7A9C, $7AB6-$7AFF, $7F80-$7FFF) sont intacts
+  const e = boot();
+  const comp = (opts, wins) => {
+    toMenu(e); setOpts(e, Object.assign({ MODE: MODE.COMP, FMT: 3 }, opts)); e.tap('START');
+    for (let n = 0; n < 90 && app(e) === AS.SCREENS && scr(e) === SS.MENU; n++) e.run(1);
+    passCustom(e); if (app(e) === AS.SCREENS && scr(e) === 11) runUntil(e, () => scr(e) !== 11, 120); e.run(10);
+    skipIntro(e);
+    let m = 0;
+    while (scr(e) === SS.COMP && m < 24) {
+      toMatch(e); if (app(e) !== AS.MATCH) break;
+      e.poke('sc_winner', wins(m) ? 0 : 1); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
+      runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20); runUntil(e, () => e.peek('ppu_mask') !== 0, 30);
+      m++; e.tap('A'); e.run(40); skipIntro(e);
+    }
+    for (let k = 0; k < 5 && scr(e) !== SS.COMP_END && scr(e) !== SS.PODW; k++) { e.tap('A'); e.run(60); }
+    const rank = e.peek('c_rank');
+    skipWide(e, 40);
+    for (let k = 0; k < 40 && !(scr(e) === SS.TITLE && e.peek('ppu_mask') !== 0); k++) { e.tap('A'); runUntil(e, () => scr(e) === SS.TITLE && e.peek('ppu_mask') !== 0, 300); }
+    return { m, rank, title: scr(e) === SS.TITLE };
+  };
+  const plan = [[{ COMP: 0 }, () => true, 3, 1], [{ COMP: 1 }, () => false, 3, 5], [{ COMP: 2 }, () => true, 5, 1], [{ COMP: 5 }, () => true, 16, 1], [{ COMP: 6 }, (m) => m < 3, 10, 5]];
+  let played = 0, comps = 0, bad = [];
+  for (const [o, w, nm, rk] of plan) {
+    const r = comp(o, w); played += r.m; comps++;
+    if (r.m !== nm || r.rank !== rk || !r.title || e.peek16('sv', 4) !== played || e.peek('sv', 29) !== comps) bad.push(`type ${o.COMP} : ${r.m} matchs, rang ${r.rank}, titre ${r.title}, palmarès ${e.peek16('sv', 4)}/${e.peek('sv', 29)}`);
+  }
+  const steps = [];
+  for (let st = 0; st < 9; st++) {
+    const r = comp({ COMP: 0, CAREER: 1 }, (m) => (m + st) % 4 !== 3); played += r.m; comps++;
+    steps.push(e.peek('sw_car', 8));
+    if (!r.m || !r.title || e.peek16('sv', 4) !== played || e.peek('sv', 29) !== comps) bad.push(`étape ${st + 1} : ${r.m} matchs, titre ${r.title}, palmarès ${e.peek16('sv', 4)}/${e.peek('sv', 29)}`);
+  }
+  const stepOk = steps.every((v, i) => ((v >> 1) & 7) === ((i + 1) & 7)) && (steps[6] >> 4) === 0 && (steps[7] >> 4) === 1;
+  check(!bad.length && stepOk, `14 compétitions enchaînées (${played} matchs) : retour au titre et palmarès justes chaque fois, saison : 8 étapes puis l'année suivante (${steps.join(',')})${bad.length ? ' — ' + bad.join(' ; ') : ''}`);
+  const before = e.nes.cpu.mem.slice(0x6000, 0x8000);
+  const f = new Emu(rom); for (let i = 0; i < 0x2000; i++) f.nes.cpu.mem[0x6000 + i] = before[i];
+  f.run(40); f.tap('START', 1, 1, 0); f.run(4); f.tap('START', 1, 1, 0); f.run(40);
+  runUntil(f, () => scr(f) === SS.TITLE, 300); f.run(30); toMenu(f); f.run(20);
+  const diff = [];
+  for (const [a0, a1] of [[0x7800, 0x7A9D], [0x7AB6, 0x7B00], [0x7F80, 0x8000]]) for (let a = a0; a < a1; a++) if (before[a - 0x6000] !== f.nes.cpu.mem[a]) diff.push('$' + a.toString(16));
+  check(!diff.length && f.peek16('sv', 4) === played, `rallumage après l'endurance : sauvegarde intacte, ${f.peek16('sv', 4)} matchs au palmarès${diff.length ? ' — octets changés : ' + diff.slice(0, 8).join(' ') : ''} (avant la 4.00, le démarrage écrivait en $7FFF : cheveux du profil du joueur 2)`);
+}
+}
 if (sec('Version 4.00 : enchaînement rapide')) {
 console.log('Version 4.00 : enchaînement rapide');
 {
