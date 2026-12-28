@@ -15,7 +15,7 @@
 .export _poses_all, _pose_now, _slide_t, _dr_on, _dr_x, _dr_y, _dr_h, _dive_t, _dive_f, _dive_x, _dive_y   ; (3.98 : dive_x, dive_y aussi pour la disqualification, dq.s)
 .import _pl_state, _pl_timer, _pl_walk, _pl_moving, _pl_flip, _pl_jump
 .import _flip_cache, _rally_hits, _hitter, _hitter_p, _b_serve, _b_live
-.import _last_shot, _ms, _ms_timer, _bx, _by, _bz, _bvy, _bvz, _plx, _ply
+.import _last_shot, _ms, _ms_timer, _bx, _by, _bz, _bvy, _bvz, _plx, _ply, _bspin
 .import _bounces, _sc_winner, _sc_server, _sc_swap, _srv_slot, _cfg, _npl
 .import _end_reason, _ump_arm, _tired, _pending_winner, _sfx_bounce
 .importzp _frame_cnt, tmp1, tmp2, ptr1, ptr2, _oam_i
@@ -1000,7 +1000,12 @@ choose:
     lda _hitter
     cmp pt
     bne @shot
-    jmp @srvnf              ; (3.29 : service, sans miroir)
+    lda _bspin              ; (4.00) service à la cuillère : raquette basse, devant
+    cmp #3
+    bne :+
+    lda #P_DROP
+    rts
+:   jmp @srvnf              ; (3.29 : service, sans miroir)
 @shot:
     jsr calcd
     lda dxs

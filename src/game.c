@@ -613,6 +613,7 @@ static void serve_hit(u8 p, u8 pad, u8 btn, u8 quality, u8 spread)
 
     srv_canon = 0;
     if (btn == PAD_B) { speed = 44; grav = 7; bspin = SPIN_SLICE; }
+    else if (btn & PAD_B) { speed = 34; grav = 5; bspin = SPIN_DROP; quality = 0; bz = 10 * FP; }   /* (4.00) A + B : service à la cuillère, par en dessous, court et lent */
     else {
         speed = 64; grav = 9; bspin = SPIN_FLAT; spread += 4;
         if (cfg.ctrl[p] != CTRL_CPU) ++st_ctry[t];
@@ -635,7 +636,7 @@ static void serve_hit(u8 p, u8 pad, u8 btn, u8 quality, u8 spread)
        l'adversaire) long, sur la ligne, risqué ; rien : milieu du carré ;
        BAS : court, près du filet */
     t = rel_pad(p, pad);
-    ty = NET_Y + dir * ((t & PAD_UP ? 42 : t & PAD_DOWN ? 24 : 33) + rnd_spread((u8)(spread >> 1)) + (quality >> 1));
+    ty = NET_Y + dir * ((bspin == SPIN_DROP ? 12 : t & PAD_UP ? 42 : t & PAD_DOWN ? 24 : 33) + rnd_spread((u8)(spread >> 1)) + (quality >> 1));
     t = (u8)(p & 1);
     dist = iabs(ty - PX(by)) + (iabs(tx - PX(bx)) >> 2);
     T = (u8)((dist * 16) / speed);
@@ -656,7 +657,7 @@ static void serve_hit(u8 p, u8 pad, u8 btn, u8 quality, u8 spread)
     pl_timer[p] = 12;
     srv_stp = SRV_STEP_T;            /* (3.18) puis un pas dans le court */
     if (srv_canon) { sfx_canon(); bank_call(BANK_X2, hl_canon_msg); }   /* (3.22 : avec sa vitesse) */
-    else far_call(BANK_X2, (void *)hit_snd_f, (u16)((btn == PAD_B ? 1 : 3) | (8 << 8)));   /* service */
+    else far_call(BANK_X2, (void *)hit_snd_f, (u16)((btn == PAD_A ? 3 : 1) | (8 << 8)));   /* service */
     ai_delay[t ^ 1] = ai_react[cfg.level[t ^ 1]];
     if (npl == 4) ai_delay[(t ^ 1) + 2] = ai_react[cfg.level[(t ^ 1) + 2]];
     pcache_y[0] = pcache_y[1] = pcache_y[2] = pcache_y[3] = 0x7FFF;
@@ -718,6 +719,7 @@ static void human_update(u8 p, u8 pad, u8 pressed)
         return;
     }
     if (ms == MS_TOSS && p == server_p()) {
+        if ((pad & (PAD_A | PAD_B)) == (PAD_A | PAD_B) && bvz > 148) { serve_hit(p, pad, PAD_A | PAD_B, 0, 3); return; }   /* (4.00) A + B au lancer (à 4 trames près) : service à la cuillère */
         if (pressed & (PAD_A | PAD_B)) {
             s16 q = iabs(bvz) >> 3;          /* 0 au sommet du lancer */
             if (cfg.mode == GM_TRAIN && (pressed & PAD_A)) far_call(BANK_PICK, (void *)serve_fb, (u16)bvz);   /* entraînement : timing */
@@ -1043,19 +1045,8 @@ void match_start(void)
 }
 
 /* Écran du court et palettes */
-static void court_load(void)
-{
-    ppu_off();
-    scroll_y = 0;   /* (3.83) le fondu des menus laissait 4 pixels : en entraînement (sans l'affiche), le bandeau du haut remontait sous le bord de l'écran */
-    vbuf_reset();
-    vram_adr(0x2000);
-    bank_call(BANK_EXTRAS, load_court);
-    pal_set_court(cfg.surface, cfg.cond, cfg.env);
-    far_call(BANK_X2, (void *)venue_pal_f, (u16)(0x100 | cfg.cond));   /* (tuiles des animations du lieu ; court Margaux selon la surface, soirée en salle : extra2.c) */
-    bank_call(BANK_HL, court_post);    /* bandeau du score (écran 1) ; crépuscule : lumière selon les jeux joués (highlight.c) */
-    pal_players_match(cfg.chr[0], cfg.chr[1]);               /* (contour, raquette et cheveux noirs) */
-    bank_call(BANK_RAIN, skin_fix);   /* (3.73, rain.c) peau de la couleur du court : un ton plus claire */
-}
+void court_load_f(void);   /* (4.00) courtld.c, banque 26 */
+static void court_load(void) { bank_call(26, court_load_f); }
 
 /* Retour au court après un gros plan ou un zoom du ralenti (highlight.c,
    banque 15) : écran du court reconstruit, rendu coupé */
