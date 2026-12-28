@@ -236,7 +236,7 @@ acc_put:
     and #$7F
     lsr a
     cmp #5
-    bcs @no                 ; (rien d'affiché)
+    bcs @front              ; (4.00 : 5 et 6, coup entre les jambes : tête debout, comme de face / de dos)
     tax
     lda dv_y,x
     pha

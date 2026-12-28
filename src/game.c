@@ -110,6 +110,7 @@ u8 pl_jump[4];                         /* smash sauté : trames de saut restante
 static u8 rel_pad(u8 p, u8 pad);
 extern u8 pose_now[4];                 /* poses de la trame (poses_all, banque 3) */
 extern u8 dive_t[4], dive_f[4];        /* plongeon en cours (poses.s) */
+u16 __fastcall__ tw_try_f(u16 a);     /* (4.00) coup entre les jambes (divet.s, banque 24) */
 /* séquences animées (banque 13, cer.c) */
 extern u8 cer, pose_force[4];
 void cer_entry(void); void cer_save(void); void cer_change(void); void cer_end(void);
@@ -294,15 +295,10 @@ void serve_fault(const char *why)
     b_live = 0;
     ump_arm = 1;
     sfx_svfault();       /* service faux : bip du juge électronique et « Fault! » */
-    if (cfg.mode == GM_TRAIN) {
-        end_reason = END_FAULT;
-        set_msg("FAUTE", why, 50);
-        tr_ev = TEV_SERVE_FAULT; bank_call(BANK_TRAIN, train_event);
-        return;
-    }
-    if (faults == 0) {
+    if (faults == 0) {   /* (à l'entraînement, toujours : faults ne passe à 1 qu'en match) */
         end_reason = END_FAULT;
         set_msg("FAUTE", why, 55);
+        if (cfg.mode == GM_TRAIN) { tr_ev = TEV_SERVE_FAULT; bank_call(BANK_TRAIN, train_event); }
     } else {
         ++st_dfaults[sc_server];
         set_msg("DOUBLE FAUTE", "", 70);
@@ -743,6 +739,9 @@ static void human_update(u8 p, u8 pad, u8 pressed)
         bank_call(BANK_SWAP, dive_try);
         if (sh_short) return;
     }
+    /* (4.00) A + B ensemble, balle passée derrière soi : coup entre les
+       jambes, en lob (tw_try_f, banque 24, et le geste : divet.s) */
+    if (pad >= (PAD_A | PAD_B) && far_call(24, (void *)tw_try_f, p)) { dive_hit(p); return; }
     /* frappe : appui = armer (la puissance monte), relâcher = frapper */
     if (st == ST_IDLE && (pressed & (PAD_A | PAD_B))) {
         pl_state[p] = st = ST_CHARGE;

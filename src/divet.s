@@ -8,10 +8,11 @@
 ; Appelé par slot_tick (cer.c) après le calcul des poses, en match et au
 ; ralenti. Étapes : [étape * 2 + joueuse] (8-9 : au naturel), tuiles dans
 ; dive_chr, index dans dive_idx (banque 23, gen_assets.py).
-.export _dive_tick, _dive_p = dvp, _dive_have = have   ; (3.90 : étapes affichées, accessoires, sprp.s)
-.import _dive_t, _pose_now, _swap_on, _swap_nude, _view_x, _swp_dst
+.export _dive_tick, _dive_p = dvp, _dive_have = have, _tw_try_f   ; (3.90 : étapes affichées, accessoires, sprp.s)
+.import _dive_t, _pose_force, _pose_now, _swap_on, _swap_nude, _view_x, _swp_dst
 .import _npl, _cfg, _char_female, _sc_swap, _bank_read, _vram_buf
-.importzp _vram_len
+.importzp _vram_len, tmp1, tmp2, tmp3
+.import _ms, _b_live, _bounces, _hitter, _bx, _by, _bz, _bvy, _plx, _ply, _pl_state, _pl_timer
 .import _dive_idx, _dive_tl, _dive_chr
 .import pusha, pushax
 
@@ -28,9 +29,10 @@ ff:     .res 1
 cnt:    .res 1
 sbv:    .res 1
 sfv:    .res 1
-srcl:   .res 1
+twp:    .res 1                  ; (4.00) coup entre les jambes : joueur ($FF : aucun ; durée : pl_timer, ST_SWING ; ex-srcl, inutilisé)
 srch:   .res 1
 idxc:   .res 12                 ; index des tuiles de l'étape en cours, jeux A et B
+
 
 .segment "RODATA2"                ; (4.00 : banque 2, place libérée en banque 30)
 ; phases depuis l'envol : seuil de _dive_t (envol, vol, réception, appui)
@@ -54,7 +56,10 @@ _dive_tick:
     sta dvp
     rts
 @on:
-    ldx dvp
+    jsr tw_tick                 ; (4.00) coup entre les jambes en cours : seul
+    bcc :+                      ; dans les jeux A/B (aucun plongeon : tw_try_f)
+    rts
+:   ldx dvp
     cpx #4
     bcs @find
     lda _dive_t,x
@@ -164,6 +169,67 @@ _dive_tick:
     eor _sc_swap
     eor sbv
     sta _view_x,x
+    rts
+
+; (4.00) coup entre les jambes : pendant le geste (twp, pl_timer), vue inversée (dos au
+; filet) et pose imposée : le dessin (étapes 10 + vue * 2 + joueuse ; de
+; face, jeu B, pour le joueur du bas, de dos, jeu A, pour celui du haut)
+; dès qu'il est chargé, l'amortie (pose 14) avant ; au naturel, l'amortie
+; seule. Retenue : un geste en cours.
+tw_tick:
+    ldx twp
+    cpx #4
+    bcs @no
+    lda _pl_state,x
+    cmp #2                      ; ST_SWING
+    bne @end
+    lda _pl_timer,x
+    cmp #2
+    bcs @act
+@end:
+    lda #$FF
+    sta twp
+    sta _pose_force,x
+    lda #0
+    sta _view_x,x
+@no:
+    clc
+    rts
+@act:
+    lda #1
+    sta _view_x,x
+    ldy _cfg+CFG_CHR,x
+    lda _char_female,y
+    beq :+
+    lda #1
+:   sta gg
+    txa                         ; jeu : 1 (B, de face) pour le joueur du bas
+    eor _sc_swap
+    and #1
+    eor #1
+    sta bb
+    asl a
+    ora #10
+    clc
+    adc gg
+    sta ff
+    lda _swap_nude
+    bne @p14
+    lda #3
+    sta cnt
+    jsr load
+    ldy bb
+    lda have,y
+    cmp ff
+    bne @p14
+    lda #21
+    bne @pf
+@p14:
+    lda #14
+@pf:
+    ldx twp
+    sta _pose_force,x
+    sec
     rts
 
 ; charge l'étape ff dans le jeu bb (cnt tuiles au plus), copiées
@@ -296,3 +362,95 @@ mul16:
     rol srch
     ldy srch
     rts
+
+.segment "BANK24"
+; (4.00) u16 tw_try_f(u16 p) : coup entre les jambes (A + B, game.c) ? 1 si
+; la balle adverse a rebondi une fois, est passée derrière le joueur (2 à
+; 24 px, côté du fond), à moins de 12 px de côté, basse (moins de 16 px) et
+; s'éloigne du filet, sans plongeon en cours (mêmes jeux A/B) : le geste
+; commence (twp, pl_timer), le joueur frappe (dive_hit, game.c) ; banque 24
+tw_no:
+    lda #0
+    tax
+    rts
+_tw_try_f:
+    sta tmp3
+    lda _ms
+    cmp #2                      ; MS_RALLY
+    bne tw_no
+    lda _b_live
+    beq tw_no
+    lda _bounces
+    cmp #1
+    bne tw_no
+    lda tmp3
+    and #1
+    cmp _hitter
+    beq tw_no
+    lda dvp
+    cmp #4
+    bcc tw_no
+    lda _swap_on
+    cmp #2
+    bne tw_no
+    lda tmp3
+    asl a
+    tax
+    sec                         ; dy = by - ply (fond : vers le bas pour le
+    lda _by                     ; joueur du bas, vers le haut pour l'autre)
+    sbc _ply,x
+    sta tmp1
+    lda _by+1
+    sbc _ply+1,x
+    sta tmp2
+    lda tmp3
+    eor _sc_swap
+    and #1
+    beq @bot
+    sec
+    lda #0
+    sbc tmp1
+    sta tmp1
+    lda #0
+    sbc tmp2
+    sta tmp2
+    lda _bvy+1
+    bpl @no
+    bmi @dy
+@bot:
+    lda _bvy+1
+    bmi @no
+@dy:
+    lda tmp2                    ; 2 * 64 <= dy < 24 * 64
+    bmi @no
+    bne :+
+    lda tmp1
+    bpl @no
+:   cmp #6
+    bcs @no
+    sec                         ; |dx| < 12 * 64
+    lda _bx
+    sbc _plx,x
+    lda _bx+1
+    sbc _plx+1,x
+    bpl :+
+    eor #$FF
+:   cmp #3
+    bcs @no
+    lda _bz+1                   ; 0 <= bz < 16 * 64
+    cmp #4
+    bcs @no
+    ldx tmp3
+    stx twp
+    lda #2                      ; ST_SWING : le geste dure pl_timer trames
+    sta _pl_state,x
+    lda #18
+    sta _pl_timer,x
+    lda #1
+    ldx #0
+    rts
+@no:
+    lda #0
+    tax
+    rts
+
