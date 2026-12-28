@@ -3912,6 +3912,9 @@ console.log('Version 2.76 : parcours, tirage, fin de set, compétition à deux')
   e.poke('cer_skip', 0); e.poke('sc_games', 5, 0); e.poke('sc_games', 0, 1); e.poke('sc_points', 3, 0); e.poke('sc_points', 0, 1);
   const shown = runUntil(e, () => e.peek('cer') === 5 && e.peek('brk_pend') === 1 && e.peek('st_t') === 8, 60 * 60 * 6,
     () => { if (e.peek('ms') === 0 && !e.peek('cer') && e.peek('sc_set_no') === 0) { e.poke('sc_games', 5, 0); e.poke('sc_games', 0, 1); e.poke('sc_points', 3, 0); e.poke('sc_points', 0, 1); } });   /* (2.98 : balle de set remise à chaque service, quel que soit le tirage) */
+  // (4.00) les deux lignes du bandeau centrées : autant de cases vides de chaque côté (à une près)
+  const cen = [14, 15].map(r => { const a = Array.from(e.nes.ppu.vramMem.slice(0x2400 + r * 32, 0x2400 + r * 32 + 32)); let i = 0, j = 31; while (i < 32 && !a[i]) i++; while (j > 0 && !a[j]) j--; return { t: String.fromCharCode(...a.slice(i, j + 1)), d: i - (31 - j) }; });
+  check(cen.every(c => c.d >= -1 && c.d <= 1) && /SET/.test(cen[0].t) && /^POUR /.test(cen[1].t), `bandeau du set centré : « ${cen[0].t} » (écart ${cen[0].d}), « ${cen[1].t} » (écart ${cen[1].d})`);
   e.poke('cfg', 0, CFG.CTRL);                     /* (un joueur prend la manette) */
   e.run(300);
   const waits = e.peek('cer') === 5 && e.peek('brk_pend') === 1 && app(e) === AS.MATCH;

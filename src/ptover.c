@@ -45,7 +45,7 @@ u16 __fastcall__ point_tail_f(u16 a)
 {
     u8 winner = (u8)a, reason = (u8)(a >> 8), ang, h;
     if (winner) st_run = 0; else if (++st_run > st_brun) st_brun = st_run;   /* (3.47) série de points de l'équipe 1 (record du palmarès) */
-    ang = (u8)far_call(BANK_UMP, (void *)ump_point_f, (u16)(reason | (hitter_p << 8) | (winner << 12)));   /* (3.37) public encore bruyant au service ? (3.38) coup de colère après une faute directe */
+    ang = (u8)far_call(BANK_UMP, (void *)ump_point_f, (u16)((cfg.ctrl[hitter_p] == CTRL_CPU ? reason : reason & 2) | (hitter_p << 8) | (winner << 12)));   /* (4.00) faute directe d'un humain : pas de colère automatique (il s'emporte en martelant les boutons, mash.c) */   /* (3.37) public encore bruyant au service ? (3.38) coup de colère après une faute directe */
     if (reason == 2) {
         ++st_winners[winner];
         if (rally_hits == 1) { ++st_aces[winner]; bank_call(BANK_X2, hl_ace_msg); HL_SELECT(winner, msg1); }   /* « ACE ! » et la vitesse du service */

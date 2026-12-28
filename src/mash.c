@@ -1,6 +1,6 @@
 /* Royal Martinot — (4.00) après l'échange (MS_DEAD), chaque frappe d'un joueur
  * humain passe ici (human_update, game.c ; banque 24) avant dead_act (dq.s) :
- *  - martèlement : 6 appuis (A ou B) du même camp, chacun moins de 20 trames
+ *  - martèlement : 4 appuis (A ou B) du même camp, chacun moins de 20 trames
  *    après le précédent, c'est un abus de raquette : la scène de colère
  *    (angry.s : la raquette fracassée au sol, puis l'avertissement, ensuite
  *    le point de pénalité), comme après des fautes directes (ump.c) ;
@@ -21,7 +21,7 @@ u16 __fastcall__ dead_hit(u16 p);   /* extra2.c, banque 30 */
 
 u8 mash_n, mash_f0;                 /* appuis rapprochés (bit 7 : le camp), trame du dernier (2 octets : la RAM est pleine) */
 
-#define MASH_N     6
+#define MASH_N     4
 #define MASH_GAP   20
 #define DQ_GRACE   60               /* ms_timer : agression possible à partir de 80 - 20 */
 
