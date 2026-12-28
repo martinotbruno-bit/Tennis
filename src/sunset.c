@@ -17,9 +17,11 @@ extern u8 ppu_emph;
 
 extern const u8 sun_at[64];
 extern const u8 sun_pal[18][16];
-extern const u8 sun_ntl[18], sun_bk[18];
+extern const u8 sun_bk[18], sun_bb[18];
 extern const u8 * const sun_chr[18];
 extern const u8 * const sun_nt[18];
+extern const u8 * const sun_bchr[18];   /* (3.99) bas de l'image, commun aux phases d'une surface */
+extern const u8 * const sun_bnt[18];
 
 /* rendu coupé : tuiles (table de fond), écran 0, attributs, palettes.
    Image ph = surface * 3 + phase : le premier plan suit la surface (et le
@@ -27,11 +29,16 @@ extern const u8 * const sun_nt[18];
 u16 __fastcall__ sun_build(u16 ph)
 {
     u8 k = (u8)ph, i;
-    /* (3.54) tuiles puis écran, compressés ; (3.86) en LZ (vram_unlz) */
+    /* (3.54) tuiles puis écran, compressés ; (3.86) en LZ (vram_unlz) ;
+       (3.99) en deux morceaux écrits à la suite : tuiles du bas (communes
+       aux trois phases de la surface) puis du haut, rangées du haut puis
+       du bas (tools/gen_sun.py) */
     vram_adr(0x0000);
+    bank_unlz(sun_bb[k], sun_bchr[k]);
     bank_unlz(sun_bk[k], sun_chr[k]);
     vram_adr(0x2000);
     bank_unlz(sun_bk[k], sun_nt[k]);
+    bank_unlz(sun_bb[k], sun_bnt[k]);
     tz_bank = BANK_SUN;
     tz_n = 64; tz_copy(sun_at);
     for (i = 0; i < 16; ++i) pal_buf[i] = sun_pal[k][i];

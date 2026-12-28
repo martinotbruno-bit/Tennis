@@ -1,4 +1,5 @@
 /* généré par tools/gen_sun.py : ne pas modifier */
 #define u8 unsigned char
 
-/* (3.64) rien dans cette banque (images partagées) */
+const u8 sun_c18[2] = {128,128};
+const u8 sun_n18[2] = {128,128};

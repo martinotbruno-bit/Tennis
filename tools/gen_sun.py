@@ -215,11 +215,21 @@ def ground_court(img, sf):
             img[y][x] = 2
     # lignes (3) : longitudinales, puis transversales
     def lng(X):
+        # (3.99) trait continu : d'une rangée à l'autre, les pixels se
+        # touchent (avant, un seul par rangée : lignes en pointillés, la
+        # ligne de service, pleine, ressortait comme le bas du filet)
+        xp = None
         for y in range(int(yb1), H):
             z = F * CH / (y - HZ)
             x = int(round(px(X, z)))
-            if 0 <= x < W:
-                img[y][x] = 3
+            if X < 0:
+                a0, a1 = x, max(x, xp - 1) if xp is not None else x
+            else:
+                a0, a1 = min(x, xp + 1) if xp is not None else x, x
+            for xx in range(a0, a1 + 1):
+                if 0 <= xx < W:
+                    img[y][xx] = 3
+            xp = x
     for X in (-5.485, -4.115, 4.115, 5.485):
         lng(X)
     for y in range(int(py(zb1 - 6.40)), int(py(zb0 + 6.40)) + 1):
@@ -432,7 +442,7 @@ BANK0 = 22
 # (3.54) images compressées : place laissée à chaque banque par son code (la
 # 22 garde aussi les tables) ; la 27 n'en a plus aucune
 BANKS = (26, 22, 24, 25, 23)
-CAP = {22: 8980, 23: 11400, 24: 12330, 25: 13300, 26: 9528 - 1580}   # (3.89 : 22, 24 et 26 recalées sur le .map après le passage au format LZB : la 25 en reçoit le reste)   # (3.69) 22 et 26 : environ 1 Ko gardé pour le code de ces banques
+CAP = {22: 8963, 23: 48, 24: 11153, 25: 3395, 26: 7859}   # (3.99 : recalées sur le .map, au plus juste)   # (3.89 : 22, 24 et 26 recalées sur le .map après le passage au format LZB : la 25 en reçoit le reste)   # (3.69) 22 et 26 : environ 1 Ko gardé pour le code de ces banques
 
 
 def rle(d):
@@ -469,61 +479,121 @@ def unrle(r):
             i += 1
 
 
-def main():
-    files, csize = {}, {}
-    idx = []                                    # (banque, numéro des données, tuiles, palette)
-    prev = []
-    same = {}                                   # (3.64) images identiques : données partagées
-    for sf in range(NSF):
-        for k, ph in enumerate(PHASES):
-            n = sf * 3 + k
-            img = build(ph, sf)
-            tiles, nt = tiles_of(img)
-            assert len(tiles) <= 250, (sf, k, len(tiles))
-            data = []
-            for t in tiles:
-                data += chr_bytes(t)
-            nm = 'sun_c%d' % n
-            rc, rn = lzv.encode(data), lzv.encode(list(nt))   # (3.86) compressées en LZ (vram_unlz, tools/lzv.py)
-            key = (tuple(rc), tuple(rn))
-            if key in same:                             # (3.64) déjà écrite (même image, autre surface) : partagée
-                b0, n0 = same[key]
-                idx.append((b0, n0, len(tiles), palette(ph, k, sf)))
-                prev.append(([[tiles[nt[(y >> 3) * 32 + (x >> 3)]][y & 7][x & 7] for x in range(W)] for y in range(H)], palette(ph, k, sf)))
-                print('soleil %-12s phase %d : comme l\'image %d (banque %d)' % (SURF_NM[sf], k, n0, b0))
+def tile_at(img, tx, ty):
+    return tuple(tuple(img[ty * 8 + y][tx * 8 + x] for x in range(8)) for y in range(8))
+
+
+def split(sf):
+    """(3.99) les trois phases d'une surface ont le même bas d'image (le
+    court, seules les couleurs changent) : rangées R à 29 communes,
+    stockées une fois. Tuiles du bas d'abord (0 à nb - 1), puis celles du
+    haut qui leur manquent ; écran : rangées du haut puis celles du bas,
+    à la suite (vram_unlz écrit d'affilée)"""
+    imgs = [build(ph, sf) for ph in PHASES]
+    R = 30
+    while R > 0 and all(imgs[0][y] == im[y] for im in imgs[1:] for y in range((R - 1) * 8, R * 8)):
+        R -= 1
+    btiles, bidx, bnt = [], {}, []
+    for ty in range(R, 30):
+        for tx in range(32):
+            t = tile_at(imgs[0], tx, ty)
+            if t not in bidx:
+                bidx[t] = len(btiles)
+                btiles.append(t)
+            bnt.append(bidx[t])
+    tops = []
+    for img in imgs:
+        tiles, idx, nt = list(btiles), dict(bidx), []
+        for ty in range(R):
+            for tx in range(32):
+                t = tile_at(img, tx, ty)
+                if t not in idx:
+                    idx[t] = len(tiles)
+                    tiles.append(t)
+                nt.append(idx[t])
+        tops.append((tiles, nt))
+    if max(len(t[0]) for t in tops) > 250:
+        # trop de tuiles : image entière, tuiles voisines fusionnées (tiles_of)
+        return 30, [], [], [tiles_of(img) for img in imgs]
+    return R, btiles, bnt, tops
+
+
+def blob(tiles, nt):
+    data = []
+    for t in tiles:
+        data += chr_bytes(t)
+    return tuple(lzv.encode(data)), tuple(lzv.encode(list(nt)))
+
+
+def pack(items):
+    """(3.99) banque de chaque morceau : recherche complète, les plus gros
+    d'abord, chacun dans la banque où il restera le moins de place"""
+    items = sorted(items.items(), key=lambda kv: -kv[1])
+    used, place = {b: 0 for b in BANKS}, {}
+
+    def dfs(i):
+        if i == len(items):
+            return True
+        key, n = items[i]
+        seen = set()
+        for b in sorted(BANKS, key=lambda b: CAP[b] - used[b]):
+            if used[b] + n > CAP[b] or (CAP[b] - used[b]) in seen:
                 continue
-            bank = BANKS[0]                             # (3.54) premier qui a la place
-            for b in BANKS:
-                if csize.get(b, 0) + len(rc) + len(rn) <= CAP[b]:
-                    bank = b
-                    break
-            else:
-                raise SystemExit('soleil : plus de place')
-            files.setdefault(bank, []).append('const u8 %s[%d] = {%s};' % (nm, len(rc), ','.join(str(v) for v in rc)))
-            files[bank].append('const u8 sun_n%d[%d] = {%s};' % (n, len(rn), ','.join(str(v) for v in rn)))
-            csize[bank] = csize.get(bank, 0) + len(rc) + len(rn)
-            idx.append((bank, n, len(tiles), palette(ph, k, sf)))
-            same[key] = (bank, n)
-            prev.append(([[tiles[nt[(y >> 3) * 32 + (x >> 3)]][y & 7][x & 7] for x in range(W)] for y in range(H)], palette(ph, k, sf)))
-            print('soleil %-12s phase %d : %d tuiles (banque %d)' % (SURF_NM[sf], k, len(tiles), bank))
-    print('taille compressée par banque :', csize)
+            seen.add(CAP[b] - used[b])
+            used[b] += n
+            place[key] = b
+            if dfs(i + 1):
+                return True
+            used[b] -= n
+        return False
+    if not dfs(0):
+        raise SystemExit('soleil : plus de place')
+    print('rangement :', {b: CAP[b] - used[b] for b in BANKS}, 'octets libres')
+    return place
+
+
+def main():
+    parts = {}                                  # morceau compressé -> taille
+    per = []                                    # par image : (morceau du haut, morceau du bas, tuiles, nt, palette)
+    for sf in range(NSF):
+        R, btiles, bnt, tops = split(sf)
+        bkey = blob(btiles, bnt)
+        parts[bkey] = len(bkey[0]) + len(bkey[1])
+        for k, ph in enumerate(PHASES):
+            tiles, nt = tops[k]
+            tkey = blob(tiles[len(btiles):], nt)
+            parts[tkey] = len(tkey[0]) + len(tkey[1])
+            per.append((tkey, bkey, tiles, nt + bnt, palette(ph, k, sf)))
+            print('soleil %-12s phase %d : %d tuiles dont %d communes (rangées %d à 29)' % (SURF_NM[sf], k, len(tiles), len(btiles), R))
+    place = pack(parts)
+    files, csize, name = {}, {}, {}
+    for key, bank in place.items():
+        nm = len(name)
+        name[key] = nm
+        files.setdefault(bank, []).append('const u8 sun_c%d[%d] = {%s};' % (nm, len(key[0]), ','.join(str(v) for v in key[0])))
+        files[bank].append('const u8 sun_n%d[%d] = {%s};' % (nm, len(key[1]), ','.join(str(v) for v in key[1])))
+        csize[bank] = csize.get(bank, 0) + len(key[0]) + len(key[1])
+    print('taille compressée par banque :', csize, 'total', sum(csize.values()))
+    prev = [([[e[2][e[3][(y >> 3) * 32 + (x >> 3)]][y & 7][x & 7] for x in range(W)] for y in range(H)], e[4]) for e in per]
     hdr = ['/* généré par tools/gen_sun.py : ne pas modifier */', '#define u8 unsigned char', '']
     for b in BANKS:
-        files.setdefault(b, ['/* (3.64) rien dans cette banque (images partagées) */'])
+        files.setdefault(b, ['/* (3.64) rien dans cette banque */'])
     for bank, lines in files.items():
         fn = 'assets_sun.c' if bank == BANK0 else 'assets_sun%d.c' % bank
         out = list(hdr) + lines
         if bank == BANK0:
-            n = len(idx)
-            own = sorted(set(e[1] for e in idx if e[0] != BANK0))
-            out += ['extern const u8 %s[];' % ('sun_c%d' % i) for i in own]
-            out += ['extern const u8 %s[];' % ('sun_n%d' % i) for i in own]
+            n = len(per)
+            own = sorted(nm for key, nm in name.items() if place[key] != BANK0)
+            out += ['extern const u8 sun_c%d[];' % i for i in own]
+            out += ['extern const u8 sun_n%d[];' % i for i in own]
             out.append('const u8 sun_at[64] = {%s};' % ','.join(str(b) for b in attrs()))
-            out.append('const u8 sun_pal[%d][16] = {%s};' % (n, ','.join('{' + ','.join('0x%02X' % c for c in e[3]) + '}' for e in idx)))
-            out.append('const u8 sun_ntl[%d] = {%s};' % (n, ','.join(str(e[2]) for e in idx)))
-            out.append('const u8 sun_bk[%d] = {%s};' % (n, ','.join(str(e[0]) for e in idx)))
-            out.append('const u8 * const sun_chr[%d] = {%s};' % (n, ','.join('sun_c%d' % e[1] for e in idx)))
-            out.append('const u8 * const sun_nt[%d] = {%s};' % (n, ','.join('sun_n%d' % e[1] for e in idx)))
+            out.append('const u8 sun_pal[%d][16] = {%s};' % (n, ','.join('{' + ','.join('0x%02X' % c for c in e[4]) + '}' for e in per)))
+            # (3.99) haut de l'image (propre à la phase) et bas (commun à la surface)
+            out.append('const u8 sun_bk[%d] = {%s};' % (n, ','.join(str(place[e[0]]) for e in per)))
+            out.append('const u8 sun_bb[%d] = {%s};' % (n, ','.join(str(place[e[1]]) for e in per)))
+            for t, j in (('chr', 'c'), ('nt', 'n')):
+                out.append('const u8 * const sun_%s[%d] = {%s};' % (t, n, ','.join('sun_%s%d' % (j, name[e[0]]) for e in per)))
+                out.append('const u8 * const sun_b%s[%d] = {%s};' % (t, n, ','.join('sun_%s%d' % (j, name[e[1]]) for e in per)))
         with open(os.path.join(ROOT, 'src', fn), 'w') as f:
             f.write('\n'.join(out) + '\n')
     try:
