@@ -85,11 +85,11 @@ static u8 pk_rows(void)
 {
     u8 m = opt_val[O_MODE], ct = opt_val[O_COMP];
     if (m != MODE_COMP) return R_ENV | R_SURF | R_COND;
+    /* (3.99) saison mondiale : lieu, surface et météo de l'étape, pas de
+       page du court (le type SAISON n'est plus au menu depuis la 3.94) */
+    if (opt_val[25] || ct >= CT_GRAND) return 0;
     if (ct == CT_KO) return R_COND;
-    if (ct >= CT_GRAND) return 0;
-    /* (3.99) saison mondiale : lieu et surface de l'étape, seule la météo
-       se choisit (le type SAISON n'est plus au menu depuis la 3.94) */
-    return (u8)(opt_val[25] ? R_COND : R_ENV | R_SURF | R_COND);
+    return R_ENV | R_SURF | R_COND;
 }
 static u8 pk_list(u8 *l)
 {

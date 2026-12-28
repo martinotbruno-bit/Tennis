@@ -6841,14 +6841,15 @@ console.log('Version 3.99 : saison mondiale, parcours imposé');
 {
   // (3.99) saison mondiale : le tournoi de chaque étape est imposé (plus de
   // page CHOIX DU TOURNOI, qui proposait des tournois sur d'autres surfaces
-  // ensuite corrigés) ; la page du court ne règle que la météo
-  const T = [0, 0, 1, 0, 0, 0, 2, 0], S = [2, 1, 2, 0, 0, 1, 2, 2];
+  // ensuite corrigés), ni page du court : lieu (moquette en salle en
+  // février, sinon le stade) et météo (de jour) imposés aussi
+  const T = [0, 0, 1, 0, 0, 0, 2, 0], S = [2, 3, 2, 0, 0, 1, 2, 2];
   const got = [];
   for (let st = 0; st < 8; st++) {
     const e = boot(); toMenu(e);
     e.poke('sw_car', 0x43, 0); e.poke('sw_car', st << 1, 8);
     let c = 0x3B; for (let i = 0; i < 11; i++) c = (((c << 1) | (c >> 7)) & 255) ^ e.peek('sw_car', i); e.poke('sw_car', c, 11);
-    setOpts(e, { MODE: MODE.COMP, CAREER: 1, SURF: 3, ENV: 2 }); e.tap('B'); e.run(30); toMenu(e); e.run(10);
+    setOpts(e, { MODE: MODE.COMP, CAREER: 1, SURF: 4, ENV: 6, COND: 2 }); e.tap('B'); e.run(30); toMenu(e); e.run(10);
     e.pickSkip = false; e.customSkip = false; e.run(1); e.poke('pk_off', 0);
     e.tap('START'); e.run(60);
     let ev = 0, pages = 0;
@@ -6857,10 +6858,10 @@ console.log('Version 3.99 : saison mondiale, parcours imposé');
       else { e.tap('DOWN'); e.run(10); e.tap('A'); }
       e.run(60);
     }
-    got.push(`${st}:${ev}/${pages}/${e.peek('c_type')}/${e.peek('c_surf')}/${e.peek('c_env')}`);
-    if (!(scr(e) === SS.COMP && ev === 0 && pages === 1 && e.peek('c_type') === T[st] && e.peek('c_surf') === S[st] && e.peek('c_env') === 0)) { check(false, `saison mondiale, étape ${st + 1} : ${got[st]}`); break; }
+    got.push(`${st}:${ev}/${pages}/${e.peek('c_type')}/${e.peek('c_surf')}/${e.peek('c_env')}/${e.peek('c_cond')}`);
+    if (!(scr(e) === SS.COMP && ev === 0 && pages === 0 && e.peek('c_type') === T[st] && e.peek('c_surf') === S[st] && e.peek('c_env') === (st === 1 ? 2 : 0) && e.peek('c_cond') === 0)) { check(false, `saison mondiale, étape ${st + 1} : ${got[st]}`); break; }
   }
-  check(got.length === 8 && got.every(g => g.split(':')[1].startsWith('0/1/')), `saison mondiale : 8 étapes, tournoi, surface et lieu imposés, une seule page (météo) : ${got.join(' ')}`);
+  check(got.length === 8 && got.every(g => g.split(':')[1].startsWith('0/0/')), `saison mondiale : 8 étapes, tournoi, surface, lieu et météo imposés, aucune page de choix : ${got.join(' ')}`);
 }
 }
 secEnd();
