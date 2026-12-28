@@ -673,8 +673,8 @@ u8 __fastcall__ comp_stage_name(u8 unused)
         copy_txt(l2, ko_round_name[nrounds() - 1 - rd_of()]);
         break;
     default:
-        left = (u8)(nrounds() - c_stage);
-        copy_txt(l1, ko_round_name[left - 1]);
+        left = (u8)(nrounds() - c_stage);   /* (4.00 : & 3, le type SAISON des séquences et des tests lisait hors du tableau et plantait) */
+        copy_txt(l1, ko_round_name[(u8)(left - 1) & 3]);
         break;
     }
     if (opt_val[25]) far_call(24, (void *)sea_stage_f, 1);   /* (4.00) saison mondiale : le tournoi de l'étape, puis le tour (le type SAISON, retiré en 3.94, n'a plus de nom d'étape) */
