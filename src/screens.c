@@ -799,8 +799,7 @@ static void comp_screen(void)
     txt_at(3, 13, "ADVERSAIRE :");
     { u8 lv = COMP(comp_level, 0);   /* (4.00 : pas d'appel de banque dans les arguments d'un autre : le rang n'était jamais écrit, la ligne montrait le tour) */
       far_call(BANK_GMI, (void *)world_rank_f, c_pl[o] | ((u16)lv << 8)); }   /* (3.81) niveau de l'adversaire : son rang mondial (dans comp_l1) */
-    if (opt_val[O_CAREER]) far_call(24, (void *)sea_stage_f, 9 | ((u16)c_pl[o] << 8));   /* (4.00) saison mondiale : son rang vivant, comme sur l'affiche */
-    txt_at(16, 13, comp_l1);
+    far_call(24, (void *)sea_stage_f, 9 | ((u16)c_pl[o] << 8));   /* (4.00) écrit le rang (en saison mondiale, son rang vivant, comme sur l'affiche), puis rétablit le nom du tour (is_final) */
     txt_at(3, 15, surf_name[COMP(comp_surface, 0)]);
     txt_at(16, 15, env_name[c_env]);   /* (2.98 : un seul espace après TERRE BATTUE) */
     make_code();

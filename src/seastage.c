@@ -73,14 +73,18 @@ u16 __fastcall__ sea_stage_f(u16 op)
     case 10:  /* le nom du tournoi de l'étape (survol avant la finale, fly.c) */
         d_ = comp_l1; put(cal_nm[s]);
         break;
-    case 9:   /* rang vivant du personnage op >> 8 (« 14E MONDIAL », comme l'affiche ; rien s'il n'est pas classé) */
-        k = (u8)far_call(6, (void *)sea_f, 0x80 | (op >> 8));
-        if (!k) break;
-        d_ = comp_l1; i = 0;
-        do { n[i++] = (char)('0' + k % 10); k /= 10; } while (k);
-        while (i) *d_++ = n[--i];
-        *d_ = 0;
-        put(comp_l1[1] == 0 && comp_l1[0] == '1' ? "ER MONDIAL" : "E MONDIAL");
+    case 9:   /* tableau, ligne ADVERSAIRE : rang vivant du personnage op >> 8 en saison mondiale (« 14E MONDIAL », comme
+                 l'affiche ; sinon celui de world_rank_f, déjà dans comp_l1), écrit, puis le nom du tour rétabli dans
+                 comp_l1 (le survol et la musique de la finale le relisent) */
+        if (opt_val[25] && (k = (u8)far_call(6, (void *)sea_f, 0x80 | (op >> 8))) != 0) {
+            d_ = comp_l1; i = 0;
+            do { n[i++] = (char)('0' + k % 10); k /= 10; } while (k);
+            while (i) *d_++ = n[--i];
+            *d_ = 0;
+            put(comp_l1[1] == 0 && comp_l1[0] == '1' ? "ER MONDIAL" : "E MONDIAL");
+        }
+        txt_at(16, 13, comp_l1);
+        COMP(comp_stage_name, 0);
         break;
     case 1:
         d_ = comp_l2; put(comp_l1);

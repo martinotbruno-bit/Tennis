@@ -6303,8 +6303,11 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
 {
   // annonce « BALLE DE BREAK » : l'équipe 1 mène 40-0 sur le service adverse
   const e = boot(); startWith(e, { FMT: 3 }); allCpu(e);
-  let seen = false;
+  let seen = false, first = 1;
   runUntil(e, () => {
+    /* (4.00) dès le premier point, service adverse : sinon, selon les échanges, les jeux de service
+       adverse tombaient tous sur un changement de côté, dont le message passe avant l'annonce */
+    if (first && e.peek('ms') === 0) { e.poke('sc_server', 1); first = 0; }
     if (e.peek('ms') === 0 && !e.peek('cer') && e.peek('sc_points', 0) < 3) { e.poke('sc_points', 3, 0); e.poke('sc_points', 0, 1); }
     if (msgText(e) === 'BALLE DE BREAK') seen = true;
     return seen || app(e) !== AS.MATCH;
@@ -6417,7 +6420,7 @@ console.log('Version 3.69 : marque au sol fidèle aux zooms');
     const lum = c => (c & 255) + ((c >> 8) & 255) + ((c >> 16) & 255);
     const px = (x, y) => e.frameBuf[y * 256 + x] & 0xFFFFFF;
     const s16 = nm => { const v = e.peek16(nm); return v >= 32768 ? v - 65536 : v; };
-    let pinned = 0, pts = 0, pms = 0, pm = 0, rec = null, mk0 = 0, got = 0;
+    let pinned = 0, pts = 0, pms = 0, pm = 0, rec = null, mk0 = 0, got = 0, mkp = null;
     for (let f = 0; f < 60 * 60 * 25 && got < 14 && pts < 60 && app(e) === AS.MATCH; f++) {
       e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 13 ? 1 : 0);
       const bz = s16('bz'), bvz = s16('bvz'), bvy = s16('bvy'), bvx = s16('bvx');
@@ -6435,9 +6438,14 @@ console.log('Version 3.69 : marque au sol fidèle aux zooms');
       pms = ms;
       if (m && !pm) { mk0 = f; const bd = e.peek16('hl_bd'); rec = (bd >> 14) && ((bd >> 11) & 1) === (SIDE ? 0 : 1) ? { k: bd >> 14, v: bd & 0x7FF } : null; }
       pm = m;
+      /* (4.00) positions de la tuile 2 peu après le rebond : la marque, immobile, et l'ombre de la balle, qui
+         s'en va ; ensuite seule une position déjà vue compte (la balle arrêtée près de la ligne, marque éteinte
+         par son clignotement, ne passe plus pour elle) */
+      const t2 = () => { const r = []; for (let i = 0; i < 64; i++) { const o = oam + i * 4; if (mem[o] < 0xEF && mem[o + 1] === 2 && (mem[o + 2] & 3) === 2) r.push(mem[o + 3] * 256 + mem[o]); } return r; };
+      if (m && f - mk0 >= 2 && f - mk0 <= 12) { const r = t2(); if (r.length) mkp = mkp && f - mk0 > 2 ? mkp.concat(r) : r; }
       if (!rec || !m || f - mk0 < 40 || !(e.peek('frame_cnt') & 0x18)) continue;   /* (après la poussière du rebond, même tuile ; marque montrée) */
       let s = null, ns = 0;
-      for (let i = 0; i < 64; i++) { const o = oam + i * 4; if (mem[o] < 0xEF && mem[o + 1] === 2 && (mem[o + 2] & 3) === 2) { ns++; s = [mem[o + 3], mem[o]]; } }
+      for (const p of t2()) if (mkp && mkp.includes(p)) { ns++; s = [p >> 8, p & 255]; }
       if (ns !== 1) continue;
       const x0 = s[0] + 1, x1 = s[0] + 4, y0 = s[1] + 4, y1 = s[1] + 5;   /* (pixels de la tuile 2 : colonnes 1 à 4, rangées 3 et 4) */
       let l0 = null, l1 = null;
