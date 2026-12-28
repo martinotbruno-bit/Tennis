@@ -196,8 +196,11 @@ tw_tick:
     clc
     rts
 @act:
-    lda #1
-    sta _view_x,x
+    cmp #19                     ; 3 trames : préparation, encore face au filet
+    lda #0
+    bcs :+
+    lda #1                      ; puis dos au filet
+:   sta _view_x,x
     ldy _cfg+CFG_CHR,x
     lda _char_female,y
     beq :+
@@ -217,11 +220,20 @@ tw_tick:
     lda #3
     sta cnt
     jsr load
+    ldx twp
+    lda _pl_timer,x
+    cmp #19
+    bcs @p11
+    cmp #6                      ; fin du geste : l'amortie, dos au filet
+    bcc @p14
     ldy bb
     lda have,y
     cmp ff
     bne @p14
     lda #21
+    bne @pf
+@p11:
+    lda #11                     ; préparation (coup droit armé)
     bne @pf
 @p14:
     lda #14
@@ -364,8 +376,8 @@ mul16:
 
 .segment "BANK24"
 ; (4.00) u16 tw_try_f(u16 p) : coup entre les jambes (A + B, game.c) ? 1 si
-; la balle adverse a rebondi une fois, est passée derrière le joueur (2 à
-; 24 px, côté du fond), à moins de 12 px de côté, basse (moins de 16 px) et
+; la balle adverse a rebondi une fois, est passée juste derrière le joueur
+; (4 à 12 px, côté du fond), à moins de 8 px de côté, basse (moins de 12 px) et
 ; s'éloigne du filet, sans plongeon en cours (mêmes jeux A/B) : le geste
 ; commence (twp, pl_timer), le joueur frappe (dive_hit, game.c) ; banque 24
 tw_no:
@@ -420,31 +432,28 @@ _tw_try_f:
     lda _bvy+1
     bmi @no
 @dy:
-    lda tmp2                    ; 2 * 64 <= dy < 24 * 64
-    bmi @no
-    bne :+
-    lda tmp1
-    bpl @no
-:   cmp #6
+    lda tmp2                    ; 4 * 64 <= dy < 12 * 64 (balle juste derrière soi)
+    beq @no
+    cmp #3
     bcs @no
-    sec                         ; |dx| < 12 * 64
+    sec                         ; |dx| < 8 * 64 (dans l'axe des jambes)
     lda _bx
     sbc _plx,x
     lda _bx+1
     sbc _plx+1,x
     bpl :+
     eor #$FF
-:   cmp #3
+:   cmp #2
     bcs @no
-    lda _bz+1                   ; 0 <= bz < 16 * 64
-    cmp #4
+    lda _bz+1                   ; 0 <= bz < 12 * 64
+    cmp #3
     bcs @no
     ldx tmp3
     stx twp
     stx dvp                     ; (slot_tick n'appelle dive_tick pendant l'échange que pour un plongeur suivi)
     lda #2                      ; ST_SWING : le geste dure pl_timer trames
     sta _pl_state,x
-    lda #18
+    lda #22
     sta _pl_timer,x
     lda #1
     ldx #0
