@@ -6864,6 +6864,68 @@ console.log('Version 3.99 : saison mondiale, parcours imposé');
   check(got.length === 8 && got.every(g => g.split(':')[1].startsWith('0/0/')), `saison mondiale : 8 étapes, tournoi, surface, lieu et météo imposés, aucune page de choix : ${got.join(' ')}`);
 }
 }
+if (sec('Version 4.00 : saison mondiale, tournois des étapes')) {
+console.log('Version 4.00 : saison mondiale, tournois des étapes');
+{
+  // (4.00) chaque étape a son tournoi : aide du menu, image et musique (les
+  // cinq qui en ont une), titre des pages, nom sur le tableau, l'affiche et le
+  // podium ; au tableau, le rang de l'adversaire est son rang vivant de la
+  // saison (comme sur l'affiche ; le rang n'était jamais écrit : appel de
+  // banque dans les arguments d'un autre)
+  const NM = ["OPEN D'AUGUSTRALIE", 'OPEN DE DEBORCY', 'MIAMARTIN MASTERS', 'OPEN DE MONTE-RATLO', 'DEBOGARROS', 'MARTINBLEDON', 'RATINATI MASTERS', 'US OPAUL'];
+  const CAT = ['CHELEM', 'OPEN', 'MASTERS', 'OPEN', 'CHELEM', 'CHELEM', 'MASTERS', 'CHELEM'], EV = [0, 6, -1, -1, 1, 2, -1, 3];
+  const row = (e, y) => e.text(0, y, 32).replace(/\0/g, ' ').trim();
+  const stage = (st) => {
+    const e = boot(); e.poke('nude_unlocked', 1);
+    e.poke('sw_car', 0x43, 0); e.poke('sw_car', 1 | (st << 1), 8); e.poke('sw_car', 3000 & 255, 1); e.poke('sw_car', 3000 >> 8, 2);
+    let c = 0x3B; for (let i = 0; i < 11; i++) c = (((c << 1) | (c >> 7)) & 255) ^ e.peek('sw_car', i); e.poke('sw_car', c, 11);
+    toMenu(e); setOpts(e, { MODE: MODE.COMP, COMP: 0, FMT: 3, CAREER: 1 }); e.tap('B'); e.run(30); toMenu(e); e.run(10);
+    e.poke('cursor', rowOf(e, 11)); e.run(20);
+    return e;
+  };
+  const help = [];
+  for (let st = 0; st < 8; st++) { const e = stage(st); help.push([24, 25, 26, 27].map(y => row(e, y))); }
+  check(help.every((h, st) => h[0] === NM[st] && h[3].startsWith(CAT[st] + ' : POINTS X ')) && help[1][1] === 'FEVRIER, MOQUETTE EN SALLE' && help[6][2] === '6 JOUEURS, TOUS CONTRE TOUS',
+    `aide du menu, étape par étape : ${help.map(h => h[0] + ' / ' + h[1]).join(' ; ')}`);
+  for (const st of [0, 1, 2]) {
+    const e = stage(st);
+    e.tap('START'); for (let n = 0; n < 90 && app(e) === AS.SCREENS && scr(e) === SS.MENU; n++) e.run(1);
+    passCustom(e); e.run(30);
+    const img = scr(e) === 10 ? { name: row(e, 4), head: row(e, 2), sub: row(e, 23), mus: e.peek('music_cur') } : null;
+    if (img) { e.tap('A'); runUntil(e, () => scr(e) !== 10, 200); e.run(30); }
+    const tab = { title: row(e, 5), round: row(e, 6) };
+    e.tap('A'); runUntil(e, () => scr(e) === SS.PRESENT, 120); e.run(40);
+    const vs = { l2: row(e, 2), l3: row(e, 3), mus: e.peek('music_cur') };
+    // 2e match : le rang de l'adversaire, page du prochain match, puis l'affiche
+    e.tap('A'); runUntil(e, () => app(e) === AS.MATCH, 200);
+    e.poke('sc_winner', 0); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
+    runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20); runUntil(e, () => e.peek('ppu_mask') !== 0, 30);
+    e.tap('A'); e.run(40); skipIntro(e); e.run(20);
+    tab.opp = e.text(16, 13, 16).replace(/\0/g, ' ').trim();
+    e.tap('A'); runUntil(e, () => scr(e) === SS.PRESENT, 120); e.run(40);
+    vs.all = [...Array(30).keys()].map(y => row(e, y)).join('|');
+    const okImg = EV[st] < 0 ? img === null : img && img.name === NM[st] && img.head === 'SAISON MONDIALE' && img.mus === 11 + (EV[st] === 6 ? 6 : EV[st]);
+    const okMus = EV[st] < 0 ? vs.mus === 1 : vs.mus === 11 + (EV[st] === 6 ? 6 : EV[st]);
+    check(okImg && okMus && tab.title === NM[st] && vs.l2 === NM[st] && /^\d+E(R)? MONDIAL$/.test(tab.opp) && vs.all.includes(tab.opp),
+      `étape ${st + 1} : image ${img ? '« ' + img.name + ' », « ' + img.sub + ' »' : 'aucune'}, tableau « ${tab.title} / ${tab.round} », adversaire ${tab.opp} (aussi sur l'affiche), musique ${vs.mus}`);
+  }
+  {
+    // tournoi ordinaire : le rang fictif de l'adversaire (selon le niveau) est enfin écrit
+    const e = boot(); startWith(e, { MODE: MODE.COMP, COMP: 0, FMT: 3, CAREER: 0 }); skipIntro(e);
+    toMatch(e);
+    e.poke('sc_winner', 0); e.poke('sc_over', 1); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2);
+    runUntil(e, () => app(e) === AS.SCREENS, 60); e.run(20); runUntil(e, () => e.peek('ppu_mask') !== 0, 30);
+    e.tap('A'); e.run(40); skipIntro(e); e.run(20);
+    const o = e.text(16, 13, 16).replace(/\0/g, ' ').trim();
+    check(scr(e) === SS.COMP && /^\d+E(R)? MONDIAL$/.test(o), `tournoi : « ADVERSAIRE : ${o} » (avant : le nom du tour)`);
+  }
+  {
+    const { e } = playComp(0, { CAREER: 1 }, () => true);
+    const t = [...Array(30).keys()].map(y => row(e, y)).join('|');
+    check(t.includes("OPEN D'AUGUSTRALIE") && !t.includes('ROYAL MARTINOT TOURNOI'), `podium de la 1re étape : le nom du tournoi (« ${row(e, 4)} »)`);
+  }
+}
+}
 secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {

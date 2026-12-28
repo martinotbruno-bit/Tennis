@@ -27,6 +27,7 @@ void pod_decor(void);                  /* (poddecor.s, banque 26) */
 #define BANK_DECOR 26
 u16 __fastcall__ pod_extra_tick(u16 t);
 u16 __fastcall__ sea_cal_f(u16 op);   /* (3.94b, seasend.c) */
+u16 __fastcall__ sea_stage_f(u16 op);   /* (4.00, seastage.c, banque 24) */
 void news_build(void);
 extern u8 opt_val[];
 
@@ -452,9 +453,10 @@ void podium_build(void)
     /* textes centrés */
     for (i = 0; i < 15; ++i) b[i] = "ROYAL MARTINOT "[i];
     {
-        static const char * const pod_name[NCT] = { "TOURNOI", "POULES", "CHAMPIONNAT", "SAISON", "PERSONNALISÉ", "GRAND RATINOT", "MW RAT TOUR" };
+        static const char * const pod_name[NCT] = { "TOURNOI", "POULES", "CHAMPIONNAT", "", "PERSONNALISÉ", "GRAND RATINOT", "MW RAT TOUR" };
         const char *n = pod_name[c_type];
         u8 k = 15;
+        if (opt_val[25]) { far_call(24, (void *)sea_stage_f, 8); n = comp_l1; k = 0; }   /* (4.00) saison mondiale : le nom du tournoi seul */
         while (*n && k < 15 + 12) b[k++] = *n++;
         b[k] = 0;
     }
@@ -469,7 +471,7 @@ void podium_build(void)
     /* « VAINQUEUR ! TROPHEES : 3 » sur une ligne, centrée (le premier titre
        débloque le club nudiste : ce message à la place du nombre) */
     {
-        const char *p = gm ? (c_slam ? "GRAND CHELEM !" : "CHAMPION !") : (c_type == CT_LEAGUE || c_type == CT_SEASON) ? "CHAMPION !" : "VAINQUEUR !";
+        const char *p = gm ? (c_slam ? "GRAND CHELEM !" : "CHAMPION !") : c_type == CT_LEAGUE ? "CHAMPION !" : "VAINQUEUR !";
         if (pod_new) for (i = 0; i < 19; ++i) b[i] = "NUDISTE DÉBLOQUÉ !"[i];
         sc = (u8)(slen(p) + 1);
         if (gm || sc + slen(b) > 32) b[0] = 0;   /* (« GRAND CHELEM ! » : pas la place pour la suite ; (3.54) Grand Martinot : le titre seul, le déblocage est annoncé à l'entrée) */

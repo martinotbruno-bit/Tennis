@@ -59,6 +59,8 @@ static void center(u8 y, const char *s)
 #undef n
 }
 
+u16 __fastcall__ sea_stage_f(u16 op);   /* (4.00, seastage.c, banque 24) */
+extern u8 opt_val[];
 void gm_intro_build(void)
 {
 #define k gm_ev
@@ -93,6 +95,7 @@ void gm_intro_build(void)
     COMP(comp_stage_name, 0);
     center(25, comp_l2);
     center(27, "A : CONTINUER");
+    if (opt_val[25]) far_call(24, (void *)sea_stage_f, 7);   /* (4.00) saison mondiale : SAISON MONDIALE, le tournoi de l'étape, mois, catégorie et surface */
     if (k == 2 || k == 4) chr_copy(BANK_GMI, gm_hand, 0x1000 + ((u16)trophy_tile << 4), 64);
     music_play((u8)(k == 7 ? MUS_GMRAT : MUS_GM1 + k));   /* (3.87) le Ratodrome : son tango */
     gm_t = 0;

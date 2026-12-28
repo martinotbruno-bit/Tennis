@@ -137,6 +137,8 @@ static const u8 count_val[3] = { 10, 20, 30 };
 
 /* nom de la compétition t (liste en banque 5) : copié dans comp_l2 */
 static const char *cname(u8 t) { COMP(comp_cname, t); return comp_l2; }
+/* titre des pages de la compétition (4.00 : saison mondiale, la catégorie de l'étape, « CHELEM ») */
+static const char *ctitle(void) { return c_type == CT_GRAND ? (const char *)"GRAND RATINOT" : c_type == CT_WORLD ? (const char *)"MW RAT TOUR" : cname((u8)(c_type | (opt_val[O_CAREER] << 6))); }
 /* titre du Grand Martinot ou du Martinworld Tour */
 /* écran d'étape ; au premier tour d'un tournoi du Grand Martinot, d'abord
    son annonce (banque 14 : image, nom, fanfare) */
@@ -654,6 +656,7 @@ static void setup_cfg(u8 mode)
 
 /* (3.81) rang mondial : world_rank_f, world_txt_f (3.88 : wrank.c, banque 14) */
 u16 __fastcall__ world_rank_f(u16 c_lv);
+u16 __fastcall__ sea_stage_f(u16 op);   /* (4.00, seastage.c, banque 24) */
 
 /* ---------------------------------------------------------------------- */
 /* (3.82) Compétition à plusieurs joueurs humains, matchs en plusieurs     */
@@ -774,7 +777,7 @@ static void comp_screen(void)
 {
     u8 o;
     screen_begin();
-    deco(c_type == CT_GRAND ? (const char *)"GRAND RATINOT" : c_type == CT_WORLD ? (const char *)"MW RAT TOUR" : cname(c_type), 0, 24);
+    deco(ctitle(), 0, 24);
     COMP(comp_stage_name, 0);
     txt_off = 0x40; txt_at(3, 5, comp_l1); txt_off = 0;   /* en or */
     txt_at(3, 6, comp_l2);
@@ -794,7 +797,9 @@ static void comp_screen(void)
     team_label(c_pl[o], c_pl2[o], line);
     txt_at(17, 11, line);
     txt_at(3, 13, "ADVERSAIRE :");
-    far_call(BANK_GMI, (void *)world_rank_f, c_pl[o] | ((u16)COMP(comp_level, 0) << 8));   /* (3.81) niveau de l'adversaire : son rang mondial (dans comp_l1) */
+    { u8 lv = COMP(comp_level, 0);   /* (4.00 : pas d'appel de banque dans les arguments d'un autre : le rang n'était jamais écrit, la ligne montrait le tour) */
+      far_call(BANK_GMI, (void *)world_rank_f, c_pl[o] | ((u16)lv << 8)); }   /* (3.81) niveau de l'adversaire : son rang mondial (dans comp_l1) */
+    if (opt_val[O_CAREER]) far_call(24, (void *)sea_stage_f, 9 | ((u16)c_pl[o] << 8));   /* (4.00) saison mondiale : son rang vivant, comme sur l'affiche */
     txt_at(16, 13, comp_l1);
     txt_at(3, 15, surf_name[COMP(comp_surface, 0)]);
     txt_at(16, 15, env_name[c_env]);   /* (2.98 : un seul espace après TERRE BATTUE) */
@@ -838,7 +843,7 @@ void comp_end_screen(void)
         far_call(BANK_CAR, (void *)car_end_text, pod_new ? 0x105 : 0x107);   /* (sous le titre ; 3.94 : une seule ligne, $100 ; rangée 5 quand « VAINQUEUR ! NUDISTE DEBLOQUE ! » occupe la 6) */
     } else {
         pal_set_player(0, c_pl[0]);
-        deco(c_type == CT_GRAND ? (const char *)"GRAND RATINOT" : c_type == CT_WORLD ? (const char *)"MW RAT TOUR" : cname(c_type), 0, 24);   /* (3.83) titre doré et cadre, comme la page du tableau (avant : texte nu en haut) */
+        deco(ctitle(), 0, 24);   /* (3.83) titre doré et cadre, comme la page du tableau (avant : texte nu en haut) */
         if (c_dbl) { team_label(c_pl[0], c_pl2[0], b); txt_at(5, 5, b); txt_at(11, 5, "(DOUBLE)"); }
         if (c_type == CT_LEAGUE || c_type == CT_SEASON || c_type >= CT_GRAND) {
             txt_at(5, 6, "CLASSEMENT FINAL :");

@@ -650,6 +650,8 @@ static void head_at(u8 x, u8 y, const char *s) { txt_off = 0x40; txt_at(x, y, s)
 static const char * const ko_round_name[4] = { "FINALE", "DEMI-FINALE", "QUART DE FINALE", "HUITIÈME DE FINALE" };
 static void copy_txt(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; }
 
+u16 __fastcall__ sea_stage_f(u16 op);   /* (4.00, seastage.c, banque 24) */
+extern u8 pk_cev;
 u8 __fastcall__ comp_stage_name(u8 unused)
 {
     char *l1 = comp_l1, *l2 = comp_l2;
@@ -665,13 +667,6 @@ u8 __fastcall__ comp_stage_name(u8 unused)
         copy_txt(l1, "JOURNÉE  /5");
         l1[8] = (char)('1' + c_stage);
         break;
-    case CT_SEASON:
-        copy_txt(l1, "TOURNOI  /4 :");
-        l1[8] = (char)('1' + c_stage / 3);
-        l1[13] = ' ';                   /* (2.98 : la fin du texte coupait la surface : « TOURNOI 1/4 : » seul) */
-        copy_txt(l1 + 14, surf_name[c_stage / 3]);
-        copy_txt(l2, ko_round_name[2 - c_stage % 3]);
-        break;
     case CT_GRAND:
     case CT_WORLD:
         copy_txt(l1, ev_name[ev_img(ev_of())]);
@@ -682,6 +677,7 @@ u8 __fastcall__ comp_stage_name(u8 unused)
         copy_txt(l1, ko_round_name[left - 1]);
         break;
     }
+    if (opt_val[25]) far_call(24, (void *)sea_stage_f, 1);   /* (4.00) saison mondiale : le tournoi de l'étape, puis le tour (le type SAISON, retiré en 3.94, n'a plus de nom d'étape) */
     return 0;
 }
 
@@ -844,6 +840,7 @@ u16 __fastcall__ sea_txt_f(u16 unused);   /* (3.94, seamenu.c, banque 9) */
 u8 __fastcall__ comp_cname(u8 t)
 {
     if (t & 0x80) { far_call(9, (void *)sea_txt_f, 0); return 0; }   /* (3.94) saison mondiale : l'étape (« MAI : CHELEM ») */
+    if (t & 0x40) { far_call(24, (void *)sea_stage_f, 2); return 0; }   /* (4.00) titre des pages : la catégorie (« CHELEM ») */
     copy_txt(comp_l2, comp_name[t < NCT ? t : 0]);   /* (tampon de l'étape : lu aussitôt ; 3.87 : par copy_txt, place de la banque 5) */
     return 0;
 }
@@ -865,6 +862,7 @@ static const char * const comp_help[NCT * 4 + 4] = {
 u8 __fastcall__ comp_gm_intro(u8 unused)
 {
     (void)unused;
+    if (opt_val[25]) { if (c_stage || c_shown == 0 || pk_cev > 7) return 0xFF; c_shown = 0; return pk_cev; }   /* (4.00) saison mondiale : l'image du tournoi de l'étape, au premier tour */
     if (c_type < CT_GRAND || rd_of() != 0 || c_shown == c_stage) return 0xFF;
     c_shown = c_stage;
     return ev_img(ev_of());       /* image (0 à 7) ; gmintro.c retrouve le rang du tournoi */
@@ -874,6 +872,7 @@ u8 __fastcall__ comp_desc(u8 k)
 {
     char *d = comp_l1;
     u8 i;
+    if (opt_val[25] && k < NCT * 4) { far_call(24, (void *)sea_stage_f, 3 + (k & 3)); return 0; }   /* (4.00) saison mondiale : l'étape */
     copy_txt(d, comp_help[k]);
     for (i = 0; d[i]; ++i) ;
     while (i < 28) d[i++] = ' ';

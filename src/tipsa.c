@@ -1,5 +1,5 @@
 /* Royal Martinot — astuces de l'écran de présentation du match (3.94f),
-   banque 8 : 5 astuces de 2 lignes (28 signes au plus), à la suite ;
+   banque 24 (4.00 ; banque 8 avant) : 5 astuces de 2 lignes (28 signes au plus), à la suite ;
    affichées par tip_show (gfx_a.s, banque fixe) depuis present_screen
    (screens.c). Les 15 astuces sont réparties sur 3 banques (tipsa.c,
    tipsb.c, tipsc.c) faute de place. */

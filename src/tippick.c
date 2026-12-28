@@ -21,7 +21,7 @@ u16 __fastcall__ tip_pick(u16 hum)
     }
     r >>= 2;
     while (r >= 15) r -= 15;   /* (sans « % » : la division de la bibliothèque irait en banque fixe, pleine) */
-    if (r < 5) tip_show((u8)(8 | (r << 5)), tips_a);
+    if (r < 5) tip_show((u8)(24 | (r << 5)), tips_a);   /* (4.00 : tipsa.c en banque 24) */
     else if (r < 10) tip_show((u8)(12 | ((r - 5) << 5)), tips_b);
     else tip_show((u8)(9 | ((r - 10) << 5)), tips_c);
     return 0;
