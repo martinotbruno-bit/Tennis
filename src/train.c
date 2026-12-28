@@ -488,11 +488,13 @@ void st_tick(void)
             b[12] = (char)('0' + n);
             if (n == 1) memcpy(b + 13, "ER SET", 6); else memcpy(b + 13, "E SET", 5);
         } else if (r == 3) {
-            memcpy(b + 6, "POUR ", 5);
-            team_label(cfg.chr[w], cfg.doubles ? cfg.chr[w + 2] : 255, b + 11);
-            for (k = 11; b[k]; ++k) ;
-            k = (u8)(k + 2);
+            memcpy(b, "POUR ", 5);
+            team_label(cfg.chr[w], cfg.doubles ? cfg.chr[w + 2] : 255, b + 5);
+            for (k = 5; b[k]; ++k) ;
+            ++k;
             b[k] = (char)('0' + sc_hist[n - 1][w]); b[k + 1] = '-'; b[k + 2] = (char)('0' + sc_hist[n - 1][w ^ 1]);
+            k = (u8)(k + 3); w = (u8)((32 - k) >> 1);   /* (4.00) ligne centrée : « POUR ALEX 4-5 » écrite dès la colonne 0, puis décalée */
+            while (k) { --k; b[k + w] = b[k]; b[k] = 0; }
         }
         if (r == 6) {
             memset(b, 0x55, 16);

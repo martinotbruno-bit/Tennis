@@ -6932,6 +6932,16 @@ console.log('Version 4.00 : martèlement, délai d’agression, pause par manett
   };
   const early = hit(75), late = hit(50);
   check(early === 0 && late === 2, `coup de raquette au filet : ignoré juste après le point (sc_over ${early}), disqualification ensuite (${late})`);
+  // (4.00) coup armé avant (bouton enfoncé à 75), relâché après le délai (à 50) :
+  // seul un appui complet fait après le délai compte, pas ce relâché
+  const held = (() => {
+    const e = boot(); startWith(e, { MODE: MODE.P1, FMT: 3 }); toDead(e);
+    place(e); e.poke('ms_timer', 75); e.down('A'); e.run(1);
+    for (let k = 0; k < 30; k++) { place(e); e.run(1); }
+    e.up('A'); for (let k = 0; k < 6; k++) { place(e); e.run(1); }
+    return e.peek('sc_over') + (e.peek('ms_timer') < 60 ? 0 : 10);
+  })();
+  check(held === 0, `coup armé avant la fin du délai et relâché après : pas d'agression (sc_over ${held})`);
   // martèlement : 8 appuis à 6 trames d'écart déclenchent la scène d'abus de
   // raquette ; 8 appuis à 32 trames d'écart, rien
   const mash = (gap) => {

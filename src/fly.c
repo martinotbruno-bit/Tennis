@@ -109,7 +109,7 @@ void fly_build(void)
     vram_adr((u16)T_FANA << 4);
     for (p = fly_chr; p < fly_chr + sizeof fly_chr; ++p) vram_put(*p);
     vram_adr(0x2000); vram_fill(0, 32 * 4);              /* bandeau : fond */
-    fly_draw();                                          /* le stade (flya.s) */
+    bank_call(2, fly_draw);                              /* le stade (flya.s, banque 2 depuis la 4.00) */
     /* attributs : un octet = 2 x 2 carrés */
     for (c = 0; c < 16; ++c) {
         qc = (u8)(c * 2);

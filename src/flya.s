@@ -29,7 +29,7 @@ T_MVU  = $D0
 T_CD   = $D1                    ; (3.71) coin droit : ligne de fond du milieu de la tuile vers le bas
 T_CU   = $CE                    ; ... du haut jusqu'au milieu (place de l'ancien coin en point)
 
-.segment "BANK20"
+.segment "BANK2"                 ; (4.00 : banque 2, la 20 pleine ; appelé par bank_call depuis fly.c)
 
 ; void fly_draw(void) ; tmp1 : rangée, tmp2 : colonne
 _fly_draw:

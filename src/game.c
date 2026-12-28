@@ -768,7 +768,9 @@ static void human_update(u8 p, u8 pad, u8 pressed)
         pl_timer[p] = 10;
     }
     /* balle faute renvoyée quand même, hors jeu (train.c) */
-    if (ms == MS_DEAD && (st == ST_CHARGE || (st == ST_SWING && pl_timer[p] > 4)) && !pl_hit[p] && far_call(24, (void *)dead_f, p)) {
+    /* (4.00) à chaque trame du point mort : chaque appui compte pour le
+       martèlement, quel que soit le geste en cours (mash.c) */
+    if (ms == MS_DEAD && far_call(24, (void *)dead_f, (u16)(p | ((st == ST_CHARGE || (st == ST_SWING && pl_timer[p] > 4)) && !pl_hit[p] ? 0x100 : 0)))) {
         pl_hit[p] = 1; pl_state[p] = st = ST_SWING; pl_timer[p] = 10;
     }
     if (st == ST_SWING) {

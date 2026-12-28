@@ -69,11 +69,11 @@ static void cr_reset(void)
 /* le joueur créé p (0 à 7) habille son personnage de jeu, profil de
    travail j (2 ou 3 : cu_x ; 0 et 1 restent ceux de la compétition) ;
    rend le personnage, ou 255 */
-static u8 cr_dress(u8 j, u8 p)
+static u8 cr_dress(u8 j, u8 p, u8 c)
 {
-    u8 *s = cu_slot(j), c;
+    u8 *s = cu_slot(j);
     if (p >= CL_N || !(cl_p[p][8] & 1)) return 255;
-    c = (u8)(cl_p[p][7] - 1);
+    if (c == 255) c = (u8)(cl_p[p][7] - 1);   /* (4.00 : sinon le personnage de remplacement, voir pk_cyc_f) */
     if (c >= NCHARS) return 255;
     memcpy(s, cl_p[p], 12);
     s[6] = ' '; s[7] = 0;                       /* (6 lettres, puis la fin du nom) */
@@ -269,8 +269,8 @@ u16 __fastcall__ cre_tick(u16 pad16)
    est bien sur son personnage de jeu : 0 à 7, ou 255 */
 static u8 pk_prof(u8 k)
 {
-    u8 p = (u8)(cl_selA[k] - 1);
-    if (p >= CL_N || !(cl_p[p][8] & 1) || cl_p[p][7] != (u8)(opt_val[O_P1 + k] + 1)) return 255;
+    u8 p = (u8)((cl_selA[k] & 0x7F) - 1);
+    if (p >= CL_N || !(cl_p[p][8] & 1) || (!(cl_selA[k] & 0x80) && cl_p[p][7] != (u8)(opt_val[O_P1 + k] + 1))) return 255;
     return p;
 }
 /* les joueurs créés des deux côtés habillent leur personnage */
@@ -280,27 +280,36 @@ u16 __fastcall__ pk_dress_f(u16 unused)
     (void)unused;
     far_call(BANK_CAR, (void *)cl_init_f, 0);
     cr_reset();
-    for (k = 0; k < 2; ++k) if ((p = pk_prof(k)) != 255) cr_dress((u8)(2 + k), p);
+    for (k = 0; k < 2; ++k) if ((p = pk_prof(k)) != 255) cr_dress((u8)(2 + k), p, opt_val[O_P1 + k]);
     return 0;
 }
 /* GAUCHE/DROITE sur la page du côté k (arg & 1 ; arg >> 8 : vers la
    droite) : les personnages, puis les joueurs créés ; jamais le personnage
-   de l'autre côté (ni Margaux au club nudiste) */
+   de l'autre côté (ni Margaux au club nudiste). (4.00) Un joueur créé sur le
+   personnage de l'autre côté reste choisissable : il joue sous un autre
+   personnage libre (cl_selA bit 7), avec son allure, son nom et son sexe */
 u16 __fastcall__ pk_cyc_f(u16 arg)
 {
-    u8 k = (u8)(arg & 1), n = NCHARS + CL_N, pos, i, c, oth = opt_val[O_P1 + (k ^ 1)];
+    u8 k = (u8)(arg & 1), n = NCHARS + CL_N, pos, i, c, oth = opt_val[O_P1 + (k ^ 1)], f = 0;
     pos = pk_prof(k);
     pos = pos != 255 ? (u8)(NCHARS + pos) : opt_val[O_P1 + k];
     for (i = 0; i < n; ++i) {
         pos = (arg >> 8) ? (u8)((pos + 1) % n) : (u8)((pos + n - 1) % n);
         if (pos < NCHARS) c = pos;
-        else if (cl_p[pos - NCHARS][8] & 1) c = (u8)(cl_p[pos - NCHARS][7] - 1);
+        else if (cl_p[pos - NCHARS][8] & 1) {
+            c = (u8)(cl_p[pos - NCHARS][7] - 1);
+            if (c < NCHARS && (c == oth || (c == 16 && opt_val[O_ENV] == ENV_NUDE))) {
+                f = 0x80;                       /* personnage pris : le suivant libre */
+                do c = (u8)((c + 1) % NCHARS); while (c == oth || c == 16);
+            }
+        }
         else continue;
         if (c < NCHARS && c != oth && !(c == 16 && opt_val[O_ENV] == ENV_NUDE)) break;
+        f = 0;
     }
     opt_val[O_P1 + k] = c;
     i = 0;                                      /* (pas d'expression conditionnelle ici : cc65 y relisait k au lieu de pos) */
-    if (pos >= NCHARS) i = (u8)(pos - (NCHARS - 1));
+    if (pos >= NCHARS) i = (u8)((pos - (NCHARS - 1)) | f);
     cl_selA[k] = i;
     return pk_dress_f(0);
 }
