@@ -252,7 +252,7 @@ static u8 judge_near(void)
     ch_bad = 0;
     return 0;
 }
-u16 __fastcall__ dead_act(u16 pp);   /* (3.98) coup de raquette à l'adversaire, sinon balle faute renvoyée (dq.s) */
+u16 __fastcall__ dead_f(u16 pp);   /* (4.00 : par mash.c, banque 24 : martèlement, délai) (3.98) coup de raquette à l'adversaire, sinon balle faute renvoyée (dq.s) */
 u16 __fastcall__ ump_dead_f(u16 u);   /* (3.38) coup de colère */
 extern u8 ump_loud, ang_t, ang_p, pen_pend;
 extern u16 tv_idle;
@@ -768,7 +768,7 @@ static void human_update(u8 p, u8 pad, u8 pressed)
         pl_timer[p] = 10;
     }
     /* balle faute renvoyée quand même, hors jeu (train.c) */
-    if (ms == MS_DEAD && (st == ST_CHARGE || (st == ST_SWING && pl_timer[p] > 4)) && !pl_hit[p] && far_call(27, (void *)dead_act, p)) {
+    if (ms == MS_DEAD && (st == ST_CHARGE || (st == ST_SWING && pl_timer[p] > 4)) && !pl_hit[p] && far_call(24, (void *)dead_f, p)) {
         pl_hit[p] = 1; pl_state[p] = st = ST_SWING; pl_timer[p] = 10;
     }
     if (st == ST_SWING) {
