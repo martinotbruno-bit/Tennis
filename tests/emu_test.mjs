@@ -6953,6 +6953,22 @@ console.log('Version 4.00 : martèlement, délai d’agression, pause par manett
     return ang ? e.peek('ang_p') + 1 : 0;
   };
   const fast = mash(4), slow = mash(30);
+  // (4.00) sans les ralentis, le bandeau du score est annoncé dès la fin du
+  // point : les appuis comptent tant qu'il n'est pas à l'écran
+  const noRp = (() => {
+    const e = boot(); e.bandSkip = false; startWith(e, { MODE: MODE.P1, FMT: 3, REPLAY: 0 }); e.run(60);
+    const c = e.addr('cfg'), save = [...e.nes.cpu.mem.slice(c, c + 40)]; let sc = 0;
+    for (let pt = 0; pt < 4; pt++) {
+      allCpu(e); runUntil(e, () => e.peek('ms') === 3, 40000);
+      for (let i = 0; i < 40; i++) e.nes.cpu.mem[c + i] = save[i];
+      let ang = 0; for (let k = 0; k < 10 && !ang && e.peek('ms') === 3; k++) { e.tap('A', 1, 3, 5); if (e.peek('ang_t')) ang = 1; }
+      sc += ang;
+      for (let q = 0; q < 3000 && e.peek('ms') !== 0; q++) e.run(1);
+      for (let q = 0; q < 600 && (e.peek('band_vis') || e.peek('band_hold')); q++) e.tap('A', 1, 2, 4);
+    }
+    return sc;
+  })();
+  check(noRp >= 3, `martèlement sans les ralentis : scène d'abus de raquette avant la montée du bandeau (${noRp} points sur 4)`);
   check(fast === 1 && slow === 0, `martèlement des boutons après le point : abus de raquette du joueur 1 (${fast ? 'scène' : 'RIEN'}) ; appuis espacés : rien (${slow ? 'SCÈNE' : 'rien'})`);
   // pause à 2 joueurs : seule la manette qui l'a mise la règle et la lève
   const f = boot(); startWith(f, { MODE: MODE.P2, FMT: 3 }); f.run(30);
