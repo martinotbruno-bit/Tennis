@@ -4005,12 +4005,12 @@ console.log('Version 3.00 : service varié');
     const c = e.addr('cfg'); e.nes.cpu.mem[c + CFG.CTRL + 1] = 2;
     const ds = [];
     for (let k = 0; k < 4; k++) {
-      runUntil(e, () => e.peek('ms') === 0 && e.peek('sc_server') === 0 && !e.peek('cer') && !e.peek('band_hold'), 60 * 60 * 3, () => { if (e.peek('band_hold')) e.tap('A', 1, 1, 0); if (e.peek('sc_server') !== 0) e.poke('sc_server', 0); });
+      runUntil(e, () => e.peek('ms') === 0 && e.peek('sc_server') === 0 && !e.peek('cer') && !e.peek('band_hold'), 60 * 60 * 3, () => { if (e.peek('band_hold') && e.peek('band_vis')) e.tap('A', 1, 1, 0);   /* (4.00 : seulement le bandeau à l'écran ; avant, des appuis répétés sont un martèlement) */ if (e.peek('sc_server') !== 0) e.poke('sc_server', 0); });
       if (dirn) e.down(dirn); e.tap('A', 1, 3, 0);   /* (3.10 : appui de 3 trames, comme un joueur ; un appui d'une seule trame peut tomber entre deux lectures de la manette quand une trame est rattrapée) */
       runUntil(e, () => e.peek('ms') === 1 && e.peekS16('bvz') <= 0, 200);
       e.tap('A', 1, 1, 0); if (dirn) e.up(dirn);
       if (runUntil(e, () => e.peek('bounces') >= 1 || e.peek('ms') === 3, 200)) ds.push(Math.abs((e.peekS16('by') >> 6) - 132));
-      runUntil(e, () => e.peek('ms') === 0, 2000, () => { if (e.peek('band_hold')) e.tap('A', 1, 1, 0); });
+      runUntil(e, () => e.peek('ms') === 0, 2000, () => { if (e.peek('band_hold') && e.peek('band_vis')) e.tap('A', 1, 1, 0);   /* (4.00 : seulement le bandeau à l'écran ; avant, des appuis répétés sont un martèlement) */ });
     }
     land[dirn] = ds;
   }
@@ -5080,7 +5080,7 @@ console.log('Version 3.41 : option INCIDENTS');
   // (3.41) écran des résultats : avertissements et sanctions, rangée 23 (3.78 : 24)
   const e = boot(); startWith(e, { FMT: 0, REPLAY: 0, SURF: 2 }); allCpu(e);
   e.run(30); e.poke('st_warn', 1, 0); e.poke('st_sanc', 2, 1);
-  runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.RESULTS, 60 * 60 * 20);
+  runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.RESULTS, 60 * 60 * 40);   /* (4.00 : jusqu'à 40 min, un set au jeu décisif dure plus de 20 min) */
   e.run(100);
   const row = e.text(2, 24, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
   const want = `AVERT./SANCTIONS ${e.peek('st_warn', 0)}/${e.peek('st_sanc', 0)} ${e.peek('st_warn', 1)}/${e.peek('st_sanc', 1)}`;
@@ -6986,7 +6986,28 @@ console.log('Version 4.00 : martèlement, délai d’agression, pause par manett
     const want = ['AVERTISSEMENT/ABUS RAQUETTE', 'PENALITE/UN POINT', 'PENALITE/UN POINT', 'PENALITE/UN JEU', 'DISQUALIFIE/ABUS RAQUETTE'];
     check(msgs.join('|') === want.join('|') && games === 1 && e.peek('sc_over') === 3 && e.peek('sc_winner') === 1,
       `abus de raquette répétés : ${msgs.join(', ')} ; jeu de pénalité (${games} jeu), disqualification (sc_over ${e.peek('sc_over')}, vainqueur ${e.peek('sc_winner')})`);
+  }  {
+    // (4.00) commentaire de fin de match après une disqualification : tiré au hasard, centré (dqquote.s)
+    const Q = { 3: ['CARTON ROUGE AU FAUTIF !', 'LES NERFS ONT CRAQUE !', 'VICTOIRE SUR LE TAPIS VERT !', "TROP D'ECARTS DE TENUE !"],
+      2: ['UN SCANDALE SANS PRECEDENT !', 'LE FAIR-PLAY A PERDU !', 'HONTE SUR LE COURT !'] };
+    const got = [];
+    for (const ov of [3, 2]) {
+      const e = boot(); startWith(e, { MODE: MODE.P1, FMT: 3, REPLAY: 0 }); allCpu(e);
+      if (ov === 3) { e.run(200); e.poke('sc_winner', 1); e.poke('sc_over', 3); e.poke('ms', 4); e.poke('hl_fin', 1); e.poke('ms_timer', 2); }
+      else {   /* (la vraie agression au filet : la scène de dq.s) */
+        runUntil(e, () => e.peek('ms') === 3, 20000); e.nes.cpu.mem[e.addr('cfg') + CFG.CTRL] = 0;
+        const place = () => { const s = (n, i, v) => { e.poke(n, v & 255, 2 * i); e.poke(n, v >> 8, 2 * i + 1); }; s('plx', 0, 128 << 6); s('plx', 1, 130 << 6); s('ply', 0, 142 << 6); s('ply', 1, 122 << 6); };
+        place(); e.poke('ms_timer', 50); e.run(1); place(); e.down('A'); e.run(1); place(); e.run(2); e.up('A'); e.run(5);
+      }
+      e.cerSkip = false;
+      let r = '';
+      for (let f = 0; f < 6000 && !/!/.test(r); f++) { e.run(1); r = e.text(0, 9, 32).replace(/\0/g, ' '); }
+      const t = r.trim(), l = r.length - r.trimStart().length;
+      got.push(`${ov}:${t}:${Q[ov].includes(t) && l === (32 - t.length) / 2 ? 'ok' : 'NON'}`);
+    }
+    check(got.every((g) => g.endsWith(':ok')), `commentaire de disqualification (abus, agression) : ${got.join(' ; ')}`);
   }
+
   check(noRp >= 3, `martèlement sans les ralentis : scène d'abus de raquette avant la montée du bandeau (${noRp} points sur 4)`);
   check(fast === 1 && slow === 0, `martèlement des boutons après le point : abus de raquette du joueur 1 (${fast ? 'scène' : 'RIEN'}) ; appuis espacés : rien (${slow ? 'SCÈNE' : 'rien'})`);
   // pause à 2 joueurs : seule la manette qui l'a mise la règle et la lève

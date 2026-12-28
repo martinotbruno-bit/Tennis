@@ -10,7 +10,8 @@
 ;   cédés par set
 ;   sinon                              BELLE VICTOIRE !
 .export _fin_quote_f
-.import _cer_skip, _sc_sets, _sc_hist, _sc_games_per_set, _txt_at, _comp_l1, pusha
+.import _cer_skip, _sc_sets, _sc_hist, _sc_games_per_set, _txt_at, _comp_l1, pusha, _sc_over, _dq_quote_f, _far_call1
+.importzp _fc_bank, _fc_fn
 
 q_w  = _comp_l1 + 4             ; (comp_l1 : tampon libre à la fin du match ; fincard.c en prend les octets 0 à 3)
 q_l  = _comp_l1 + 5
@@ -24,7 +25,20 @@ _fin_quote_f:
     ldx _cer_skip
     beq :+
     rts
-:   sta q_w
+:   ldx _sc_over                ; (4.00) disqualification : un commentaire au hasard (dqquote.s, banque 8)
+    cpx #2
+    bcc @norm
+    lda #8
+    sta _fc_bank
+    lda #<_dq_quote_f
+    sta _fc_fn
+    lda #>_dq_quote_f
+    sta _fc_fn+1
+    txa
+    ldx #0
+    jmp _far_call1
+@norm:
+    sta q_w
     eor #1
     sta q_l
     lda #0
