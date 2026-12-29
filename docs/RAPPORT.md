@@ -873,12 +873,12 @@ Pour loger ce contenu, la cartouche passe de NROM (32 Ko) à **MMC1** : 128 Ko d
 |---|---|
 | Règles (`rules_test`) | 42/42 |
 | Codes (`password_test`) | 200 000/200 000 aller-retour (formats v3 et v0, le Grand Martinot), ancien code v2 accepté, Margaux codée, Margaux au club nudiste refusée ; 99,98 % des codes altérés d'un signe refusés |
-| Émulateur (`emu_test`) | 753/753 vérifications (environ 30 min sur 4 processus en parallèle, `make test` ; image non dessinée hors des vérifications d'image, attentes à plafond adaptatif) |
+| Émulateur (`emu_test`) | 754/754 vérifications (environ 30 min sur 4 processus en parallèle, `make test` ; image non dessinée hors des vérifications d'image, attentes à plafond adaptatif) |
 | Profil CPU, simple, 6 000 trames | 0 trame d'échange en dépassement |
 | Relecture des textes (`check_texts.py`) | 0 problème |
 | Contraste (`contrast.py 25`) | 0 paire sous ΔE 25 (personnages, courts, balle, tenues) |
 | Profil CPU, double, 6 000 trames | 27 trames d'échange en dépassement (0,45 %), sans défaut d'image |
-| Compilation | Reproductible : SHA-256 `6e3d8fb735d5b6e7df3fd27135bbbfc316f2e9e8c187bc741630b4ed04097dd1` (version 4.01) sur deux compilations propres |
+| Compilation | Reproductible : SHA-256 `e6c415122fadd34f20bc55692a1eb9c6dbda925cbefa7f655d31739156999793` (version 4.01) sur deux compilations propres |
 
 ## 3. Conformité par section du CDC
 
