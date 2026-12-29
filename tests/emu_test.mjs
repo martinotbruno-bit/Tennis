@@ -7046,11 +7046,11 @@ console.log('Version 4.00 : endurance, compétitions et saison enchaînées');
     for (let k = 0; k < 40 && !(scr(e) === SS.TITLE && e.peek('ppu_mask') !== 0); k++) { e.tap('A'); runUntil(e, () => scr(e) === SS.TITLE && e.peek('ppu_mask') !== 0, 300); }
     return { m, rank, title: scr(e) === SS.TITLE };
   };
-  const plan = [[{ COMP: 0 }, () => true, 3, 1], [{ COMP: 1 }, () => false, 3, 5], [{ COMP: 2 }, () => true, 5, 1], [{ COMP: 5 }, () => true, 16, 1], [{ COMP: 6 }, (m) => m < 3, 10, 5]];
+  const plan = [[{ COMP: 0 }, () => true, 3, 1], [{ COMP: 1 }, () => false, 3, 5], [{ COMP: 2 }, () => true, 5, 1], [{ COMP: 5 }, () => true, 16, 1], [{ COMP: 6 }, (m) => m < 3, 10, 0]];   /* (MW Rat Tour arrêté : place selon le tirage des tableaux, c_seed = rand8 ^ frame_cnt ; 0 = pas 1er) */
   let played = 0, comps = 0, bad = [];
   for (const [o, w, nm, rk] of plan) {
     const r = comp(o, w); played += r.m; comps++;
-    if (r.m !== nm || r.rank !== rk || !r.title || e.peek16('sv', 4) !== played || e.peek('sv', 29) !== comps) bad.push(`type ${o.COMP} : ${r.m} matchs, rang ${r.rank}, titre ${r.title}, palmarès ${e.peek16('sv', 4)}/${e.peek('sv', 29)}`);
+    if (r.m !== nm || (rk ? r.rank !== rk : r.rank < 2) || !r.title || e.peek16('sv', 4) !== played || e.peek('sv', 29) !== comps) bad.push(`type ${o.COMP} : ${r.m} matchs, rang ${r.rank}, titre ${r.title}, palmarès ${e.peek16('sv', 4)}/${e.peek('sv', 29)}`);
   }
   const steps = [];
   for (let st = 0; st < 9; st++) {
