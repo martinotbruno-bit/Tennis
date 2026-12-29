@@ -7,7 +7,7 @@
 ; À la mise en place du service suivant, sv_place décale le relanceur
 ; ordinateur (NORMAL et plus) de ce côté : 1 px par cran, 2 en EXPERT et
 ; CHAMPION ; sans le dire (3.88b : plus de message) ; remise à zéro au premier point du match.
-; sv_note en banque 12 (4.01 ; 15 avant), appelé par hl_serve (dq.s, far_call) ; sv_place en
+; sv_note en banque 12 (4.01 ; 15 avant), appelé par hl_serve (dq.s, far_call) ; sv_place (4.01b : 12, 24 avant) en
 ; banque 24, par far_call (srv_pick_f, extra2.c) : les banques qui avaient
 ; la place. En assembleur : en C, trois fois plus long.
 
@@ -160,7 +160,7 @@ upd:                            ; A (bas) = tendance sur 4 bits, tmp2 = croix ->
 @m:     and #15
 @e:     rts
 
-.segment "BANK24"
+.segment "BANK12"                ; (4.01b : banque 12 ; 24 avant, place prise par le coup entre les jambes)
 ret0:   lda #0
         tax
         rts

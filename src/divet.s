@@ -8,6 +8,7 @@
 ; Appelé par slot_tick (cer.c) après le calcul des poses, en match et au
 ; ralenti. Étapes : [étape * 2 + joueuse] (8-9 : au naturel), tuiles dans
 ; dive_chr, index dans dive_idx (banque 23, gen_assets.py).
+ .import _can_hit
 .export _twp                    ; (4.01) lu par hl_hit (dq.s) : coup entre les jambes
 .export _dive_tick, _dive_p = dvp, _dive_have = have, _tw_try_f   ; (3.90 : étapes affichées, accessoires, sprp.s)
 .import _dive_t, _pose_force, _pose_now, _swap_on, _swap_nude, _view_x, _swp_dst
@@ -380,9 +381,10 @@ mul16:
 ; (4.00) u16 tw_try_f(u16 p | pad << 8) : coup entre les jambes (A + B,
 ; game.c) ? 1 seulement sur un lob haut, joué du fond du court (derrière la
 ; ligne de service), quand le joueur est dépassé : la balle adverse a rebondi
-; une fois, presque à l'endroit où il se trouve (moins de 8 px de côté,
-; 8 px en longueur), elle vient de passer derrière lui (0 à 12 px, côté du
-; fond), basse (moins de 12 px), s'éloigne du filet,
+; une fois ; (4.01b) elle n'est pas jouable en coup classique (can_hit), mais
+; à la même portée de côté (moins de 23 px) et de hauteur (moins de 40 px),
+; et derrière lui (entre elle et le filet : il est dépassé), à moins de 26 px
+; (la profondeur de la zone d'un coup classique) ; elle s'éloigne du filet,
 ; et il court vers elle, vers le fond du court (croix BAS pour le joueur du
 ; bas, HAUT pour l'autre) ; sans plongeon en cours (mêmes jeux A/B) : le geste
 ; commence (twp, pl_timer), le joueur frappe (dive_hit, game.c) ; banque 24
@@ -414,43 +416,47 @@ _tw_try_f:
     lda _last_shot              ; un lob (SH_LOB ; haut : voir bvy plus bas)
     cmp #2
     bne tw_no
-    lda _land_x+1               ; rebond dans l'écran
-    ora _land_y+1
+    lda tmp3                    ; (4.01b) une balle jouable en coup classique :
+    pha                         ; pas d'entre-jambes (can_hit écrase tmp3, tmp4)
+    lda tmp4
+    pha
+    lda tmp3
+    jsr _can_hit
+    tay
+    pla
+    sta tmp4
+    pla
+    sta tmp3
+    tya
     bne tw_no
+    lda _bz+1                   ; balle basse : bz < 40 * 64 (comme un coup classique)
+    cmp #>(40 * 64)
+    bcs tw_no
     lda tmp3
     asl a
     tax
-    lda _plx+1,x                ; |plx / 64 - land_x| < 8 (lob haut : la balle
-                                ; dévie peu après le rebond, elle reste dans
-                                ; l'axe des jambes)
+    sec                         ; |bx - plx| < 23 px (comme un coup classique)
+    lda _bx
+    sbc _plx,x
     sta tmp1
-    lda _plx,x
-    asl a
-    rol tmp1
-    asl a
-    rol tmp1
+    lda _bx+1
+    sbc _plx+1,x
+    bpl :+
+    eor #$FF                    ; (valeur absolue, à 1 près : sans importance)
+    sta tmp2
     lda tmp1
-    sec
-    sbc _land_x
-    bcs :+
     eor #$FF
-:   cmp #8
-    bcs tw_no
-    lda _ply+1,x                ; |ply / 64 - land_y| < 8
     sta tmp1
-    lda _ply,x
-    asl a
-    rol tmp1
-    asl a
-    rol tmp1
+    lda tmp2
+:   cmp #>(23 * 64)
+    bcc :+
+    bne tw_n2
     lda tmp1
-    sec
-    sbc _land_y
-    bcs :+
-    eor #$FF
-:   cmp #8
-    bcs tw_no
-    sec                         ; dy = by - ply (fond : vers le bas pour le
+    cmp #<(23 * 64)
+    bcc :+
+tw_n2:
+    jmp @no
+:   sec                         ; dy = by - ply (fond : vers le bas pour le
     lda _by                     ; joueur du bas, vers le haut pour l'autre)
     sbc _ply,x
     sta tmp1
@@ -494,12 +500,17 @@ _tw_try_f:
     cmp #112
     bcs @no
 @dy:
-    lda tmp2                    ; 0 <= dy < 12 * 64 (balle à peine passée derrière
-    cmp #3                      ; soi, juste après le rebond ; négatif : refusé)
+    lda tmp2                    ; 0 < dy < 26 px : la balle derrière le joueur
+    bmi @no                     ; (entre elle et le filet), au plus aussi loin
+    cmp #>(26 * 64)             ; que la zone d'un coup classique est profonde
+    bcc :+                      ; (15 devant + 10 derrière)
+    bne @no
+    lda tmp1
+    cmp #<(26 * 64)
     bcs @no
-    lda _bz+1                   ; 0 <= bz < 12 * 64
-    cmp #3
-    bcs @no
+:   lda tmp1
+    ora tmp2
+    beq @no
     ldx tmp3
     stx twp
     stx dvp                     ; (slot_tick n'appelle dive_tick pendant l'échange que pour un plongeur suivi)

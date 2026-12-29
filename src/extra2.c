@@ -801,7 +801,7 @@ u16 __fastcall__ srv_pick_f(u16 a)
         d = srv_dx[rand8() & 3];
         srv_tx = (s16)((left ? CENTER_X + 22 + d : CENTER_X - 22 - d) * FP);
     }
-    return far_call(24, (void *)sv_place, a);   /* (3.88) IA adaptative : relanceur qui a lu le service (svread.s ; appelé après sa mise en place, game.c) */
+    return far_call(12, (void *)sv_place, a);   /* (3.88) IA adaptative (4.01b : banque 12) : relanceur qui a lu le service (svread.s ; appelé après sa mise en place, game.c) */
 }
 u16 __fastcall__ srv_walk_f(u16 a)                      /* 1 : encore en chemin (pas chassés, 1 px par trame) */
 {

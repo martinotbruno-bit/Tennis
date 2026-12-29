@@ -1308,7 +1308,7 @@ for (let ex = 0; ex < 10; ex++) {
       if (ms === 2 && e.peek('b_live') && e.peek('hitter') === 1 && e.peek('bounces') === 1 && twb !== e.peek('rally_hits')) {
         twb = e.peek('rally_hits');
         const w16 = (n, v) => { e.poke(n, v & 255, 0); e.poke(n, (v >> 8) & 255, 1); };
-        w16('plx', e.peek16('land_x') * 64); w16('ply', ((e.peekS16('by') >> 6) - 2) * 64);
+        w16('plx', e.peek16('land_x') * 64); w16('ply', ((e.peekS16('by') >> 6) - 14) * 64);   /* (4.01b) balle 14 px derrière : hors de portée d'un coup classique */
         e.down('DOWN'); e.down('A'); e.down('B');
       }
       return;
@@ -7229,8 +7229,9 @@ console.log('Version 4.00 : service à la cuillère et coup entre les jambes');
 }
 {
   // (4.00) coup entre les jambes : seulement sur un lob haut, du fond du
-  // court, joueur dépassé presque au point de rebond, croix vers le fond +
-  // A + B ; il repart en lob ; sinon, rien de spécial
+  // court, croix vers le fond + A + B ; il repart en lob ; sinon, rien de
+  // spécial ; (4.01b) balle derrière le joueur, hors de portée d'un coup
+  // classique mais à la même portée (22 px de côté, 25 px derrière)
   const w16 = (e, n, i, v) => { e.poke(n, v & 255, 2 * i); e.poke(n, (v >> 8) & 255, 2 * i + 1); };
   const tw = (o = {}) => {
     const e = boot(); startWith(e, { MODE: MODE.P2, FMT: 0, REPLAY: 0 });
@@ -7240,7 +7241,7 @@ console.log('Version 4.00 : service à la cuillère et coup entre les jambes');
     const ly = bot ? 200 : 64, lx = 100, py = o.py !== undefined ? (bot ? o.py : 264 - o.py) : ly - 2 * s, px = lx + (o.dx || 0);
     w16(e, 'land_x', 0, lx); w16(e, 'land_y', 0, o.py !== undefined ? py + 2 * s : ly);
     w16(e, 'plx', 0, px * 64); w16(e, 'ply', 0, py * 64);
-    w16(e, 'bx', 0, (lx) * 64); w16(e, 'by', 0, (py + s) * 64); w16(e, 'bz', 0, 3 * 64);
+    w16(e, 'bx', 0, (lx) * 64); w16(e, 'by', 0, (py + s * (o.dy !== undefined ? o.dy : 14)) * 64); w16(e, 'bz', 0, 3 * 64);   /* (4.01b) balle 14 px derrière : hors de portée d'un coup classique (10 px derrière au plus) */
     w16(e, 'bvx', 0, 0); w16(e, 'bvy', 0, s * (o.bvy || 64)); w16(e, 'bvz', 0, 150);
     e.poke('hitter', 1); e.poke('hitter_p', 1); e.poke('srv_stp', 0); e.poke('bounces', 1); e.poke('b_serve', 0); e.poke('last_shot', o.shot !== undefined ? o.shot : 2); e.poke('pl_state', 0, 0);
     if (o.cpu !== undefined) { e.poke('cfg', 2, 2); e.poke('cfg', o.cpu, 10); }   /* (4.01) le joueur 1 à l'ordinateur, niveau o.cpu */
@@ -7258,9 +7259,13 @@ console.log('Version 4.00 : service à la cuillère et coup entre les jambes');
   check(ok.pf !== 255 && ok.hitter === 0 && ok.shot === 2 && ok.pf2 === 21, `entre les jambes : lob haut, fond du court, au rebond, croix vers le fond : le geste (poses ${ok.pf} puis ${ok.pf2}), il repart en lob (${ok.shot})`);
   check(/COUP DE/.test(ok.msg) && /GENIE/.test(ok.msg) && (ok.bp & 0xC0) === 0xC0 && ok.spc === 0x10,
     `point gagné entre les jambes : « ${ok.msg} », succès ENTRE LES JAMBES gagné et fanfare due (palmarès ${ok.bp}), compté pour les statistiques (${ok.spc >> 4})`);
-  const no = { 'sans la croix vers le fond': tw({ back: false }), 'lob bas et rapide': tw({ bvy: 180 }), 'pas un lob': tw({ shot: 0 }), 'dans le carré de service': tw({ py: 168 }), 'loin du rebond': tw({ dx: 12 }) };
+  const no = { 'sans la croix vers le fond': tw({ back: false }), 'lob bas et rapide': tw({ bvy: 180 }), 'pas un lob': tw({ shot: 0 }), 'dans le carré de service': tw({ py: 168 }), 'jouable en coup classique': tw({ dy: 4 }), 'trop loin derrière': tw({ dy: 28 }), 'trop loin de côté': tw({ dx: 25 }) };
   const bad = Object.entries(no).filter(([, r]) => r.pf !== 255 || r.pf2 === 21);
   check(bad.length === 0, `entre les jambes refusé : ${Object.keys(no).join(', ')}` + (bad.length ? ` ; accepté : ${bad.map(([k, r]) => k + ' (' + r.pf + ')').join(', ')}` : ''));
+  // (4.01b) même portée qu'un coup classique : jusqu'à 25 px derrière, 22 px de côté
+  const yes = { 'balle 22 px derrière': tw({ dy: 22 }), 'balle 18 px de côté': tw({ dx: 18 }) };
+  const nok = Object.entries(yes).filter(([, r]) => r.pf === 255 || r.pf2 !== 21);
+  check(nok.length === 0, `entre les jambes accepté : ${Object.keys(yes).join(', ')}` + (nok.length ? ` ; refusé : ${nok.map(([k]) => k).join(', ')}` : ''));
   // (4.01) l'ordinateur : le coup entre les jambes en Expert seulement
   const x = tw({ cpu: 2 }), nm = tw({ cpu: 1 });
   check(x.pf !== 255 && x.hitter === 0 && x.pf2 === 21 && nm.pf2 !== 21,
