@@ -270,12 +270,12 @@ _hl_label:
 
 ; (3.98) titre de la disqualification : dqtitle.s (banque 20 depuis la 4.00)
 
-; (3.98) u16 dq_party(u16) (banque 0, celle de game.c) : fête de victoire en fin de match
+; (3.98) u16 dq_party(u16) (banque 12 depuis la 4.01, 0 avant) : fête de victoire en fin de match
 ; (game.c win_party, feux d'artifice) : quand un humain gagne contre
 ; l'ordinateur, ou entre humains, ou en démonstration ; jamais après une
 ; disqualification : à la place, chaque trame de la scène (dq_scene)
 .export _dq_party
-.segment "BANK0"
+.segment "BANK12"                ; (4.01 : banque 12, par far_call depuis game.c ; 0 avant)
 _dq_party:
         lda _ms
         cmp #MS_OVER
@@ -476,7 +476,7 @@ _label_load:
 ; service : st_fast, st_fastp ; mreset.c)
 .export _hl_hit
 .import _hl_hi, _hl_hp, _hl_hk, _hl_hv, _hl_hf, _hl_cdv, _hl_bok, _dive_canon, _rp_count, _rp_head, _rp_seq
-.import _sfx_crowd, _st_fast, _st_fastp
+.import _sfx_crowd, _st_fast, _st_fastp, _twp
 .segment "BANK15"
 _hl_hit:
         sta tmp1                ; p
@@ -498,7 +498,10 @@ _hl_hit:
         lda tmp1
         sta _st_fastp
 @c:     lda tmp1
-        and #1
+        cmp _twp                ; (4.01) coup entre les jambes : genre 5
+        bne :+                  ; (hl_select le ramène à 3, le revers, pour les images)
+        ldx #5
+:       and #1
         tay                     ; t
         lda _rp_head
         sta _hl_hi,y
@@ -541,7 +544,7 @@ _hl_hit:
 ; vitesse en km/h - 80 façon télé (hl_spd x 1,375 + 0 à 7), record du match
 ; (st_vmax, st_vmaxp), puis sv_note (svread.s : IA adaptative)
 .export _hl_serve
-.import _hl_spd, _hl_srv, _st_vmax, _st_vmaxp, _rand8, _sv_note
+.import _hl_spd, _hl_srv, _st_vmax, _st_vmaxp, _rand8, _sv_note, _far_call, pusha, pushax
 _hl_serve:
         jsr _rand8
         and #7
@@ -568,7 +571,14 @@ _hl_serve:
         sta _st_vmax,x
         lda _hl_srv
         sta _st_vmaxp,x
-@n:     jmp _sv_note
+@n:     lda #12                 ; (4.01) sv_note en banque 12 (svread.s), par far_call
+        jsr pusha
+        lda #<_sv_note
+        ldx #>_sv_note
+        jsr pushax
+        lda #0
+        tax
+        jmp _far_call
 
 ; (3.98) fast_txt_f (palbank.c, écran des résultats) : écrit en A/X
 ; « COUP MAX 198 KM/H PAR » ; rend la longueur. km/h comme le service

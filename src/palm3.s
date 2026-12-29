@@ -16,7 +16,7 @@
 ; d'avant (13 : de 12 vers la droite ; 11 depuis 10 : 12 ; 11 depuis 12 :
 ; 10 ; 10 depuis 11 : 12).
 .export _h2h_rows, _d3_page, _pal_remap, pg_d3, _parc_lost, _parc_tick, _pc_on
-.import _sw_h2h, _txt_at, _team_label, _comp_l1, pusha, _bank_call, _honor_row
+.import _sw_h2h, _txt_at, _team_label, _comp_l1, pusha, _bank_call, _honor_row, _tw_row
 .import _surf_name, _d3, _pal_page, _scr_state, _deco_str, _d3_eval, _far_call1
 .importzp _fc_bank, _fc_fn, _c_nh, _scroll_x, _scroll_nt
 .import _sw_lm, _c_type, _c_stage, _c_rank, _ppu_off, _ppu_on, _chr_reload, _screen_begin, _deco_go
@@ -562,10 +562,10 @@ _d3_page:
     sta _pal_page
     lda #0
     sta pg_d3
-    lda #20                     ; rangée 17 : le titre honorifique (honor.s, banque 20)
-    jsr pusha
-    lda #<_honor_row
-    ldx #>_honor_row
+    lda #12                     ; (4.01) ligne du succès « entre les jambes », puis rangée 17 :
+    jsr pusha                   ; le titre honorifique (tw_row, twsuc.s, banque 12 ; honor.s, banque 20)
+    lda #<_tw_row
+    ldx #>_tw_row
     jmp _bank_call
 
 rowi:                           ; A : rangée du défi D_I (7 à 14)

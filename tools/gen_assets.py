@@ -3144,7 +3144,11 @@ def c_array(name, data):
         s += '  ' + ','.join('0x%02X' % b for b in data[i:i+16]) + ',\n'
     return s + '};\n'
 
-court_rles = [rle(n) for n in court_nts]
+# (4.01) plans des courts en LZB (tools/lzv.py, bank_unlz) : environ 2 Ko de
+# moins que le RLE en banque 12 (et 344 octets en banque 25)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lzv
+court_rles = [bytes(lzv.encode(bytes(n))) for n in court_nts]
 
 src = ['/* Fichier généré par tools/gen_assets.py — ne pas modifier. */',
        '#include "assets.h"', '']

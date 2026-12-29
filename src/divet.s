@@ -8,6 +8,7 @@
 ; Appelé par slot_tick (cer.c) après le calcul des poses, en match et au
 ; ralenti. Étapes : [étape * 2 + joueuse] (8-9 : au naturel), tuiles dans
 ; dive_chr, index dans dive_idx (banque 23, gen_assets.py).
+.export _twp                    ; (4.01) lu par hl_hit (dq.s) : coup entre les jambes
 .export _dive_tick, _dive_p = dvp, _dive_have = have, _tw_try_f   ; (3.90 : étapes affichées, accessoires, sprp.s)
 .import _dive_t, _pose_force, _pose_now, _swap_on, _swap_nude, _view_x, _swp_dst
 .import _npl, _cfg, _char_female, _sc_swap, _bank_read, _vram_buf
@@ -29,6 +30,7 @@ ff:     .res 1
 cnt:    .res 1
 sbv:    .res 1
 sfv:    .res 1
+_twp:
 twp:    .res 1                  ; (4.00) coup entre les jambes : joueur ($FF : aucun ; durée : pl_timer, ST_SWING ; ex-srcl, inutilisé)
 srch:   .res 1
 idxc:   .res 12                 ; index des tuiles de l'étape en cours, jeux A et B

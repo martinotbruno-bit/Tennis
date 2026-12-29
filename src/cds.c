@@ -8,7 +8,7 @@ extern u8 hl_spd;
 /* meilleur du set est montré en gros plan HD avant l'écran de fin de set */
 /* (cds_tick, highlight.c). Mémoire : zone libre après le tampon vidéo    */
 /* ($0380, segment VRAMBUF ; non remise à zéro au démarrage : cds_reset).  */
-/* Barème : plongeon gagnant 90, smash sauté 85, passing et lob gagnants   */
+/* Barème : (4.01) coup entre les jambes gagnant 95, plongeon gagnant 90, smash sauté 85, passing et lob gagnants   */
 /* 75, amortie et coup parfait 70, volée et retour gagnants 60, smash 50, */
 /* coup gagnant 40, ace 40 à 75 selon la vitesse, long échange 50 + le    */
 /* nombre de frappes ; balle de set jouée : + 15. Le premier à la meilleure */
@@ -30,10 +30,10 @@ static u8 pre(const char *a, const char *b)
 u16 __fastcall__ cds_point_f(u16 w)
 {
     static const char *const nm[] = {
-        "PLONGEON", "PLONGEON GAGNANT", "SMASH SAUTÉ", "SMASH SAUTÉ", "PASSING", "PASSING GAGNANT",
+        "COUP DE", "COUP DE GÉNIE", "PLONGEON", "PLONGEON GAGNANT", "SMASH SAUTÉ", "SMASH SAUTÉ", "PASSING", "PASSING GAGNANT",
         "LOB", "LOB GAGNANT", "AMORTIE !", "AMORTIE GAGNANTE", "COUP PARFAIT", "COUP PARFAIT",
         "VOLÉE", "VOLÉE GAGNANTE", "RETOUR", "RETOUR GAGNANT", "SMASH", "SMASH GAGNANT", "COUP GAGNANT", "COUP GAGNANT" };
-    static const u8 sc[] = { 90, 85, 75, 75, 70, 70, 60, 60, 50, 40 };
+    static const u8 sc[] = { 95, 90, 85, 75, 75, 70, 70, 60, 60, 50, 40 };
     const char *a = msg1, *d = 0;
     char b[16];
     u8 s = 0, i;
@@ -58,7 +58,7 @@ u16 __fastcall__ cds_point_f(u16 w)
         b[i] = 0;
         d = b;
     } else {
-        for (i = 0; i < 10; ++i)
+        for (i = 0; i < 11; ++i)
             if (pre(a, nm[i * 2])) { s = sc[i]; d = nm[i * 2 + 1]; break; }
     }
     if (!d) return 0;

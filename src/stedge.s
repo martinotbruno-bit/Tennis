@@ -9,7 +9,7 @@
 .import _vram_buf
 .importzp _vram_len, tmp1, tmp2, tmp3
 
-.segment "BANK20"
+.segment "BANK23"                ; (4.01 : 23 de nouveau, place libérée ; 20 en 4.00)
 
 _st_edge_f:
         stx tmp2                ; debout

@@ -287,7 +287,7 @@ void load_court(void)
         persp = 1;
     } else {
         u8 cb = (u8)(cfg.env == ENV_RAT ? 25 : BANK_COURTS);   /* (3.87 : Ratodrome, banque 25) */
-        bank_unrle(cb, court_nt_rle[cfg.env]);
+        bank_unlz(cb, court_nt_rle[cfg.env]);   /* (4.01 : LZB, avant RLE) */
         persp = 0;
         persp_free = 0;
         if (ump_side) { ump_load(cb, ump_flat[cfg.env]); ump_load(BANK_COURTS, ump_fd); }   /* (3.47) */

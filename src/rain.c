@@ -56,12 +56,12 @@ u16 __fastcall__ venue_pal_f(u16 cw);   /* banque 30 */
 #define T_TARP 0x3E
 #define T_ROLL 0x3F
 #define TARP_C 0x00          /* gris de la toile (couleur 3 du court, celle du filet, le temps de l'interruption) */
-u16 __fastcall__ rd_keep_f(u16 u);    /* rain4.c, banque 23 */
+u16 __fastcall__ rd_keep_f(u16 u);    /* rain4.c, banque 12 */
 u16 __fastcall__ rd_flush_f(u16 u);
 u16 __fastcall__ rd_step_f(u16 a);
 #define R2(f, a) far_call(BANK_RAIN2, (void *)(f), (a))
 #define R3(f, a) far_call(9, (void *)(f), (a))   /* (rain3.c, banque 9 : la même, depuis la 3.71) */
-#define R4(f, a) far_call(23, (void *)(f), (a))   /* (rain4.c, banque 23) */
+#define R4(f, a) far_call(12, (void *)(f), (a))   /* (rain4.c, banque 12 ; 23 avant la 4.01) */
 #define RD_COVER 50          /* début du déroulé */
 #define RD_STEP  7           /* trames par rangée */
 #define RD_FULL  480         /* (3.39) bâche entièrement déroulée : 8 s (NTSC) */

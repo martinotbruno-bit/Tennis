@@ -102,8 +102,8 @@ static u8 dr_t, dr_n;
 /* (3.69) fin de l'effet du gel : écran à sa place, balle de sa couleur */
 /* (3.71) tremblement de tout l'écran, court et sprites : mdraw.c (shk_t) */
 extern u8 shk_t;
-u8 dq_party(void);   /* (3.98) fête de victoire (dq.s, même banque) ; et la victime d'une disqualification tenue au sol */
-#define win_party dq_party
+u16 __fastcall__ dq_party(u16 u);   /* (3.98) fête de victoire (dq.s, banque 12 depuis la 4.01) ; et la victime d'une disqualification tenue au sol */
+#define win_party() ((u8)far_call(12, (void *)dq_party, 0))
 static void hs_end(void) { hit_stop = 0; pal_buf[29] = hs_col; pal_dirty = 1; ppu_mask &= 0xFE; }   /* (3.96 : fin de la photo du point gagnant, en noir et blanc) */
 u8 hit_now;                            /* une frappe a eu lieu dans cette trame (lu par mdraw.c) */
 u8 pl_jump[4];                         /* smash sauté : trames de saut restantes */
@@ -646,6 +646,8 @@ static void serve_hit(u8 p, u8 pad, u8 btn, u8 quality, u8 spread)
     launch(tx, ty, T, grav);
     if (!p) speed += car_srv;          /* carrière : service */
     hl_spd = speed; hl_srv = p;     /* vitesse du service : km/h (annoncés sur un ace) et record du match, highlight.c */
+    ai_delay[t ^ 1] = ai_react[cfg.level[t ^ 1]];   /* (4.01 : avant hl_serve, qui l'allonge sur une cuillère surprise : svread.s) */
+    if (npl == 4) ai_delay[(t ^ 1) + 2] = ai_react[cfg.level[(t ^ 1) + 2]];
     bank_call(BANK_HL, hl_serve);
     if (faults == 0) st_vsum[t] += hl_spd;   /* (3.27) vitesse moyenne des premières balles (graphique du bandeau) */
     ms = MS_RALLY;
@@ -654,8 +656,6 @@ static void serve_hit(u8 p, u8 pad, u8 btn, u8 quality, u8 spread)
     srv_stp = SRV_STEP_T;            /* (3.18) puis un pas dans le court */
     if (srv_canon) { sfx_canon(); bank_call(BANK_X2, hl_canon_msg); }   /* (3.22 : avec sa vitesse) */
     else far_call(BANK_X2, (void *)hit_snd_f, (u16)((btn == PAD_A ? 3 : 1) | (8 << 8)));   /* service */
-    ai_delay[t ^ 1] = ai_react[cfg.level[t ^ 1]];
-    if (npl == 4) ai_delay[(t ^ 1) + 2] = ai_react[cfg.level[(t ^ 1) + 2]];
     pcache_y[0] = pcache_y[1] = pcache_y[2] = pcache_y[3] = 0x7FFF;
     ai_gy[0] = ai_gy[1] = ai_gy[2] = ai_gy[3] = 0x7FFF;
 }
@@ -874,6 +874,9 @@ static void ai_update(u8 p)
     }
 
     if (ms == MS_RALLY && b_live && hitter != t) {
+        /* (4.01) Expert et Champion : coup entre les jambes, dépassé par un
+           lob haut (mêmes conditions que pour un humain : tw_try_f) */
+        if (lv >= 2 && far_call(24, (void *)tw_try_f, p | 0x0C00)) { dive_hit(p); return; }
         if (ai_delay[p]) {
             --ai_delay[p];
             if (ai_x2 && ai_delay[p]) --ai_delay[p];

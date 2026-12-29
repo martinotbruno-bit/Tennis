@@ -7,13 +7,14 @@
 ; À la mise en place du service suivant, sv_place décale le relanceur
 ; ordinateur (NORMAL et plus) de ce côté : 1 px par cran, 2 en EXPERT et
 ; CHAMPION ; sans le dire (3.88b : plus de message) ; remise à zéro au premier point du match.
-; sv_note en banque 15, appelé par hl_serve (highlight.c) ; sv_place en
+; sv_note en banque 12 (4.01 ; 15 avant), appelé par hl_serve (dq.s, far_call) ; sv_place en
 ; banque 24, par far_call (srv_pick_f, extra2.c) : les banques qui avaient
 ; la place. En assembleur : en C, trois fois plus long.
 
 .export _sv_note, _sv_place, _sv_lean
 .importzp _pad1, _pad2, tmp1, tmp2, ptr1
 .import _hl_srv, _cfg, _npl, _plx, _faults
+.import _ply, _bspin, _ai_delay, _rand8
 .import _sc_set_no, _sc_games, _sc_points
 
 CF_CTRL  = 2
@@ -25,10 +26,66 @@ GM_TRAIN = 1
 .segment "WBSS"
 _sv_lean: .res 1
 
-.segment "BANK15"
+.segment "BANK12"                ; (4.01 : banque 12, par far_call depuis hl_serve ; 15 avant)
 rts0:   rts
 
+; (4.01) service à la cuillère d'un humain contre l'ordinateur EXPERT ou
+; CHAMPION resté loin derrière sa ligne (plus de 96 px du filet) : surpris
+; une fois sur trois, il démarre tard (ai_delay) et la balle meurt avant lui
+; (avant, il les reprenait toutes). FACILE et NORMAL (avant : jamais
+; reprise) : 1 fois sur 3 en FACILE, 1 sur 2 en NORMAL, la cuillère rebondit
+; normalement (effet plat) et il réagit vite (SPOON_E) : il peut la reprendre.
+SPOON_D = 30
+SPOON_E = 4
+spoon_ai:
+        lda _bspin
+        cmp #3                  ; (SPIN_DROP)
+        bne @r
+        lda _hl_srv
+        eor #1
+        tay
+        lda _cfg+CF_CTRL,y
+        cmp #CTRL_CPU
+        bne @r
+        lda _cfg
+        cmp #GM_TRAIN           ; (entraînement : la leçon de la cuillère compte l'effet)
+        beq @r
+        lda _cfg+CF_LEVEL,y
+        cmp #2
+        bcc @e                  ; FACILE, NORMAL
+        tya
+        asl a
+        tax
+        lda _ply+1,x            ; PX = ply / 64 : loin si PX < 36 ($09xx) ou PX >= 228 ($39xx)
+        cmp #$09
+        bcc @f
+        cmp #$39
+        bcc @r
+@f:     sty tmp1
+        jsr _rand8
+        cmp #85                 ; une fois sur trois
+        bcs @r
+        ldy tmp1
+        lda #SPOON_D
+@d:     sta _ai_delay,y
+@r:     rts
+@e:     sty tmp1                ; FACILE (1 fois sur 3), NORMAL (1 fois sur 2) :
+        lsr a                   ; cuillère qui rebondit normalement, réaction vive
+        lda #96
+        bcc :+
+        lda #128
+:       sta tmp2
+        jsr _rand8
+        ldy tmp1
+        cmp tmp2
+        bcs @r
+        lda #0                  ; (SPIN_FLAT)
+        sta _bspin
+        lda #SPOON_E
+        bne @d
+
 _sv_note:
+        jsr spoon_ai
         lda _npl
         cmp #2
         bne rts0

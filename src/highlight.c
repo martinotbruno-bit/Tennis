@@ -477,6 +477,8 @@ void hl_check(void)
     if (!hl_fresh(hl_sbf)) hl_sbok = 0;
 }
 extern u8 hit_jump;
+extern u8 bp[];                         /* (4.01) best.s : drapeaux en bp[23] (twsuc.s) */
+u16 __fastcall__ bp_or(u16 f);
 u16 __fastcall__ zrow_ld_f(u16 ad);     /* palbank.c, banque 29 (3.18) : seconde ligne du zoom (distance) */
 u16 __fastcall__ zrow_dr_f(u16 a);
 u16 __fastcall__ box_tiles_f(u16 a);   /* (3.19) zbox.c, banque 18 */
@@ -492,6 +494,14 @@ void hl_select(void)
     hl_sbok = 0; hl_sbi = hl_bi;   /* (3.49 : ralenti et gros plan sans zoom ; hl_out, appelé ensuite, garde le zoom des balles limites) */ hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbd = hl_bd;
     if (hl_sok && hl_sk == 1 && hit_jump) { rp_pending = 1; crowd_big |= 1; }   /* smash sauté gagnant : toujours au ralenti, standing ovation */
     if (rally_hits >= 12) crowd_big |= 1;                  /* (très long échange : standing ovation) */
+    if (hl_sk == 5) {                /* (4.01) coup entre les jambes (hl_hit, dq.s) : gagnant, ralenti, ovation, titre */
+        hl_sk = 3;                   /* (images : le revers) */
+        if (hl_sok) {
+            set_msg("COUP DE", "GÉNIE !", 70); rp_pending = 1; crowd_big |= 1;
+            /* succès (twsuc.s) : réussi, fanfare due, NOUVEAU en page 12 */
+            if (cfg.ctrl[hl_sp] != CTRL_CPU) { far_call(16, (void *)bp_or, 0); if (!(bp[23] & 0x40)) bp[23] |= 0xE0; }   /* (bp_or : bloc valide, créé au besoin ; best.s) */
+        }
+    }
     if (hl_sok && hl_cdv[hl_w] && hl_sk == 4) {     /* plongeon gagnant sur un canon : ralenti et gros plan */
         set_msg("PLONGEON", "GAGNANT !", 70);    /* (titre du gros plan : 8 lettres, une ligne) */
         rp_pending = 1;
@@ -604,7 +614,7 @@ u16 __fastcall__ hd_backdrop_f(u16 z);   /* extra2.c (banque 30) */
 u16 __fastcall__ net_mesh_f(u16 d), net_spr_f(u16 z);   /* (3.98) netmesh.s (banques 11 et 8) */
 u16 __fastcall__ unlzw_f(u16 src);       /* unlzw.s (banque 25) */
 u16 __fastcall__ cens_hd_f(u16 a); u16 __fastcall__ nude_art_f(u16 a);   /* extra2.c : club nudiste */
-void dq_title(void);   /* (3.98) dqtitle.s, banque 20 depuis la 4.00 */
+void dq_title(void);   /* (3.98) dqtitle.s, banque 12 depuis la 4.01 */
 static void cut_build(u8 art)
 {
     u8 i, S, O, D, z, c = (art == TZ_BALLKID || art == TZ_CROWD) ? 11 : cfg.chr[hl_sp];   /* (ramasseuse, public : tenues vertes, celles de JADE) */
@@ -655,7 +665,7 @@ static void cut_build(u8 art)
     label_load();                       /* (lettres du titre, rendu coupé) */
     if (sc_over >= 2) {   /* (4.00 : 3, abus de raquette répétés) (3.98) disqualification (dq.s) : « DISQUALIFIÉ POUR AGRESSION VIOLENTE », dans le fond (plus que les 8 sprites d'une ligne), rangées 2 et 3, centré ; l'alphabet en tuiles $B6-$CF, libres sous l'image de la défaite (167 tuiles au plus), blanc (couleur 3 de la palette 0, le sol passe en couleur 2) */
         chr_copy(BANK_CHR, chr_data + ('A' << 4), 0xB6 << 4, 26 * 16);
-        bank_call(20, dq_title);
+        bank_call(12, dq_title);
         pal_buf[3] = 0x30; lbl_n = 0;
     }
     far_call(BANK_X2, (void *)cens_hd_f, (u8)(z | (art << 1) | (g << 6)));   /* (club nudiste : mosaïque ; perdant : visage triste, extra2.c) */

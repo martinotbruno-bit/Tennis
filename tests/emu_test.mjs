@@ -1290,12 +1290,27 @@ console.log('Entraînement : 10 exercices');
 for (let ex = 0; ex < 10; ex++) {
   const e = boot(); startWith(e, { MODE: MODE.TRAIN, EX: ex, COUNT: 0 });
   let tut = [ ['A'], ['B', 'DOWN'], ['B', 'UP'], ['A', 'LEFT'] ];
+  let twb = -1;   /* (4.01) tutoriel, étape 6 : balle déjà tentée */
   const ok = runUntil(e, () => app(e) === AS.SCREENS, 60 * 60 * 8, () => {
-    const ms = e.peek('ms');
-    if ((ex === 5 || (ex === 8 && e.peek('tr_step') === 4)) && e.peek('sc_server') === 0 && (ms === 0 || ms === 1)) {
+    const ms = e.peek('ms'), st = e.peek('tr_step');
+    if ((ex === 5 || (ex === 8 && (st === 4 || st === 5))) && e.peek('sc_server') === 0 && (ms === 0 || ms === 1)) {
       e.releaseAll();
       if (ms === 0 && (e.frames % 20) === 0) e.down('A');
-      if (ms === 1 && e.peekS16('bvz') <= 0) e.down('B');
+      if (ms === 1 && st === 5) { e.down('A'); e.down('B'); }   /* (4.01) service à la cuillère : A + B au lancer */
+      else if (ms === 1 && e.peekS16('bvz') <= 0) e.down('B');
+      return;
+    }
+    if (ex === 8 && st === 6) {
+      /* (4.01) coup entre les jambes : au point de rebond, juste devant la
+         balle qui vient de rebondir (le déplacement est posé), croix vers
+         le fond + A + B */
+      e.releaseAll();
+      if (ms === 2 && e.peek('b_live') && e.peek('hitter') === 1 && e.peek('bounces') === 1 && twb !== e.peek('rally_hits')) {
+        twb = e.peek('rally_hits');
+        const w16 = (n, v) => { e.poke(n, v & 255, 0); e.poke(n, (v >> 8) & 255, 1); };
+        w16('plx', e.peek16('land_x') * 64); w16('ply', ((e.peekS16('by') >> 6) - 2) * 64);
+        e.down('DOWN'); e.down('A'); e.down('B');
+      }
       return;
     }
     if (ex === 8) botStep(e, tut[Math.min(e.peek('tr_step'), 3)]);
@@ -7219,17 +7234,28 @@ console.log('Version 4.00 : service à la cuillère et coup entre les jambes');
     w16(e, 'bx', 0, (lx) * 64); w16(e, 'by', 0, (py + s) * 64); w16(e, 'bz', 0, 3 * 64);
     w16(e, 'bvx', 0, 0); w16(e, 'bvy', 0, s * (o.bvy || 64)); w16(e, 'bvz', 0, 150);
     e.poke('hitter', 1); e.poke('hitter_p', 1); e.poke('srv_stp', 0); e.poke('bounces', 1); e.poke('b_serve', 0); e.poke('last_shot', o.shot !== undefined ? o.shot : 2); e.poke('pl_state', 0, 0);
-    if (o.back !== false) e.down(bot ? 'DOWN' : 'UP', 1);
-    e.down('A', 1); e.down('B', 1); e.run(2);
+    if (o.cpu !== undefined) { e.poke('cfg', 2, 2); e.poke('cfg', o.cpu, 10); }   /* (4.01) le joueur 1 à l'ordinateur, niveau o.cpu */
+    else { if (o.back !== false) e.down(bot ? 'DOWN' : 'UP', 1); e.down('A', 1); e.down('B', 1); }
+    e.run(2);
     const r = { pf: e.peek('pose_force', 0), hitter: e.peek('hitter'), shot: e.peek('last_shot') };
     e.releaseAll(); const ps = new Set(); for (let i = 0; i < 30; i++) { e.run(1); ps.add(e.peek('pose_force', 0)); } r.pf2 = ps.has(21) ? 21 : [...ps].join('/');
+    if (o.win) {   /* (4.01) point gagné par le coup entre les jambes : COUP DE GÉNIE !, succès au palmarès */
+      r.msg = ''; runUntil(e, () => { const m = e.text(0, 2, 32).replace(/\0/g, ' ').trim() + '/' + e.text(0, 3, 32).replace(/\0/g, ' ').trim(); if (/GENIE/.test(m)) r.msg = m; return r.msg !== ''; }, 900);
+      r.bp = e.peek('bp', 23);
+    }
     return r;
   };
-  const ok = tw();
+  const ok = tw({ win: 1 });
   check(ok.pf !== 255 && ok.hitter === 0 && ok.shot === 2 && ok.pf2 === 21, `entre les jambes : lob haut, fond du court, au rebond, croix vers le fond : le geste (poses ${ok.pf} puis ${ok.pf2}), il repart en lob (${ok.shot})`);
+  check(/COUP DE/.test(ok.msg) && /GENIE/.test(ok.msg) && (ok.bp & 0xC0) === 0xC0,
+    `point gagné entre les jambes : « ${ok.msg} », succès ENTRE LES JAMBES gagné et fanfare due (palmarès ${ok.bp})`);
   const no = { 'sans la croix vers le fond': tw({ back: false }), 'lob bas et rapide': tw({ bvy: 180 }), 'pas un lob': tw({ shot: 0 }), 'dans le carré de service': tw({ py: 168 }), 'loin du rebond': tw({ dx: 12 }) };
   const bad = Object.entries(no).filter(([, r]) => r.pf !== 255 || r.pf2 === 21);
   check(bad.length === 0, `entre les jambes refusé : ${Object.keys(no).join(', ')}` + (bad.length ? ` ; accepté : ${bad.map(([k, r]) => k + ' (' + r.pf + ')').join(', ')}` : ''));
+  // (4.01) l'ordinateur : le coup entre les jambes en Expert seulement
+  const x = tw({ cpu: 2 }), nm = tw({ cpu: 1 });
+  check(x.pf !== 255 && x.hitter === 0 && x.pf2 === 21 && nm.pf2 !== 21,
+    `ordinateur Expert : coup entre les jambes dans la même situation (poses ${x.pf} puis ${x.pf2}) ; Normal : jamais (${nm.pf2})`);
 }
 }
 secEnd();

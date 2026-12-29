@@ -853,6 +853,12 @@ u16 __fastcall__ srv_choose_f(u16 a)
         r = rand8();
         if ((r & 7) == 7) pad |= PAD_DOWN;                              /* court : 1 sur 8 */
         else if ((r & 3) < (lv ? 2 : 1)) pad |= PAD_UP;                 /* long : 1 sur 2 (Normal, Expert), 1 sur 4 (Facile) */
+        /* (4.01) service à la cuillère, en simple, Normal et plus : 1 fois
+           sur 8 quand le relanceur attend à plus de 12 px derrière sa ligne */
+        if (lv && npl == 2) {
+            r = (u8)(((u16)ply[p ^ 1] << 2) >> 8);
+            if ((r < NET_Y - 96 || r > NET_Y + 96) && !(rand8() & 7)) btn = PAD_A | PAD_B;
+        }
     } else {
         btn = (u8)(lv >= 2 && (r & 7) == 0 ? PAD_A : PAD_B);
         pad = (u8)((r & 0x30) == 0 ? PAD_LEFT : (r & 0x30) == 0x10 ? PAD_RIGHT : 0);

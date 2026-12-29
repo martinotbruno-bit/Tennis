@@ -151,6 +151,7 @@ _pn_title:
     cmp #'B'
     bne pn_x
     lda _bp+PN
+    and #$3F                    ; (4.01 : $40, $80 : succès entre les jambes, twsuc.s)
     beq pn_x
     ldy #24
     lda #18

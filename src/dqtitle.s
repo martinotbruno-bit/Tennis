@@ -2,7 +2,7 @@
 ; de dq.s, banque 15 pleine), « AGRESSION VIOLENTE » (sc_over 2) ou « ABUS
 ; DE RAQUETTE » (sc_over 3, 5e abus : pen.c)
 .import _sc_over
-.segment "BANK20"
+.segment "BANK12"                ; (4.01 : banque 12 ; 20 en 4.00)
 
 ; (3.98) titre de la disqualification (cut_build, rendu coupé) : deux lignes
 ; dans le fond, rangées 2 et 3, centrées ; lettres : l'alphabet chargé en
