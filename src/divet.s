@@ -12,7 +12,7 @@
 .import _dive_t, _pose_force, _pose_now, _swap_on, _swap_nude, _view_x, _swp_dst
 .import _npl, _cfg, _char_female, _sc_swap, _bank_read, _vram_buf
 .importzp _vram_len, tmp1, tmp2, tmp3, tmp4
-.import _ms, _b_live, _bounces, _hitter, _bx, _by, _bz, _bvy, _plx, _ply, _pl_state, _pl_timer, _land_x, _land_y
+.import _ms, _b_live, _bounces, _hitter, _bx, _by, _bz, _bvy, _plx, _ply, _pl_state, _pl_timer, _land_x, _land_y, _last_shot
 .import _dive_idx, _dive_tl, _dive_chr
 .import pusha, pushax
 
@@ -376,10 +376,11 @@ mul16:
 
 .segment "BANK24"
 ; (4.00) u16 tw_try_f(u16 p | pad << 8) : coup entre les jambes (A + B,
-; game.c) ? 1 seulement si le joueur est dépassé : la balle adverse a rebondi
-; une fois, presque à l'endroit où il se trouve (moins de 10 px de côté,
-; 8 px en longueur), elle est passée juste derrière lui (4 à 12 px, côté du
-; fond), à moins de 8 px de côté, basse (moins de 12 px), s'éloigne du filet,
+; game.c) ? 1 seulement sur un lob haut, joué du fond du court (derrière la
+; ligne de service), quand le joueur est dépassé : la balle adverse a rebondi
+; une fois, presque à l'endroit où il se trouve (moins de 8 px de côté,
+; 8 px en longueur), elle vient de passer derrière lui (0 à 12 px, côté du
+; fond), basse (moins de 12 px), s'éloigne du filet,
 ; et il court vers elle, vers le fond du court (croix BAS pour le joueur du
 ; bas, HAUT pour l'autre) ; sans plongeon en cours (mêmes jeux A/B) : le geste
 ; commence (twp, pl_timer), le joueur frappe (dive_hit, game.c) ; banque 24
@@ -408,13 +409,18 @@ _tw_try_f:
     lda _swap_on
     cmp #2
     bne tw_no
+    lda _last_shot              ; un lob (SH_LOB ; haut : voir bvy plus bas)
+    cmp #2
+    bne tw_no
     lda _land_x+1               ; rebond dans l'écran
     ora _land_y+1
     bne tw_no
     lda tmp3
     asl a
     tax
-    lda _plx+1,x                ; |plx / 64 - land_x| < 10
+    lda _plx+1,x                ; |plx / 64 - land_x| < 8 (lob haut : la balle
+                                ; dévie peu après le rebond, elle reste dans
+                                ; l'axe des jambes)
     sta tmp1
     lda _plx,x
     asl a
@@ -426,7 +432,7 @@ _tw_try_f:
     sbc _land_x
     bcs :+
     eor #$FF
-:   cmp #10
+:   cmp #8
     bcs tw_no
     lda _ply+1,x                ; |ply / 64 - land_y| < 8
     sta tmp1
@@ -456,6 +462,9 @@ _tw_try_f:
     lda tmp4                    ; joueur du haut : court vers le haut
     and #$08                    ; PAD_UP
     beq @no
+    lda _ply+1,x                ; derrière la ligne de service (ply < 84 px)
+    cmp #$15
+    bcs @no
     sec
     lda #0
     sbc tmp1
@@ -463,28 +472,28 @@ _tw_try_f:
     lda #0
     sbc tmp2
     sta tmp2
-    lda _bvy+1
-    bpl @no
-    bmi @dy
+    lda _bvy+1                  ; s'éloigne du filet, lentement : lob haut
+    cmp #$FF                    ; (-112 < bvy < 0 ; mesuré après le rebond :
+    bne @no                     ; lobs hauts 50 à 105, lobs d'attaque bas
+    lda _bvy                    ; 117 et plus)
+    cmp #256 - 112
+    bcs @dy
+    bcc @no
 @bot:
     lda tmp4                    ; joueur du bas : court vers le bas
     and #$04                    ; PAD_DOWN
     beq @no
-    lda _bvy+1
-    bmi @no
-@dy:
-    lda tmp2                    ; 4 * 64 <= dy < 12 * 64 (balle juste derrière soi)
-    beq @no
-    cmp #3
+    lda _ply+1,x                ; derrière la ligne de service (ply >= 180 px)
+    cmp #$2D
+    bcc @no
+    lda _bvy+1                  ; 0 <= bvy < 112
+    bne @no
+    lda _bvy
+    cmp #112
     bcs @no
-    sec                         ; |dx| < 8 * 64 (dans l'axe des jambes)
-    lda _bx
-    sbc _plx,x
-    lda _bx+1
-    sbc _plx+1,x
-    bpl :+
-    eor #$FF
-:   cmp #2
+@dy:
+    lda tmp2                    ; 0 <= dy < 12 * 64 (balle à peine passée derrière
+    cmp #3                      ; soi, juste après le rebond ; négatif : refusé)
     bcs @no
     lda _bz+1                   ; 0 <= bz < 12 * 64
     cmp #3
