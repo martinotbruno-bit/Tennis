@@ -7181,6 +7181,57 @@ console.log('Version 4.00 : saison mondiale, tournois des étapes');
   }
 }
 }
+if (sec('Version 4.00 : service à la cuillère et coup entre les jambes')) {
+console.log('Version 4.00 : service à la cuillère et coup entre les jambes');
+{
+  // (4.00) A + B au lancer : service à la cuillère (balle amortie, sans
+  // annonce) ; A seul : service normal
+  const toss = (both) => {
+    const e = boot(); startWith(e, { MODE: MODE.P2, FMT: 0, REPLAY: 0 });
+    let f = 0;
+    runUntil(e, () => e.peek('ms') === 0 && !e.peek('band_hold') && !e.peek('cer'), 3000, () => { if (e.peek('band_hold') && e.peek('band_vis') && (++f % 4) === 0) e.tap('A', 1, 1, 0); });
+    const pd = (e.peek('sc_server') & 1) + 1;
+    e.run(20); e.tap('A', pd, 1, 0);
+    runUntil(e, () => e.peek('ms') === 1, 120);
+    e.run(2);
+    if (both) { e.down('A', pd); e.down('B', pd); e.run(3); e.up('A', pd); e.up('B', pd); }
+    else runUntil(e, () => e.peek('ms') !== 1, 400, () => { if (e.peekS16('bvz') <= 0) e.tap('A', pd, 1, 0); });
+    runUntil(e, () => e.peek('ms') === 2, 120);
+    return { ms: e.peek('ms'), spin: e.peek('bspin'), hitter: e.peek('hitter'), srv: e.peek('sc_server') & 1, msg: e.text(0, 3, 32).replace(/\0/g, ' ').trim() };
+  };
+  const u = toss(true), n = toss(false);
+  check(u.ms === 2 && u.spin === 3 && n.ms === 2 && n.spin !== 3 && !/CUILL/.test(u.msg),
+    `service à la cuillère : A + B au lancer, balle amortie (effet ${u.spin}, état ${u.ms}, sans annonce « ${u.msg} ») ; A seul : service normal (effet ${n.spin})`);
+}
+{
+  // (4.00) coup entre les jambes : seulement sur un lob haut, du fond du
+  // court, joueur dépassé presque au point de rebond, croix vers le fond +
+  // A + B ; il repart en lob ; sinon, rien de spécial
+  const w16 = (e, n, i, v) => { e.poke(n, v & 255, 2 * i); e.poke(n, (v >> 8) & 255, 2 * i + 1); };
+  const tw = (o = {}) => {
+    const e = boot(); startWith(e, { MODE: MODE.P2, FMT: 0, REPLAY: 0 });
+    let f = 0;
+    runUntil(e, () => e.peek('ms') === 2 && e.peek('b_live') && e.peek('bounces') === 0, 6000, () => { f++; if (e.peek('band_hold') && e.peek('band_vis') && f % 4 === 0) e.tap('A', 1, 1, 0); else if (e.peek('ms') <= 1 && f % 40 === 0) e.tap('A', (e.peek('sc_server') & 1) + 1, 1, 0); });
+    const bot = !(e.peek('sc_swap') & 1), s = bot ? 1 : -1;
+    const ly = bot ? 200 : 64, lx = 100, py = o.py !== undefined ? (bot ? o.py : 264 - o.py) : ly - 2 * s, px = lx + (o.dx || 0);
+    w16(e, 'land_x', 0, lx); w16(e, 'land_y', 0, o.py !== undefined ? py + 2 * s : ly);
+    w16(e, 'plx', 0, px * 64); w16(e, 'ply', 0, py * 64);
+    w16(e, 'bx', 0, (lx) * 64); w16(e, 'by', 0, (py + s) * 64); w16(e, 'bz', 0, 3 * 64);
+    w16(e, 'bvx', 0, 0); w16(e, 'bvy', 0, s * (o.bvy || 64)); w16(e, 'bvz', 0, 150);
+    e.poke('hitter', 1); e.poke('hitter_p', 1); e.poke('srv_stp', 0); e.poke('bounces', 1); e.poke('b_serve', 0); e.poke('last_shot', o.shot !== undefined ? o.shot : 2); e.poke('pl_state', 0, 0);
+    if (o.back !== false) e.down(bot ? 'DOWN' : 'UP', 1);
+    e.down('A', 1); e.down('B', 1); e.run(2);
+    const r = { pf: e.peek('pose_force', 0), hitter: e.peek('hitter'), shot: e.peek('last_shot') };
+    e.releaseAll(); const ps = new Set(); for (let i = 0; i < 30; i++) { e.run(1); ps.add(e.peek('pose_force', 0)); } r.pf2 = ps.has(21) ? 21 : [...ps].join('/');
+    return r;
+  };
+  const ok = tw();
+  check(ok.pf !== 255 && ok.hitter === 0 && ok.shot === 2 && ok.pf2 === 21, `entre les jambes : lob haut, fond du court, au rebond, croix vers le fond : le geste (poses ${ok.pf} puis ${ok.pf2}), il repart en lob (${ok.shot})`);
+  const no = { 'sans la croix vers le fond': tw({ back: false }), 'lob bas et rapide': tw({ bvy: 180 }), 'pas un lob': tw({ shot: 0 }), 'dans le carré de service': tw({ py: 168 }), 'loin du rebond': tw({ dx: 12 }) };
+  const bad = Object.entries(no).filter(([, r]) => r.pf !== 255 || r.pf2 === 21);
+  check(bad.length === 0, `entre les jambes refusé : ${Object.keys(no).join(', ')}` + (bad.length ? ` ; accepté : ${bad.map(([k, r]) => k + ' (' + r.pf + ')').join(', ')}` : ''));
+}
+}
 secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {
