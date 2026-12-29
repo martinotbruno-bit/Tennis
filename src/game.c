@@ -741,7 +741,7 @@ static void human_update(u8 p, u8 pad, u8 pressed)
     }
     /* (4.00) A + B ensemble, balle passée derrière soi : coup entre les
        jambes, en lob (tw_try_f, banque 24, et le geste : divet.s) */
-    if (pad >= (PAD_A | PAD_B) && far_call(24, (void *)tw_try_f, p)) { dive_hit(p); return; }
+    if (pad >= (PAD_A | PAD_B) && far_call(24, (void *)tw_try_f, p | ((u16)pad << 8))) { dive_hit(p); return; }
     /* frappe : appui = armer (la puissance monte), relâcher = frapper */
     if (st == ST_IDLE && (pressed & (PAD_A | PAD_B))) {
         pl_state[p] = st = ST_CHARGE;

@@ -11,8 +11,8 @@
 .export _dive_tick, _dive_p = dvp, _dive_have = have, _tw_try_f   ; (3.90 : étapes affichées, accessoires, sprp.s)
 .import _dive_t, _pose_force, _pose_now, _swap_on, _swap_nude, _view_x, _swp_dst
 .import _npl, _cfg, _char_female, _sc_swap, _bank_read, _vram_buf
-.importzp _vram_len, tmp1, tmp2, tmp3
-.import _ms, _b_live, _bounces, _hitter, _bx, _by, _bz, _bvy, _plx, _ply, _pl_state, _pl_timer
+.importzp _vram_len, tmp1, tmp2, tmp3, tmp4
+.import _ms, _b_live, _bounces, _hitter, _bx, _by, _bz, _bvy, _plx, _ply, _pl_state, _pl_timer, _land_x, _land_y
 .import _dive_idx, _dive_tl, _dive_chr
 .import pusha, pushax
 
@@ -375,10 +375,13 @@ mul16:
     rts
 
 .segment "BANK24"
-; (4.00) u16 tw_try_f(u16 p) : coup entre les jambes (A + B, game.c) ? 1 si
-; la balle adverse a rebondi une fois, est passée juste derrière le joueur
-; (4 à 12 px, côté du fond), à moins de 8 px de côté, basse (moins de 12 px) et
-; s'éloigne du filet, sans plongeon en cours (mêmes jeux A/B) : le geste
+; (4.00) u16 tw_try_f(u16 p | pad << 8) : coup entre les jambes (A + B,
+; game.c) ? 1 seulement si le joueur est dépassé : la balle adverse a rebondi
+; une fois, presque à l'endroit où il se trouve (moins de 10 px de côté,
+; 8 px en longueur), elle est passée juste derrière lui (4 à 12 px, côté du
+; fond), à moins de 8 px de côté, basse (moins de 12 px), s'éloigne du filet,
+; et il court vers elle, vers le fond du court (croix BAS pour le joueur du
+; bas, HAUT pour l'autre) ; sans plongeon en cours (mêmes jeux A/B) : le geste
 ; commence (twp, pl_timer), le joueur frappe (dive_hit, game.c) ; banque 24
 tw_no:
     lda #0
@@ -386,6 +389,7 @@ tw_no:
     rts
 _tw_try_f:
     sta tmp3
+    stx tmp4                    ; manette
     lda _ms
     cmp #2                      ; MS_RALLY
     bne tw_no
@@ -404,9 +408,40 @@ _tw_try_f:
     lda _swap_on
     cmp #2
     bne tw_no
+    lda _land_x+1               ; rebond dans l'écran
+    ora _land_y+1
+    bne tw_no
     lda tmp3
     asl a
     tax
+    lda _plx+1,x                ; |plx / 64 - land_x| < 10
+    sta tmp1
+    lda _plx,x
+    asl a
+    rol tmp1
+    asl a
+    rol tmp1
+    lda tmp1
+    sec
+    sbc _land_x
+    bcs :+
+    eor #$FF
+:   cmp #10
+    bcs tw_no
+    lda _ply+1,x                ; |ply / 64 - land_y| < 8
+    sta tmp1
+    lda _ply,x
+    asl a
+    rol tmp1
+    asl a
+    rol tmp1
+    lda tmp1
+    sec
+    sbc _land_y
+    bcs :+
+    eor #$FF
+:   cmp #8
+    bcs tw_no
     sec                         ; dy = by - ply (fond : vers le bas pour le
     lda _by                     ; joueur du bas, vers le haut pour l'autre)
     sbc _ply,x
@@ -418,6 +453,9 @@ _tw_try_f:
     eor _sc_swap
     and #1
     beq @bot
+    lda tmp4                    ; joueur du haut : court vers le haut
+    and #$08                    ; PAD_UP
+    beq @no
     sec
     lda #0
     sbc tmp1
@@ -429,6 +467,9 @@ _tw_try_f:
     bpl @no
     bmi @dy
 @bot:
+    lda tmp4                    ; joueur du bas : court vers le bas
+    and #$04                    ; PAD_DOWN
+    beq @no
     lda _bvy+1
     bmi @no
 @dy:

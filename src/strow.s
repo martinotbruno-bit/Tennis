@@ -1,6 +1,6 @@
 ; Royal Martinot — (3.77) stade en perspective : l'ola (extras.c, ola_row,
 ; far_call ; banque 21, place libre : stcrowd.s, banque 27, est pleine).
-; (3.77b) rangées 4 et 5 : d'abord la case de la rambarde (stedge.s, banque 24).
+; (3.77b) rangées 4 et 5 : d'abord la case de la rambarde (stedge.s, banque 20).
 ; u16 __fastcall__ st_row_f(u16 a) : rangée a & 255 (0 à 25) debout si
 ; a > 255 ; compte les rangées debout de ses deux groupes (gauche, droite).
 
@@ -21,7 +21,7 @@ _st_row_f:
         pha
         txa
         pha
-        lda #24
+        lda #20
         jsr pusha
         lda #<_st_edge_f
         ldx #>_st_edge_f
