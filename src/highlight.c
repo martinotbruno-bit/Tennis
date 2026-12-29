@@ -11,6 +11,7 @@
 void set_msg(const char *a, const char *b, u8 t);   /* banque fixe */
 void team_name(u8 t, char *out);
 extern u8 recap_pend;
+void spc_note(void), spc_row(void);   /* (4.01) spc.s, banque 12 */
 
 /* ---------------------------------------------------------------------- */
 /* Récapitulatif du score : une ligne par équipe, « ALEX 6 3 2 », sets    */
@@ -494,6 +495,7 @@ void hl_select(void)
     hl_sbok = 0; hl_sbi = hl_bi;   /* (3.49 : ralenti et gros plan sans zoom ; hl_out, appelé ensuite, garde le zoom des balles limites) */ hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbd = hl_bd;
     if (hl_sok && hl_sk == 1 && hit_jump) { rp_pending = 1; crowd_big |= 1; }   /* smash sauté gagnant : toujours au ralenti, standing ovation */
     if (rally_hits >= 12) crowd_big |= 1;                  /* (très long échange : standing ovation) */
+    bank_call(12, spc_note);         /* (4.01) cuillère ou entre-jambes gagnant : statistiques (spc.s) */
     if (hl_sk == 5) {                /* (4.01) coup entre les jambes (hl_hit, dq.s) : gagnant, ralenti, ovation, titre */
         hl_sk = 3;                   /* (images : le revers) */
         if (hl_sok) {

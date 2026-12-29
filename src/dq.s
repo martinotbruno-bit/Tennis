@@ -490,7 +490,9 @@ _hl_hit:
         sta _hl_cdv
         sta _hl_cdv+1
         sta _rp_count
-        beq @c
+        lda #$FF                ; (4.01) service : aucun entre-jambes en cours (twp, en
+        sta _twp                ; RAM non remise à zéro : à l'allumage, il valait 0 et
+        bne @c                  ; tout coup du joueur 1 passait pour un entre-jambes)
 @ns:    lda _sh_speed           ; coup le plus rapide
         cmp _st_fast
         bcc @c

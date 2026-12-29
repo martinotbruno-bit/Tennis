@@ -364,6 +364,8 @@ u16 __fastcall__ hl_name_f(u16 w)
    le tampon du VBlank (3 x 19 octets). ph : 0 échange, 1 balle serrée */
 u16 __fastcall__ fast_txt_f(u16 l);
 extern u8 st_longest, st_fast, st_fastp;   /* (3.98 : coup le plus rapide, mreset.c) */
+extern u8 st_spc[2];   /* (4.01) spc.s */
+u16 __fastcall__ spc_txt_f(u16 d);
 #pragma bss-name(push, "WBSS")
 static u8 ra_ph;                          /* (3.98) ligne affichée (res_alt_f) */
 #pragma bss-name(pop)
@@ -377,9 +379,10 @@ u16 __fastcall__ res_alt_f(u16 a)
     char l[31];
     u8 n, i, o, c = (u8)(st_close & 0x7F), t = (u8)(st_close >> 7);
     txt_off = 0x40;
-    if ((a & 2) || ++ra_ph > 2) ra_ph = 0;   /* (3.98) trois lignes tour à tour (une ligne vide : l'échange) : échange, balle serrée, coup le plus rapide */
+    if ((a & 2) || ++ra_ph > 3 || (ra_ph == 3 && !(st_spc[0] | st_spc[1]))) ra_ph = 0;   /* (3.98) lignes tour à tour (une ligne vide : l'échange) : échange, balle serrée, coup le plus rapide ; (4.01) cuillères et entre-jambes gagnants, s'il y en a eu */
     i = 1;
-    if (ra_ph == 2 && st_fast) {
+    if (ra_ph == 3) { n = (u8)far_call(12, (void *)spc_txt_f, (u16)l); i = 0; }   /* (spc.s) */
+    else if (ra_ph == 2 && st_fast) {
         n = (u8)far_call(15, (void *)fast_txt_f, (u16)l);   /* « COUP MAX 198 KM/H PAR » (dq.s, banque 15) */
         c = cfg.chr[st_fastp]; t = 255;
     } else if (ra_ph != 1 || !st_close) {

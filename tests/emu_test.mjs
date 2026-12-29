@@ -5094,12 +5094,17 @@ console.log('Version 3.41 : option INCIDENTS');
 {
   // (3.41) écran des résultats : avertissements et sanctions, rangée 23 (3.78 : 24)
   const e = boot(); startWith(e, { FMT: 0, REPLAY: 0, SURF: 2 }); allCpu(e);
-  e.run(30); e.poke('st_warn', 1, 0); e.poke('st_sanc', 2, 1);
+  e.run(30); e.poke('st_warn', 1, 0); e.poke('st_sanc', 2, 1); e.poke('st_spc', 0x12, 0); e.poke('st_spc', 0xA3, 1);   /* (4.01) + coups spéciaux gagnants, rangée 25 */
   runUntil(e, () => app(e) === AS.SCREENS && scr(e) === SS.RESULTS, 60 * 60 * 40);   /* (4.00 : jusqu'à 40 min, un set au jeu décisif dure plus de 20 min) */
   e.run(100);
   const row = e.text(2, 24, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
   const want = `AVERT./SANCTIONS ${e.peek('st_warn', 0)}/${e.peek('st_sanc', 0)} ${e.peek('st_warn', 1)}/${e.peek('st_sanc', 1)}`;
   check(row === want && e.peek('st_warn', 0) >= 1 && e.peek('st_sanc', 1) >= 2, `résultats : « ${row} » (compteurs : ${want.slice(17)})`);
+  // (4.01) la ligne qui alterne en bas (rangée 25) : 4e tour, cuillères et entre-jambes gagnants
+  const d = (n) => n > 9 ? '+' : String(n), c0 = e.peek('st_spc', 0), c1 = e.peek('st_spc', 1);
+  const want2 = `CUILLERES ${d(c0 & 15)}-${d(c1 & 15)} ENTRE-JAMBES ${d(c0 >> 4)}-${d(c1 >> 4)}`;
+  let row2 = ''; runUntil(e, () => { row2 = e.text(1, 25, 30).replace(/\0/g, ' ').trim(); return row2.startsWith('CUILLERES'); }, 60 * 30);
+  check(row2 === want2 && (c0 >> 4) === 1 && (c1 >> 4) === 10, `résultats, ligne du bas : « ${row2} » (cuillères puis entre-jambes gagnants, équipe 1-équipe 2 ; plus de 9 : « + »)`);
 }
 }
 if (sec('Version 3.41 : contestation')) {
@@ -7212,11 +7217,15 @@ console.log('Version 4.00 : service à la cuillère et coup entre les jambes');
     if (both) { e.down('A', pd); e.down('B', pd); e.run(3); e.up('A', pd); e.up('B', pd); }
     else runUntil(e, () => e.peek('ms') !== 1, 400, () => { if (e.peekS16('bvz') <= 0) e.tap('A', pd, 1, 0); });
     runUntil(e, () => e.peek('ms') === 2, 120);
-    return { ms: e.peek('ms'), spin: e.peek('bspin'), hitter: e.peek('hitter'), srv: e.peek('sc_server') & 1, msg: e.text(0, 3, 32).replace(/\0/g, ' ').trim() };
+    const r = { ms: e.peek('ms'), spin: e.peek('bspin'), hitter: e.peek('hitter'), srv: e.peek('sc_server') & 1, msg: e.text(0, 3, 32).replace(/\0/g, ' ').trim() };
+    runUntil(e, () => e.peek('ms') !== 2, 600); runUntil(e, () => e.peek('ms') === 0, 1500);   /* (4.01) receveur immobile : point gagné, compté (st_spc) */
+    r.spc = e.peek('st_spc', r.srv);
+    return r;
   };
   const u = toss(true), n = toss(false);
   check(u.ms === 2 && u.spin === 3 && n.ms === 2 && n.spin !== 3 && !/CUILL/.test(u.msg),
     `service à la cuillère : A + B au lancer, balle amortie (effet ${u.spin}, état ${u.ms}, sans annonce « ${u.msg} ») ; A seul : service normal (effet ${n.spin})`);
+  check(u.spc === 1 && n.spc === 0, `points gagnés à la cuillère comptés pour les statistiques : ${u.spc} (service normal : ${n.spc})`);
 }
 {
   // (4.00) coup entre les jambes : seulement sur un lob haut, du fond du
@@ -7241,14 +7250,14 @@ console.log('Version 4.00 : service à la cuillère et coup entre les jambes');
     e.releaseAll(); const ps = new Set(); for (let i = 0; i < 30; i++) { e.run(1); ps.add(e.peek('pose_force', 0)); } r.pf2 = ps.has(21) ? 21 : [...ps].join('/');
     if (o.win) {   /* (4.01) point gagné par le coup entre les jambes : COUP DE GÉNIE !, succès au palmarès */
       r.msg = ''; runUntil(e, () => { const m = e.text(0, 2, 32).replace(/\0/g, ' ').trim() + '/' + e.text(0, 3, 32).replace(/\0/g, ' ').trim(); if (/GENIE/.test(m)) r.msg = m; return r.msg !== ''; }, 900);
-      r.bp = e.peek('bp', 23);
+      r.bp = e.peek('bp', 23); r.spc = e.peek('st_spc', 0);
     }
     return r;
   };
   const ok = tw({ win: 1 });
   check(ok.pf !== 255 && ok.hitter === 0 && ok.shot === 2 && ok.pf2 === 21, `entre les jambes : lob haut, fond du court, au rebond, croix vers le fond : le geste (poses ${ok.pf} puis ${ok.pf2}), il repart en lob (${ok.shot})`);
-  check(/COUP DE/.test(ok.msg) && /GENIE/.test(ok.msg) && (ok.bp & 0xC0) === 0xC0,
-    `point gagné entre les jambes : « ${ok.msg} », succès ENTRE LES JAMBES gagné et fanfare due (palmarès ${ok.bp})`);
+  check(/COUP DE/.test(ok.msg) && /GENIE/.test(ok.msg) && (ok.bp & 0xC0) === 0xC0 && ok.spc === 0x10,
+    `point gagné entre les jambes : « ${ok.msg} », succès ENTRE LES JAMBES gagné et fanfare due (palmarès ${ok.bp}), compté pour les statistiques (${ok.spc >> 4})`);
   const no = { 'sans la croix vers le fond': tw({ back: false }), 'lob bas et rapide': tw({ bvy: 180 }), 'pas un lob': tw({ shot: 0 }), 'dans le carré de service': tw({ py: 168 }), 'loin du rebond': tw({ dx: 12 }) };
   const bad = Object.entries(no).filter(([, r]) => r.pf !== 255 || r.pf2 === 21);
   check(bad.length === 0, `entre les jambes refusé : ${Object.keys(no).join(', ')}` + (bad.length ? ` ; accepté : ${bad.map(([k, r]) => k + ' (' + r.pf + ')').join(', ')}` : ''));
