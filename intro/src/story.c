@@ -744,6 +744,7 @@ static void logo(void)
     vb_text(12, 16, "PRÉSENTE");
     frame();
     fade_in();
+    *(volatile u8 *)0x4015 = 0x0F;      /* (4.02e) voies sonores allumées : jusque-là, seule la musique de l'histoire les allumait, le « ting » du logo et des codes restait muet */
     sfx(SFX_DING);
     {   /* (4.02) codes secrets, manette 1 : chaque appui garde le logo
            affiché ; code reconnu : double « ting » ; l'octet $78A6 (zone de
@@ -754,7 +755,7 @@ static void logo(void)
         u8 n = 180, i1 = 0, i2 = 0, pv = 0, k, ct = 0;
         while (n && !skip) {
             frame();
-            if (ct && !--ct) sfx(SFX_DING);   /* code reconnu : « ting-ting » */
+            if (ct && (--ct == 13 || !ct)) sfx(SFX_DING);   /* code reconnu : « ting-ting » */
             k = (u8)(pad & ~pv); pv = pad;
             --n;
             if (!k) continue;
@@ -762,8 +763,8 @@ static void logo(void)
             /* (diagonale de la croix tactile d'un émulateur : la direction compte) */
             i1 = (k & c1[i1]) ? i1 + 1 : ((k & c1[0]) != 0);
             i2 = (k & c2[i2]) ? i2 + 1 : ((k & c2[0]) != 0);
-            if (i1 == 5) { *(u8 *)0x78A6 |= 0x01; i1 = 0; ct = 14; sfx(SFX_DING); }
-            if (i2 == 5) { *(u8 *)0x78A6 |= 0x02; i2 = 0; ct = 14; sfx(SFX_DING); }
+            if (i1 == 5) { *(u8 *)0x78A6 |= 0x01; i1 = 0; ct = 14; }
+            if (i2 == 5) { *(u8 *)0x78A6 |= 0x02; i2 = 0; ct = 14; }
         }
     }
     fade_out();

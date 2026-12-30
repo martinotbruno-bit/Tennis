@@ -7280,7 +7280,13 @@ if (sec('Version 4.02 : codes secrets et page d\'entraînement')) {
   for (const [seq, bit] of [[['UP', 'UP', 'DOWN', 'DOWN', 'A'], 1], [['LEFT', 'RIGHT', 'LEFT', 'RIGHT', 'B'], 2], [['UP', 'DOWN', 'A'], 0]]) {
     const e = new Emu(rom); seedHook(e); e.run(60); for (const b of seq) e.tap(b, 1, 3, 6); e.run(10); lg.push(e.peek('cheat_f') === bit);
   }
-  check(lg.every(Boolean), `codes au logo : HAUT HAUT BAS BAS A (portée), GAUCHE DROITE GAUCHE DROITE B (J2), mauvaise suite sans effet (${lg})`);
+  { /* (4.02e) le « ting » s'entend vraiment (voies sonores allumées dès le logo) : son produit, pas seulement écrit */
+    const e = new Emu(rom); seedHook(e); const au = []; e.nes.opts.onAudioSample = (l, r) => au.push(Math.abs(l + r));
+    const mx = () => { const m = au.reduce((a, b) => Math.max(a, b), 0); au.length = 0; return m; };
+    e.run(35); mx(); e.run(30); const lo = mx(); for (const b of ['UP', 'UP', 'DOWN']) e.tap(b, 1, 3, 6); e.tap('DOWN', 1, 3, 30); mx(); e.tap('A', 1, 3, 30);
+    const cd = mx(); lg.push(lo > 0.05 && cd > 0.05);
+  }
+  check(lg.every(Boolean), `codes au logo : HAUT HAUT BAS BAS A (portée), GAUCHE DROITE GAUCHE DROITE B (J2), mauvaise suite sans effet, « ting » audible au logo et au code (${lg})`);
   const reach = (cf, mode, dx) => {
     const e = boot(); startWith(e, { MODE: mode, FMT: 0, REPLAY: 0 }); let f = 0;
     runUntil(e, () => e.peek('ms') === 2 && e.peek('b_live') && e.peek('bounces') === 0, 6000, () => { f++; if (e.peek('band_hold') && e.peek('band_vis') && f % 4 === 0) e.tap('A', 1, 1, 0); else if (e.peek('ms') <= 1 && f % 40 === 0) e.tap('A', (e.peek('sc_server') & 1) + 1, 1, 0); });
