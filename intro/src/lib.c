@@ -101,8 +101,8 @@ static void sfx_tick(void)
         else sfx_n = 0;
         break;
     case SFX_DING:                      /* étoile : « ting » */
-        if (t == 0) { sfx_lock[1] = 30; APU(0x05) = 0x08; APU(0x04) = 0x9A; APU(0x06) = 0x35; APU(0x07) = 0xA0; }   /* (4.02f : compteur de durée de 48 trames ; avec 254, la note finissait tout bas pendant 4 s) */
-        if (t < 29) APU(0x04) = (u8)(0x90 | (10 - (t / 3)));
+        if (t == 0) { sfx_lock[1] = 30; APU(0x05) = 0x08; APU(0x04) = 0x16; APU(0x06) = 0x2A; APU(0x07) = 0xE0; }   /* (4.02f : cristallin, plus aigu, son fin (rapport cyclique 12,5 %), moins fort, 16 trames ; avant, la note finissait tout bas pendant 4 s) */
+        if (t < 15) APU(0x04) = (u8)(0x10 | (6 - (t / 3)));
         else sfx_n = 0;
         break;
     case SFX_THUNDER:                   /* tonnerre : grondement grave qui s'éteint */
