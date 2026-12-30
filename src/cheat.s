@@ -11,8 +11,8 @@
 ;     fait plus de faute (ni balle dehors, ni double faute).
 ; cheat_f (boot.c, RAM de cartouche) : bits 0 et 1 saisis, bits 7 et 6
 ; actifs dans ce match. cht_f : à chaque trame, pour chaque joueur humain
-; (rcv_free_f, chal.c, far_call). Ailleurs : les coups (perf_adj, dq.s), le
-; service du joueur 2 (sv_note, svread.s), remise à zéro (rain_reset).
+; (rcv_free_f, chal.c, far_call). Ailleurs : les coups (perf_adj, dq.s) ;
+; remise à zéro (rain_reset). Le service du joueur 2 n'est pas touché.
 .export _cht_f
 .import _cheat_f, _cht_p, _cht_pad, _cht_sx, _cht_sy
 .import _cfg, _c_active, _scn_on, _sc_sets, _sc_sets_to_win, _sc_tiebreak

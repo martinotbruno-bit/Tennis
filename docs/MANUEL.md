@@ -432,8 +432,8 @@ ou scénario).
   4 fois la distance habituelle.
 - **GAUCHE, DROITE, GAUCHE, DROITE, B** : le joueur 2 ne peut jamais
   conclure. Dès qu'il joue un jeu qui lui donnerait le match, il se
-  déplace lentement ou de travers, ses coups partent dehors et ses
-  services sont fautes.
+  déplace lentement ou de travers, ses coups partent dehors (ses
+  services, eux, restent normaux).
 
 Les deux codes peuvent être entrés ensemble.
 

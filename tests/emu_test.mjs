@@ -7294,12 +7294,12 @@ if (sec('Version 4.02 : codes secrets et page d\'entraînement')) {
   };
   const r = [reach(1, MODE.P2, 60), reach(1, MODE.P2, 100), reach(0, MODE.P2, 60), reach(1, MODE.P1, 60)];
   check(r[0] && !r[1] && !r[2] && !r[3], `code portée : balle à 60 px rattrapée (${r[0]}), pas à 100 px (${r[1]}), ni sans le code (${r[2]}), ni contre l'ordinateur (${r[3]})`);
-  const game = (cf) => {
+  const game = (cf, srv) => {
     const e = boot(); startWith(e, { MODE: MODE.P2, FMT: 0, REPLAY: 0 });
     runUntil(e, () => e.peek('ms') === 0, 3000, () => { if (e.peek('band_hold')) e.tap('A', 1, 1, 0); });
     e.poke('cheat_f', cf);
     const stw = e.peek('sc_sets_to_win'), gps = e.peek('sc_games_per_set');
-    e.poke('sc_sets', stw - 1, 1); e.poke('sc_games', gps - 1, 1); e.poke('sc_games', 0, 0); e.poke('sc_server', 1); e.poke('sc_points', 0, 0); e.poke('sc_points', 0, 1);
+    e.poke('sc_sets', stw - 1, 1); e.poke('sc_games', gps - 1, 1); e.poke('sc_games', 0, 0); e.poke('sc_server', srv); e.poke('sc_points', 0, 0); e.poke('sc_points', 0, 1);
     let f = 0;
     runUntil(e, () => e.peek('sc_over') || e.peek('sc_games', 0) > 0 || e.peek('sc_sets', 1) >= stw, 20000, () => {
       f++; if (e.peek('band_hold') && f % 4 === 0) e.tap('A', 1, 1, 0);
@@ -7307,8 +7307,8 @@ if (sec('Version 4.02 : codes secrets et page d\'entraînement')) {
     });
     return { j1: e.peek('sc_games', 0), over: e.peek('sc_over') };
   };
-  const g0 = game(0), g2 = game(2);
-  check(g0.over === 1 && g2.over === 0 && g2.j1 === 1, `code J2 : sur le jeu du match, J2 au service conclut sans le code (${JSON.stringify(g0)}), le perd avec (${JSON.stringify(g2)})`);
+  const g0 = game(0, 1), g2 = game(2, 0);
+  check(g0.over === 1 && g2.over === 0 && g2.j1 === 1, `code J2 : sur le jeu du match, J2 conclut sans le code (${JSON.stringify(g0)}) ; avec le code, ses coups partent dehors et il perd le jeu (${JSON.stringify(g2)})`);
   // entraînement sans adversaire : le joueur et ses textes au centre
   const e = boot(); toMenu(e); setOpts(e, { MODE: MODE.TRAIN, EX: 2 }); toPick(e, 'JOUEUR'); e.run(30);
   const nm = e.text(0, 18, 32), t = e.text(0, 2, 32);
