@@ -7001,7 +7001,7 @@ console.log('Version 4.00 : martèlement, délai d’agression, pause par manett
       let m = '';
       for (let q = 0; q < 400 && e.peek('ms') === 3; q++) { e.run(1); const t = e.text(9, 2, 14).replace(/\0/g, ' ').trim() + '/' + e.text(9, 3, 14).replace(/\0/g, ' ').trim(); if (/PEN|AVERT|DISQ/.test(t)) m = t; }
       msgs.push(m);
-      if (n === 3) { const g0 = e.peek('sc_games', 1); for (let q = 0; q < 3000 && e.peek('pen_pend'); q++) { allCpu(e); e.run(1); } for (let q = 0; q < 200 && e.peek('ms') === 3; q++) e.run(1); games = e.peek('sc_games', 1) - g0; continue; }
+      if (n === 3) { let g0 = e.peek('sc_games', 1); for (let q = 0; q < 3000 && e.peek('pen_pend'); q++) { allCpu(e); g0 = e.peek('sc_games', 1); e.run(1); } for (let q = 0; q < 200 && e.peek('ms') === 3; q++) e.run(1); games = e.peek('sc_games', 1) - g0; continue; }   /* (4.02g) jeux comptés depuis la dernière trame avant la pénalité : un jeu gagné à l'échange juste avant ne compte pas */
       for (let q = 0; q < 3000 && e.peek('ms') !== 3 && e.peek('ms') !== 4 && !(e.peek('ms') === 0 && !e.peek('pen_pend')); q++) { allCpu(e); e.run(1); }
     }
     const want = ['AVERTISSEMENT/ABUS RAQUETTE', 'PENALITE/UN POINT', 'PENALITE/UN POINT', 'PENALITE/UN JEU', 'DISQUALIFIE/ABUS RAQUETTE'];
