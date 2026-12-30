@@ -9,6 +9,8 @@
     .incbin "intro/build/blob_R7H.bin"
 .segment "INTRO11"
     .incbin "intro/build/blob_T11.bin"
+.segment "INTRO12"
+    .incbin "intro/build/blob_T12.bin"
 .segment "INTRO14"
     .incbin "intro/build/blob_T14.bin"
 .segment "INTRO17"

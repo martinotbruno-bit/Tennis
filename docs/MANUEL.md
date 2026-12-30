@@ -420,6 +420,23 @@ Gagnez une compétition (tournoi, poules, championnat ou personnalisé, en simpl
 
 Le déblocage est gardé dans le palmarès (définitivement si la cartouche a une pile). Un code de reprise contenant au moins un trophée débloque aussi le club sur une autre console.
 
+## 9 quater. Codes secrets (version 4.02)
+
+À entrer avec la manette 1 pendant l'écran MARTINOT SOFT, au tout début ;
+un petit couinement confirme le code. Ils ne valent que pour la partie en
+cours (rien n'est sauvegardé) et n'agissent qu'en **match simple entre deux
+humains** (ni contre l'ordinateur, ni en double, ni en compétition, saison
+ou scénario).
+
+- **HAUT, HAUT, BAS, BAS, A** : le joueur 1 rattrape les balles jusqu'à
+  4 fois la distance habituelle.
+- **GAUCHE, DROITE, GAUCHE, DROITE, B** : le joueur 2 ne peut jamais
+  conclure. Dès qu'il joue un jeu qui lui donnerait le match, il se
+  déplace lentement ou de travers, ses coups partent dehors et ses
+  services sont fautes.
+
+Les deux codes peuvent être entrés ensemble.
+
 ## 10. Conseils
 
 - Placez-vous **à côté** de la trajectoire, pas dessus : la balle doit passer à portée de raquette.

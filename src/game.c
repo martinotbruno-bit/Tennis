@@ -50,7 +50,8 @@ u8 ad_n[2];                      /* (3.47 : lu par home_a, aifast.s) */
 u8 npl;                         /* 2 en simple, 4 en double */
 s16 plx[4], ply[4];
 u8 pl_state[4], pl_timer[4];        /* lus par poses_all (banque 3) */
-static u8 pl_charge[4], pl_hit[4];
+static u8 pl_charge[4];
+u8 pl_hit[4];                   /* (4.02 : lu par cheat.c) */
 #pragma bss-name(push, "VRAMBUF")      /* (WRAM pleine) */
 u8 pl_run[4];                   /* (3.45) frappe en course : vitesse récente (shots.c) */
 u8 st_forced[2], hit_hard[2];   /* (3.47) fautes provoquées ; dernière frappe de l'équipe faite en difficulté (shots.c) */

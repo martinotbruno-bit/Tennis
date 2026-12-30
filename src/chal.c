@@ -149,10 +149,12 @@ u16 __fastcall__ chal_tick_f(u16 a)
 extern u8 pl_state[4], pl_moving[4];
 void __fastcall__ clamp_player(u8 p);
 #pragma static-locals(off)   /* (pas de place en RAM pour des locales statiques) */
+u16 __fastcall__ cht_f(u16 a);
 u16 __fastcall__ rcv_free_f(u16 a)
 {
     u8 p = (u8)a, pad = (u8)(a >> 8);
     s16 dx, dy;
+    far_call(23, (void *)cht_f, a);         /* (4.02) codes secrets (cheat.s, banque 23) */
     if (ms < MS_RALLY) {
         if (pad & PAD_LEFT) plx[p] -= 64;
         if (pad & PAD_RIGHT) plx[p] += 64;

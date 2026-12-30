@@ -79,7 +79,8 @@ static const u8 pat_pr[16] = { 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00,  
 static u8 rd_net;                  /* couleur du filet (ou du contour des textes), rendue à la fin */
 
 extern u8 st_spc[2];   /* (4.01) spc.s : coups spéciaux gagnants, remis à zéro avec le match */
-void rain_reset(void) { rd_st = 0; rd_done = 0; st_spc[0] = st_spc[1] = 0; }
+extern u8 cheat_f;
+void rain_reset(void) { rd_st = 0; rd_done = 0; st_spc[0] = st_spc[1] = 0; cheat_f &= 3; }   /* (4.02) codes secrets : inactifs jusqu'à cht_f (cheat.s) */
 
 /* début du temps assis au changement de côté : interruption ? */
 u16 __fastcall__ rain_go_f(u16 unused)

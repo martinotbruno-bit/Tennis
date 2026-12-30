@@ -151,6 +151,7 @@ static void begin_screen(void)
 
 /* l'affiche VS : le joueur 1 à gauche, l'adversaire (ou le partenaire) à
    droite ; le côté choisi entre flèches */
+void solo_shift(void);   /* (4.02) solo.s, banque 12 */
 static void draw_players(u8 st)
 {
     u8 m = opt_val[O_MODE];
@@ -183,9 +184,9 @@ static void draw_players(u8 st)
     line_at(24, "A : VALIDER   B : RETOUR");
     line_at(26, "START : TOUT VALIDER");
     pk_t = 23;                          /* (affiche déjà en place : recopie du buste droit) */
-    if (SOLO()) {                       /* (3.02) entraînement sans adversaire : la moitié droite vide */
-        u8 y;
-        for (y = 3; y < 23; ++y) { vram_adr(NTADR(12, y)); vram_fill(0, 20); }
+    if (SOLO()) {                       /* (3.02) entraînement sans adversaire : la moitié droite vide ; (4.02) le joueur seul au centre (solo.s) */
+        bank_call(12, solo_shift);
+        txt_at(3, 2, "        TON JOUEUR");   /* (titre centré) */
         pk_t = 27;
     }
     ppu_on();

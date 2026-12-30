@@ -11,6 +11,7 @@
 ; banque 24, par far_call (srv_pick_f, extra2.c) : les banques qui avaient
 ; la place. En assembleur : en C, trois fois plus long.
 
+.import _cheat_f, _bvy
 .export _sv_note, _sv_place, _sv_lean
 .importzp _pad1, _pad2, tmp1, tmp2, ptr1
 .import _hl_srv, _cfg, _npl, _plx, _faults
@@ -85,6 +86,7 @@ spoon_ai:
         bne @d
 
 _sv_note:
+        jsr cht_sv
         jsr spoon_ai
         lda _npl
         cmp #2
@@ -234,3 +236,25 @@ _sv_place:
 @r0:    lda #0
         tax
         rts
+
+.segment "BANK12"
+; (4.02) code secret (cheat.s) : service du joueur 2 dans un jeu qui lui
+; donnerait le match : 1,5 fois plus long, faute
+cht_sv:
+        bit _cheat_f
+        bvc :+
+        lda _hl_srv
+        beq :+
+        lda _bvy+1
+        cmp #$80
+        ror a
+        tax
+        lda _bvy
+        ror a
+        clc
+        adc _bvy
+        sta _bvy
+        txa
+        adc _bvy+1
+        sta _bvy+1
+:       rts

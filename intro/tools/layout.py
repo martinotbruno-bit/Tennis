@@ -39,6 +39,7 @@ REGIONS = [
     ('T20', 20, 0xBFF0 - 144, 0xBFF0),
     ('T22', 22, 0xBFF0 - 528, 0xBFF0),
     ('T2', 2, 0xBFF0 - 272, 0xBFF0),
+    ('T12', 12, 0xBFF0 - 320, 0xBFF0),   # (4.02) graphismes sortis du récit (place pour les codes secrets du logo)
 ]
 
 # réglages sauvegardés du jeu (stats.h : SaveOpts so, 'P' 'O', 24 réglages,
@@ -57,4 +58,4 @@ W2_META = 670           # dessins des sprites gardés en RAM de cartouche (le re
 
 # octets pris par le code et les données fixes de chaque région, avant les
 # graphismes (vérifié par l'éditeur de liens : ajuster si une région déborde)
-RESERVE = {'R17': 16136, 'R7H': 4864, 'R28': MUS_SIZE + W1_SIZE + W2_SIZE}
+RESERVE = {'R17': 16368, 'R7H': 4864, 'R28': MUS_SIZE + W1_SIZE + W2_SIZE}

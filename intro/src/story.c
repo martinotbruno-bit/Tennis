@@ -745,7 +745,25 @@ static void logo(void)
     frame();
     fade_in();
     sfx(SFX_DING);
-    wait(100);
+    {   /* (4.02) codes secrets, manette 1 : chaque appui garde le logo
+           affiché ; code reconnu : couinement ; l'octet $78A6 (zone de
+           sauvegarde, hors du bloc sauvegardé, intact jusqu'au jeu) les
+           transmet au jeu, remis à zéro à chaque allumage */
+        static const u8 c1[5] = { PAD_UP, PAD_UP, PAD_DOWN, PAD_DOWN, PAD_A };          /* portée x 4 du joueur 1 */
+        static const u8 c2[5] = { PAD_LEFT, PAD_RIGHT, PAD_LEFT, PAD_RIGHT, PAD_B };    /* le joueur 2 ne conclut jamais */
+        u8 n = 100, i1 = 0, i2 = 0, pv = pad, k;
+        while (n && !skip) {
+            frame();
+            k = (u8)(pad & ~pv); pv = pad;
+            --n;
+            if (!k) continue;
+            if (n < 60) n = 60;
+            i1 = k == c1[i1] ? i1 + 1 : (k == c1[0]);
+            i2 = k == c2[i2] ? i2 + 1 : (k == c2[0]);
+            if (i1 == 5) { *(u8 *)0x78A6 |= 0x01; i1 = 0; sfx(SFX_SQUEAK); }
+            if (i2 == 5) { *(u8 *)0x78A6 |= 0x02; i2 = 0; sfx(SFX_SQUEAK); }
+        }
+    }
     fade_out();
 }
 
@@ -753,6 +771,7 @@ void story(void)
 {
     skip = 0;
     storm = 0;
+    *(u8 *)0x78A6 = 0;                  /* (4.02) codes secrets : aucun à l'allumage */
     logo();
     if (!skip) title_f();
     if (!skip) street();
