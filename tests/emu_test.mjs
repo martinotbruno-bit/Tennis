@@ -7004,6 +7004,19 @@ console.log('Version 4.00 : martèlement, délai d’agression, pause par manett
       if (n === 3) { let g0 = e.peek('sc_games', 1); for (let q = 0; q < 3000 && e.peek('pen_pend'); q++) { allCpu(e); g0 = e.peek('sc_games', 1); e.run(1); } for (let q = 0; q < 200 && e.peek('ms') === 3; q++) e.run(1); games = e.peek('sc_games', 1) - g0; continue; }   /* (4.02g) jeux comptés depuis la dernière trame avant la pénalité : un jeu gagné à l'échange juste avant ne compte pas */
       for (let q = 0; q < 3000 && e.peek('ms') !== 3 && e.peek('ms') !== 4 && !(e.peek('ms') === 0 && !e.peek('pen_pend')); q++) { allCpu(e); e.run(1); }
     }
+    { /* (4.02g) point de pénalité à 40/40 : avantage, pas le jeu ; puis à l'avantage du fautif : retour à égalité */
+      const pe = (p0, p1, f) => {
+        const e2 = boot(); startWith(e2, { MODE: MODE.P1, FMT: 3, REPLAY: 0 }); allCpu(e2);
+        runUntil(e2, () => e2.peek('ms') === 1, 40000);
+        e2.poke('sc_points', p0, 0); e2.poke('sc_points', p1, 1); e2.poke('sc_tiebreak', 0); const g = [e2.peek('sc_games', 0), e2.peek('sc_games', 1)];
+        e2.poke('pen_pend', f);
+        runUntil(e2, () => !e2.peek('pen_pend') && e2.peek('ms') <= 1 && (e2.peek('sc_points', 0) !== p0 || e2.peek('sc_points', 1) !== p1 || e2.peek('sc_games', 0) !== g[0] || e2.peek('sc_games', 1) !== g[1]), 4000, () => allCpu(e2));
+        return `${e2.peek('sc_points', 0)}/${e2.peek('sc_points', 1)} jeux +${e2.peek('sc_games', 0) - g[0]}/+${e2.peek('sc_games', 1) - g[1]}`;
+      };
+      const d = pe(3, 3, 2), a = pe(3, 4, 1), v = pe(3, 4, 2), j = pe(3, 3, 2 | 4);
+      check(d === '3/4 jeux +0/+0' && a === '3/3 jeux +0/+0' && v === '0/0 jeux +0/+1' && j === '0/0 jeux +0/+1',
+        `pénalité à 40/40 : un point donne l'avantage, pas le jeu (${d}) ; à l'avantage du fautif, retour à égalité (${a}) ; à l'avantage de l'adversaire, le jeu (${v}) ; un jeu de pénalité donne le jeu (${j})`);
+    }
     const want = ['AVERTISSEMENT/ABUS RAQUETTE', 'PENALITE/UN POINT', 'PENALITE/UN POINT', 'PENALITE/UN JEU', 'DISQUALIFIE/ABUS RAQUETTE'];
     check(msgs.join('|') === want.join('|') && games === 1 && e.peek('sc_over') === 3 && e.peek('sc_winner') === 1,
       `abus de raquette répétés : ${msgs.join(', ')} ; jeu de pénalité (${games} jeu), disqualification (sc_over ${e.peek('sc_over')}, vainqueur ${e.peek('sc_winner')})`);
