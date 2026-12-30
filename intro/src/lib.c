@@ -101,7 +101,7 @@ static void sfx_tick(void)
         else sfx_n = 0;
         break;
     case SFX_DING:                      /* étoile : « ting » */
-        if (t == 0) { sfx_lock[1] = 30; APU(0x05) = 0x08; APU(0x04) = 0x9A; APU(0x06) = 0x35; APU(0x07) = 0x08; }
+        if (t == 0) { sfx_lock[1] = 30; APU(0x05) = 0x08; APU(0x04) = 0x9A; APU(0x06) = 0x35; APU(0x07) = 0xA0; }   /* (4.02f : compteur de durée de 48 trames ; avec 254, la note finissait tout bas pendant 4 s) */
         if (t < 29) APU(0x04) = (u8)(0x90 | (10 - (t / 3)));
         else sfx_n = 0;
         break;
