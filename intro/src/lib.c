@@ -100,9 +100,9 @@ static void sfx_tick(void)
         if (t < 39) { APU(0x04) = (u8)(0x50 | (t < 30 ? 8 : (39 - t))); sfx_p += (t & 4) ? 3 : 0; APU(0x06) = (u8)(sfx_p + ((t & 2) ? 4 : 0)); }
         else sfx_n = 0;
         break;
-    case SFX_DING:                      /* (4.02f) « di-ding » aigu à deux notes, avec un écho, court (0,3 s) : chaque note 4 trames */
+    case SFX_DING:                      /* (4.02f) « di-ding » aigu à deux notes, juste deux notes de 4 trames (0,2 s) */
         if (!(t & 7)) { sfx_lock[1] = 36; APU(0x05) = 0x08; APU(0x04) = (u8)(0x59 - (t >> 2)); APU(0x06) = (u8)(0x2F - (t & 8)); APU(0x07) = 0x28; }
-        if (t > 18) sfx_n = 0;
+        if (t > 10) sfx_n = 0;
         break;
     case SFX_THUNDER:                   /* tonnerre : grondement grave qui s'éteint */
         if (t == 0) { sfx_lock[3] = 70; APU(0x0E) = 0x0F; APU(0x0F) = 0x18; }
