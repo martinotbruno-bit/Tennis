@@ -423,7 +423,7 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 ## 9 quater. Codes secrets (version 4.02)
 
 À entrer avec la manette 1 pendant l'écran MARTINOT SOFT, au tout début ;
-un petit couinement confirme le code. Ils ne valent que pour la partie en
+un double « ting » confirme le code. Ils ne valent que pour la partie en
 cours (rien n'est sauvegardé) et n'agissent qu'en **match simple entre deux
 humains** (ni contre l'ordinateur, ni en double, ni en compétition, saison
 ou scénario).
