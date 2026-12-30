@@ -420,22 +420,19 @@ Gagnez une compétition (tournoi, poules, championnat ou personnalisé, en simpl
 
 Le déblocage est gardé dans le palmarès (définitivement si la cartouche a une pile). Un code de reprise contenant au moins un trophée débloque aussi le club sur une autre console.
 
-## 9 quater. Codes secrets (version 4.02)
+## 9 quater. Code secret (version 4.02)
 
 À entrer avec la manette 1 pendant l'écran MARTINOT SOFT, au tout début ;
-un « dong » confirme le code. Ils ne valent que pour la partie en
-cours (rien n'est sauvegardé) et n'agissent qu'en **match simple entre deux
+un « dong » confirme le code. Il ne vaut que pour la partie en
+cours (rien n'est sauvegardé) et n'agit qu'en **match simple entre deux
 humains** (ni contre l'ordinateur, ni en double, ni en compétition, saison
 ou scénario).
 
-- **HAUT, HAUT, BAS, BAS, A** : le joueur 1 rattrape les balles jusqu'à
-  4 fois la distance habituelle.
-- **GAUCHE, DROITE, GAUCHE, DROITE, B** : le joueur 2 ne peut jamais
-  conclure. Dès qu'il joue un jeu qui lui donnerait le match, il se
-  déplace lentement ou de travers, ses coups partent dehors (ses
-  services, eux, restent normaux).
-
-Les deux codes peuvent être entrés ensemble.
+- **HAUT, HAUT, BAS, BAS, A** : le joueur 1 couvre la moitié du terrain.
+  Quand le joueur 2 frappe, il glisse tout seul, bien plus vite que la
+  normale, pour se placer à côté de la balle (la manette garde l'avancée
+  et le recul) ; il suffit d'armer et de frapper. Avec ce code, ni coup
+  parfait, ni plongeon.
 
 ## 10. Conseils
 

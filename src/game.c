@@ -259,6 +259,7 @@ u16 __fastcall__ ump_dead_f(u16 u);   /* (3.38) coup de colère */
 extern u8 ump_loud, ang_t, ang_p, pen_pend;
 extern u16 tv_idle;
 u16 __fastcall__ point_tail_f(u16 a);
+void cht_dive(void);   /* (4.02f) cheat.s */
 u16 __fastcall__ rcv_free_f(u16 a);   /* (3.56) chal.c */   /* (3.43, ptover.c, banque 28) */
 void point_over(u8 winner, u8 reason)   /* (3.43 : aussi appelé par ball_update, aifast.s) */
 {
@@ -737,7 +738,7 @@ static void human_update(u8 p, u8 pad, u8 pressed)
        normale ; balle trop loin sur le côté, plongeon (dive_try) */
     if (st == ST_CHARGE && !(pad & pl_btn[p])) {
         sh_p = p; sh_pad = 0;
-        bank_call(BANK_SWAP, dive_try);
+        bank_call(23, cht_dive);   /* (4.02f) dive_try, sauf code de la portée (cheat.s) */
         if (sh_short) return;
     }
     /* (4.00) A + B ensemble, balle passée derrière soi : coup entre les

@@ -660,25 +660,11 @@ ft_s2:  .byte " KM/H PAR ", 0
 ; moins aux niveaux Expert et Champion. perf_heavy : numéro de la frappe qui
 ; reçoit la balle lourde (rally_hits vaut 1 au service ; 0 : aucune)
 .export _perf_adj, _perf_heavy
-.import _cheat_f
 .import _hit_perf, _hit_margin, _rally_hits, _last_shot, _sh_p, _sh_pad, _sh_spread, _sh_speed, _sh_depth
 .segment "BSS"
 _perf_heavy: .res 1
 .segment "BANK15"
 _perf_adj:
-        bit _cheat_f            ; (4.02) code secret, le joueur 2 ne conclut pas (cheat.s) :
-        bvc @nc                 ; ses coups sortent en longueur ; ceux du joueur 1
-        lda #0                  ; restent dans le court (dispersion nulle,
-        sta _sh_depth+1         ; profondeur 70 au plus)
-        ldx #110
-        lda _sh_p
-        bne :+
-        sta _sh_spread
-        ldx #70
-        cpx _sh_depth
-        bcs @nc
-:       stx _sh_depth
-@nc:
         ldx #0                  ; balle lourde pour ce coup ?
         lda _hit_perf
         bne :+

@@ -13,9 +13,9 @@
    gardent leurs adresses d'une version à l'autre */
 #pragma bss-name(push, "SAVEDATA")
 static u8 save_keep[1];
-u8 cheat_f;                 /* (4.02) codes secrets ($78A6) : bits 0 et 1 saisis au logo par
-                               l'ouverture (portée x 4 du joueur 1 ; le joueur 2 ne conclut
-                               jamais), bits 7 et 6 actifs dans ce match (cheat.s) ; non sauvegardé */
+u8 cheat_f;                 /* (4.02) code secret ($78A6) : bit 0 saisi au logo par l'ouverture
+                               (portée du joueur 1), bit 7 actif dans ce match (cheat.s) ;
+                               non sauvegardé (4.02g : le code du joueur 2 est retiré) */
 u8 cht_p, cht_pad;          /* (4.02) variables de travail de cheat.s (la RAM interne est pleine) */
 s16 cht_sx, cht_sy;
 static u8 save_keep2[99];

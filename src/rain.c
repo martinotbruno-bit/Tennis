@@ -80,7 +80,7 @@ static u8 rd_net;                  /* couleur du filet (ou du contour des textes
 
 extern u8 st_spc[2];   /* (4.01) spc.s : coups spéciaux gagnants, remis à zéro avec le match */
 extern u8 cheat_f;
-void rain_reset(void) { rd_st = 0; rd_done = 0; st_spc[0] = st_spc[1] = 0; cheat_f &= 3; }   /* (4.02) codes secrets : inactifs jusqu'à cht_f (cheat.s) */
+void rain_reset(void) { rd_st = 0; rd_done = 0; st_spc[0] = st_spc[1] = 0; cheat_f &= 1; }   /* (4.02) code secret : inactifs jusqu'à cht_f (cheat.s) */
 
 /* début du temps assis au changement de côté : interruption ? */
 u16 __fastcall__ rain_go_f(u16 unused)

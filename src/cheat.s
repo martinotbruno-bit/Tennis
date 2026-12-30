@@ -1,25 +1,23 @@
-; Royal Martinot — (4.02) codes secrets, saisis à la manette 1 sur l'écran
-; « MARTINOT SOFT » (séquence d'ouverture, intro/src/story.c), validés par
-; un couinement. Seulement en match simple entre deux humains (manette 1 en
+; Royal Martinot — (4.02) code secret, saisi à la manette 1 sur l'écran
+; « MARTINOT SOFT » (séquence d'ouverture, intro/src/story.c), validé par
+; un « dong ». Seulement en match simple entre deux humains (manette 1 en
 ; joueur 1, manette 2 en joueur 2 ; ni double, ni compétition, ni
-; scénario, ni démonstration) ; jamais sauvegardés, perdus à l'extinction.
-;   HAUT HAUT BAS BAS A : le joueur 1 rattrape toutes les balles jusqu'à
-;     4 fois la distance habituelle (la balle vient à la raquette).
-;   GAUCHE DROITE GAUCHE DROITE B : le joueur 2 ne conclut jamais un match :
-;     dans un jeu qui lui donnerait le match, ses coups et ses services
-;     sortent, il se déplace lentement ou à contresens, et le joueur 1 ne
-;     fait plus de faute (ni balle dehors, ni double faute).
-; cheat_f (boot.c, RAM de cartouche) : bits 0 et 1 saisis, bits 7 et 6
-; actifs dans ce match. cht_f : à chaque trame, pour chaque joueur humain
-; (rcv_free_f, chal.c, far_call). Ailleurs : les coups (perf_adj, dq.s) ;
-; remise à zéro (rain_reset). Le service du joueur 2 n'est pas touché.
+; scénario, ni démonstration) ; jamais sauvegardé, perdu à l'extinction.
+;   HAUT HAUT BAS BAS A : le joueur 1 couvre la moitié du terrain : il
+;     glisse seul vers la balle (cht_glide), qui vient au besoin à la
+;     raquette jusqu'à 4 fois la distance habituelle ; ni coup parfait (balle
+;     prise à 16 px), ni plongeon (cht_dive).
+;   (4.02g : le code GAUCHE DROITE GAUCHE DROITE B, le joueur 2 ne conclut
+;     jamais, a été retiré)
+; cheat_f (boot.c, RAM de cartouche) : bit 0 saisi, bit 7 actif dans ce
+; match. cht_f : à chaque trame, pour chaque joueur humain (rcv_free_f,
+; chal.c, far_call) ; remise à zéro (rain_reset).
 .export _cht_f
 .import _cheat_f, _cht_p, _cht_pad, _cht_sx, _cht_sy
-.import _cfg, _c_active, _scn_on, _sc_sets, _sc_sets_to_win, _sc_tiebreak
-.import _sc_games, _sc_games_per_set, _sc_server, _faults, _ms
-.import _tired
+.import _cfg, _c_active, _scn_on
+.import _ms
 .import _pl_hit, _pl_state, _pl_timer, _can_hit, _bx, _by, _plx, _ply
-.importzp _frame_cnt, ptr1, ptr2, tmp1
+.importzp ptr1, ptr2, tmp1
 
 .segment "BANK23"
 
@@ -29,7 +27,7 @@ _cht_f:
         sta _cht_p
         stx _cht_pad
         lda _cheat_f
-        and #3
+        and #1
         sta _cheat_f
         beq rt0
         lda _cfg                ; mode GM_MATCH (0), pas de double,
@@ -48,52 +46,11 @@ _cht_f:
         lda #$80
         ora _cheat_f
         sta _cheat_f
-:       lda _cheat_f
-        and #2
-        beq @rally
-        ldx _sc_sets+1          ; un set de plus lui donnerait le match
-        inx
-        cpx _sc_sets_to_win
-        bcc @rally
-        lda _sc_tiebreak        ; et ce jeu lui donnerait le set
-        bne @mp
-        ldx _sc_games+1
-        inx
-        cpx _sc_games_per_set
-        bcc @rally
-        txa
-        sec
-        sbc _sc_games
-        bcc @rally
-        cmp #2
-        bcc @rally
-@mp:    lda #$40
-        ora _cheat_f
-        sta _cheat_f
-        lda _sc_server          ; joueur 1 au service : jamais de double faute
-        bne @rally
-        sta _faults
-@rally: lda _ms
+:       lda _ms
         cmp #2                  ; MS_RALLY
         bne @ret
         lda _cht_p
         bne @ret
-        ; joueur 2 (mis à jour juste après le joueur 1, sa vitesse se calcule
-        ; sur tired, remis à jour à chaque trame : 140 - 3 x tired) : par
-        ; phases d'un quart de seconde, très lent (32), à contresens (-100),
-        ; très lent, en dérive à contresens (-34)
-        bit _cheat_f
-        bvc @p1
-        lda _frame_cnt
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        and #3
-        tax
-        lda tired_t,x
-        sta _tired
-@p1:
         ; portée x 4 : raquette armée (ou geste à son début), balle hors de
         ; portée habituelle mais à moins de 4 fois : elle vient à la raquette
         bit _cheat_f
@@ -139,7 +96,6 @@ _cht_f:
         dex
         bpl :-
 @ret:   rts
-tired_t: .byte 36, 80, 36, 58
 
 ; quart : balle (A/X) = joueur 1 (Y : octet bas de l'adresse, même page
 ; que la balle exigée : vérifié par l'assertion) + (balle - joueur 1) / 4
@@ -175,3 +131,108 @@ quart:  sta ptr1
 
 .assert >_bx = >_plx, lderror, "cheat.s : bx et plx dans la même page"
 .assert >_by = >_ply, lderror, "cheat.s : by et ply dans la même page"
+
+; (4.02f) code de la portée : le joueur 1 glisse seul vers la balle, bien
+; plus vite que la normale (jusqu'à 6 px par trame), pour la prendre sur le
+; côté, à 16 px : bien à portée, mais hors de la zone du coup parfait (6 à
+; 13 px, perfect_hit, shots.c) ; sa profondeur reste à la manette.
+; Appelée par rcv_free_f (chal.c, banque 24 ; ici banque 25, far_call) à chaque trame et pour chaque
+; joueur humain : seulement pendant la mise à jour du joueur 2 (celle du
+; joueur 1, qui a lu sa position en début de trame, est finie), balle en jeu
+; frappée par le joueur 2.
+.export _cht_glide, _cht_dive
+.import _clamp_player, _hitter, _b_live
+.import _dive_try, _sh_p, _sh_short, _bank_call, pusha
+
+.segment "BANK25"
+gr:     rts
+_cht_glide:
+        bit _cheat_f
+        bpl gr
+        lda _cht_p
+        beq gr
+        lda _ms
+        cmp #2                  ; MS_RALLY
+        bne gr
+        lda _b_live
+        beq gr
+        lda _hitter
+        beq gr
+        lda _plx                ; cible : balle à 16 px sur le côté
+        cmp _bx
+        lda _plx+1
+        sbc _bx+1
+        bvc :+
+        eor #$80
+:       bmi @lt
+        clc
+        lda _bx
+        adc #<1024
+        tax
+        lda _bx+1
+        adc #>1024
+        bcc @st                 ; (toujours)
+@lt:    sec
+        lda _bx
+        sbc #<1024
+        tax
+        lda _bx+1
+        sbc #>1024
+@st:
+        stx _cht_sx
+        sta _cht_sx+1
+        sec                     ; d = (cible - plx) / 2, limité à 6 px
+        txa
+        sbc _plx
+        sta tmp1
+        lda _cht_sx+1
+        sbc _plx+1
+        cmp #$80
+        ror a
+        ror tmp1
+        tax
+        bmi @n
+        cpx #1
+        bcc @ok
+        bne @cp
+        lda tmp1
+        cmp #$80
+        bcc @ok
+@cp:    ldx #1
+        lda #$80
+        sta tmp1
+        bne @ok
+@n:     cpx #$FE
+        bcc @cn
+        bne @ok
+        lda tmp1
+        cmp #$80
+        bcs @ok
+@cn:    ldx #$FE
+        lda #$80
+        sta tmp1
+@ok:    clc
+        lda _plx
+        adc tmp1
+        sta _plx
+        txa
+        adc _plx+1
+        sta _plx+1
+        lda #0
+        jmp _clamp_player
+
+; (4.02f) code de la portée : jamais de plongeon pour le joueur 1 (appel du
+; plongeon des joueurs humains, game.c, à la place de dive_try)
+.segment "BANK23"
+_cht_dive:
+        bit _cheat_f
+        bpl :+
+        lda _sh_p
+        bne :+
+        sta _sh_short
+        rts
+:       lda #13                 ; BANK_SWAP
+        jsr pusha
+        lda #<_dive_try
+        ldx #>_dive_try
+        jmp _bank_call

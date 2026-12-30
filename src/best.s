@@ -143,6 +143,7 @@ _pn_page:
     sta _bp+PN
     ldy #25
     lda #23
+    ldx #$40                    ; police dorée
     bne gold
 
 ; écran titre : un drapeau levé, « NOUVEAU ! » à droite de PALMARÈS
@@ -155,13 +156,13 @@ _pn_title:
     beq pn_x
     ldy #24
     lda #18
+    ldx #0                      ; (4.02f) police normale : l'écran titre n'a pas la police dorée
 gold:
     sty tmp1
-    jsr pusha
+    jsr pusha                   ; (pusha garde X)
     lda tmp1
     jsr pusha
-    lda #$40
-    sta _txt_off
+    stx _txt_off
     lda #<s_new
     ldx #>s_new
     jsr _txt_at
