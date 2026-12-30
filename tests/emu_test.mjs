@@ -4044,9 +4044,10 @@ console.log('Version 3.02 : entraînement sans adversaire');
     const e = boot(); toMenu(e); setOpts(e, { MODE: MODE.TRAIN, EX: ex }); e.tap('DOWN'); e.tap('UP'); e.run(10);
     e.pickSkip = false; e.run(1); e.tap('START'); runUntil(e, () => scr(e) === SS.PICK, 120); e.run(40);
     const tx = (x, y, n) => e.text(x, y, n).replace(/\0/g, ' ').trim();
-    const contre = tx(13, 11, 6), right = tx(17, 18, 10);
-    const titles = [tx(3, 2, 16)];
-    for (let k = 0; k < 4 && app(e) === AS.SCREENS; k++) { e.tap('A'); e.run(40); if (app(e) === AS.SCREENS && scr(e) === SS.PICK) titles.push(tx(3, 2, 16)); }
+    /* (4.02) sans adversaire, le joueur et le titre sont centrés : lus sur toute la rangée */
+    const contre = tx(0, 11, 32).includes('CONTRE') ? 'CONTRE' : '', right = tx(22, 18, 10);
+    const titles = [tx(3, 2, 24)];
+    for (let k = 0; k < 4 && app(e) === AS.SCREENS; k++) { e.tap('A'); e.run(40); if (app(e) === AS.SCREENS && scr(e) === SS.PICK) titles.push(tx(3, 2, 24)); }
     seen[ex] = { contre, right, titles };
   }
   check(seen[0].contre === '' && seen[0].right === '' && !seen[0].titles.includes('TON ADVERSAIRE') && seen[6].contre === 'CONTRE' && seen[6].titles.includes('TON ADVERSAIRE'),
