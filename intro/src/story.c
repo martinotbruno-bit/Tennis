@@ -751,7 +751,7 @@ static void logo(void)
            transmet au jeu, remis à zéro à chaque allumage */
         static const u8 c1[5] = { PAD_UP, PAD_UP, PAD_DOWN, PAD_DOWN, PAD_A };          /* portée x 4 du joueur 1 */
         static const u8 c2[5] = { PAD_LEFT, PAD_RIGHT, PAD_LEFT, PAD_RIGHT, PAD_B };    /* le joueur 2 ne conclut jamais */
-        u8 n = 100, i1 = 0, i2 = 0, pv = pad, k, ct = 0;
+        u8 n = 180, i1 = 0, i2 = 0, pv = 0, k, ct = 0;
         while (n && !skip) {
             frame();
             if (ct && !--ct) sfx(SFX_DING);   /* code reconnu : « ting-ting » */
@@ -759,8 +759,9 @@ static void logo(void)
             --n;
             if (!k) continue;
             if (n < 60) n = 60;
-            i1 = k == c1[i1] ? i1 + 1 : (k == c1[0]);
-            i2 = k == c2[i2] ? i2 + 1 : (k == c2[0]);
+            /* (diagonale de la croix tactile d'un émulateur : la direction compte) */
+            i1 = (k & c1[i1]) ? i1 + 1 : ((k & c1[0]) != 0);
+            i2 = (k & c2[i2]) ? i2 + 1 : ((k & c2[0]) != 0);
             if (i1 == 5) { *(u8 *)0x78A6 |= 0x01; i1 = 0; ct = 14; sfx(SFX_DING); }
             if (i2 == 5) { *(u8 *)0x78A6 |= 0x02; i2 = 0; ct = 14; sfx(SFX_DING); }
         }
