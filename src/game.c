@@ -51,7 +51,7 @@ u8 npl;                         /* 2 en simple, 4 en double */
 s16 plx[4], ply[4];
 u8 pl_state[4], pl_timer[4];        /* lus par poses_all (banque 3) */
 static u8 pl_charge[4];
-u8 pl_hit[4];                   /* (4.02 : lu par cheat.c) */
+u8 pl_hit[4];
 #pragma bss-name(push, "VRAMBUF")      /* (WRAM pleine) */
 u8 pl_run[4];                   /* (3.45) frappe en course : vitesse récente (shots.c) */
 u8 st_forced[2], hit_hard[2];   /* (3.47) fautes provoquées ; dernière frappe de l'équipe faite en difficulté (shots.c) */
@@ -259,7 +259,6 @@ u16 __fastcall__ ump_dead_f(u16 u);   /* (3.38) coup de colère */
 extern u8 ump_loud, ang_t, ang_p, pen_pend;
 extern u16 tv_idle;
 u16 __fastcall__ point_tail_f(u16 a);
-void cht_dive(void);   /* (4.02f) cheat.s */
 u16 __fastcall__ rcv_free_f(u16 a);   /* (3.56) chal.c */   /* (3.43, ptover.c, banque 28) */
 void point_over(u8 winner, u8 reason)   /* (3.43 : aussi appelé par ball_update, aifast.s) */
 {
@@ -738,7 +737,7 @@ static void human_update(u8 p, u8 pad, u8 pressed)
        normale ; balle trop loin sur le côté, plongeon (dive_try) */
     if (st == ST_CHARGE && !(pad & pl_btn[p])) {
         sh_p = p; sh_pad = 0;
-        bank_call(23, cht_dive);   /* (4.02f) dive_try, sauf code de la portée (cheat.s) */
+        bank_call(BANK_SWAP, dive_try);
         if (sh_short) return;
     }
     /* (4.00) A + B ensemble, balle passée derrière soi : coup entre les

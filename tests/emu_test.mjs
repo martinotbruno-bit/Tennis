@@ -7286,81 +7286,13 @@ console.log('Version 4.00 : service à la cuillère et coup entre les jambes');
     `ordinateur Expert : coup entre les jambes dans la même situation (poses ${x.pf} puis ${x.pf2}) ; Normal : jamais (${nm.pf2})`);
 }
 }
-if (sec('Version 4.02 : codes secrets et page d\'entraînement')) {
-  // saisie au logo MARTINOT SOFT, manette 1
-  const cw16 = (e, n, i, v) => { e.poke(n, v & 255, 2 * i); e.poke(n, (v >> 8) & 255, 2 * i + 1); };
-  const lg = [];
-  for (const [seq, bit] of [[['UP', 'UP', 'DOWN', 'DOWN', 'A'], 1], [['LEFT', 'RIGHT', 'LEFT', 'RIGHT', 'B'], 0], [['UP', 'DOWN', 'A'], 0]]) {
-    const e = new Emu(rom); seedHook(e); e.run(60); for (const b of seq) e.tap(b, 1, 3, 6); e.run(10); lg.push(e.peek('cheat_f') === bit);
-  }
-  { /* (4.02e) le « ting » s'entend vraiment (voies sonores allumées dès le logo) : son produit, pas seulement écrit */
+if (sec('Version 4.02 : logo et page d\'entraînement')) {
+  { /* (4.02e) le « ting » du logo s'entend vraiment (voies sonores allumées dès le logo) : son produit, pas seulement écrit */
     const e = new Emu(rom); seedHook(e); const au = []; e.nes.opts.onAudioSample = (l, r) => au.push(Math.abs(l + r));
     const mx = () => { const m = au.reduce((a, b) => Math.max(a, b), 0); au.length = 0; return m; };
-    e.run(35); mx(); e.run(30); const lo = mx(); for (const b of ['UP', 'UP', 'DOWN']) e.tap(b, 1, 3, 6); e.tap('DOWN', 1, 3, 30); mx(); e.tap('A', 1, 3, 30);
-    const cd = mx(); lg.push(lo > 0.05 && cd > 0.05);
+    e.run(35); mx(); e.run(30); const lo = mx();
+    check(lo > 0.05, `« ting » audible au logo MARTINOT SOFT (${lo.toFixed(3)})`);
   }
-  check(lg.every(Boolean), `code au logo : HAUT HAUT BAS BAS A (portée) ; GAUCHE DROITE GAUCHE DROITE B (code J2 retiré) et mauvaise suite sans effet, « ting » audible au logo et au code (${lg})`);
-  { /* (4.02h) parcours réel, cartouche neuve : code au logo, histoire passée, match contre l'ordinateur ; la sauvegarde neuve est effacée au démarrage (sv_ver), pas le code */
-    const e = new Emu(rom); seedHook(e); e.run(60); for (const b of ['UP', 'UP', 'DOWN', 'DOWN', 'A']) e.tap(b, 1, 3, 6);
-    for (let i = 0; i < 20; i++) { e.run(60); e.tap('START', 1, 1, 0); }
-    const t = e.peek('cheat_f'); startWith(e, { MODE: MODE.P1, FMT: 0, REPLAY: 0 }); let f = 0;
-    runUntil(e, () => e.peek('ms') === 2, 6000, () => { f++; if (e.peek('band_hold') && e.peek('band_vis') && f % 4 === 0) e.tap('A', 1, 1, 0); else if (e.peek('ms') <= 1 && f % 40 === 0) e.tap('A', 1, 1, 0); });
-    let m = 0; for (let k = 0; k < 120; k++) { e.run(1); m |= e.peek('cheat_f'); }
-    check((t & 1) && (m & 0x81) === 0x81, `code portée, parcours réel sur cartouche neuve : gardé jusqu'au titre (${t}), actif en match contre l'ordinateur (${m.toString(16)})`);
-  }
-  const reach = (cf, mode, dx) => {
-    const e = boot(); startWith(e, { MODE: mode, FMT: 0, REPLAY: 0 }); let f = 0;
-    runUntil(e, () => e.peek('ms') === 2 && e.peek('b_live') && e.peek('bounces') === 0, 6000, () => { f++; if (e.peek('band_hold') && e.peek('band_vis') && f % 4 === 0) e.tap('A', 1, 1, 0); else if (e.peek('ms') <= 1 && f % 40 === 0) e.tap('A', (e.peek('sc_server') & 1) + 1, 1, 0); });
-    e.poke('cheat_f', cf);
-    const bot = !(e.peek('sc_swap') & 1), sg = bot ? 1 : -1, py = bot ? 190 : 74;
-    cw16(e, 'plx', 0, 100 * 64); cw16(e, 'ply', 0, py * 64);
-    cw16(e, 'bx', 0, (100 + dx) * 64); cw16(e, 'by', 0, (py - 4 * sg) * 64); cw16(e, 'bz', 0, 10 * 64);
-    cw16(e, 'bvx', 0, 0); cw16(e, 'bvy', 0, sg * 64); cw16(e, 'bvz', 0, 50);
-    e.poke('hitter', 1); e.poke('hitter_p', 1); e.poke('srv_stp', 0); e.poke('bounces', 1); e.poke('b_serve', 0); e.poke('pl_state', 0, 0);
-    if (dx < 0) {   /* (4.02f) sans bouton : le joueur glisse seul vers la balle (vitesse par trame) */
-      const x0 = e.peek('plx', 1) * 256 + e.peek('plx', 0); cw16(e, 'bx', 0, (100 - dx) * 64); cw16(e, 'bz', 0, 40 * 64); cw16(e, 'bvz', 0, 0); e.run(4);
-      const x1 = e.peek('plx', 1) * 256 + e.peek('plx', 0); return Math.round((x1 - x0) / 64 / 4);
-    }
-    e.down('A', 1); e.run(3); const h = e.peek('hitter') === 0; e.releaseAll(); return h;
-  };
-  const r = [reach(1, MODE.P2, 60), reach(1, MODE.P2, 100), reach(0, MODE.P2, 60), reach(1, MODE.P1, 60)];
-  check(r[0] && r[1] && !r[2] && r[3], `code portée : balle à 60 et 100 px rattrapée (${r[0]}, ${r[1]}), pas sans le code (${r[2]}) ; (4.02h) aussi contre l'ordinateur (${r[3]})`);
-  const far = (cf, rel, d = 40, z = 12) => {   /* (4.02f) balle à 80 px sur le côté, à 40 px devant : le joueur arme, relâche après rel trames */
-    const e = boot(); startWith(e, { MODE: MODE.P2, FMT: 0, REPLAY: 0 }); let f = 0;
-    runUntil(e, () => e.peek('ms') === 2 && e.peek('b_live') && e.peek('bounces') === 0, 6000, () => { f++; if (e.peek('band_hold') && e.peek('band_vis') && f % 4 === 0) e.tap('A', 1, 1, 0); else if (e.peek('ms') <= 1 && f % 40 === 0) e.tap('A', (e.peek('sc_server') & 1) + 1, 1, 0); });
-    e.poke('cheat_f', cf);
-    const bot = !(e.peek('sc_swap') & 1), sg = bot ? 1 : -1, py = bot ? 190 : 74;
-    cw16(e, 'plx', 0, 100 * 64); cw16(e, 'ply', 0, py * 64);
-    cw16(e, 'bx', 0, 180 * 64); cw16(e, 'by', 0, (py - d * sg) * 64); cw16(e, 'bz', 0, z * 64);
-    cw16(e, 'bvx', 0, 0); cw16(e, 'bvy', 0, sg * 128); cw16(e, 'bvz', 0, 0);
-    e.poke('hitter', 1); e.poke('hitter_p', 1); e.poke('srv_stp', 0); e.poke('bounces', 1); e.poke('b_serve', 0); e.poke('pl_state', 0, 0); e.poke('dive_t', 0, 0);
-    e.down('A', 1); let h = 0, pf = 0, dv = 0;
-    for (let i = 0; i < 40 && !h; i++) { if (i === rel) e.releaseAll(); e.run(1); dv |= e.peek('dive_t', 0); if (e.peek('hitter') === 0) { h = 1; pf = e.peek('hit_perf');} }
-    e.releaseAll(); return { h, pf, dv };
-  };
-  const fr = [8, 12, 14, 16, 18].map(t => far(1, t)), fr0 = far(0, 14);
-  check(fr.every(x => x.h && !x.pf && !x.dv) && !fr0.h, `code portée : balle à 80 px sur le côté rattrapée en glissant, sans coup parfait ni plongeon, quel que soit l'instant du relâcher (${fr.map(x => x.h + '/' + x.pf + '/' + x.dv).join(' ')}) ; sans le code, manquée (${fr0.h})`);
-  { /* (4.02h) une frappe sur quatre (compteur à 3, bits 1-2 de cheat_f) : glissement 1,5 fois plus rapide, coup parfait quel que soit l'instant du relâcher */
-    const fp = [8, 12, 14, 16, 18].map(t => far(7, t, 40, 24)), g4 = reach(7, MODE.P2, -90);
-    check(fp.every(x => x.h && x.pf && !x.dv) && g4 >= 8, `code portée : 4e frappe, coup parfait quel que soit l'instant du relâcher (${fp.map(x => x.h + '/' + x.pf + '/' + x.dv).join(' ')}), glissement 1,5 fois plus rapide (${g4} px par trame)`);
-  }
-  const gl = [reach(1, MODE.P2, -90), reach(0, MODE.P2, -90)];
-  check(gl[0] >= 5 && gl[1] === 0, `code portée : le joueur glisse seul vers la balle, bien plus vite que la normale (${gl[0]} px par trame ; sans le code : ${gl[1]})`);
-  const game = (cf, srv) => {
-    const e = boot(); startWith(e, { MODE: MODE.P2, FMT: 0, REPLAY: 0 });
-    runUntil(e, () => e.peek('ms') === 0, 3000, () => { if (e.peek('band_hold')) e.tap('A', 1, 1, 0); });
-    e.poke('cheat_f', cf);
-    const stw = e.peek('sc_sets_to_win'), gps = e.peek('sc_games_per_set');
-    e.poke('sc_sets', stw - 1, 1); e.poke('sc_games', gps - 1, 1); e.poke('sc_games', 0, 0); e.poke('sc_server', srv); e.poke('sc_points', 0, 0); e.poke('sc_points', 0, 1);
-    let f = 0;
-    runUntil(e, () => e.peek('sc_over') || e.peek('sc_games', 0) > 0 || e.peek('sc_sets', 1) >= stw, 20000, () => {
-      f++; if (e.peek('band_hold') && f % 4 === 0) e.tap('A', 1, 1, 0);
-      else if (e.peek('ms') <= 1 && f % 40 === 0) e.tap('A', (e.peek('sc_server') & 1) + 1, 1, 0);
-    });
-    return { j1: e.peek('sc_games', 0), over: e.peek('sc_over') };
-  };
-  const g0 = game(0, 1), g2 = game(2, 1);   /* (4.02g) code du joueur 2 retiré : l'ancien bit 1 ne fait plus rien */
-  check(g0.over === 1 && g2.over === 1, `code J2 retiré : sur le jeu du match, J2 conclut, sans code (${JSON.stringify(g0)}) comme avec l'ancien bit du code (${JSON.stringify(g2)})`);
   // entraînement sans adversaire : le joueur et ses textes au centre
   const e = boot(); toMenu(e); setOpts(e, { MODE: MODE.TRAIN, EX: 2 }); toPick(e, 'JOUEUR'); e.run(30);
   const nm = e.text(0, 18, 32), t = e.text(0, 2, 32);

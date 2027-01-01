@@ -744,26 +744,9 @@ static void logo(void)
     vb_text(12, 16, "PRÉSENTE");
     frame();
     fade_in();
-    *(volatile u8 *)0x4015 = 0x0F;      /* (4.02e) voies sonores allumées : jusque-là, seule la musique de l'histoire les allumait, le « ting » du logo et des codes restait muet */
+    *(volatile u8 *)0x4015 = 0x0F;      /* (4.02e) voies sonores allumées : jusque-là, seule la musique de l'histoire les allumait, le « ting » du logo restait muet */
     sfx(SFX_DING);
-    {   /* (4.02) code secret, manette 1 : chaque appui garde le logo
-           affiché ; code reconnu : « dong » ; l'octet $78A6 (zone de
-           sauvegarde, hors du bloc sauvegardé, intact jusqu'au jeu) les
-           transmet au jeu, remis à zéro à chaque allumage */
-        static const u8 c1[5] = { PAD_UP, PAD_UP, PAD_DOWN, PAD_DOWN, PAD_A };          /* portée du joueur 1 (4.02g : le code du joueur 2 est retiré) */
-        u8 n = 180, i1 = 0, pv = 0, k, ct = 0;
-        while (n && !skip) {
-            frame();
-            if (ct && !--ct) sfx(SFX_DING);   /* code reconnu : « dong » */
-            k = (u8)(pad & ~pv); pv = pad;
-            --n;
-            if (!k) continue;
-            if (n < 60) n = 60;
-            /* (diagonale de la croix tactile d'un émulateur : la direction compte) */
-            i1 = (k & c1[i1]) ? i1 + 1 : ((k & c1[0]) != 0);
-            if (i1 == 5) { *(u8 *)0x78A6 |= 0x01; i1 = 0; ct = 1; }
-        }
-    }
+    wait(100);
     fade_out();
 }
 
@@ -771,7 +754,6 @@ void story(void)
 {
     skip = 0;
     storm = 0;
-    *(u8 *)0x78A6 = 0;                  /* (4.02) codes secrets : aucun à l'allumage */
     logo();
     if (!skip) title_f();
     if (!skip) street();

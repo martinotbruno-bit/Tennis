@@ -12,13 +12,7 @@
    zone de sauvegarde (hors du bloc sauvegardé) : les blocs qui suivent
    gardent leurs adresses d'une version à l'autre */
 #pragma bss-name(push, "SAVEDATA")
-static u8 save_keep[1];
-u8 cheat_f;                 /* (4.02) code secret ($78A6) : bit 0 saisi au logo par l'ouverture
-                               (portée du joueur 1), bit 7 actif dans ce match (cheat.s) ;
-                               non sauvegardé (4.02g : le code du joueur 2 est retiré) */
-u8 cht_p, cht_pad;          /* (4.02) variables de travail de cheat.s (la RAM interne est pleine) */
-s16 cht_sx, cht_sy;
-static u8 save_keep2[99];
+static u8 save_keep[107];
 #pragma bss-name(pop)
 
 void intro_begin(void)
@@ -27,7 +21,7 @@ void intro_begin(void)
        les autres réglages sont relus et vérifiés par l'écran titre */
     if ((u8)far_call(BANK_X2, (void *)so_load, 0) && opt_val[22] < 3) snd_set(opt_val[22]);
     music_play(MUS_TITLE);           /* (3.67) Marche des Turcs dès l'écran titre */
-    save_keep[0] = save_keep2[0] = 0;
+    save_keep[0] = 0;
     fade_lvl = 64;                   /* (3.94e) l'écran titre s'allume en fondu, comme les autres (il apparaissait d'un coup après l'ouverture) */
     go_req = GO_SCREEN;
     go_arg = SCR_TITLE;
