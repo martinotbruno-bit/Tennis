@@ -7300,6 +7300,14 @@ if (sec('Version 4.02 : codes secrets et page d\'entraînement')) {
     const cd = mx(); lg.push(lo > 0.05 && cd > 0.05);
   }
   check(lg.every(Boolean), `code au logo : HAUT HAUT BAS BAS A (portée) ; GAUCHE DROITE GAUCHE DROITE B (code J2 retiré) et mauvaise suite sans effet, « ting » audible au logo et au code (${lg})`);
+  { /* (4.02h) parcours réel, cartouche neuve : code au logo, histoire passée, match contre l'ordinateur ; la sauvegarde neuve est effacée au démarrage (sv_ver), pas le code */
+    const e = new Emu(rom); seedHook(e); e.run(60); for (const b of ['UP', 'UP', 'DOWN', 'DOWN', 'A']) e.tap(b, 1, 3, 6);
+    for (let i = 0; i < 20; i++) { e.run(60); e.tap('START', 1, 1, 0); }
+    const t = e.peek('cheat_f'); startWith(e, { MODE: MODE.P1, FMT: 0, REPLAY: 0 }); let f = 0;
+    runUntil(e, () => e.peek('ms') === 2, 6000, () => { f++; if (e.peek('band_hold') && e.peek('band_vis') && f % 4 === 0) e.tap('A', 1, 1, 0); else if (e.peek('ms') <= 1 && f % 40 === 0) e.tap('A', 1, 1, 0); });
+    let m = 0; for (let k = 0; k < 120; k++) { e.run(1); m |= e.peek('cheat_f'); }
+    check((t & 1) && (m & 0x81) === 0x81, `code portée, parcours réel sur cartouche neuve : gardé jusqu'au titre (${t}), actif en match contre l'ordinateur (${m.toString(16)})`);
+  }
   const reach = (cf, mode, dx) => {
     const e = boot(); startWith(e, { MODE: mode, FMT: 0, REPLAY: 0 }); let f = 0;
     runUntil(e, () => e.peek('ms') === 2 && e.peek('b_live') && e.peek('bounces') === 0, 6000, () => { f++; if (e.peek('band_hold') && e.peek('band_vis') && f % 4 === 0) e.tap('A', 1, 1, 0); else if (e.peek('ms') <= 1 && f % 40 === 0) e.tap('A', (e.peek('sc_server') & 1) + 1, 1, 0); });
