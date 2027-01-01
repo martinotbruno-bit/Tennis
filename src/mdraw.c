@@ -31,6 +31,7 @@ extern u8 dr_ord[4], dr_xs[4], dr_ys[4];
 void draw_order(void);   /* fastmove.s */
 void __fastcall__ draw_players(u8 party);
 void draw_head(void);   /* mdrawa.s (banque 22) */
+extern u8 spn; void dign_tick(void);
 void match_draw(void)
 {
     u8 party;
@@ -68,6 +69,7 @@ void match_draw(void)
     spr_end();
     if (shk_t | shk_cur) bank_call(27, shake_full);
     bank_call(BANK_HL, band_draw);      /* bandeau du score entre les points (highlight.c) */
+    if (spn & 0x40) bank_call(25, dign_tick);   /* (4.03) bulle de la cuillère refusée (dign.s) */
 }
 #undef ord
 #undef ys

@@ -476,7 +476,7 @@ _label_load:
 ; service : st_fast, st_fastp ; mreset.c)
 .export _hl_hit
 .import _hl_hi, _hl_hp, _hl_hk, _hl_hv, _hl_hf, _hl_cdv, _hl_bok, _dive_canon, _rp_count, _rp_head, _rp_seq
-.import _sfx_crowd, _st_fast, _st_fastp, _twp
+.import _sfx_crowd, _st_fast, _st_fastp
 .segment "BANK15"
 _hl_hit:
         sta tmp1                ; p
@@ -490,9 +490,7 @@ _hl_hit:
         sta _hl_cdv
         sta _hl_cdv+1
         sta _rp_count
-        lda #$FF                ; (4.01) service : aucun entre-jambes en cours (twp, en
-        sta _twp                ; RAM non remise à zéro : à l'allumage, il valait 0 et
-        bne @c                  ; tout coup du joueur 1 passait pour un entre-jambes)
+        beq @c                  ; (A = 0)
 @ns:    lda _sh_speed           ; coup le plus rapide
         cmp _st_fast
         bcc @c
@@ -500,10 +498,7 @@ _hl_hit:
         lda tmp1
         sta _st_fastp
 @c:     lda tmp1
-        cmp _twp                ; (4.01) coup entre les jambes : genre 5
-        bne :+                  ; (hl_select le ramène à 3, le revers, pour les images)
-        ldx #5
-:       and #1
+        and #1
         tay                     ; t
         lda _rp_head
         sta _hl_hi,y

@@ -40,7 +40,7 @@ BANK28 =
 BANK29 = pick assets_port play2 palbank ptover tippick
 BANK30 = extra2 pmark
 CSRC = $(FIXED) $(BANK0) $(BANK1) $(BANK2) $(BANK3) $(BANK4) $(BANK5) $(BANK6) $(BANK7) $(BANK8) $(BANK9) $(BANK10) $(BANK11) $(BANK12) $(BANK13) $(BANK14) $(BANK15) $(BANK16) $(BANK17) $(BANK18) $(BANK19) $(BANK20) $(BANK21) $(BANK22) $(BANK23) $(BANK24) $(BANK25) $(BANK26) $(BANK27) $(BANK28) $(BANK29) $(BANK30)
-OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/rainlz.o $(BUILD)/spc.o $(BUILD)/raina.o $(BUILD)/solo.o $(BUILD)/hawkbg.o $(BUILD)/stcrowd.o $(BUILD)/strow.o $(BUILD)/stedge.o $(BUILD)/padblk.o $(BUILD)/flaga.o $(BUILD)/angry.o $(BUILD)/susp.o $(BUILD)/scen.o $(BUILD)/svread.o $(BUILD)/unlzw.o $(BUILD)/intro_blobs.o $(BUILD)/seanews.o $(BUILD)/succes.o $(BUILD)/succes2.o $(BUILD)/blink.o $(BUILD)/fquote.o $(BUILD)/honor.o $(BUILD)/best.o $(BUILD)/palm3.o $(BUILD)/swap13.o $(BUILD)/fete.o $(BUILD)/netmesh.o $(BUILD)/dq.o $(BUILD)/dqtitle.o $(BUILD)/dqquote.o
+OBJS = $(BUILD)/crt0.o $(BUILD)/sprp.o $(BUILD)/poses.o $(BUILD)/slip.o $(BUILD)/dpcm.o $(BUILD)/fastmove.o $(BUILD)/aifast.o $(BUILD)/audio_a.o $(BUILD)/gfx_a.o $(addprefix $(BUILD)/,$(addsuffix .o,$(CSRC))) $(BUILD)/fastmath.o $(BUILD)/mdrawa.o $(BUILD)/clap.o $(BUILD)/trk.o $(BUILD)/podwide.o $(BUILD)/poddecor.o $(BUILD)/seq.o $(BUILD)/flya.o $(BUILD)/podfx.o $(BUILD)/gmz.o $(BUILD)/s2x.o $(BUILD)/musbank.o $(BUILD)/gmeye.o $(BUILD)/parxs.o $(BUILD)/gmola.o $(BUILD)/divet.o $(BUILD)/rainlz.o $(BUILD)/spc.o $(BUILD)/raina.o $(BUILD)/dign.o $(BUILD)/solo.o $(BUILD)/hawkbg.o $(BUILD)/stcrowd.o $(BUILD)/strow.o $(BUILD)/stedge.o $(BUILD)/padblk.o $(BUILD)/flaga.o $(BUILD)/angry.o $(BUILD)/susp.o $(BUILD)/scen.o $(BUILD)/svread.o $(BUILD)/unlzw.o $(BUILD)/intro_blobs.o $(BUILD)/seanews.o $(BUILD)/succes.o $(BUILD)/succes2.o $(BUILD)/blink.o $(BUILD)/fquote.o $(BUILD)/honor.o $(BUILD)/best.o $(BUILD)/palm3.o $(BUILD)/swap13.o $(BUILD)/fete.o $(BUILD)/netmesh.o $(BUILD)/dq.o $(BUILD)/dqtitle.o $(BUILD)/dqquote.o
 
 all: $(ROM)
 
@@ -97,6 +97,7 @@ $(addprefix $(BUILD)/,$(addsuffix .s,$(BANK23))): SEGS = --code-name BANK23 --ro
 $(BUILD)/credits.s: SEGS = --code-name BANK23 --rodata-name RODATA23 --bss-name WBSS   # (3.65 : variables en WBSS, comme en banque 9)
 $(addprefix $(BUILD)/,$(addsuffix .s,$(BANK24))): SEGS = --code-name BANK24 --rodata-name RODATA24
 $(addprefix $(BUILD)/,$(addsuffix .s,$(BANK25))): SEGS = --code-name BANK25 --rodata-name RODATA25
+$(BUILD)/dign.s: SEGS = --code-name BANK25 --rodata-name RODATA25 --bss-name DGBUF   # (4.03) variables sur les tampons du zoom
 $(addprefix $(BUILD)/,$(addsuffix .s,$(BANK26))): SEGS = --code-name BANK26 --rodata-name RODATA26
 $(addprefix $(BUILD)/,$(addsuffix .s,$(BANK27))): SEGS = --code-name BANK27 --rodata-name RODATA27
 $(addprefix $(BUILD)/,$(addsuffix .s,$(BANK28))): SEGS = --code-name BANK28 --rodata-name RODATA28
@@ -163,6 +164,8 @@ $(BUILD)/intro_blobs.o: src/intro_blobs.s intro/build/blobs.stamp | $(BUILD)
 	$(CA65) -t nes -o $@ src/intro_blobs.s
 $(BUILD)/raina.o: src/raina.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/raina.s
+$(BUILD)/dign.o: src/dign.s | $(BUILD)
+	$(CA65) -t nes -g -o $@ src/dign.s
 $(BUILD)/solo.o: src/solo.s | $(BUILD)
 	$(CA65) -t nes -g -o $@ src/solo.s
 

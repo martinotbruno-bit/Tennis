@@ -7273,6 +7273,61 @@ if (sec('Version 4.02 : logo et page d\'entraînement')) {
   const nm = e.text(0, 18, 32), t = e.text(0, 2, 32);
   check(nm.indexOf('<') === 11 && t.indexOf('TON JOUEUR') === 11, `entraînement : joueur seul centré (« ${nm.trim()} » colonne ${nm.indexOf('<')}, titre colonne ${t.indexOf('TON JOUEUR')})`);
 }
+if (sec('Version 4.03 : cuillère limitée et bulle de dignité')) {
+console.log('Version 4.03 : cuillère limitée et bulle de dignité');
+{
+  // (4.03) une cuillère par jeu de service : la 2e tentative ne sert pas, le
+  // serveur garde la balle, une bulle en grosses lettres (bandeau sur toute
+  // la largeur) ; phrases qui changent en insistant ; tuiles de sprites
+  // empruntées remises ; tout repart au jeu de service suivant
+  const fs = await import('fs'); const R = fs.readFileSync(rom);
+  const e = boot(); startWith(e, { MODE: MODE.P2, FMT: 0, REPLAY: 0 });
+  const chr = 16 + 2 * 0x4000 + e.addr('chr_data') - 0x8000 + 0x1000;
+  const T = [0x93,0x94,0x95,0x96,0x99,0x9D,0x9E,0x9F,0xA0,0xA1,0xA2,0xA3,0xA4,0xA5,0xA6,0xA7,0xA8,0xA9,0xAA,0xAB,0xAC,0xAD,0xAE,0xAF,0xB0,0xB1,0xB2,0xB3,0x36,0x37,0x40,0x44,0x4A,0x4B,0x4C,0x66,0x6A,0x8A,0x27,0x0A,0x0F,0xFD,0xFE,0x01];
+  let f = 0;
+  const wait = () => runUntil(e, () => e.peek('ms') === 0 && !e.peek('band_hold') && !e.peek('cer') && !(e.peek('spn') & 0x40), 6000, () => { if (e.peek('band_hold') && e.peek('band_vis') && (++f % 4) === 0) e.tap('A', 1, 1, 0); });
+  const ab = (pd) => { e.run(20); e.down('A', pd); e.down('B', pd); e.run(4); e.up('A', pd); e.up('B', pd); };
+  wait(); const srv = e.peek('sc_server'), pd = (srv & 1) + 1;
+  ab(pd); const first = { ms: e.peek('ms'), spin: e.peek('bspin'), spn: e.peek('spn') };
+  runUntil(e, () => e.peek('ms') !== 2, 900);
+  const seen = [];
+  for (let t = 0; t < 4; t++) {
+    wait(); if (e.peek('sc_server') !== srv) break;
+    ab(pd);
+    const r = { ms: e.peek('ms'), spn: e.peek('spn'), band: 0, txt: '' };
+    for (let i = 0; i < 400 && (e.peek('spn') & 0x40); i++) {
+      e.run(1);
+      if (e.peek('split_c') === 0x18 && !r.band) { r.band = 1; r.txt = [...Array(44).keys()].map(k => e.peek('txt', k)).map(c => String.fromCharCode(c)).join('').split('\0')[0]; r.sp = e.peek('split_on'); }
+    }
+    r.after = e.peek('spn'); r.split = e.peek('split_c'); e.run(2);
+    const v = e.nes.ppu.vramMem; r.bad = T.filter(t => { for (let k = 0; k < 16; k++) if (v[0x1000 + t * 16 + k] !== R[chr + t * 16 + k]) return true; return false; }).length;
+    seen.push(r);
+  }
+  check(first.ms === 2 && first.spin === 3 && (first.spn & 0x80), `1re cuillère du jeu de service : jouée (état ${first.ms}, effet ${first.spin}, marque ${first.spn.toString(16)})`);
+  check(seen.length >= 3 && seen.every(r => r.ms === 0 && r.band && r.sp === 5 && !(r.after & 0x40) && r.split === 0 && r.bad === 0),
+    `nouvelles tentatives : pas de service, bulle en bandeau puis tuiles de sprites remises (${seen.map(r => `état ${r.ms} bandeau ${r.band} tuiles fausses ${r.bad}`).join(' ; ')})`);
+  const tx = seen.map(r => r.txt);
+  check(/DIGNITE|FIERTE|TENUE/.test(tx[0]) && /NON|VENDRE/.test(tx[1]) && /LACHE|MERE/.test(tx[2]), `phrases qui montent en insistant : ${tx.map(t => '« ' + t.replace(/\//g, ' ') + ' »').join(', ')}`);
+  e.run(20); e.tap('A', pd, 1, 0); runUntil(e, () => e.peek('ms') === 1, 120); e.run(2);
+  runUntil(e, () => e.peek('ms') !== 1, 400, () => { if (e.peekS16('bvz') <= 0) e.tap('A', pd, 1, 0); }); const nspin = e.peek('bspin');
+  check(e.peek('ms') === 2 && nspin !== 3, `après la bulle, A sert normalement (effet ${nspin})`);
+  runUntil(e, () => e.peek('sc_server') !== srv, 20000, () => { if (e.peek('band_hold') && e.peek('band_vis') && (++f % 4) === 0) e.tap('A', 1, 1, 0); else if (e.peek('ms') <= 1 && (f++ % 40) === 0) e.tap('A', (e.peek('sc_server') & 1) + 1, 1, 0); });
+  check(e.peek('sc_server') !== srv && (e.peek('spn') & 0xC0) === 0, `jeu de service suivant : cuillère de nouveau permise (marque ${e.peek('spn').toString(16)})`);
+}
+{
+  // (4.03) l'ordinateur respecte la limite : cuillère déjà jouée, il n'en sert plus et n'a jamais de bulle
+  const e = boot(); startWith(e, { MODE: MODE.P2, FMT: 0, REPLAY: 0 }); allCpu(e); e.poke('cfg', 2, CFG.LEVEL);
+  let sp = 0, sv = 0, bub = 0, pm = 0;
+  for (let i = 0; i < 60 * 240 && app(e) === AS.MATCH; i++) {
+    if (e.peek('ms') === 0) e.poke('spn', e.peek('spn') | 0x80);
+    e.run(1); const m = e.peek('ms');
+    if (m === 2 && pm === 1) { sv++; if (e.peek('bspin') === 3) sp++; }
+    if (e.peek('spn') & 0x40) bub++;
+    pm = m;
+  }
+  check(sv >= 10 && sp === 0 && bub === 0, `ordinateur, cuillère déjà jouée : ${sp} cuillère(s) sur ${sv} services, bulle ${bub}`);
+}
+}
 if (sec('Version 4.03 : caméra x 2 et atelier')) {
 console.log('Version 4.03 : caméra x 2 et atelier');
 { /* (4.03) caméra x 2 des balles limites : un joueur créé avec une casquette (7 sprites) était dessiné dans les 6 derniers

@@ -6,6 +6,7 @@
 #include "app.h"
 #include "rules.h"
 #include "court.h"
+extern u8 spn;   /* (4.03) cuillère (divet.s) */
 #include "gfx.h"
 #include "audio.h"
 #include "assets.h"
@@ -855,7 +856,7 @@ u16 __fastcall__ srv_choose_f(u16 a)
         else if ((r & 3) < (lv ? 2 : 1)) pad |= PAD_UP;                 /* long : 1 sur 2 (Normal, Expert), 1 sur 4 (Facile) */
         /* (4.01) service à la cuillère, en simple, Normal et plus : 1 fois
            sur 8 quand le relanceur attend à plus de 12 px derrière sa ligne */
-        if (lv && npl == 2) {
+        if (lv && npl == 2 && !(spn & 0x80)) {   /* ((4.03) une par jeu de service) */
             r = (u8)(((u16)ply[p ^ 1] << 2) >> 8);
             if ((r < NET_Y - 96 || r > NET_Y + 96) && !(rand8() & 7)) btn = PAD_A | PAD_B;
         }

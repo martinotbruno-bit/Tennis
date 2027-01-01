@@ -580,6 +580,7 @@ static void place_for_serve(void)
     hud_dirty = 1;
 }
 
+extern u8 spn, split_c; u16 __fastcall__ dign_go(u16 p);   /* (4.03) dign.s, banque 24 */
 static void toss(u8 p)
 {
     tv_idle = 0;   /* (3.37) */
@@ -609,7 +610,7 @@ static void serve_hit(u8 p, u8 pad, u8 btn, u8 quality, u8 spread)
 
     srv_canon = 0;
     if (btn == PAD_B) { speed = 44; grav = 7; bspin = SPIN_SLICE; }
-    else if (btn & PAD_B) { speed = 34; grav = 5; bspin = SPIN_DROP; quality = 0; bz = 10 * FP; }   /* (4.00) A + B : service à la cuillère, par en dessous, court et lent */
+    else if (btn & PAD_B) { speed = 34; grav = 5; bspin = SPIN_DROP; quality = 0; bz = 10 * FP; if (cfg.mode == GM_MATCH) spn |= 0x80; }   /* ((4.03) une par jeu de service : spn, dign.c) */   /* (4.00) A + B : service à la cuillère, par en dessous, court et lent */
     else {
         speed = 64; grav = 9; bspin = SPIN_FLAT; spread += 4;
         if (cfg.ctrl[p] != CTRL_CPU) ++st_ctry[t];
@@ -700,6 +701,7 @@ static void human_update(u8 p, u8 pad, u8 pressed)
     u8 st = pl_state[p];
 
     if (ms == MS_SERVE && p == server_p()) {
+        if (spn & 0x40) return;   /* (4.03) bulle de la cuillère affichée */
         if (pressed & (PAD_A | PAD_B)) { if (!band_hold && !ump_loud) toss(p); return; }   /* (3.37 : pas pendant l'annonce SILENCE) */   /* (bandeau affiché : l'appui le ferme seulement) */
         if (pad & PAD_LEFT) plx[p] -= 64;
         if (pad & PAD_RIGHT) plx[p] += 64;
@@ -715,7 +717,10 @@ static void human_update(u8 p, u8 pad, u8 pressed)
         return;
     }
     if (ms == MS_TOSS && p == server_p()) {
-        if ((pad & (PAD_A | PAD_B)) == (PAD_A | PAD_B) && bvz > 148) { serve_hit(p, pad, PAD_A | PAD_B, 0, 3); return; }   /* (4.00) A + B au lancer (à 4 trames près) : service à la cuillère */
+        if ((pad & (PAD_A | PAD_B)) == (PAD_A | PAD_B) && bvz > 148) {
+            if (spn & 0x80) { b_vis = 0; ms = MS_SERVE; pl_state[p] = ST_IDLE; far_call(24, (void *)dign_go, p); return; }   /* (4.03) déjà jouée dans ce jeu : pas de service, la bulle (dign.s) */
+            serve_hit(p, pad, PAD_A | PAD_B, 0, 3); return;
+        }   /* (4.00) A + B au lancer (à 4 trames près) : service à la cuillère */
         if (pressed & (PAD_A | PAD_B)) {
             s16 q = iabs(bvz) >> 3;          /* 0 au sommet du lancer */
             if (cfg.mode == GM_TRAIN && (pressed & PAD_A)) far_call(BANK_PICK, (void *)serve_fb, (u16)bvz);   /* entraînement : timing */
@@ -1020,6 +1025,7 @@ void match_start(void)
 {
     u8 i;
     hl_fin = 0;
+    spn = 0; split_c = 0;   /* (4.03) cuillère ; bandeau central sans échange des tables (split_c, laissé par la glissade de l'affiche) */
     npl = (u8)(cfg.doubles ? 4 : 2);
     rules_init(cfg.sets_to_win, cfg.games_per_set, (u8)(cfg.mode == GM_MATCH ? (rand8() & 1) : 1));
     for (i = 0; i < 2; ++i) {
@@ -1100,7 +1106,7 @@ static void after_point(void)
     ev = rules_point(w);
     if (cam_fix && (ev & EV_CHANGE)) { sc_swap ^= 1; ump_pend ^= 1; }   /* (3.47) CAMERA FIXE : chacun garde sa moitié, la caméra change de coin (cer.c) */
     /* double : quand une équipe perd le service, son autre joueur servira */
-    if (sc_server != prev) srv_slot[prev] ^= 1;
+    if (sc_server != prev) { srv_slot[prev] ^= 1; spn = 0; }   /* ((4.03) nouveau jeu de service : cuillère permise) */
     if (ev & EV_MATCH) {
         ms = MS_OVER;
         ms_timer = 160;

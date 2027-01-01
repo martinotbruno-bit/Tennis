@@ -12,7 +12,7 @@
 .export _wait_frame, _pad_poll, _ppu_off, _ppu_on, _vram_adr, _vram_put
 .export _swap_put, _vram_fill, _vram_unlz, _rand8, _rand_seed
 .export _scroll_y, _scroll_nt, _mirror_h, _scroll_x, _tz_bank, _tz_n, _tz_unpack, _tz_copy, _tz_src
-.export _chr_data, _split_start, _split_stop, _split_on = split_on, _split_l = split_l, _split_l2 = split_l2, _split_o, _ctrl_swap, _rp_seq, _band_on, _fly_on, _cband_on
+.export _chr_data, _split_start, _split_stop, _split_on = split_on, _split_l = split_l, _split_l2 = split_l2, _split_o, _split_c = split_c, _ctrl_swap, _rp_seq, _band_on, _fly_on, _cband_on
 .exportzp _fly_x, _fly_n, _bus_dy, _band_hold, _crowd_big, _hl_flags, _mp_t, _fc_last, _ck1, _ck2
 .export _spr1, _spr_meta, _spr_end, _oam_i, _spr_rot, _set_bank, _cur_bank, _bank_call, _far_call, _rp_record
 .import _bx, _by, _bz, _b_vis, _plx, _ply, _pose_cache, _flip_cache
@@ -513,6 +513,7 @@ irq:
     lda split_ph
     bne @cb2
     lda #CTRL_VAL | 1
+    eor split_c         ; (4.03) bulle de la cuillère : $18, fond en $1000 et sprites en $0000 (0 sinon ; dign.c)
     sta PPUCTRL
     inc split_ph
     lda split_l2

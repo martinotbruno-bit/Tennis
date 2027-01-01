@@ -3513,11 +3513,7 @@ for st in (dive_up, dive_fly, dive_land, dive_push):
         _dfr.append(canvas_tiles(st(fem)))
 for fem in (0, 1):
     _dfr.append(canvas_tiles(draw_dive('back', fem, nude=True)))
-# (4.00) coup entre les jambes : étapes 10 + vue * 2 + joueuse (vue 0 : de
-# dos, jeu A ; 1 : de face, jeu B)
-for _v in ('back', 'front'):
-    for fem in (0, 1):
-        _dfr.append(canvas_tiles(draw_person(_v, 'wide', 'tween', fem)))
+# ((4.03) étapes 10 à 13 du coup entre les jambes : retirées avec le coup)
 _dt = {tuple(map(tuple, [[0] * 8] * 8)): 0}; _dchr = [[[0] * 8] * 8]; _didx = []
 for fr in _dfr:
     for t in fr:

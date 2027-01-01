@@ -9,8 +9,8 @@
 ; ralenti. Étapes : [étape * 2 + joueuse] (8-9 : au naturel), tuiles dans
 ; dive_chr, index dans dive_idx (banque 23, gen_assets.py).
  .import _can_hit
-.export _twp                    ; (4.01) lu par hl_hit (dq.s) : coup entre les jambes
 .export _dive_tick, _dive_p = dvp, _dive_have = have   ; (3.90 : étapes affichées, accessoires, sprp.s)
+.export _spn
 .import _dive_t, _pose_force, _pose_now, _swap_on, _swap_nude, _view_x, _swp_dst
 .import _npl, _cfg, _char_female, _sc_swap, _bank_read, _vram_buf
 .importzp _vram_len, tmp1, tmp2, tmp3, tmp4
@@ -31,8 +31,8 @@ ff:     .res 1
 cnt:    .res 1
 sbv:    .res 1
 sfv:    .res 1
-_twp:
-twp:    .res 1                  ; (4.00) coup entre les jambes : joueur ($FF : aucun ; durée : pl_timer, ST_SWING ; ex-srcl, inutilisé)
+_spn:                           ; (4.03) cuillère (dign.c, game.c) : bit 7 jouée dans ce jeu de service, bit 6 bulle affichée, bits 0-1 tentatives refusées
+        .res 1
 srch:   .res 1
 idxc:   .res 12                 ; index des tuiles de l'étape en cours, jeux A et B
 
@@ -59,10 +59,7 @@ _dive_tick:
     sta dvp
     rts
 @on:
-    jsr tw_tick                 ; (4.00) coup entre les jambes en cours : seul
-    bcc :+                      ; dans les jeux A/B (aucun plongeon : tw_try_f)
-    rts
-:   ldx dvp
+    ldx dvp
     cpx #4
     bcs @find
     lda _dive_t,x
@@ -172,78 +169,6 @@ _dive_tick:
     eor _sc_swap
     eor sbv
     sta _view_x,x
-    rts
-
-; (4.00) coup entre les jambes : pendant le geste (twp, pl_timer), vue inversée (dos au
-; filet) et pose imposée : le dessin (étapes 10 + vue * 2 + joueuse ; de
-; face, jeu B, pour le joueur du bas, de dos, jeu A, pour celui du haut)
-; dès qu'il est chargé, l'amortie (pose 14) avant ; au naturel, l'amortie
-; seule. Retenue : un geste en cours.
-tw_tick:
-    ldx twp
-    cpx #4
-    bcs @no
-    lda _pl_state,x
-    cmp #2                      ; ST_SWING
-    bne @end
-    lda _pl_timer,x
-    cmp #2
-    bcs @act
-@end:
-    lda #$FF
-    sta twp
-    sta _pose_force,x
-    lda #0
-    sta _view_x,x
-@no:
-    clc
-    rts
-@act:
-    cmp #19                     ; 3 trames : préparation, encore face au filet
-    lda #0
-    bcs :+
-    lda #1                      ; puis dos au filet
-:   sta _view_x,x
-    ldy _cfg+CFG_CHR,x
-    lda _char_female,y
-    beq :+
-    lda #1
-:   sta gg
-    txa                         ; dessin de face (12) pour le joueur du bas,
-    eor _sc_swap                ; de dos (10) pour l'autre ; jeu montré par
-    and #1                      ; la vue inversée : B pour le joueur du bas
-    eor #1
-    sta bb
-    asl a                       ; (retenue nulle)
-    adc #10
-    adc gg
-    sta ff
-    lda _swap_nude
-    bne @p14
-    lda #3
-    sta cnt
-    jsr load
-    ldx twp
-    lda _pl_timer,x
-    cmp #19
-    bcs @p11
-    cmp #6                      ; fin du geste : l'amortie, dos au filet
-    bcc @p14
-    ldy bb
-    lda have,y
-    cmp ff
-    bne @p14
-    lda #21
-    bne @pf
-@p11:
-    lda #11                     ; préparation (coup droit armé)
-    bne @pf
-@p14:
-    lda #14
-@pf:
-    ldx twp
-    sta _pose_force,x
-    sec
     rts
 
 ; charge l'étape ff dans le jeu bb (cnt tuiles au plus), copiées
