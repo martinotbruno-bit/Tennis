@@ -56,9 +56,18 @@ VO:     .res 2          ; vitesse avant
 D:      .res 2          ; déplacement voulu
 E:      .res 2
 
+.import _cht_glide, _far_call, pusha, pushax
 .segment "BANK3"
 
 _slip_tick:
+    lda #25                 ; (4.02h) code de la portée : glissement du joueur 1
+    jsr pusha               ; vers la balle, après la mise à jour de tous les
+    lda #<_cht_glide        ; joueurs, aussi contre l'ordinateur (cheat.s,
+    ldx #>_cht_glide        ; banque 25)
+    jsr pushax
+    lda #0
+    tax
+    jsr _far_call
     lda _cfg+CFG_SURF
     ldx #0
     cmp #0

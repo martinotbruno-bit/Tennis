@@ -7316,22 +7316,26 @@ if (sec('Version 4.02 : codes secrets et page d\'entraînement')) {
     e.down('A', 1); e.run(3); const h = e.peek('hitter') === 0; e.releaseAll(); return h;
   };
   const r = [reach(1, MODE.P2, 60), reach(1, MODE.P2, 100), reach(0, MODE.P2, 60), reach(1, MODE.P1, 60)];
-  check(r[0] && r[1] && !r[2] && !r[3], `code portée : balle à 60 et 100 px rattrapée (${r[0]}, ${r[1]}), ni sans le code (${r[2]}), ni contre l'ordinateur (${r[3]})`);
-  const far = (cf, rel) => {   /* (4.02f) balle à 80 px sur le côté, à 40 px devant : le joueur arme, relâche après rel trames */
+  check(r[0] && r[1] && !r[2] && r[3], `code portée : balle à 60 et 100 px rattrapée (${r[0]}, ${r[1]}), pas sans le code (${r[2]}) ; (4.02h) aussi contre l'ordinateur (${r[3]})`);
+  const far = (cf, rel, d = 40, z = 12) => {   /* (4.02f) balle à 80 px sur le côté, à 40 px devant : le joueur arme, relâche après rel trames */
     const e = boot(); startWith(e, { MODE: MODE.P2, FMT: 0, REPLAY: 0 }); let f = 0;
     runUntil(e, () => e.peek('ms') === 2 && e.peek('b_live') && e.peek('bounces') === 0, 6000, () => { f++; if (e.peek('band_hold') && e.peek('band_vis') && f % 4 === 0) e.tap('A', 1, 1, 0); else if (e.peek('ms') <= 1 && f % 40 === 0) e.tap('A', (e.peek('sc_server') & 1) + 1, 1, 0); });
     e.poke('cheat_f', cf);
     const bot = !(e.peek('sc_swap') & 1), sg = bot ? 1 : -1, py = bot ? 190 : 74;
     cw16(e, 'plx', 0, 100 * 64); cw16(e, 'ply', 0, py * 64);
-    cw16(e, 'bx', 0, 180 * 64); cw16(e, 'by', 0, (py - 40 * sg) * 64); cw16(e, 'bz', 0, 12 * 64);
+    cw16(e, 'bx', 0, 180 * 64); cw16(e, 'by', 0, (py - d * sg) * 64); cw16(e, 'bz', 0, z * 64);
     cw16(e, 'bvx', 0, 0); cw16(e, 'bvy', 0, sg * 128); cw16(e, 'bvz', 0, 0);
     e.poke('hitter', 1); e.poke('hitter_p', 1); e.poke('srv_stp', 0); e.poke('bounces', 1); e.poke('b_serve', 0); e.poke('pl_state', 0, 0); e.poke('dive_t', 0, 0);
     e.down('A', 1); let h = 0, pf = 0, dv = 0;
-    for (let i = 0; i < 40 && !h; i++) { if (i === rel) e.releaseAll(); e.run(1); dv |= e.peek('dive_t', 0); if (e.peek('hitter') === 0) { h = 1; pf = e.peek('hit_perf'); } }
+    for (let i = 0; i < 40 && !h; i++) { if (i === rel) e.releaseAll(); e.run(1); dv |= e.peek('dive_t', 0); if (e.peek('hitter') === 0) { h = 1; pf = e.peek('hit_perf');} }
     e.releaseAll(); return { h, pf, dv };
   };
   const fr = [8, 12, 14, 16, 18].map(t => far(1, t)), fr0 = far(0, 14);
   check(fr.every(x => x.h && !x.pf && !x.dv) && !fr0.h, `code portée : balle à 80 px sur le côté rattrapée en glissant, sans coup parfait ni plongeon, quel que soit l'instant du relâcher (${fr.map(x => x.h + '/' + x.pf + '/' + x.dv).join(' ')}) ; sans le code, manquée (${fr0.h})`);
+  { /* (4.02h) une frappe sur quatre (compteur à 3, bits 1-2 de cheat_f) : glissement 1,5 fois plus rapide, coup parfait quel que soit l'instant du relâcher */
+    const fp = [8, 12, 14, 16, 18].map(t => far(7, t, 40, 24)), g4 = reach(7, MODE.P2, -90);
+    check(fp.every(x => x.h && x.pf && !x.dv) && g4 >= 8, `code portée : 4e frappe, coup parfait quel que soit l'instant du relâcher (${fp.map(x => x.h + '/' + x.pf + '/' + x.dv).join(' ')}), glissement 1,5 fois plus rapide (${g4} px par trame)`);
+  }
   const gl = [reach(1, MODE.P2, -90), reach(0, MODE.P2, -90)];
   check(gl[0] >= 5 && gl[1] === 0, `code portée : le joueur glisse seul vers la balle, bien plus vite que la normale (${gl[0]} px par trame ; sans le code : ${gl[1]})`);
   const game = (cf, srv) => {

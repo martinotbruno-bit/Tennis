@@ -424,15 +424,18 @@ Le déblocage est gardé dans le palmarès (définitivement si la cartouche a un
 
 À entrer avec la manette 1 pendant l'écran MARTINOT SOFT, au tout début ;
 un « dong » confirme le code. Il ne vaut que pour la partie en
-cours (rien n'est sauvegardé) et n'agit qu'en **match simple entre deux
-humains** (ni contre l'ordinateur, ni en double, ni en compétition, saison
-ou scénario).
+cours (rien n'est sauvegardé) et n'agit qu'en **match simple**, le joueur 1
+à la manette 1, contre un humain (manette 2) ou contre l'ordinateur (ni en
+double, ni en compétition, saison ou scénario).
 
 - **HAUT, HAUT, BAS, BAS, A** : le joueur 1 couvre la moitié du terrain.
   Quand le joueur 2 frappe, il glisse tout seul, bien plus vite que la
   normale, pour se placer à côté de la balle (la manette garde l'avancée
-  et le recul) ; il suffit d'armer et de frapper. Avec ce code, ni coup
-  parfait, ni plongeon.
+  et le recul) ; il suffit d'armer et de frapper. Pas de plongeon, et pas
+  de coup parfait, sauf une frappe sur quatre : le joueur glisse alors
+  1,5 fois plus vite et le coup part parfait, quel que soit le moment où
+  l'on relâche le bouton (une volée ne compte pas : le coup parfait
+  attend une balle qui a rebondi).
 
 ## 10. Conseils
 
