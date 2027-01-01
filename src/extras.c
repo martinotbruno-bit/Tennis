@@ -129,27 +129,6 @@ void hud_update(void)
 #pragma static-locals(pop)
 
 /* ---------------------------------------------------------------------- */
-/* Pluie : gouttes animées ; une sur deux par trame (8 sprites par ligne) */
-#define NRAIN 10
-#pragma bss-name(push, "WBSS")       /* (la RAM interne est pleine) */
-static u8 rain_x[NRAIN], rain_y[NRAIN];
-#pragma bss-name(pop)
-void rain_tick(void)
-{
-    u8 p;
-    for (p = 0; p < NRAIN; ++p) {
-        rain_y[p] += 5;
-        rain_x[p] -= 1;
-        if (rain_y[p] > 230 || rain_y[p] < 24) { rain_y[p] = (u8)(32 + (rand8() & 127)); rain_x[p] = (u8)(40 + (rand8() % 180)); }
-    }
-}
-void rain_draw(void)
-{
-    u8 i;
-    for (i = (u8)(frame_cnt & 1); i < NRAIN; i += 2) spr1(rain_x[i], rain_y[i], 4, 3);
-}
-
-/* ---------------------------------------------------------------------- */
 extern u8 net_state;
 void court_tiles(void);              /* (3.87) rato.c, banque 26 */
 /* copie n tuiles (16 octets chacune) en CHR-RAM, écran coupé */

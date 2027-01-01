@@ -266,7 +266,6 @@ u8 __fastcall__ sv_after_match(u8 unused)
     defi(far_call(BANK_CHALJ, (void *)defi_bits_f, d));   /* (3.62) défis réussis par ce match (defis2.c) */
     if (far_call(10, (void *)suc_match_f, 0)) sp_new |= 6;   /* (3.95) défis 17 à 24, matchs par personnage (succes.s) ; (3.96) 4 : NOUVEAU en page 10 */
     far_call(16, (void *)d3_eval, 1);    /* (3.97) défis 25 à 32 (sp_new |= 2 : best.s) */
-    if (bp[23] & 0x80) { bp[23] &= 0x7F; sp_new |= 2; }   /* (4.01) succès « entre les jambes » gagné pendant le match (twsuc.s) */
     if (sp_new & 2) music_play(MUS_GLORY);  /* (3.95) fanfare : un défi de plus réussi */
     rc_update();                           /* (3.47) records détaillés */
     if (st_vmax[0] > sw_spd[1]) {          /* service le plus rapide (joueur humain de l'équipe 1) */

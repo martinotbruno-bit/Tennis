@@ -63,7 +63,7 @@ void match_draw(void)
     bank_call(BANK_EXTRAS, match_fx);   /* ombres, poussière, arbitre, repère */
     if (ms == MS_DEAD || ub_st) bank_call(BANK_CHAL, ump_bubble);   /* (3.62) bulle de l'arbitre, sursaut du public (ubub.c ; pas de saut de banque à chaque image : fluidité du double) */
     if (party) { win_fx(); far_call(BANK_TRAIN, (void *)fw_draw, ms_timer); }
-    if (cfg.cond == COND_RAIN) bank_call(BANK_EXTRAS, rain_draw);
+    if (cfg.cond == COND_RAIN) bank_call(23, rain_draw);
     else if (!(ola_on && (cfg.env == ENV_STADIUM || cfg.env == ENV_HALL)) && (ms == MS_DEAD || ms == MS_OVER || cer || band_hold)) bank_call(BANK_X2, decor_draw);   /* feuilles, écureuil, cœurs, flashs, papillons, oiseaux (château, club) : fin du point, bandeau du score, pauses (extra2.c) */
     spr_end();
     if (shk_t | shk_cur) bank_call(27, shake_full);

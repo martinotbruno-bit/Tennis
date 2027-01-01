@@ -24,8 +24,6 @@ _spc_note:
         and #1
         tax
         lda _hl_sk
-        cmp #5
-        beq @tw
         cmp #2
         bne @r
         lda _bspin
@@ -37,15 +35,9 @@ _spc_note:
         beq @r
         inc _st_spc,x
 @r:     rts
-@tw:    lda _st_spc,x
-        cmp #$F0
-        bcs @r
-        adc #16                 ; (C = 0)
-        sta _st_spc,x
-        rts
 
-; u16 spc_txt_f(char *d) : « CUILLERES 1-0 ENTRE-JAMBES 0-2 » (équipe 1 -
-; équipe 2 ; « + » au-delà de 9), 30 lettres ; rend la longueur
+; u16 spc_txt_f(char *d) : « CUILLERES 1-0 » (équipe 1 -
+; équipe 2 ; « + » au-delà de 9), 13 lettres ; rend la longueur
 _spc_txt_f:
         sta ptr1
         stx ptr1+1
@@ -58,10 +50,7 @@ _spc_txt_f:
 :       ldy #10                 ; « CUILLERES » : 10 lettres
         ldx #0                  ; 4 bits bas
         jsr pair
-        ldy #27
-        ldx #4                  ; 4 bits hauts
-        jsr pair
-        lda #30
+        lda #13
         ldx #0
         rts
 pair:   stx tmp1                ; chiffres de l'équipe 1, « - », équipe 2, en Y
@@ -88,4 +77,4 @@ nib:    ldx tmp1
         rts
 
 .segment "RODATA12"
-lbl:    .byte "CUILLERES 0-0 ENTRE-JAMBES 0-0", 0
+lbl:    .byte "CUILLERES 0-0", 0

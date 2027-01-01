@@ -1300,19 +1300,6 @@ for (let ex = 0; ex < 10; ex++) {
       else if (ms === 1 && e.peekS16('bvz') <= 0) e.down('B');
       return;
     }
-    if (ex === 8 && st === 6) {
-      /* (4.01) coup entre les jambes : au point de rebond, juste devant la
-         balle qui vient de rebondir (le déplacement est posé), croix vers
-         le fond + A + B */
-      e.releaseAll();
-      if (ms === 2 && e.peek('b_live') && e.peek('hitter') === 1 && e.peek('bounces') === 1 && twb !== e.peek('rally_hits')) {
-        twb = e.peek('rally_hits');
-        const w16 = (n, v) => { e.poke(n, v & 255, 0); e.poke(n, (v >> 8) & 255, 1); };
-        w16('plx', e.peek16('land_x') * 64); w16('ply', ((e.peekS16('by') >> 6) - 14) * 64);   /* (4.01b) balle 14 px derrière : hors de portée d'un coup classique */
-        e.down('DOWN'); e.down('A'); e.down('B');
-      }
-      return;
-    }
     if (ex === 8) botStep(e, tut[Math.min(e.peek('tr_step'), 3)]);
     else botStep(e);
   });
@@ -5101,11 +5088,11 @@ console.log('Version 3.41 : option INCIDENTS');
   const row = e.text(2, 24, 28).replace(/\0/g, ' ').replace(/ +/g, ' ').trim();
   const want = `AVERT./SANCTIONS ${e.peek('st_warn', 0)}/${e.peek('st_sanc', 0)} ${e.peek('st_warn', 1)}/${e.peek('st_sanc', 1)}`;
   check(row === want && e.peek('st_warn', 0) >= 1 && e.peek('st_sanc', 1) >= 2, `résultats : « ${row} » (compteurs : ${want.slice(17)})`);
-  // (4.01) la ligne qui alterne en bas (rangée 25) : 4e tour, cuillères et entre-jambes gagnants
+  // (4.01) la ligne qui alterne en bas (rangée 25) : 4e tour, cuillères gagnantes (4.03 : l'entre-jambes est retiré)
   const d = (n) => n > 9 ? '+' : String(n), c0 = e.peek('st_spc', 0), c1 = e.peek('st_spc', 1);
-  const want2 = `CUILLERES ${d(c0 & 15)}-${d(c1 & 15)} ENTRE-JAMBES ${d(c0 >> 4)}-${d(c1 >> 4)}`;
+  const want2 = `CUILLERES ${d(c0 & 15)}-${d(c1 & 15)}`;
   let row2 = ''; runUntil(e, () => { row2 = e.text(1, 25, 30).replace(/\0/g, ' ').trim(); return row2.startsWith('CUILLERES'); }, 60 * 30);
-  check(row2 === want2 && (c0 >> 4) === 1 && (c1 >> 4) === 10, `résultats, ligne du bas : « ${row2} » (cuillères puis entre-jambes gagnants, équipe 1-équipe 2 ; plus de 9 : « + »)`);
+  check(row2 === want2, `résultats, ligne du bas : « ${row2} » (cuillères gagnantes, équipe 1-équipe 2 ; plus de 9 : « + »)`);
 }
 }
 if (sec('Version 3.41 : contestation')) {
@@ -7215,8 +7202,8 @@ console.log('Version 4.00 : saison mondiale, tournois des étapes');
   }
 }
 }
-if (sec('Version 4.00 : service à la cuillère et coup entre les jambes')) {
-console.log('Version 4.00 : service à la cuillère et coup entre les jambes');
+if (sec('Version 4.00 : service à la cuillère')) {
+console.log('Version 4.00 : service à la cuillère');
 {
   // (4.00) A + B au lancer : service à la cuillère (balle amortie, sans
   // annonce) ; A seul : service normal
@@ -7269,21 +7256,9 @@ console.log('Version 4.00 : service à la cuillère et coup entre les jambes');
     }
     return r;
   };
-  const ok = tw({ win: 1 });
-  check(ok.pf !== 255 && ok.hitter === 0 && ok.shot === 2 && ok.pf2 === 21, `entre les jambes : lob haut, fond du court, au rebond, croix vers le fond : le geste (poses ${ok.pf} puis ${ok.pf2}), il repart en lob (${ok.shot})`);
-  check(/COUP DE/.test(ok.msg) && /GENIE/.test(ok.msg) && (ok.bp & 0xC0) === 0xC0 && ok.spc === 0x10,
-    `point gagné entre les jambes : « ${ok.msg} », succès ENTRE LES JAMBES gagné et fanfare due (palmarès ${ok.bp}), compté pour les statistiques (${ok.spc >> 4})`);
-  const no = { 'sans la croix vers le fond': tw({ back: false }), 'lob bas et rapide': tw({ bvy: 180 }), 'pas un lob': tw({ shot: 0 }), 'dans le carré de service': tw({ py: 168 }), 'jouable en coup classique': tw({ dy: 4 }), 'trop loin derrière': tw({ dy: 28 }), 'trop loin de côté': tw({ dx: 25 }) };
-  const bad = Object.entries(no).filter(([, r]) => r.pf !== 255 || r.pf2 === 21);
-  check(bad.length === 0, `entre les jambes refusé : ${Object.keys(no).join(', ')}` + (bad.length ? ` ; accepté : ${bad.map(([k, r]) => k + ' (' + r.pf + ')').join(', ')}` : ''));
-  // (4.01b) même portée qu'un coup classique : jusqu'à 25 px derrière, 22 px de côté
-  const yes = { 'balle 22 px derrière': tw({ dy: 22 }), 'balle 18 px de côté': tw({ dx: 18 }) };
-  const nok = Object.entries(yes).filter(([, r]) => r.pf === 255 || r.pf2 !== 21);
-  check(nok.length === 0, `entre les jambes accepté : ${Object.keys(yes).join(', ')}` + (nok.length ? ` ; refusé : ${nok.map(([k]) => k).join(', ')}` : ''));
-  // (4.01) l'ordinateur : le coup entre les jambes en Expert seulement
-  const x = tw({ cpu: 2 }), nm = tw({ cpu: 1 });
-  check(x.pf !== 255 && x.hitter === 0 && x.pf2 === 21 && nm.pf2 !== 21,
-    `ordinateur Expert : coup entre les jambes dans la même situation (poses ${x.pf} puis ${x.pf2}) ; Normal : jamais (${nm.pf2})`);
+  /* (4.03) coup entre les jambes retiré : dans la situation où il partait (lob haut, fond du court, croix vers le fond + A + B), plus de geste, ni pour un humain ni pour l'ordinateur Expert */
+  const ok = tw(), x = tw({ cpu: 2 });
+  check(ok.pf2 !== 21 && x.pf2 !== 21, `coup entre les jambes retiré : humain (poses ${ok.pf}/${ok.pf2}), ordinateur Expert (${x.pf}/${x.pf2})`);
 }
 }
 if (sec('Version 4.02 : logo et page d\'entraînement')) {

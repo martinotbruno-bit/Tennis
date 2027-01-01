@@ -27,14 +27,12 @@ static void tmsg(const char *a, const char *b, u8 t)
 static s8 rnd(u8 spread) { return (s8)((s16)(rand8() % (u8)(spread * 2 + 1)) - spread); }
 
 /* tutoriel : consignes et nombre de réussites demandées par étape */
-/* (4.01) étapes 5 et 6 : service à la cuillère, coup entre les jambes (sur
-   un lob haut lancé derrière le joueur : train_feed) */
-static const char * const tut_l1[8] = {
-    "FRAPPEZ AVEC A", "AMORTIE :", "LOB :", "VISEZ :", "SERVICE : A", "CUILLÈRE :", "ENTRE JAMBES :", "BRAVO !" };
-static const char * const tut_l2[8] = {
-    "DANS LE COURT", "B + BAS", "B + HAUT", "CROIX + A", "LANCER+FRAPPER", "A+B AU LANCER", "A+B+BAS REBOND", "TUTORIEL FINI" };
-static const u8 tut_need[7] = { 3, 2, 2, 2, 2, 1, 1 };
-extern u8 hl_hk[2];   /* (4.01) genre de la dernière frappe ; 5 : entre les jambes (dq.s) */
+/* (4.01) étape 5 : service à la cuillère */
+static const char * const tut_l1[7] = {
+    "FRAPPEZ AVEC A", "AMORTIE :", "LOB :", "VISEZ :", "SERVICE : A", "CUILLÈRE :", "BRAVO !" };
+static const char * const tut_l2[7] = {
+    "DANS LE COURT", "B + BAS", "B + HAUT", "CROIX + A", "LANCER+FRAPPER", "A+B AU LANCER", "TUTORIEL FINI" };
+static const u8 tut_need[6] = { 3, 2, 2, 2, 2, 1 };
 /* consigne de départ de chaque exercice (EX_TUTORIAL : tut_show) */
 static const char ex_star[] = "VISEZ L'ÉTOILE";
 static const char * const ex_l1[10] = {
@@ -115,7 +113,6 @@ void train_feed(void)
         break;
     case EX_TUTORIAL:
         T = 60;
-        if (tr_step == 6) { tx = px; ty = BOT_BASE - 18; T = 96; feed_g = 6; last_shot = SH_LOB; }   /* (4.01) lob haut derrière le joueur */
         break;
     case EX_PLACE:   /* (3.47) balles variées : côté, longueur, vitesse, effet */
         tx = px + rnd(36);
@@ -144,16 +141,14 @@ void train_event(void)
     hud_dirty = 1;
     if (cfg.ex == EX_TUTORIAL) {
         if ((tr_ev == TEV_LAND_IN && (tr_step == 0 || (tr_step == 1 && last_shot == SH_DROP)
-             || (tr_step == 2 && last_shot == SH_LOB) || (tr_step == 3 && last_aim)
-             || (tr_step == 6 && hl_hk[0] == 5)))
+             || (tr_step == 2 && last_shot == SH_LOB) || (tr_step == 3 && last_aim)))
             || (tr_ev == TEV_SERVE_IN && (tr_step == 4 || (tr_step == 5 && bspin == SPIN_DROP)))) {
             ++tr_score;
             if (++tr_got >= tut_need[tr_step]) {
                 tr_got = 0;
                 ++tr_step;
                 if (tr_step == 4) { tr_human_serves = 1; sc_server = 0; }
-                if (tr_step == 6) { tr_human_serves = 0; sc_server = 1; }
-                if (tr_step == 7) { tr_done = 1; music_play(MUS_VICTORY); }
+                if (tr_step == 6) { tr_done = 1; music_play(MUS_VICTORY); }
                 sfx_menu_ok();
             }
             tut_show();

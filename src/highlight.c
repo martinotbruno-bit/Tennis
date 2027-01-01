@@ -478,8 +478,6 @@ void hl_check(void)
     if (!hl_fresh(hl_sbf)) hl_sbok = 0;
 }
 extern u8 hit_jump;
-extern u8 bp[];                         /* (4.01) best.s : drapeaux en bp[23] (twsuc.s) */
-u16 __fastcall__ bp_or(u16 f);
 u16 __fastcall__ zrow_ld_f(u16 ad);     /* palbank.c, banque 29 (3.18) : seconde ligne du zoom (distance) */
 u16 __fastcall__ zrow_dr_f(u16 a);
 u16 __fastcall__ box_tiles_f(u16 a);   /* (3.19) zbox.c, banque 18 */
@@ -495,15 +493,7 @@ void hl_select(void)
     hl_sbok = 0; hl_sbi = hl_bi;   /* (3.49 : ralenti et gros plan sans zoom ; hl_out, appelé ensuite, garde le zoom des balles limites) */ hl_sbx = hl_bx; hl_sby = hl_by; hl_sbin = hl_bin; hl_sbd = hl_bd;
     if (hl_sok && hl_sk == 1 && hit_jump) { rp_pending = 1; crowd_big |= 1; }   /* smash sauté gagnant : toujours au ralenti, standing ovation */
     if (rally_hits >= 12) crowd_big |= 1;                  /* (très long échange : standing ovation) */
-    bank_call(12, spc_note);         /* (4.01) cuillère ou entre-jambes gagnant : statistiques (spc.s) */
-    if (hl_sk == 5) {                /* (4.01) coup entre les jambes (hl_hit, dq.s) : gagnant, ralenti, ovation, titre */
-        hl_sk = 3;                   /* (images : le revers) */
-        if (hl_sok) {
-            set_msg("COUP DE", "GÉNIE !", 70); rp_pending = 1; crowd_big |= 1;
-            /* succès (twsuc.s) : réussi, fanfare due, NOUVEAU en page 12 */
-            if (cfg.ctrl[hl_sp] != CTRL_CPU) { far_call(16, (void *)bp_or, 0); if (!(bp[23] & 0x40)) bp[23] |= 0xE0; }   /* (bp_or : bloc valide, créé au besoin ; best.s) */
-        }
-    }
+    bank_call(12, spc_note);         /* (4.01) cuillère gagnante : statistiques (spc.s) */
     if (hl_sok && hl_cdv[hl_w] && hl_sk == 4) {     /* plongeon gagnant sur un canon : ralenti et gros plan */
         set_msg("PLONGEON", "GAGNANT !", 70);    /* (titre du gros plan : 8 lettres, une ligne) */
         rp_pending = 1;

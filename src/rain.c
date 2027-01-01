@@ -40,7 +40,7 @@ static u8 rd_k, rd_sc, rd_back;   /* pas de la bâche, trames avant le suivant, 
 extern u8 sc_games[2], pal_buf[32], inc_off;
 void set_msg(const char *a, const char *b, u8 t);
 u8 rand8(void);
-void rain_tick(void);        /* banque 3 (extras.c) */
+void rain_tick(void);        /* banque 23 (raina.s) */
 /* (3.73) peau d'un joueur de la couleur du court (hâlée $26 sur la terre
    battue $26) : un ton plus claire, sinon le joueur se fond dans le court
    (après pal_players_match ; aussi appelée par game.c) */
@@ -99,7 +99,7 @@ u16 __fastcall__ rain_delay_f(u16 unused)
     (void)unused;
     dry = (u16)(RD_COVER + n * RD_STEP + RD_FULL);   /* la pluie cesse : retrait */
     if (t < dry) {
-        bank_call(BANK_EXTRAS, rain_tick);   /* averse : les gouttes tombent deux fois plus vite (l'autre pas : game.c, comme pendant toutes les séquences) ; (3.39) ni accélérée ni passée */
+        bank_call(23, rain_tick);   /* averse : les gouttes tombent deux fois plus vite (l'autre pas : game.c, comme pendant toutes les séquences) ; (3.39) ni accélérée ni passée */
         if (!(t & 31) && !noise_hold) sfx_crowd(1);   /* bruit de la pluie */
     }
     if (t == 1) { set_msg("INTERRUPTION", "AVERSE", 250); sfx_whistle(); R4(rd_keep_f, 0); rd_pk = 2; rd_pm = 0; rd_k = 0; rd_back = 0; }

@@ -111,7 +111,6 @@ u8 pl_jump[4];                         /* smash sauté : trames de saut restante
 static u8 rel_pad(u8 p, u8 pad);
 extern u8 pose_now[4];                 /* poses de la trame (poses_all, banque 3) */
 extern u8 dive_t[4], dive_f[4];        /* plongeon en cours (poses.s) */
-u16 __fastcall__ tw_try_f(u16 a);     /* (4.00) coup entre les jambes (divet.s, banque 24) */
 /* séquences animées (banque 13, cer.c) */
 extern u8 cer, pose_force[4];
 void cer_entry(void); void cer_save(void); void cer_change(void); void cer_end(void);
@@ -740,9 +739,6 @@ static void human_update(u8 p, u8 pad, u8 pressed)
         bank_call(BANK_SWAP, dive_try);
         if (sh_short) return;
     }
-    /* (4.00) A + B ensemble, balle passée derrière soi : coup entre les
-       jambes, en lob (tw_try_f, banque 24, et le geste : divet.s) */
-    if (pad >= (PAD_A | PAD_B) && far_call(24, (void *)tw_try_f, p | ((u16)pad << 8))) { dive_hit(p); return; }
     /* frappe : appui = armer (la puissance monte), relâcher = frapper */
     if (st == ST_IDLE && (pressed & (PAD_A | PAD_B))) {
         pl_state[p] = st = ST_CHARGE;
@@ -875,9 +871,6 @@ static void ai_update(u8 p)
     }
 
     if (ms == MS_RALLY && b_live && hitter != t) {
-        /* (4.01) Expert et Champion : coup entre les jambes, dépassé par un
-           lob haut (mêmes conditions que pour un humain : tw_try_f) */
-        if (lv >= 2 && far_call(24, (void *)tw_try_f, p | 0x0C00)) { dive_hit(p); return; }
         if (ai_delay[p]) {
             --ai_delay[p];
             if (ai_x2 && ai_delay[p]) --ai_delay[p];
@@ -1201,7 +1194,7 @@ u8 match_tick(void)
         if (hud_dirty) bank_call(BANK_EXTRAS, hud_update);
         bank_call(BANK_EXTRAS, crowd_tick);
         bank_call(BANK_X2, decor_tick);
-        if (cfg.cond == COND_RAIN) bank_call(BANK_EXTRAS, rain_tick);   /* (3.39) la pluie tombe aussi pendant les séquences (chaises, retour au court) */
+        if (cfg.cond == COND_RAIN) bank_call(23, rain_tick);   /* (3.39) la pluie tombe aussi pendant les séquences (chaises, retour au court) */
         return 0;
     }
 
@@ -1332,7 +1325,7 @@ nofat:
     /* fin de l'exercice d'entraînement */
     if (cfg.mode == GM_TRAIN && tr_done && (ms == MS_SERVE || ms == MS_RALLY) && ++tr_wait > 90) return 1;
 
-    if (cfg.cond == COND_RAIN) bank_call(BANK_EXTRAS, rain_tick);
+    if (cfg.cond == COND_RAIN) bank_call(23, rain_tick);
 
     if (msg_timer) { if (--msg_timer == 0) { hud_dirty = 1; if (recap_pend) score_recap(); } }
     if (hud_dirty) bank_call(BANK_EXTRAS, hud_update);
