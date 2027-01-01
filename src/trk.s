@@ -1052,8 +1052,8 @@ _trk_tick_f:
 ; tuiles et écrit leurs 4 quarts agrandis en $0000 (la table des sprites
 ; pendant le zoom), dans les cases que la bande ne lit pas (trkp_scale,
 ; banque 10). À chaque trame, trkp_tick (banque 1) redessine les joueurs de
-; la trame montrée (sprites 58 à 63) et remplace chaque tuile par ses quarts
-; (sprites 7 à 57). Même suite d'appels dans les deux passes (état de course
+; la trame montrée (sprites 56 à 63) et remplace chaque tuile par ses quarts
+; (sprites 7 à 55 ; 4.03). Même suite d'appels dans les deux passes (état de course
 ; remis comme au départ ; rp_slow à 0 à la première présentation de chaque
 ; trame seulement) : mêmes tuiles.
 PL_N  = _zb_nt+7        ; tuiles retenues
@@ -1093,7 +1093,7 @@ rp:     ldx #0
         adc #>_rp_buf
         sta ptr1+1
         rts
-; joueur pP de la trame pK dessiné en sprites 58 à 63 (à plat) s'il est
+; joueur pP de la trame pK dessiné en sprites 56 à 63 (à plat ; 4.03 : 58 à 63 avant) s'il est
 ; dans la bande (x - T_X0 de -8 à 135) ; C = 1 sinon
 dr:     lda pK
         jsr rp
@@ -1109,7 +1109,7 @@ dr:     lda pK
         adc #8
         cmp #144
         bcs :+
-        lda #232
+        lda #224             ; (4.03) joueur dessiné en sprites 56 à 63 : 7 avec un accessoire (joueur créé) ; en 58 à 63, le 7e écrasait une tuile du bas (jambe perdue)
         sta _oam_i
         lda #3
         jsr pusha
@@ -1178,7 +1178,7 @@ trkp_build:
         sta pP
 @pl:    jsr drawp1
         bcs @pn
-        lda #232
+        lda #224
 @en:    sta pE
         tax
         lda _oam_buf,x
@@ -1444,7 +1444,7 @@ trkp_tick:
         sta pP
 @pl:    jsr drawp27
         bcs @pn
-        lda #232
+        lda #224
 @en:    sta pE
         jsr conv
         lda pE
@@ -1455,7 +1455,7 @@ trkp_tick:
         lda pP
         cmp _npl
         bcc @pl
-        ; sprites non utilisés et ceux du passage (58 à 63) : cachés
+        ; sprites non utilisés et ceux du passage (56 à 63) : cachés
         lda #$FF
         ldx pO
 :       sta _oam_buf,x
@@ -1549,7 +1549,7 @@ conv:   ldx pE
         cmp #232
         bcs @qn
         ldx pO
-        cpx #232
+        cpx #224
         bcs @qn
         sta _oam_buf,x
         lda tmp1

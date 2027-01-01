@@ -7273,6 +7273,35 @@ if (sec('Version 4.02 : logo et page d\'entraînement')) {
   const nm = e.text(0, 18, 32), t = e.text(0, 2, 32);
   check(nm.indexOf('<') === 11 && t.indexOf('TON JOUEUR') === 11, `entraînement : joueur seul centré (« ${nm.trim()} » colonne ${nm.indexOf('<')}, titre colonne ${t.indexOf('TON JOUEUR')})`);
 }
+if (sec('Version 4.03 : caméra x 2 et atelier')) {
+console.log('Version 4.03 : caméra x 2 et atelier');
+{ /* (4.03) caméra x 2 des balles limites : un joueur créé avec une casquette (7 sprites) était dessiné dans les 6 derniers
+     emplacements, le 7e écrasait une tuile du bas : une jambe disparaissait. Joueur créé à l'atelier avec les deux manettes
+     (nom à la manette 2, casquette à la manette 1), puis en compétition jusqu'à une caméra x 2 */
+  const e = boot(); e.customSkip = false; runUntil(e, () => scr(e) === SS.TITLE, 100); e.run(30);
+  e.tap('DOWN'); e.tap('A'); e.run(30);
+  const W = (i) => e.peek('cu_x', 12 + i);
+  e.tap('DOWN', 2); e.tap('A', 2);
+  for (const [k, L] of [...'BRUNOX'].entries()) { let n = 0; while (W(k) !== L.charCodeAt(0) && n++ < 40) e.tap('UP', 2, 1, 2); e.tap('RIGHT', 2, 1, 2); }
+  e.tap('A', 2); const nm = e.text(14, 8, 6);
+  for (let i = 0; i < 5; i++) e.tap('DOWN'); e.tap('RIGHT'); e.run(4); const acc = e.text(14, 18, 9);
+  e.tap('B'); e.run(30);
+  check(nm === 'BRUNOX' && acc === 'CASQUETTE', `atelier aux deux manettes : nom « ${nm} » écrit à la manette 2, « ${acc} » choisie à la manette 1`);
+  toMenu(e); setOpts(e, { MODE: MODE.COMP, COMP: 0, P1: 0, FMT: 2, REPLAY: 1, VIEW: 0 }); e.tap('START'); e.run(20);
+  e.tap('LEFT'); e.run(4); e.tap('START'); e.run(40);
+  for (let i = 0; i < 40 && app(e) !== AS.MATCH; i++) { e.tap('A'); e.run(30); }
+  allCpu(e);
+  let frames = 0, maxn = 0;
+  for (let f = 0; f < 60 * 60 * 25 && app(e) === AS.MATCH; f++) {
+    e.poke('cer_skip', e.peek('cer') >= 1 && e.peek('cer') <= 3 ? 1 : 0);
+    e.run(1);
+    if (!(e.peek('hl_mode') === 2 && e.peek('hl_trk'))) { if (frames) break; continue; }
+    frames++; let n = 0; for (let i = 7; i < 64; i++) if (e.peek('oam_buf', i * 4) < 0xEF) n++;
+    maxn = Math.max(maxn, n);
+  }
+  check(e.peek('cu_map', 0) === 1 && frames > 30 && maxn >= 24, `caméra x 2 : joueur à casquette entier (${maxn} quarts agrandis au plus sur ${frames} trames ; 19 avant la 4.03, une jambe en moins)`);
+}
+}
 secEnd();
 if (LIST) process.exit(0);
 if (globalThis.__AUDIT && passes + fails > 0) {

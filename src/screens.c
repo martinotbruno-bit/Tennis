@@ -1362,7 +1362,7 @@ void screens_tick(void)
         code_tick();
         break;
     case SS_CREATE:
-        if (far_call(BANK_CRE, (void *)cre_tick, pad1_new)) title_screen();
+        if (far_call(BANK_CRE, (void *)cre_tick, pad1_new | pad2_new)) title_screen();   /* (4.03) atelier : les deux manettes */
         break;
     case SS_CUSTOM:
         v = (u8)far_call(BANK_CAR, (void *)cust_tick, pad1_new);   /* (3.77b : manette 1 seule ; manette 2 pour ses pages, career.c) */
