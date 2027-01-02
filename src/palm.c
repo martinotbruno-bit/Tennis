@@ -41,7 +41,7 @@ void palmares_build(void)
     u8 i, u;
     u16 t;
     char *ln = deco_str;
-    bank_call(3, pal_remap);    /* (3.97) page 12, DÉFIS 3/3, entre 10 et 11 (palm3.s) */
+    bank_call(30, pal_remap);   /* (3.97 ; 4.03c : banque 30) page 12, DÉFIS 3/3, entre 10 et 11 (palm3.s) */
     if (pal_page == 0) {
         /* (3.17) simple et double en lignes, colonnes alignées sur leurs
            titres ; les totaux qui suivent (tous les matchs) ont leur titre :

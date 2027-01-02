@@ -439,7 +439,7 @@ s_parc: .byte "PARCOURS :", 0
 s_win:  .byte "VAINQUEUR !", 0
 s_back: .byte "A : RETOUR AU TITRE", 0
 
-.segment "BANK3"
+.segment "BANK30"          ; (4.03c : la banque 3 est pleine)
 
 _pal_remap:
     lda _scr_state              ; (arrivée depuis le titre : rien à corriger)

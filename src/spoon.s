@@ -19,7 +19,7 @@
 
 CF_CTRL  = 2
 CF_LEVEL = 10
-SPOON_W  = 10 << 2
+SPOON_W  = 15 << 2
 
 .segment "BANK2"
 _spoon_f:

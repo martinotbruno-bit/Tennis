@@ -887,11 +887,18 @@ choose:
     lda pst
     cmp #ST_TOSS
     bne @nottoss
-    lda _spn                ; (4.03b) cuillère armée : raquette basse, devant
-    and #$3C
-    beq :+
-    lda #P_DROP
-    rts
+    lda _spn                ; (4.03c) cuillère armée (compte à rebours 15 -> 0) :
+    and #$3C                ; balle rattrapée (4 trames), raquette descendue
+    beq :++                 ; derrière (4), puis jambes fléchies, raquette au
+    ldy #P_IDLE             ; ras du sol : le signe pour le receveur
+    cmp #12 << 2
+    bcs :+
+    ldy #P_DROP
+    cmp #8 << 2
+    bcs :+
+    ldy #P_REACH
+:   tya
+    jmp nofl
 :
     lda _bvz+1
     bmi @srvhit
@@ -980,9 +987,13 @@ choose:
     ; accompagnement
     lda imp_k,x
     cmp #$FF                ; (3.18) service : fin du geste en faisant un pas dans le court
-    bne :+
+    bne :++
+    lda _bspin              ; (4.03c) cuillère : accompagnement vers le haut
+    cmp #3
     lda #P_SRVSTEP          ; (3.29 : sans miroir)
-    jmp nofl
+    bcc :+
+    lda #P_FOLLOW
+:   jmp nofl
 :   lda imp_k,x
     cmp #SH_LOB
     beq @srvnf              ; la raquette finit vers le ciel (3.29 : sans miroir)
@@ -1007,11 +1018,15 @@ choose:
     lda _hitter
     cmp pt
     bne @shot
-    lda _bspin              ; (4.00) service à la cuillère : raquette basse, devant
-    cmp #3
-    bne :+
-    lda #P_DROP
-    rts
+    lda _bspin              ; (4.03c) service à la cuillère : frappe par en
+    cmp #3                  ; dessous, raquette basse devant (3 trames), puis
+    bne :++                 ; impact (3 trames)
+    lda _pl_timer,x
+    cmp #10
+    lda #P_SRVSTEP
+    bcs :+
+    lda #P_IMPACT
+:   jmp nofl
 :   jmp @srvnf              ; (3.29 : service, sans miroir)
 @shot:
     jsr calcd

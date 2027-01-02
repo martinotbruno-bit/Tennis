@@ -7288,9 +7288,12 @@ console.log('Version 4.03 : cuillère limitée et bulle de dignité');
   const wait = () => runUntil(e, () => e.peek('ms') === 0 && !e.peek('band_hold') && !e.peek('cer') && !(e.peek('spn') & 0x40), 6000, () => { if (e.peek('band_hold') && e.peek('band_vis') && (++f % 4) === 0) e.tap('A', 1, 1, 0); });
   const ab = (pd) => { e.run(20); e.down('A', pd); e.down('B', pd); e.run(4); e.up('A', pd); e.up('B', pd); };
   wait(); const srv = e.peek('sc_server'), pd = (srv & 1) + 1;
-  ab(pd); let wf = 0, wb = 0; while (e.peek('ms') === 1 && wf < 40) { if (e.peek('spn') & 0x3C) wb++; e.run(1); wf++; }   /* (4.03b) armé : raquette basse, la balle part une dizaine de trames plus tard */
+  const sq = [], add = () => { const q = e.peek('pose_now', srv & 1) & 63; if (sq[sq.length - 1] !== q) sq.push(q); };
+  ab(pd); let wf = 0, wb = 0; while (e.peek('ms') === 1 && wf < 40) { if (e.peek('spn') & 0x3C) { wb++; add(); } e.run(1); wf++; }   /* (4.03c) armé en 15 trames : balle rattrapée, raquette derrière, jambes fléchies */
   const first = { ms: e.peek('ms'), spin: e.peek('bspin'), spn: e.peek('spn') };
-  check(wb >= 8 && wb <= 12, `cuillère armée avant de partir, raquette basse : ${wb} trames (le signe que le receveur peut voir)`);
+  for (let i = 0; i < 14; i++) { add(); e.run(1); }   /* frappe par en dessous, puis accompagnement vers le haut */
+  check(wb >= 13 && wb <= 16, `cuillère armée avant de partir : ${wb} trames (le signe que le receveur peut voir)`);
+  check(/^(5,)?0,14,9,26,12,4(,|$)/.test(sq.join()), `préparation détaillée de la cuillère (poses ${sq.join(' > ')}) : balle rattrapée (0), raquette derrière (14), jambes fléchies (9), frappe basse (26), impact (12), accompagnement (4)`);
   runUntil(e, () => e.peek('ms') !== 2, 900);
   const seen = [];
   for (let t = 0; t < 4; t++) {
