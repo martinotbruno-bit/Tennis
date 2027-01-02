@@ -156,7 +156,7 @@ upd:                            ; A (bas) = tendance sur 4 bits, tmp2 = croix ->
 @m:     and #15
 @e:     rts
 
-.segment "BANK12"                ; (4.01b : banque 12 ; 24 avant, place prise par le coup entre les jambes)
+.segment "BANK12"                ; (4.01b : banque 12 ; 24 avant)
 ret0:   lda #0
         tax
         rts

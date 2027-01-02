@@ -8,7 +8,7 @@ extern u8 hl_spd;
 /* meilleur du set est montré en gros plan HD avant l'écran de fin de set */
 /* (cds_tick, highlight.c). Mémoire : zone libre après le tampon vidéo    */
 /* ($0380, segment VRAMBUF ; non remise à zéro au démarrage : cds_reset).  */
-/* Barème : (4.01) coup entre les jambes gagnant 95, plongeon gagnant 90, smash sauté 85, passing et lob gagnants   */
+/* Barème : plongeon gagnant 90, smash sauté 85, passing et lob gagnants   */
 /* 75, amortie et coup parfait 70, volée et retour gagnants 60, smash 50, */
 /* coup gagnant 40, ace 40 à 75 selon la vitesse, long échange 50 + le    */
 /* nombre de frappes ; balle de set jouée : + 15. Le premier à la meilleure */

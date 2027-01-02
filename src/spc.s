@@ -1,17 +1,17 @@
 ; Royal Martinot — (4.01) coups spéciaux gagnants, statistiques de fin de match.
-; st_spc[équipe] : points gagnés directement par une cuillère (4 bits bas)
-; et par un entre-jambes (4 bits hauts), plafonnés à 15 ; RAM interne (les
+; st_spc[équipe] : points gagnés directement par une cuillère (4 bits bas ;
+; 4.03c : les 4 bits hauts, l'entre-jambes, ne servent plus), plafonnés à 15 ; RAM interne (les
 ; 2 derniers octets libres ; rien de sauvegardé). Remis à zéro par
 ; rain_reset (rain.c, appelé par match_reset). En assembleur, banque 12 :
 ; les banques de highlight.c et de train.c étaient pleines.
-;   spc_note : fin du point (hl_select, highlight.c, avant que hl_sk = 5 ne
-;              devienne 3) : coup gagnant (hl_sok), service amorti (hl_sk 2,
-;              bspin SPIN_DROP) ou entre-jambes (hl_sk 5), joueur hl_sp
+;   spc_note : fin du point (hl_select, highlight.c) : coup gagnant
+;              (hl_sok) sur un service amorti (hl_sk 2, bspin SPIN_DROP),
+;              joueur hl_sp
 ;   spc_txt_f : écran des résultats, la ligne qui alterne en bas (res_alt_f,
 ;              palbank.c), 4e tour, s'il y en a eu
 .export _spc_note, _spc_txt_f, _st_spc
 .import _hl_sok, _hl_sk, _hl_sp, _bspin
-.importzp ptr1, tmp1
+.importzp ptr1
 
 .segment "BSS"
 _st_spc: .res 2
@@ -47,13 +47,7 @@ _spc_txt_f:
         sta (ptr1),y
         iny
         bne :-
-:       ldy #10                 ; « CUILLERES » : 10 lettres
-        ldx #0                  ; 4 bits bas
-        jsr pair
-        lda #13
-        ldx #0
-        rts
-pair:   stx tmp1                ; chiffres de l'équipe 1, « - », équipe 2, en Y
+:       ldy #10                 ; « CUILLERES » : 10 lettres ; équipe 1, « - », équipe 2
         lda _st_spc
         jsr nib
         sta (ptr1),y
@@ -62,13 +56,10 @@ pair:   stx tmp1                ; chiffres de l'équipe 1, « - », équipe 2, e
         lda _st_spc+1
         jsr nib
         sta (ptr1),y
+        lda #13
+        ldx #0
         rts
-nib:    ldx tmp1
-        beq :++
-:       lsr a
-        dex
-        bne :-
-:       and #15
+nib:    and #15
         cmp #10                 ; chiffre, « + » au-delà de 9
         bcs :+
         adc #'0'

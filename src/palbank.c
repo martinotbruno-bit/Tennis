@@ -379,7 +379,7 @@ u16 __fastcall__ res_alt_f(u16 a)
     char l[31];
     u8 n, i, o, c = (u8)(st_close & 0x7F), t = (u8)(st_close >> 7);
     txt_off = 0x40;
-    if ((a & 2) || ++ra_ph > 3 || (ra_ph == 3 && !(st_spc[0] | st_spc[1]))) ra_ph = 0;   /* (3.98) lignes tour à tour (une ligne vide : l'échange) : échange, balle serrée, coup le plus rapide ; (4.01) cuillères et entre-jambes gagnants, s'il y en a eu */
+    if ((a & 2) || ++ra_ph > 3 || (ra_ph == 3 && !(st_spc[0] | st_spc[1]))) ra_ph = 0;   /* (3.98) lignes tour à tour (une ligne vide : l'échange) : échange, balle serrée, coup le plus rapide ; (4.01) cuillères gagnantes, s'il y en a eu */
     i = 1;
     if (ra_ph == 3) { n = (u8)far_call(12, (void *)spc_txt_f, (u16)l); i = 0; }   /* (spc.s) */
     else if (ra_ph == 2 && st_fast) {

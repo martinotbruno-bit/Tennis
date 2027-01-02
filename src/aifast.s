@@ -3,6 +3,7 @@
 ; d'équivalence (état du jeu relevé à chaque trame logique) donne des parties
 ; identiques avant et après.
 
+.export _s_filet
 .export _step_to_a
 .import _b_vis, _dive_t, _pl_jump, _by, _ply, _bvy, _bx, _plx, _pl_moving
 .importzp tmp1, tmp2, ptr1
@@ -688,6 +689,7 @@ NETFP = 132 * 64                ; NET_Y * FP
 .endmacro
 
 bu_str:
+_s_filet:                 ; (4.03c : partagé avec game.c)
 s_filet:  .byte "AU FILET", 0
 s_dehors: .byte "DEHORS"
 s_vide:   .byte 0

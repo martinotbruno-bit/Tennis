@@ -288,6 +288,7 @@ void point_over(u8 winner, u8 reason)   /* (3.43 : aussi appelé par ball_update
 /* (3.38) point de pénalité : pen.c (banque 22 depuis la 4.00 : jeu de pénalité, disqualification) */
 u16 __fastcall__ pen_apply_f(u16 f);
 
+extern const char s_filet[];   /* (4.03c) « AU FILET », aifast.s (même banque) */
 void serve_fault(const char *why)
 {
     ms = MS_DEAD;
@@ -357,7 +358,7 @@ void ball_bounce(void)
         hl_bd = (u16)(((u8)bx & 63) | ((u16)((u8)by & 63) << 6) | ((u16)((b_serve ? 2 | ((side_of(hitter) == 0) == (rules_ad_side() == 0)) : 0) | (hl_bin << 2) | ((half == side_of(recv)) << 3)) << 12));
         if (half != side_of(recv)) {
             /* la balle n'a pas passé le filet */
-            if (b_serve) { serve_fault("AU FILET"); return; }
+            if (b_serve) { serve_fault(s_filet); return; }
             point_over(recv, 1);
             ++bounces;
             return;
