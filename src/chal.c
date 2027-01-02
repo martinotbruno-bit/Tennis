@@ -92,7 +92,7 @@ static void verdict(void)
         sfx_crowd(6);
     } else {
         if (ch_left[t]) --ch_left[t];
-        set_msg("APPEL CONFIRMÉ", ch_left[t] ? (ch_left[t] == 2 ? "PLUS QUE 2" : "PLUS QUE 1") : "PLUS DE VIDÉO", 150);
+        set_msg("APPEL CONFIRMÉ", ch_left[t] ? (ch_left[t] == 2 ? "PLUS QUE 2" : "PLUS QUE 1") : "PLUS DE VIDÉOS", 150);
         sfx_fault();
     }
     ch_bad = 0;
@@ -166,10 +166,10 @@ u16 __fastcall__ rcv_free_f(u16 a)
         dx = bx - plx[p]; if (dx < 0) dx = -dx;
         dy = by - ply[p]; if (dy < 0) dy = -dy;
         if (dx < 6 * FP && dy < 4 * FP && bz < 26 * FP) {
-            set_msg("BALLE TOUCHÉE", "POINT SERVEUR", 60);
+            set_msg("TOUCHÉ !", "AU SERVEUR", 60);
             return 2;
         } else if ((pl_state[p] == 1 || pl_state[p] == 2) && dx < 22 * FP && dy < 8 * FP && bz < 36 * FP) {
-            set_msg("VOLÉE", "POINT SERVEUR", 60);   /* (14 caractères par ligne) */
+            set_msg("EN VOLÉE", "AU SERVEUR", 60);   /* (14 caractères par ligne) */
             return 2;
         }
     }

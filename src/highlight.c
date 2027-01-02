@@ -495,7 +495,7 @@ void hl_select(void)
     if (rally_hits >= 12) crowd_big |= 1;                  /* (très long échange : standing ovation) */
     bank_call(12, spc_note);         /* (4.01) cuillère gagnante : statistiques (spc.s) */
     if (hl_sok && hl_cdv[hl_w] && hl_sk == 4) {     /* plongeon gagnant sur un canon : ralenti et gros plan */
-        set_msg("PLONGEON", "GAGNANT !", 70);    /* (titre du gros plan : 8 lettres, une ligne) */
+        set_msg("PLONGEON", "VICTORIEUX", 70);    /* (titre du gros plan : 8 lettres, une ligne) */
         rp_pending = 1;
     }
     while (*txt == ' ') ++txt;      /* (messages centrés : sans les blancs) */

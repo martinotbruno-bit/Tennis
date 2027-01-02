@@ -331,7 +331,7 @@ void msave_tail(void)
         else if (rules_is_set_point(k)) sc_crit |= (u8)(1 << k);
     }
     ms = MS_DEAD; ms_timer = 1; end_reason = 3;     /* END_LET : after_point replace les joueurs */
-    set_msg("REPRISE", "DU MATCH", 90);
+    set_msg("ON REPREND", "LE MATCH", 90);
     /* (3.47) CAMERA FIXE : court chargé avant la reprise, l'arbitre à gauche ;
        arbitre à droite (changement en attente compris : sauvegarde de la fin
        du point, avant les chaises) : l'éclair de la caméra recharge le court */

@@ -79,7 +79,7 @@ u16 __fastcall__ ump_serve_f(u16 sp)
         if (!noise_hold && !(ump_t & 15)) sfx_crowd(4);
         if (band_hold || cer) ump_t &= 15;          /* (l'annonce attend le bandeau fermé) */
         else if (ump_t >= 40) {
-            set_msg("SILENCE", "MERCI", 70);
+            set_msg("SILENCE,", "MERCI BIEN", 70);
             sfx_hush();
             ump_loud = 2; ump_t = 0;
         }
@@ -96,7 +96,7 @@ u16 __fastcall__ ump_serve_f(u16 sp)
     if (!((tv_warn >> sc_server) & 1)) {
         tv_warn |= (u8)(1 << sc_server);
         ++st_warn[sc_server];
-        set_msg("AVERTISSEMENT", "TEMPS DÉPASSÉ", 120);
+        set_msg("AVERTISSEMENT.", "TEMPS ÉCOULÉ", 120);
         return 0;
     }
     ++st_sanc[sc_server];

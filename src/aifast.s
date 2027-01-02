@@ -688,7 +688,7 @@ NETFP = 132 * 64                ; NET_Y * FP
 .endmacro
 
 bu_str:
-s_filet:  .byte "FILET", 0
+s_filet:  .byte "AU FILET", 0
 s_dehors: .byte "DEHORS"
 s_vide:   .byte 0
 

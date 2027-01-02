@@ -297,7 +297,7 @@ void serve_fault(const char *why)
     sfx_svfault();       /* service faux : bip du juge électronique et « Fault! » */
     if (faults == 0) {   /* (à l'entraînement, toujours : faults ne passe à 1 qu'en match) */
         end_reason = END_FAULT;
-        set_msg("FAUTE", why, 55);
+        set_msg("FAUTE.", why, 55);
         if (cfg.mode == GM_TRAIN) { tr_ev = TEV_SERVE_FAULT; bank_call(BANK_TRAIN, train_event); }
     } else {
         ++st_dfaults[sc_server];
@@ -357,7 +357,7 @@ void ball_bounce(void)
         hl_bd = (u16)(((u8)bx & 63) | ((u16)((u8)by & 63) << 6) | ((u16)((b_serve ? 2 | ((side_of(hitter) == 0) == (rules_ad_side() == 0)) : 0) | (hl_bin << 2) | ((half == side_of(recv)) << 3)) << 12));
         if (half != side_of(recv)) {
             /* la balle n'a pas passé le filet */
-            if (b_serve) { serve_fault("FILET"); return; }
+            if (b_serve) { serve_fault("AU FILET"); return; }
             point_over(recv, 1);
             ++bounces;
             return;
@@ -367,7 +367,7 @@ void ball_bounce(void)
             if (b_netcord) {
                 /* service qui touche le filet et tombe dans le carré : à remettre */
                 ms = MS_DEAD; ms_timer = 50; b_live = 0; end_reason = END_LET;
-                set_msg("LET", "À REMETTRE", 50);
+                set_msg("LET.", "À REMETTRE", 50);
                 sfx_let();
                 ++bounces;
                 return;
@@ -1029,7 +1029,7 @@ void match_start(void)
     bank_call(15, match_init);
     bank_call(16, match_reset);
     place_for_serve();
-    if (cfg.mode == GM_MATCH) set_msg("JEU !", "", 60);
+    if (cfg.mode == GM_MATCH) set_msg("PLACE AU JEU !", "", 60);
 }
 
 /* Écran du court et palettes */
@@ -1111,8 +1111,8 @@ static void after_point(void)
         /* récapitulatif : écran de fin de set (sauf démonstration), score des
            sets dans le bandeau après chaque jeu */
         if (ev & EV_SET) { set_msg("JEU ET SET", nm, 90); music_play(MUS_GAME); crowd_timer = 64; if (!cfg.demo) brk_pend = 1; }
-        else if (ev & EV_TIEBREAK) { set_msg("6 PARTOUT", "JEU DÉCISIF", 90); music_play(MUS_GAME); }   /* (plus de rappel des jeux en haut : le bandeau les donne) */
-        else if (ev & EV_GAME) { set_msg(blank ? "JEU BLANC" : "JEU", nm, 70); music_play(MUS_GAME); if (blank) sfx_crowd(7); }
+        else if (ev & EV_TIEBREAK) { set_msg("6 JEUX PARTOUT", "JEU DÉCISIF.", 90); music_play(MUS_GAME); }   /* (plus de rappel des jeux en haut : le bandeau les donne) */
+        else if (ev & EV_GAME) { set_msg(blank ? "JEU BLANC POUR" : "JEU POUR", nm, 70); music_play(MUS_GAME); if (blank) sfx_crowd(7); }
         else {
             far_call(23, (void *)pt_msg_f, 0);   /* (3.64) balle de match, de set, de break, égalité, avantage (ptmsg.c, banque 23) */
             /* plus de jingle bi-ton après chaque point (avant le 1er service) */
@@ -1122,7 +1122,7 @@ static void after_point(void)
        non), le set est annoncé au centre, puis l'écran du set en fondu */
     if (ev & EV_SET) bank_call(BANK_SWAP, cer_save);
     else if (ev & EV_CHANGE) {
-        set_msg("CHANGEMENT", "DE CÔTÉ", 90);
+        set_msg("CHANGEMENT", "DE CÔTÉS", 90);
         bank_call(BANK_SWAP, cer_save);
     }
     place_for_serve();
@@ -1275,7 +1275,7 @@ nofat:
     if (ms == MS_SERVE && cfg.mode == GM_MATCH) {   /* (3.37) arbitre : SILENCE, retard au service (ump.c) */
         p = server_p();
         p = (u8)far_call(BANK_UMP, (void *)ump_serve_f, (u16)(p | (cfg.ctrl[p] != CTRL_CPU ? 0x80 : 0)));
-        if (p == 1) serve_fault("TEMPS");
+        if (p == 1) serve_fault("TEMPS ÉCOULÉ");
         else if (p == 2) { far_call(22, (void *)pen_apply_f, pen_pend); pen_pend = 0; }
     }
     if (ang_t | ang_w) far_call(BANK_ANGRY, (void *)ump_dead_f, 0);   /* (3.38) scène de colère ; (3.77b) ou colère retenue pendant la vidéo */
@@ -1300,7 +1300,7 @@ nofat:
         if (rp_pending && ms_timer == 50) {
             bank_call(BANK_EXTRAS, rp_start);
             ms = MS_REPLAY;
-            set_msg(ch_st == 2 ? "VIDÉO" : "RALENTI", "A : PASSER", 255);   /* (3.43 : la vidéo d'une contestation) */
+            set_msg(ch_st == 2 ? "LA VIDÉO" : "AU RALENTI", "A : PASSER", 255);   /* (3.43 : la vidéo d'une contestation) */
         } else if (--ms_timer == 0) {
             if (ang_t) { pose_force[ang_p] = 0xFF; ang_t = 0; }   /* (3.38) */
             after_point();

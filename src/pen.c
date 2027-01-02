@@ -20,7 +20,7 @@ u16 __fastcall__ pen_set_f(u16 t)
     u8 v = ++ang_v[(u8)t], f = (u8)((t ^ 1) + 1);
     const char *a = "PENALITE", *b = "UN POINT";
     if (v == 4) { f |= 4; b = "UN JEU"; }
-    else if (v >= 5) { f |= 8; a = "DISQUALIFIE"; b = "ABUS RAQUETTE"; }
+    else if (v >= 5) { f |= 8; a = "DISQUALIFIÉ."; b = "RAQUETTE JETÉE"; }
     pen_pend = f;
     set_msg(a, b, 90);
     return 0;

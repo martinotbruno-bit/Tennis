@@ -25,8 +25,8 @@ u16 __fastcall__ timing_f(u16 a)
     if (n > 9) n = 9;
     b[0] = (char)('0' + n);
     b[1] = ' '; b[2] = 'I'; b[3] = 'M'; b[4] = 'A'; b[5] = 'G'; b[6] = 'E';
-    b[7] = (char)(n > 1 ? 'S' : 0); b[8] = 0;
-    set_msg((u8)a ? "TROP TÔT DE" : "TROP TARD DE", b, 45);
+    b[7] = (char)(n > 1 ? 'S' : '.'); b[8] = 0;   /* (4.03c : « 1 IMAGE. », longueur paire : centré) */
+    set_msg((u8)a ? "EN AVANCE DE" : "EN RETARD DE", b, 45);
     return 0;
 }
 u16 __fastcall__ serve_fb(u16 a)

@@ -156,7 +156,7 @@ dq_fx:  sta _ang_p
         lda #1
         ldx #0
         rts
-s_dq:   .byte "DISQUALIFIE", 0
+s_dq:   .byte "DISQUALIFIE.", 0
 
 ; (3.98) confettis qui tombent (fin du match, champion ; highlight.c, même
 ; banque ; en C, 100 octets) : 12 sprites, x = 21 i + 6, y = ((hl_t (1 +

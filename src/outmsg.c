@@ -45,16 +45,17 @@ static u8 starts(const char *a, const char *b)
     while (*b) if (*a++ != *b++) return 0;
     return 1;
 }
-/* (3.29) en table : début de l'annonce, puis la réplique (la première qui
+/* (3.29) en table : début de l'annonce (4.03c : le début suffit, « QUEL S »
+   pour « QUEL SMASH ! » : place), puis la réplique (la première qui
    convient ; « JEU, SET » avant « JEU ! » n'y figure pas : « JEU ! » ne
    commence pas par « JEU, SET ») */
 static const char * const nq_tab[] = {
-    "JEU !", "TENUE : AUCUNE", "FAUTE", "PAS DE POCHE !", "ACE", "ACE AU NATUREL",
-    "COUP GAGNANT", "BRONZAGE TOTAL", "SMASH", "PLEIN SOLEIL !", "AMORTIE", "EN DOUCEUR...",
-    "LOB", "VERS LE SOLEIL", "PASSING", "RIEN À CACHER", "VOLÉE", "AIR FRAIS !",
-    "ÉGALITÉ", "NU À NU", "FILET", "ATTENTION...", "DEHORS", "COMME NOUS",
-    "QUEL ÉCHANGE", "TOUT EN NUDITÉ", "JEU, SET", "ET SERVIETTE !", "BALLE DE MATCH", "SANS FILET",
-    "LET", "CHATOUILLE", "CHANGEMENT", "ET DE CRÈME !"
+    "PLACE", "TENUE : AUCUNE", "FAUTE", "PAS DE POCHE !", "UN A", "ACE AU NATUREL",
+    "COUP G", "BRONZAGE TOTAL", "QUEL S", "PLEIN SOLEIL !", "QUELLE", "EN DOUCEUR",
+    "QUEL L", "VERS LE SOLEIL", "PASSING", "RIEN À CACHER.", "VOLÉE", "DE L'AIR FRAIS",
+    "ÉGALITÉ", "NU CONTRE NU", "AU F", "ATTENTION...", "DEHORS", "COMME NOUS",
+    "QUEL É", "TOUT EN NUDITÉ", "JEU, SET", "ET SERVIETTE !", "BALLE DE M", "SANS FILET",
+    "LET", "CHATOUILLE", "CHANGEMENT", "ET DE LA CRÈME"
 };
 u16 __fastcall__ nude_quip_f(u16 u)
 {

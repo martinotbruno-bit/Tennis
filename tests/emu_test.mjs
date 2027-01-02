@@ -1107,7 +1107,7 @@ console.log('Ralenti : gros plan et zoom');
       if (a.peek('ms') === 0 && a.peek('sc_server') === 0) { a.tap('A'); a.run(14); a.tap('A'); }
       if (a.peek('ms') === 2) { a.poke('plx', 0, 2); a.poke('plx', 5, 3); }   /* receveur tenu loin de la balle */
       a.run(1);
-      if (tx('msg1') === 'ACE !') m2 = tx('msg2');
+      if (tx('msg1') === 'UN ACE !') m2 = tx('msg2');
     }
     const k = parseInt(m2, 10), vm = a.peek('st_vmax', 0) + 80;
     check(/^\d{3} KM\/H$/.test(m2) && k >= 100 && k <= 260, `ace : vitesse du service affichée (« ${m2} »)`);
@@ -1808,7 +1808,7 @@ console.log('Vitesse du jeu, coups gagnants, smash sauté, musiques');
     return t.trim();
   };
   const got = [name(7, 0, 1), name(7, 0, 0), name(3, 0, 0), name(2, 1, 0), name(6, 0, 0), name(0, 1, 0), name(0, 0, 0)];
-  check(got.join('|') === 'SMASH SAUTE !|SMASH !|AMORTIE !|LOB GAGNANT !|VOLEE GAGNANTE|PASSING !|COUP GAGNANT !',
+  check(got.join('|') === 'SMASH AERIEN|QUEL SMASH !|QUELLE AMORTIE|QUEL LOB !|VOLEE GAGNANTE|PASSING-SHOT|COUP GAGNANT !',
     `coups gagnants nommés : ${got.join(', ')}`);
 }
 {
@@ -2362,7 +2362,7 @@ console.log('Entraînement : retour sur le timing');
     return msgText(e) + ' / ' + msg2(e);
   };
   const s1 = serve(25), s2 = serve(31), s3 = serve(28);
-  check(s1 === 'TROP TOT DE / 3 IMAGES' && s2 === 'TROP TARD DE / 2 IMAGES' && /^\/ \d{3} KM\/H$/.test(s3.trim()), `service : « ${s1} », « ${s2} », « ${s3} »`);
+  check(s1 === 'EN AVANCE DE / 3 IMAGES' && s2 === 'EN RETARD DE / 2 IMAGES' && /^\/ \d{3} KM\/H$/.test(s3.trim()), `service : « ${s1} », « ${s2} », « ${s3} »`);
   // coup droit : relâché 5 trames avant l'arrivée, ou bouton gardé enfoncé, ou balle collée
   const stroke = (k, x = 138) => {
     const e = boot(); startWith(e, { MODE: MODE.TRAIN, EX: 6 });
@@ -2378,7 +2378,7 @@ console.log('Entraînement : retour sur le timing');
     return msgText(e) + ' / ' + msg2(e);
   };
   const a = stroke(5), b = stroke(-1), c = stroke(1, 131), d = stroke(1);
-  check(a === 'TROP TOT DE / 3 IMAGES' && b === 'DECLENCHEZ LE / COUP AVANT' && c === 'BALLE TROP / PRES DU CORPS' && d.startsWith('COUP PARFAIT'),
+  check(a === 'EN AVANCE DE / 3 IMAGES' && b === 'DECLENCHEZ / PLUS TOT' && c === 'BALLE TROP / PRES DE VOUS' && d.startsWith('COUP PARFAIT'),
     `coup droit : « ${a} », « ${b} », « ${c} », « ${d} »`);
 }
 
@@ -4866,7 +4866,7 @@ console.log('Version 3.37 : arbitre vivant');
     if (loud === 1 && e.peek('ump_loud') === 2) { e.run(2); shown = e.text(9, 2, 14).replace(/\0/g, ' ').trim() + ' / ' + e.text(9, 3, 14).replace(/\0/g, ' ').trim(); }
     if (loud === 2 && e.peek('ump_loud') === 0) served++;
   }
-  check(served >= 3 && shown === 'SILENCE / MERCI' && tossEarly === 0,
+  check(served >= 3 && shown === 'SILENCE, / MERCI BIEN' && tossEarly === 0,
     `silence : annonce « ${shown} » (${served} fois ; ${natural} après un grand point, ${forced} provoquées), aucun lancer pendant l'annonce (${tossEarly})`);
 }
 {
@@ -4886,7 +4886,7 @@ console.log('Version 3.37 : arbitre vivant');
     if (warnAt < 0 && e.peek('msg_timer')) { warnAt = f; e.run(3); f += 3; warn = hud(); }
     if (e.peek('ms') === 3) { faultAt = f; e.run(3); msg = hud(); break; }
   }
-  check(ready && warnAt >= 590 && warnAt <= 605 && warn === 'AVERTISSEMENT / TEMPS DEPASSE' && faultAt > warnAt + 590 && msg === 'FAUTE / TEMPS' && f0 === 0,
+  check(ready && warnAt >= 590 && warnAt <= 605 && warn === 'AVERTISSEMENT. / TEMPS ECOULE' && faultAt > warnAt + 590 && msg === 'FAUTE. / TEMPS ECOULE' && f0 === 0,
     `retard au service : avertissement après ${warnAt} images (« ${warn} »), puis service perdu après ${faultAt} (« ${msg} »)`);
 }
 }
@@ -4927,7 +4927,7 @@ console.log('Version 3.37 : coup de colère');
     }
   }
   }
-  check(scenes >= 2 && /^\?{0,3}H{8,11}A{9,12}H{9,12}A{9,12}H{9,12}A+$/.test(seq) && slams === 3 && warn === 'AVERTISSEMENT / ABUS RAQUETTE' && pen === 'PENALITE / UN POINT' && penOk === 1 && tossDuringPen === 0 && bandIn === 0,
+  check(scenes >= 2 && /^\?{0,3}H{8,11}A{9,12}H{9,12}A{9,12}H{9,12}A+$/.test(seq) && slams === 3 && warn === 'AVERTISSEMENT. / RAQUETTE JETEE' && pen === 'PENALITE / UN POINT' && penOk === 1 && tossDuringPen === 0 && bandIn === 0,
     `colère : ${scenes} scènes (${seq}, ${slams} chocs au sol ; annonces : ${msgs.join(', ')}), « ${warn} », puis « ${pen} » et le point donné à l'adversaire sans service (${penOk}, lancers ${tossDuringPen}) ; bandeau pendant la scène : ${bandIn} trames`);
 }
 }
@@ -4981,7 +4981,7 @@ for (const view of [0, 1]) {
   for (let i = 6 * 32; i < 29 * 32; i++) if ((i & 31) >= 5 && (i & 31) < 27 && vm[0x2000 + i] !== nt0[i]) { same++; if (dif.length < 12) dif.push((i >> 5) + ',' + (i & 31) + ':' + nt0[i].toString(16) + '>' + vm[0x2000 + i].toString(16)); }
   if (same && process.env.DBG) console.log(dif.join(' '));
   glyph = glyphs(vm) === chStart ? 1 : 0;
-  check(started && endT >= (view ? 600 : 650) && presses > 10 && g >= 5 && walk > 10 && moved >= walk * 0.4 && before === 'INTERRUPTION / AVERSE' && cover === total && total > 0 && umb === 0x00 && e.peek('pal_buf', view ? 5 : 3) !== 0x00 && seated && after === 'REPRISE / DU JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1 && (!view || [...ends].sort().join() === '27d,2bg,2cd,3fg'),
+  check(started && endT >= (view ? 600 : 650) && presses > 10 && g >= 5 && walk > 10 && moved >= walk * 0.4 && before === 'INTERRUPTION / AVERSE' && cover === total && total > 0 && umb === 0x00 && e.peek('pal_buf', view ? 5 : 3) !== 0x00 && seated && after === 'ON REPREND / LE JEU' && cond === 0 && e.peek('rd_done') === 1 && same === 0 && glyph === 1 && (!view || [...ends].sort().join() === '27d,2bg,2cd,3fg'),
     `pluie (${view ? 'perspective' : 'vue de dessus'}) : durée ${endT} trames malgré ${presses} appuis, gouttes en mouvement vers les chaises (${moved}/${walk} images), après ${g} jeux, « ${before} », joueurs assis (${seated}), toile grise (${umb.toString(16)}, couleur rendue : ${e.peek('pal_buf', view ? 5 : 3).toString(16)}), bâche déroulée (${cover}/${total} ${view ? 'zones' : 'tuiles'}), puis « ${after} », condition ${cond}, bâche enroulée (${same} tuiles différentes du court d'origine, motifs rétablis ${glyph})${view ? `, bouts du rouleau aux bords en biais : ${[...ends].sort().join(' ')}` : ''}`);
 }
 }
@@ -5131,7 +5131,7 @@ for (const rep of [0, 1]) {
          ou rendu au frappeur sur un coup gagnant évident */
       const ew = e.peek('pending_winner') === e.peek('ch_team'), el = e.peek('end_reason') === 3 && e.peek('faults') === 0;
       e.run(30); const m = hud(); msgs[m] = (msgs[m] || 0) + 1;
-      if (m.startsWith('APPEL CORRIGE')) { corr++; if (m.endsWith('COUP GAGNANT') ? ew : el) flip++; }
+      if (m.startsWith('APPEL RECTIFIE')) { corr++; if (m.endsWith('COUP GAGNANT') ? ew : el) flip++; }
     }
     for (const t of [0, 1]) { const v = e.peek('ch_left', t); lmin = Math.min(lmin, v); lmax = Math.max(lmax, v); }
     pb = b; ps = e.peek('ch_st');
@@ -5864,8 +5864,8 @@ console.log('Version 3.56 : relanceur libre, service à laisser rebondir');
     return { msg, w, b: e.peek('bounces') };
   };
   const t = hit(false), v = hit(true);
-  check(t.msg === 'BALLE TOUCHEE' && t.w === 1, `service qui touche le relanceur avant le rebond : « ${t.msg} », point au serveur (gagnant ${t.w})`);
-  check(v.msg === 'VOLEE' && v.w === 1, `service repris de volée (raquette armée) : « ${v.msg} », point au serveur (gagnant ${v.w})`);
+  check(t.msg === 'TOUCHE !' && t.w === 1, `service qui touche le relanceur avant le rebond : « ${t.msg} », point au serveur (gagnant ${t.w})`);
+  check(v.msg === 'EN VOLEE' && v.w === 1, `service repris de volée (raquette armée) : « ${v.msg} », point au serveur (gagnant ${v.w})`);
 }
 }
 if (sec('Version 3.57 : coupe dorée, ramasseurs, scène du Grand Martinot, parade gaie')) {
@@ -6314,7 +6314,7 @@ console.log('Version 3.65 : gel sur frappe parfaite, balle de break, thème du l
     let raw = ''; for (let i = 0; i < 14; i++) raw += String.fromCharCode(e.peek('msg1', i));
     const t = raw.trim();
     if (t && e.peek('msg_timer')) seen.set(t, raw.indexOf(t[0]));
-    return seen.size >= 6 && [...seen.keys()].some((k) => k.endsWith('!') && k.length % 2) || app(e) !== AS.MATCH;
+    return seen.size >= 6 && [...seen.keys()].some((k) => k.endsWith('!')) || app(e) !== AS.MATCH;   /* (4.03c : plus d'annonce impaire terminée par « ! ») */
   }, 30000);
   const bad = [...seen].filter(([t, o]) => o !== (29 - 2 * t.length + (t.endsWith('!') ? 1 : 0)) >> 2);
   check(seen.size >= 3 && [...seen.keys()].some((k) => k.endsWith('!')) && !bad.length,
@@ -7004,7 +7004,7 @@ console.log('Version 4.00 : martèlement, délai d’agression, pause par manett
       check(d === '3/4 jeux +0/+0' && a === '3/3 jeux +0/+0' && v === '0/0 jeux +0/+1' && j === '0/0 jeux +0/+1',
         `pénalité à 40/40 : un point donne l'avantage, pas le jeu (${d}) ; à l'avantage du fautif, retour à égalité (${a}) ; à l'avantage de l'adversaire, le jeu (${v}) ; un jeu de pénalité donne le jeu (${j})`);
     }
-    const want = ['AVERTISSEMENT/ABUS RAQUETTE', 'PENALITE/UN POINT', 'PENALITE/UN POINT', 'PENALITE/UN JEU', 'DISQUALIFIE/ABUS RAQUETTE'];
+    const want = ['AVERTISSEMENT./RAQUETTE JETEE', 'PENALITE/UN POINT', 'PENALITE/UN POINT', 'PENALITE/UN JEU', 'DISQUALIFIE./RAQUETTE JETEE'];
     check(msgs.join('|') === want.join('|') && games === 1 && e.peek('sc_over') === 3 && e.peek('sc_winner') === 1,
       `abus de raquette répétés : ${msgs.join(', ')} ; jeu de pénalité (${games} jeu), disqualification (sc_over ${e.peek('sc_over')}, vainqueur ${e.peek('sc_winner')})`);
   }  {
@@ -7272,6 +7272,23 @@ if (sec('Version 4.02 : logo et page d\'entraînement')) {
   const e = boot(); toMenu(e); setOpts(e, { MODE: MODE.TRAIN, EX: 2 }); toPick(e, 'JOUEUR'); e.run(30);
   const nm = e.text(0, 18, 32), t = e.text(0, 2, 32);
   check(nm.indexOf('<') === 11 && t.indexOf('TON JOUEUR') === 11, `entraînement : joueur seul centré (« ${nm.trim()} » colonne ${nm.indexOf('<')}, titre colonne ${t.indexOf('TON JOUEUR')})`);
+}
+if (sec('Version 4.03c : annonces centrées au pixel')) {
+console.log('Version 4.03c : annonces centrées au pixel');
+{
+  // (4.03c) chaque annonce du haut (hors noms et scores) tombe au centre de
+  // l'écran à 1,5 pixel près : textes de longueur paire, ou point final
+  const e = boot(); startWith(e, { FMT: 0, REPLAY: 0 }); allCpu(e);
+  const seen = new Map();
+  const vm = e.nes.ppu.vramMem;
+  const ext = (c) => { const pt = e.nes.ppu.f_bgPatternTable ? 0x1000 : 0; let b = 0; for (let y = 0; y < 8; y++) b |= vm[pt + c * 16 + y] | vm[pt + c * 16 + 8 + y]; let a = -1, z = -1; for (let x = 0; x < 8; x++) if (b & (0x80 >> x)) { if (a < 0) a = x; z = x; } return a < 0 ? null : [a, z]; };
+  const ctr = (n) => { const raw = [...Array(14).keys()].map(i => e.peek(n, i)); const k = raw.map((c, i) => c > 32 ? i : -1).filter(i => i >= 0); if (!k.length) return null;
+    const a = ext(raw[k[0]]), z = ext(raw[k[k.length - 1]]); if (!a || !z) return null;
+    return [String.fromCharCode(...raw).trim(), ((9 + k[0]) * 8 + a[0] + (9 + k[k.length - 1]) * 8 + z[1] + 1) / 2 - 128]; };
+  runUntil(e, () => app(e) !== AS.MATCH, 60 * 60 * 12, () => { if (e.peek('msg_timer') > 1) for (const n of ['msg1', 'msg2']) { const r = ctr(n); if (r && !/[0-9]/.test(r[0])) seen.set(r[0], r[1]); } });
+  const off = [...seen].filter(([, c]) => Math.abs(c) > 1.5);
+  check(seen.size >= 6 && !off.length, `annonces au centre à 1,5 pixel près : ${seen.size} textes vus${off.length ? ' ; décalées : ' + off.map(([t, c]) => t + ' ' + c).join(', ') : ''}`);
+}
 }
 if (sec('Version 4.03 : cuillère limitée et bulle de dignité')) {
 console.log('Version 4.03 : cuillère limitée et bulle de dignité');

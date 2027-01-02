@@ -30,10 +30,10 @@ static u8 pre(const char *a, const char *b)
 u16 __fastcall__ cds_point_f(u16 w)
 {
     static const char *const nm[] = {
-        "COUP DE", "COUP DE GÉNIE", "PLONGEON", "PLONGEON GAGNANT", "SMASH SAUTÉ", "SMASH SAUTÉ", "PASSING", "PASSING GAGNANT",
-        "LOB", "LOB GAGNANT", "AMORTIE !", "AMORTIE GAGNANTE", "COUP PARFAIT", "COUP PARFAIT",
-        "VOLÉE", "VOLÉE GAGNANTE", "RETOUR", "RETOUR GAGNANT", "SMASH", "SMASH GAGNANT", "COUP GAGNANT", "COUP GAGNANT" };
-    static const u8 sc[] = { 95, 90, 85, 75, 75, 70, 70, 60, 60, 50, 40 };
+        "PLONGEON", "PLONGEON GAGNANT", "SMASH A", "SMASH SAUTÉ", "PASSING", "PASSING GAGNANT",
+        "QUEL L", "LOB GAGNANT", "QUELLE", "AMORTIE GAGNANTE", "COUP PARFAIT", "COUP PARFAIT",
+        "VOLÉE", "VOLÉE GAGNANTE", "RETOUR", "RETOUR GAGNANT", "QUEL S", "SMASH GAGNANT", "COUP GAGNANT", "COUP GAGNANT" };
+    static const u8 sc[] = { 90, 85, 75, 75, 70, 70, 60, 60, 50, 40 };
     const char *a = msg1, *d = 0;
     char b[16];
     u8 s = 0, i;
@@ -41,7 +41,7 @@ u16 __fastcall__ cds_point_f(u16 w)
     (void)w;
     if (!hl_sok) return 0;
     while (*a == ' ') ++a;
-    if (pre(a, "ACE")) {
+    if (pre(a, "UN A")) {
         k = (u16)hl_spd + 80;
         s = (u8)(40 + (hl_spd > 70 ? (hl_spd - 70) >> 1 : 0));
         if (s > 75) s = 75;
@@ -58,7 +58,7 @@ u16 __fastcall__ cds_point_f(u16 w)
         b[i] = 0;
         d = b;
     } else {
-        for (i = 0; i < 11; ++i)
+        for (i = 0; i < 10; ++i)   /* (4.03c : « COUP DE GÉNIE » retiré avec le coup entre les jambes) */
             if (pre(a, nm[i * 2])) { s = sc[i]; d = nm[i * 2 + 1]; break; }
     }
     if (!d) return 0;

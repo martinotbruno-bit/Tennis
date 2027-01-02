@@ -22,8 +22,8 @@ POSE_SRVHIT = 10
 POSE_ANGRY  = 17
 
 .segment "BANK19"
-s_avert: .byte "AVERTISSEMENT", 0
-s_abus:  .byte "ABUS RAQUETTE", 0
+s_avert: .byte "AVERTISSEMENT.", 0
+s_abus:  .byte "RAQUETTE JETEE", 0
 
 _ump_dead_f:
         lda _ang_w

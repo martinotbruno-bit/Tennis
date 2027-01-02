@@ -131,7 +131,7 @@ static void check_end(void)
     if (cfg.ex != EX_STREAK && cfg.ex != EX_TUTORIAL && tr_total >= tr_count) {
         tr_done = 1;
         tgt_x = 0;
-        tmsg("EXERCICE", "TERMINÉ !", 200);
+        tmsg("EXERCICE", "TERMINÉ.", 200);
     }
 }
 
@@ -165,22 +165,22 @@ void train_event(void)
         if (cfg.ex == EX_STREAK) {
             ++tr_streak;
             if (tr_streak > tr_score) tr_score = tr_streak;
-            tmsg("SÉRIE", "", 30);
-            msg1[6] = (char)(tr_streak >= 10 ? '0' + tr_streak / 10 : ' ');
-            msg1[7] = (char)('0' + tr_streak % 10);
+            tmsg("SÉRIE 00", "", 30);   /* (4.03c : le compte s'écrivait sur le mot, « SÉ12E » ; 8 signes : centré) */
+            msg1[9] = (char)(tr_streak >= 10 ? '0' + tr_streak / 10 : ' ');
+            msg1[10] = (char)('0' + tr_streak % 10);
             if (tr_streak >= 50) { tr_done = 1; }
             break;
         }
         if (cfg.ex == EX_PLACE) {   /* (3.47) bien placé : pas une frappe en difficulté (hit_hard, game.c : balle à 3 à 14 px du corps, sans courir ni plonger) */
-            if (hit_hard[0] & 1) tmsg("MAL PLACÉ", "", 40);
-            else { ++tr_score; tmsg("BIEN PLACÉ +1", "", 40); }
+            if (hit_hard[0] & 1) tmsg("MAL PLACÉ.", "", 40);
+            else { ++tr_score; tmsg("BIEN PLACÉ, +1", "", 40); }
             break;
         }
         if (cfg.ex == EX_TARGETS || cfg.ex == EX_PRECISION) {
             zone = (u8)((ev_x >= CENTER_X ? 1 : 0) | (ev_y >= TOP_SERV + 6 ? 2 : 0));
             if (zone == tr_target) { tr_score += 2; tmsg("CIBLE ! +2", "", 40); sfx_crowd(4); }
             else if (cfg.ex == EX_TARGETS) { ++tr_score; tmsg("BONNE +1", "", 40); }
-            else tmsg("HORS ZONE", "", 40);
+            else tmsg("HORS ZONE.", "", 40);
             break;
         }
         ++tr_score;
@@ -323,18 +323,24 @@ void palmares_sprites(void)
 extern u8 hit_perf, hit_pass, hit_jump;   /* (last_shot : game_int.h) */
 void set_msg(const char *a, const char *b, u8 t);
 static /* Nom du coup gagnant affiché au centre du bandeau (15 caractères au plus) */
-const char *win_label(u8 shot, u8 pass, u8 jump)
+const char *win_label(void)   /* (4.03c : sans paramètres, les globales directement : place) */
 {
+#define shot last_shot
+#define pass hit_pass
+#define jump hit_jump
     if (hit_perf) return "COUP PARFAIT !";
-    if (shot == SH_SMASH) return bspin == SPIN_DROP ? "AMORTIE HAUTE" : jump ? "SMASH SAUTÉ !" : "SMASH !";   /* (smash amorti) */
-    if (shot == SH_DROP) return "AMORTIE !";
-    if (shot == SH_LOB) return "LOB GAGNANT !";
+    if (shot == SH_SMASH) return bspin == SPIN_DROP ? "SMASH AMORTI" : jump ? "SMASH AÉRIEN" : "QUEL SMASH !";   /* (smash amorti) */
+    if (shot == SH_DROP) return "QUELLE AMORTIE";
+    if (shot == SH_LOB) return "QUEL LOB !";
     if (shot == SH_VOLLEY) return "VOLÉE GAGNANTE";
     if (rally_hits == 2) return "RETOUR GAGNANT";   /* */
-    if (pass) return "PASSING !";
+    if (pass) return "PASSING-SHOT";
     return "COUP GAGNANT !";
+#undef shot
+#undef pass
+#undef jump
 }
-void win_msg(void) { set_msg(win_label(last_shot, hit_pass, hit_jump), "", 70); }
+void win_msg(void) { set_msg(win_label(), "", 70); }
 
 /* ---------------------------------------------------------------------- */
 /* Lignes des statistiques et du palmarès (déplacées de highlight.c) */

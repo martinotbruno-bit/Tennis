@@ -111,7 +111,7 @@ u16 __fastcall__ rain_delay_f(u16 unused)
     }
     if (t == RD_COVER) { rd_sc = 1; rd_cov = 0; rd_net = pal_buf[pi]; pal_buf[pi] = TARP_C; pal_dirty = 1; }   /* (la toile grise ; vue de dessus : le filet aussi ; perspective : le contour des textes du score, le temps de l'interruption) */
     if (t == 240) set_msg("INTERRUPTION", "AVERSE", 250);   /* (l'annonce reste affichée) */
-    if (t == dry - 60) set_msg("LA PLUIE", "A CESSÉ", 250);
+    if (t == dry - 60) set_msg("LA PLUIE", "EST PASSÉE", 250);
     if (t == dry) {
         /* le soleil revient : couleurs du jour (sans recharger le court) */
         cfg.cond = COND_DAY;
@@ -133,7 +133,7 @@ u16 __fastcall__ rain_delay_f(u16 unused)
     }
     k = (u8)R2(rd_flush_f, 0);
     if (rd_back && rd_k == 255 && !k && !rd_pk) {
-        set_msg("REPRISE", "DU JEU", 90);
+        set_msg("ON REPREND", "LE JEU", 90);
         rd_st = 0;
         return 0;
     }

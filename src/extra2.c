@@ -57,7 +57,7 @@ static void spd_txt(void)
 void hl_ace_msg(void)
 {
     spd_txt();
-    set_msg("ACE !", ace_b, 90);
+    set_msg("UN ACE !", ace_b, 90);
 }
 /* (3.22) service canon : sa vitesse (3.97 : seule, à la place de l'ace) */
 void hl_canon_msg(void)
