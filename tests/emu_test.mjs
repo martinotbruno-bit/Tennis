@@ -7288,7 +7288,9 @@ console.log('Version 4.03 : cuillère limitée et bulle de dignité');
   const wait = () => runUntil(e, () => e.peek('ms') === 0 && !e.peek('band_hold') && !e.peek('cer') && !(e.peek('spn') & 0x40), 6000, () => { if (e.peek('band_hold') && e.peek('band_vis') && (++f % 4) === 0) e.tap('A', 1, 1, 0); });
   const ab = (pd) => { e.run(20); e.down('A', pd); e.down('B', pd); e.run(4); e.up('A', pd); e.up('B', pd); };
   wait(); const srv = e.peek('sc_server'), pd = (srv & 1) + 1;
-  ab(pd); const first = { ms: e.peek('ms'), spin: e.peek('bspin'), spn: e.peek('spn') };
+  ab(pd); let wf = 0, wb = 0; while (e.peek('ms') === 1 && wf < 40) { if (e.peek('spn') & 0x3C) wb++; e.run(1); wf++; }   /* (4.03b) armé : raquette basse, la balle part une dizaine de trames plus tard */
+  const first = { ms: e.peek('ms'), spin: e.peek('bspin'), spn: e.peek('spn') };
+  check(wb >= 8 && wb <= 12, `cuillère armée avant de partir, raquette basse : ${wb} trames (le signe que le receveur peut voir)`);
   runUntil(e, () => e.peek('ms') !== 2, 900);
   const seen = [];
   for (let t = 0; t < 4; t++) {
@@ -7326,6 +7328,23 @@ console.log('Version 4.03 : cuillère limitée et bulle de dignité');
     pm = m;
   }
   check(sv >= 10 && sp === 0 && bub === 0, `ordinateur, cuillère déjà jouée : ${sp} cuillère(s) sur ${sv} services, bulle ${bub}`);
+}
+{
+  // (4.03b) l'ordinateur sur sa ligne reprend la cuillère selon son niveau : FACILE se fait souvent surprendre, EXPERT presque jamais
+  const rate = (lv) => {
+    const e = boot(); startWith(e, { MODE: MODE.P1, LEVEL: lv, FMT: 2, REPLAY: 0 }); let f = 0, n = 0, rt = 0;
+    while (n < 12 && app(e) === AS.MATCH) {
+      if (!runUntil(e, () => e.peek('ms') === 0 && !e.peek('band_hold') && !e.peek('cer') && app(e) === AS.MATCH, 8000, () => { f++; if (e.peek('band_hold') && e.peek('band_vis') && f % 4 === 0) e.tap('A', 1, 1, 0); })) break;
+      if (e.peek('sc_server') & 1) { runUntil(e, () => e.peek('ms') === 2, 600); runUntil(e, () => e.peek('ms') !== 2, 3000); continue; }
+      e.poke('spn', 0); e.run(20); e.tap('A', 1, 1, 0); runUntil(e, () => e.peek('ms') === 1, 120); e.run(2);
+      e.down('A'); e.down('B'); e.run(3); e.up('A'); e.up('B'); runUntil(e, () => e.peek('ms') !== 1, 40);
+      if (e.peek('ms') !== 2) continue;
+      n++; let r = 0; runUntil(e, () => { if (e.peek('hitter') === 1) r = 1; return e.peek('ms') !== 2; }, 3000); rt += r;
+    }
+    return `${rt}/${n}`;
+  };
+  const fa = rate(0), ex = rate(2), v = (x) => +x.split('/')[0];
+  check(v(ex) >= 10 && v(fa) <= 8 && v(fa) >= 2, `ordinateur sur sa ligne : cuillères reprises en FACILE ${fa}, en EXPERT ${ex}`);
 }
 }
 if (sec('Version 4.03 : caméra x 2 et atelier')) {

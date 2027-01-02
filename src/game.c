@@ -37,13 +37,13 @@ u8 feed_T, feed_g, feed_spin, feed_px_set;
 u8 crowd_timer, rp_pending, rp_done;
 u8 last_shot, last_aim;
 u8 pose_cache[4], flip_cache[4];
-static u8 tr_wait;
+u8 tr_wait;   /* ((4.03b) non statique : mstart.c) */
 u8 b_netcord;
 u8 pause_cur;
 u16 __fastcall__ pause_input(u16 unused);
 u8 tgt_x, tgt_y;
 /* IA adaptative : tendances observées des joueurs humains, par équipe */
-static u8 ad_l[2], ad_r[2], ad_net[2];
+u8 ad_l[2], ad_r[2], ad_net[2];   /* ((4.03b) non statiques : mstart.c) */
 u8 ad_n[2];                      /* (3.47 : lu par home_a, aifast.s) */
 
 /* ---------------- joueurs (non statiques : lus par les tests) ---------- */
@@ -580,7 +580,8 @@ static void place_for_serve(void)
     hud_dirty = 1;
 }
 
-extern u8 spn, split_c; u16 __fastcall__ dign_go(u16 p);   /* (4.03) dign.s, banque 24 */
+extern u8 spn, split_c; u16 __fastcall__ dign_go(u16 p);
+u16 __fastcall__ spoon_f(u16 a);   /* (4.03b) armé de la cuillère (spoon.s, banque 2) */   /* (4.03) dign.s, banque 24 */
 static void toss(u8 p)
 {
     tv_idle = 0;   /* (3.37) */
@@ -719,7 +720,7 @@ static void human_update(u8 p, u8 pad, u8 pressed)
     if (ms == MS_TOSS && p == server_p()) {
         if ((pad & (PAD_A | PAD_B)) == (PAD_A | PAD_B) && bvz > 148) {
             if (spn & 0x80) { b_vis = 0; ms = MS_SERVE; pl_state[p] = ST_IDLE; far_call(24, (void *)dign_go, p); return; }   /* (4.03) déjà jouée dans ce jeu : pas de service, la bulle (dign.s) */
-            serve_hit(p, pad, PAD_A | PAD_B, 0, 3); return;
+            far_call(2, (void *)spoon_f, p | 0x200); return;   /* (4.03b) il rattrape la balle, raquette basse : la cuillère part une dizaine de trames plus tard (spoon.s, boucle des joueurs) */
         }   /* (4.00) A + B au lancer (à 4 trames près) : service à la cuillère */
         if (pressed & (PAD_A | PAD_B)) {
             s16 q = iabs(bvz) >> 3;          /* 0 au sommet du lancer */
@@ -819,7 +820,7 @@ static u8 responsible(u8 p)
 
 #pragma bss-name(push, "WBSS")
 s8 ai_bias[2];                 /* (3.47 : lu par home_a, aifast.s) */          /* décalage vers le côté où l'adversaire joue le plus */
-static u8 ai_bias_n[2];        /* nombre de frappes observées lors du calcul */
+u8 ai_bias_n[2];        /* ((4.03b) non statique : mstart.c) nombre de frappes observées lors du calcul */
 #pragma bss-name(pop)
 static void ai_update(u8 p)
 {
@@ -852,6 +853,7 @@ static void ai_update(u8 p)
         return;
     }
     if (ms == MS_TOSS) {
+        if (p == server_p() && bvz > 160 && far_call(2, (void *)spoon_f, p | 0x100)) return;   /* (4.03b) cuillère : décidée au départ du lancer, armée comme celle d'un humain (spoon.s) */
         if (p == server_p() && bvz <= 0) {
             u8 q = (u8)(lv >= 3 ? 0 : rand8() % (u8)(10 - lv * 3));   /* (CHAMPION : comme le reste de la division par 1, sans tirage) */
             /* balle de break à sauver : première balle assurée (coupée) */
@@ -1021,26 +1023,10 @@ static u8 match_end(void)
 }
 
 void match_reset(void);   /* (3.43) remises à zéro du match : banque 16 (mreset.c) */
+void match_init(void);   /* (4.03b) mstart.s, banque 15 : début du match (la banque 0 est pleine) */
 void match_start(void)
 {
-    u8 i;
-    hl_fin = 0;
-    spn = 0; split_c = 0;   /* (4.03) cuillère ; bandeau central sans échange des tables (split_c, laissé par la glissade de l'affiche) */
-    npl = (u8)(cfg.doubles ? 4 : 2);
-    rules_init(cfg.sets_to_win, cfg.games_per_set, (u8)(cfg.mode == GM_MATCH ? (rand8() & 1) : 1));
-    for (i = 0; i < 2; ++i) {
-        ad_l[i] = ad_r[i] = ad_net[i] = ad_n[i] = 0;
-        ai_bias_n[i] = 0xFF;
-    }
-    tr_wait = 0;
-    /* (3.47) CAMERA FIXE : en match, un seul camp humain ; il est en bas,
-       l'arbitre à gauche au début du match (ump_side remis à 0 par
-       match_begin, avant le chargement du court) */
-    cam_fix = 0;
-    if (cam_on && cfg.mode == GM_MATCH && !cfg.demo) {
-        i = (u8)(cfg.ctrl[0] != CTRL_CPU || (cfg.doubles && cfg.ctrl[2] != CTRL_CPU));
-        if (i != (u8)(cfg.ctrl[1] != CTRL_CPU || (cfg.doubles && cfg.ctrl[3] != CTRL_CPU))) { cam_fix = 1; sc_swap = (u8)!i; }
-    }
+    bank_call(15, match_init);
     bank_call(16, match_reset);
     place_for_serve();
     if (cfg.mode == GM_MATCH) set_msg("JEU !", "", 60);
@@ -1250,6 +1236,11 @@ nofat:
             ply[p] += (side_of(p & 1) ? 1 : -1) * (srv_stp >= SRV_STEP_T / 2 ? SRV_STEP_V : -SRV_STEP_V);
             if (pl_state[p] == ST_SWING && --pl_timer[p] == 0) pl_state[p] = ST_IDLE;
             pl_moving[p] = 1; ++pl_walk[p];
+            continue;
+        }
+        if (ms == MS_TOSS && (spn & 0x3C) && p == server_p()) {   /* (4.03b) cuillère armée, raquette basse : le signe que le receveur peut voir (spoon.s) */
+            u16 c = far_call(2, (void *)spoon_f, p);
+            if (c > 1) serve_hit(p, (u8)c, PAD_A | PAD_B, 0, 3);
             continue;
         }
         if (ctrl == CTRL_CPU) {

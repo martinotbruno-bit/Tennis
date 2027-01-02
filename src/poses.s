@@ -88,6 +88,7 @@ CFG_DOUBLES = 1
 CFG_CHR = 6
 CFG_SURF = 14
 
+.import _spn
 .segment "WBSS"
 _pose_now: .res 4
 pa_cnt:    .res 1     ; (3.72) appels de poses_all (alternance des joueurs en double)
@@ -886,6 +887,12 @@ choose:
     lda pst
     cmp #ST_TOSS
     bne @nottoss
+    lda _spn                ; (4.03b) cuillère armée : raquette basse, devant
+    and #$3C
+    beq :+
+    lda #P_DROP
+    rts
+:
     lda _bvz+1
     bmi @srvhit
     bne @tdown

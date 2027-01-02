@@ -29,14 +29,18 @@ _sv_lean: .res 1
 .segment "BANK12"                ; (4.01 : banque 12, par far_call depuis hl_serve ; 15 avant)
 rts0:   rts
 
-; (4.01) service à la cuillère d'un humain contre l'ordinateur EXPERT ou
-; CHAMPION resté loin derrière sa ligne (plus de 96 px du filet) : surpris
-; une fois sur trois, il démarre tard (ai_delay) et la balle meurt avant lui
-; (avant, il les reprenait toutes). FACILE et NORMAL (avant : jamais
-; reprise) : 1 fois sur 3 en FACILE, 1 sur 2 en NORMAL, la cuillère rebondit
-; normalement (effet plat) et il réagit vite (SPOON_E) : il peut la reprendre.
+; (4.03b) service à la cuillère d'un humain contre l'ordinateur : il la
+; reprend (réaction vive, SPOON_E) ou se fait surprendre (démarrage tardif,
+; SPOON_D : la balle meurt avant lui) selon son niveau et sa place. Sur sa
+; ligne (à 96 px du filet au plus) : FACILE 43 %, NORMAL 78 %, EXPERT 94 %,
+; CHAMPION toujours (tirage) ; loin derrière : 15 %, 30 %, 50 %, 65 %.
+; (Mesuré : FACILE en reprend environ 4 sur 10, NORMAL 7 sur 10, EXPERT 9
+; sur 10, CHAMPION toutes ; la balle à plat est parfois encore hors de portée.)
+; (Avant : EXPERT et CHAMPION presque toujours, FACILE et NORMAL rarement,
+; même sur leur ligne.)
 SPOON_D = 30
 SPOON_E = 4
+sp_tab: .byte 110, 200, 240, 255, 40, 77, 128, 166
 spoon_ai:
         lda _bspin
         cmp #3                  ; (SPIN_DROP)
@@ -51,8 +55,7 @@ spoon_ai:
         cmp #GM_TRAIN           ; (entraînement : la leçon de la cuillère compte l'effet)
         beq @r
         lda _cfg+CF_LEVEL,y
-        cmp #2
-        bcc @e                  ; FACILE, NORMAL
+        sta tmp2
         tya
         asl a
         tax
@@ -60,29 +63,22 @@ spoon_ai:
         cmp #$09
         bcc @f
         cmp #$39
-        bcc @r
-@f:     sty tmp1
-        jsr _rand8
-        cmp #85                 ; une fois sur trois
-        bcs @r
-        ldy tmp1
-        lda #SPOON_D
-@d:     sta _ai_delay,y
-@r:     rts
-@e:     sty tmp1                ; FACILE (1 fois sur 3), NORMAL (1 fois sur 2) :
-        lsr a                   ; cuillère qui rebondit normalement, réaction vive
-        lda #96
         bcc :+
-        lda #128
-:       sta tmp2
+@f:     lda tmp2
+        ora #4
+        sta tmp2
+:       sty tmp1
         jsr _rand8
+        ldx tmp2
         ldy tmp1
-        cmp tmp2
-        bcs @r
-        lda #0                  ; (SPIN_FLAT)
+        cmp sp_tab,x
+        lda #SPOON_D
+        bcs :+
+        lda #0                  ; reprise : la cuillère rebondit normalement (effet plat), réaction vive
         sta _bspin
         lda #SPOON_E
-        bne @d
+:       sta _ai_delay,y
+@r:     rts
 
 _sv_note:
         jsr spoon_ai
